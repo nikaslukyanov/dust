@@ -138,8 +138,16 @@ class DUST:
     draws per group, half the forward passes for those two groups.
     """
 
-    def __init__(self, model, settings, seed=42, rank=0, world=1, suffix=True, multiplex=None):
+    def __init__(self, model, settings, seed=42, rank=0, world=1, suffix=True, multiplex=None, antithetic=False):
         self.model, self.settings, self.world, self.suffix = model, settings, world, suffix
+        # Antithetic direct draws: within each chunk, draws come in pairs (a, -a), so a pair's centered
+        # reward is a central difference: the curvature term cancels exactly, at the same forward passes.
+        # The estimate's expectation is then the full gradient, where independent draws give (1 - 1/n)
+        # of it (centering removes one draw's worth); it is scaled by (1 - 1/n) so the learning rate
+        # means the same thing in both modes. Needs an even nrep.
+        if antithetic and settings.nrep % 2:
+            raise ValueError('Antithetic draws need an even nrep')
+        self.antithetic = antithetic
         if multiplex is not None and multiplex not in KINDS:
             raise ValueError(f'multiplex must be None or one of {KINDS}')
         self.multiplex = multiplex
@@ -263,7 +271,11 @@ class DUST:
         halves = {s: [torch.zeros_like(errors[s]), torch.zeros_like(errors[s])] for s in sites} if paired else {}
 
         for chunk in range(chunks):
-            noise = {s: self.noise(n * self.batch, self.length, width(s)) for s in sites}
+            if self.antithetic:
+                half = {s: self.noise(n // 2 * self.batch, self.length, width(s)) for s in sites}
+                noise = {s: torch.cat([a, -a]) for s, a in half.items()}
+            else:
+                noise = {s: self.noise(n * self.batch, self.length, width(s)) for s in sites}
             self.jitter = {s: sigma * a for s, a in noise.items()}
             try:
                 perturbed_loss = self.losses(x, y, resume).view(n, self.batch, self.length)
@@ -284,7 +296,8 @@ class DUST:
 
         if halves:
             self._record_split(halves, paired * n)
-        return {s: error / draws for s, error in errors.items()}
+        scale = (1 - 1 / n) / draws if self.antithetic else 1 / draws
+        return {s: error * scale for s, error in errors.items()}
 
     def _record_split(self, halves, paired_rows):
         for site, (a, b) in halves.items():
@@ -837,7 +850,7 @@ def completed_distributed_result(output, extra, testing, world):
 def train(config, settings, training, validation, testing, output, *, steps, eval_interval, seed=42,
           device=torch.device('cpu'), rank=0, world=1, suffix=True, batch_size=8, checkpoint_interval=0,
           resume=False, probe_interval=0, probe_seeds=(0,), allocation=None, multiplex=None, metadata=None,
-          wandb=None, echo=print, resume_payload=None):
+          wandb=None, echo=print, resume_payload=None, antithetic=False):
     """Train with DUST and write the run to ``output``; returns result.json's contents (rank 0) or None.
 
     ``training`` rows are consumed in order, ``batch_size`` per step; every rank sees the same batch and
@@ -891,6 +904,8 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
         fingerprint['test_sha256'] = data_hash(testing)
     if resume_payload is not None and (not resume or world > 1):
         raise ValueError('A resume payload requires single-process resume')
+    if antithetic:  # only in the fingerprint when on, so older checkpoints still resume
+        fingerprint['antithetic'] = True
 
     model = make_model(config, device, seed)
     optimizer = make_optimizer(model, settings)
@@ -899,7 +914,7 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
         allocator = make_allocator(model, optimizer, config, settings, world=world, batch_size=batch_size,
                                    suffix=suffix, multiplex=multiplex, **allocation)
     estimator = DUST(model, allocator.recipe(settings) if allocator else settings, seed, rank, world,
-                     suffix=suffix, multiplex=multiplex)
+                     suffix=suffix, multiplex=multiplex, antithetic=antithetic)
     estimator.measure_split = allocator is not None
     if adaptive_multiplexing:
         metadata = dict(metadata or {}, **adaptive_multiplexing_metadata(
@@ -1136,6 +1151,11 @@ def main():
                         help='Scale every block\'s writer and hidden draws by this factor (after --direct-multiple), '
                              'rounded to a multiple of the chunk size: the plain-DUST draw-count control, e.g. 0.5 '
                              'runs the forward passes --multiplex uses.')
+    parser.add_argument('--antithetic', action='store_true',
+                        help='Direct draws in antithetic pairs (a, -a): a central difference per pair at the same '
+                             'forward passes. Needs an even nrep.')
+    parser.add_argument('--fast', action='store_true',
+                        help='Fused kernels and flash/flex attention (model.set_fast): the same math, fewer kernels.')
     parser.add_argument('--allocation-policy', choices=('variance', 'agreement'), default='variance',
                         help='With --adaptive: draws in proportion to per-draw noise (variance), or to equalize '
                              'a moment-based proxy for half-population cosine (agreement, also moves the hubs).')
@@ -1168,6 +1188,9 @@ def main():
         parser.error('--checkpoint-interval and --probe-interval must be >= 0, --probe-seeds >= 1')
     if args.allocation_interval < 0:
         parser.error('--allocation-interval must be >= 0')
+    if args.fast:
+        import model as model_module
+        model_module.set_fast(True)
     allocation = None
     if args.adaptive:
         allocation = dict(policy=args.allocation_policy, interval=args.allocation_interval,
@@ -1228,6 +1251,8 @@ def main():
         recipe=asdict(settings),
         allocation=allocation,  # None: fixed; else the adaptive options, and `recipe` is the starting point
         multiplex=args.multiplex,
+        antithetic=args.antithetic,
+        fast=args.fast,
         reward_centering='per-token local draw-chunk mean; skipped at nrep=1; no rescaling',
         execution='full-replay' if args.full_replay else 'cached-suffix',
         device=str(device),
@@ -1247,7 +1272,7 @@ def main():
         steps=steps, eval_interval=interval, seed=args.seed, device=device, rank=rank, world=world,
         suffix=not args.full_replay, checkpoint_interval=args.checkpoint_interval, resume=args.resume,
         probe_interval=args.probe_interval, probe_seeds=tuple(range(args.probe_seeds)),
-        allocation=allocation, multiplex=args.multiplex, metadata=metadata,
+        allocation=allocation, multiplex=args.multiplex, metadata=metadata, antithetic=args.antithetic,
         wandb=wandb_options(args), echo=lambda line: print(line, flush=True),
     )
     if world > 1:
