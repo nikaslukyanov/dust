@@ -70,7 +70,10 @@ covers the first two items below in one go.
       [verification record](../results/gpu-diagnostics-verification/README.md).
       *For:* the report's profiling section.
 - [ ] **Quality vs population** (`gradient_check.py`) against the paper. *For:* final gate for A.
-      The reproducible CLI is implemented; the full GPU population sweep remains pending.
+      The initialized and 1M-backprop-checkpoint L40S ladders completed at four shipped populations
+      through 16,384 with three perturbation seeds. [Evidence](../results/gradient-quality-verification/README.md).
+      The paper uses other checkpoints and a broader range; its exact comparison and the 10M
+      checkpoint follow-up remain pending.
 - [ ] **(GPU) Track 2 (B):** run the fixed, adaptive, and matched measurement-overhead cases at
       equal draw budgets. Smaller budgets and the interval sweep remain separate.
 - [ ] **Track 3 (C) on GPU:** `multiplex_experiment.py`, real model, bf16, σ sweep. *For:* decides if C
@@ -208,7 +211,10 @@ metric. The new GPU sweep has three seeds and one repetition per seed; the SDPA 
       empirical bias and sample variance, and fits signed cosine means against nominal K.
       Raw seed samples, exact recipes, separate needed/executed axes and unavailable populations
       remain auditable. [Commands and metric definitions](../README.md#frozen-model-diagnostics).
-      **The initialized/trained L40S population ladder remains pending.**
+      **Initialized and trained L40S ladders verified.** Jobs `14165454/14165455` completed all
+      requested rows. All six CUDA checks passed for strict reference precision and
+      no-grad/inference estimate equivalence.
+      [Protocol, results and limitations](../results/gradient-quality-verification/README.md).
 - [x] **Frozen-model diagnostics CLI** (`scripts/gpu_diagnostics.py`): `profile` keeps ordinary,
       synchronized-phase, and profiler timings separate. `quality` reuses one model and batch for
       the shipped populations, with FP32 chunked backprop and bf16 DUST on CUDA. Both record source,

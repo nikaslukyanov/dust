@@ -220,11 +220,14 @@ The FP32 reference now disables ambient autocast and scopes the highest FP32 mat
 all callers. The frozen CLI already requested this setting. Future training and multiplex probe
 values or costs can differ from historical probes that inherited another precision; the helper
 restores the surrounding settings before training continues. The CPU toy and regression checks
-pass. CUDA inference equivalence, memory, timings, and full population experiments remain pending.
+pass. The CUDA audit verified strict reference precision and no-grad/inference estimate equivalence.
+The initialized and 1M-trained ladders reached population 16,384. Timing, memory, raw seed
+samples, and source identities are in the [L40S verification](results/gradient-quality-verification/README.md).
 
 Use a new output directory for each diagnostic. Existing outputs are never overwritten.
 An interrupted or partial diagnostic remains available for inspection and must be rerun into
-a new directory. The full population sweep and comparisons with the paper remain separate work.
+a new directory. The 10M checkpoint follow-up, plots and exact comparisons with the paper remain
+separate work.
 See the [verification record](results/gpu-diagnostics-verification/README.md) for completed CPU
 and L40S checks, the reporting fixes, and the remaining scientific experiments.
 
