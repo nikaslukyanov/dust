@@ -136,7 +136,8 @@ def comparison_trace():
 def compare(comparison_trace):
     from new_implementation.trace_summary import read_kineto, reduce_trace
 
-    def compare(*, is_cuda=True, backend='math', linked_calls=1, root_calls=1, cuda_median=0.05):
+    def compare(*, is_cuda=True, backend='math', linked_calls=1, root_calls=1, cuda_median=0.05,
+                sdpa=None, summary=None):
         from gpu_diagnostics import SDPA_BACKENDS
         from calibration import compare_capture
 
@@ -149,11 +150,13 @@ def compare(comparison_trace):
                           phases={'clean': model(4, 20e-6), 'direct': model(11, 30e-6)})
         workload = dict(detailed_roofline_hypotheses={'math': hypothesis, 'efficient': hypothesis})
         operator = next((key for key, value in SDPA_BACKENDS.items() if value == backend), 'unknown')
-        sdpa = dict(observed_backends=[backend], operators={'aten::scaled_dot_product_attention': root_calls,
-                                                           operator: 1},
-                    linked_backend_calls={backend: linked_calls})
+        if sdpa is None:
+            sdpa = dict(observed_backends=[backend], operators={'aten::scaled_dot_product_attention': root_calls,
+                                                               operator: 1},
+                        linked_backend_calls={backend: linked_calls})
         timing = dict(gpu_median_ms=cuda_median, host_median_ms=0.025)
-        summary = reduce_trace(*read_kineto(comparison_trace))
+        if summary is None:
+            summary = reduce_trace(*read_kineto(comparison_trace))
         return compare_capture(summary, timing, sdpa, workload, is_cuda=is_cuda)
 
     return compare
@@ -214,6 +217,49 @@ def test_comparison_rejects_incomplete_gpu_evidence(comparison_trace, compare, m
     report = compare()
     assert report['status'] in ('degraded', 'unavailable')
     assert report['reason']
+    assert report['modeled_comparison'] is None
+
+
+@pytest.mark.parametrize('mutation', [
+    'missing_marker', 'missing_api', 'zero_marker', 'zero_api', 'event_sync', 'stream_sync',
+    'wrong_marker_thread', 'wrong_api_thread', 'early_submission', 'early_completion',
+    'later_launch', 'later_memset',
+])
+def test_comparison_requires_final_device_drain(tmp_path, comparison_trace, compare, mutation):
+    from test_summarize_trace import run_cli
+
+    events = comparison_trace['traceEvents']
+    marker, api = events[-2:]
+    if mutation == 'missing_marker':
+        events.remove(marker)
+    elif mutation == 'missing_api':
+        events.remove(api)
+    elif mutation in ('zero_marker', 'zero_api'):
+        (marker if mutation == 'zero_marker' else api)['dur'] = 0
+    elif mutation in ('event_sync', 'stream_sync'):
+        api['name'] = 'cudaEventSynchronize' if mutation == 'event_sync' else 'cudaStreamSynchronize'
+    elif mutation == 'wrong_marker_thread':
+        marker['tid'] = api['tid'] = 2
+    elif mutation == 'wrong_api_thread':
+        api['tid'] = 2
+    elif mutation in ('early_submission', 'early_completion'):
+        marker['ts'] = 2 if mutation == 'early_submission' else 61
+        api['ts'] = marker['ts'] + 1
+    else:
+        late_api = 'cudaLaunchKernel' if mutation == 'later_launch' else 'cudaMemsetAsync'
+        events.append(dict(api, name=late_api, ts=97, dur=1, args={'correlation': 5}))
+
+    trace_path, summary_path = tmp_path / 'trace.json', tmp_path / 'summary.json'
+    trace_path.write_text(json.dumps(comparison_trace))
+    completed = run_cli(trace_path, summary_path)
+    assert completed.returncode == 0, completed.stderr
+    summary = json.loads(summary_path.read_text())
+    assert summary['status'] == 'complete'
+
+    report = compare(summary=summary)
+    assert report['status'] == 'degraded'
+    assert 'drain' in report['reason']
+    assert report['measured']['busy_ns'] == 48_000
     assert report['modeled_comparison'] is None
 
 
@@ -375,3 +421,56 @@ def test_sdpa_evidence_uses_operator_links_to_positive_device_kernels():
     assert report['observed_backends'] == ['efficient', 'math']
     assert report['linked_backend_calls'] == {'efficient': 1}
     assert report['linked_device_names'] == {'efficient': {'fmha_foo': 1}}
+
+
+@pytest.fixture
+def sdpa_tree_evidence():
+    from torch.autograd import DeviceType
+    from torch.autograd.profiler_util import EventList, FunctionEvent
+
+    from gpu_diagnostics import sdpa_evidence
+
+    def collect(intervals, *, include_links=True):
+        names = {'public': 'aten::scaled_dot_product_attention',
+                 'math': 'aten::_scaled_dot_product_attention_math', 'leaf': 'aten::bmm'}
+        events = EventList(use_device='cuda')
+        for index, (kind, start, end) in enumerate(intervals, 1):
+            event = FunctionEvent(index, names[kind], 1, start, end, stack=[])
+            if kind == 'leaf':
+                event.append_kernel('attention kernel', 0, 1)
+            events.append(event)
+        events.append(FunctionEvent(100, 'attention kernel', 7, 100, 101, stack=[],
+                                    device_type=DeviceType.CUDA))
+        events._build_tree()
+        return sdpa_evidence(events.key_averages(), events, include_links=include_links)
+
+    return collect
+
+
+@pytest.mark.parametrize('intervals', [
+    [('public', 0, 8), ('math', 10, 18), ('leaf', 11, 16)],
+    [('public', 0, 20), ('math', 2, 8), ('leaf', 3, 7), ('math', 10, 18), ('leaf', 11, 16),
+     ('public', 22, 30)],
+    [('public', 0, 10), ('math', 2, 8), ('leaf', 3, 7), ('public', 12, 16),
+     ('math', 18, 26), ('leaf', 20, 24)],
+], ids=['linked_sibling', 'ambiguous_root', 'incomplete_root'])
+def test_comparison_requires_per_root_sdpa_backend_coverage(compare, sdpa_tree_evidence, intervals):
+    evidence = sdpa_tree_evidence(intervals)
+    assert evidence['observed_backends'] == ['math']
+    assert evidence['linked_backend_calls'] == {'math': evidence['operators']['aten::scaled_dot_product_attention']}
+    report = compare(sdpa=evidence)
+    assert report['status'] == 'unavailable'
+    assert report['measured']['busy_ns'] == 48_000
+    assert report['modeled_comparison'] is None
+
+
+def test_comparison_uses_deduplicated_public_sdpa_tree(compare, sdpa_tree_evidence):
+    intervals = [('public', 0, 20), ('public', 1, 19), ('math', 2, 18), ('leaf', 3, 16)]
+    evidence = sdpa_tree_evidence(intervals)
+    assert evidence['operators']['aten::scaled_dot_product_attention'] == 1
+    assert evidence['linked_backend_calls'] == {'math': 1}
+    assert compare(sdpa=evidence)['status'] == 'complete'
+    legacy = sdpa_tree_evidence(intervals, include_links=False)
+    assert legacy == dict(operators=evidence['operators'], observed_backends=['math'],
+                          trace_kernel_name_matches={'attention kernel': 1},
+                          trace_kernel_name_filter=('attention', 'fmha'))
