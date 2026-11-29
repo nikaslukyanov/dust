@@ -482,9 +482,16 @@ def test_coded_measure_only_keeps_the_estimate_and_training_run(tmp_path, kind):
     assert_same_training_state(actual, expected)
     assert untimed(measured) == untimed(fixed)
     assert 'coded.0' in actual['allocator_state']['variance']
-    metadata = json.loads((measured / 'config.json').read_text())['adaptive_multiplexing']
+    config = json.loads((measured / 'config.json').read_text())
+    metadata = config['adaptive_multiplexing']
     assert metadata['requested_recipe'] == metadata['effective_recipe'] == asdict(settings)
     assert metadata['code_kind'] == kind and metadata['code_order'] == 4
+    assert settings.nrep == 2
+    assert config.get('reward_centering') == {
+        'coded': 'code-column mean over the full code sequence',
+        'uncoded_direct': 'per-token local draw-chunk mean, skipped at nrep=1',
+        'rescaling': False,
+    }
     assert metadata['budget_kind'] == 'draws' and metadata['budget'] == 104
     assert metadata['units']['coded.0'] == dict(members=['writers.0', 'hidden.0'], quantum=4, minimum=8, cost=2)
     assert metadata['measurement']['variance'] == 'row-equivalent'
@@ -497,6 +504,9 @@ def test_coded_measure_only_keeps_the_estimate_and_training_run(tmp_path, kind):
     (dict(head=66), 'slab'),
     (dict(head=0), 'positive'),
     (dict(local=dict(q=3, v=2, gate=2, k=2, ve=2)), 'chunk size'),
+    (dict(local=dict(q=0, v=2, gate=2, k=2, ve=2)), 'positive'),
+    (dict(local=dict(v=2, gate=2, k=2, ve=2)), 'missing.*q'),
+    (dict(local=dict(q=2, v=2, gate=2, k=2, ve=2, bogus=2)), 'unexpected.*bogus'),
 ])
 def test_coded_adaptive_rejects_bad_recipes_before_output(tmp_path, change, match):
     settings = replace(toy_recipe(scale=4), **change)
