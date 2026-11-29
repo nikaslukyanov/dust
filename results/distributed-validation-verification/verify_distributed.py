@@ -4,7 +4,7 @@ from dataclasses import asdict, dataclass, replace
 from datetime import timedelta
 from hashlib import sha256
 import json
-from math import lcm
+from math import isfinite, lcm
 import os
 from pathlib import Path
 import platform
@@ -117,6 +117,7 @@ def runtime(backend, rank):
                 world=int(os.environ['WORLD_SIZE']), python=platform.python_version(),
                 torch=torch.__version__, cuda=torch.version.cuda,
                 cuda_visible_devices=os.environ.get('CUDA_VISIBLE_DEVICES'),
+                thread_environment={name: os.environ.get(name) for name in ('OMP_NUM_THREADS', 'MKL_NUM_THREADS')},
                 intra_op=torch.get_num_threads(), inter_op=torch.get_num_interop_threads(),
                 deterministic=torch.are_deterministic_algorithms_enabled(),
                 matmul_precision=torch.get_float32_matmul_precision(),
@@ -166,12 +167,11 @@ def child(specification, logs, directory, label, case_name, rank):
             original = dust.save_state
 
             def pause_after_save(*args, **kwargs):
-                path = original(*args, **kwargs)
+                original(*args, **kwargs)
                 assert kwargs['step'] == INTERRUPTED_STEP
                 (logs / f'{label}.rank{rank}.ready').touch(exist_ok=False)
                 while True:
                     signal.pause()
-                return path
 
             dust.save_state = pause_after_save
 
@@ -192,7 +192,7 @@ def child(specification, logs, directory, label, case_name, rank):
         torch.distributed.destroy_process_group()
 
 
-def launch(spec, logs, directory, label, case_name):
+def launch(spec, logs, directory, label, case_name, backend):
     processes = []
     commands = []
     starts = time.monotonic()
@@ -202,6 +202,8 @@ def launch(spec, logs, directory, label, case_name):
                        label, case_name, str(rank)]
             env = {**os.environ, 'RANK': str(rank), 'LOCAL_RANK': str(rank), 'WORLD_SIZE': str(WORLD),
                    'OMP_NUM_THREADS': '1', 'MKL_NUM_THREADS': '1'}
+            if backend == 'gloo':
+                env['CUDA_VISIBLE_DEVICES'] = ''
             log = logs / f'{label}.rank{rank}.log'
             with log.open('x') as output:
                 processes.append(subprocess.Popen(command, stdout=output, stderr=subprocess.STDOUT, env=env))
@@ -255,7 +257,7 @@ def read_run(path, step):
         compare_exact(left['extra']['history'], result['history'], 'result history')
         compare_exact(left['extra']['best'], result['best_val'], 'result best loss')
         compare_exact(left['extra']['best_step'], result['best_step'], 'result best step')
-        tensor_record(torch.tensor(result['test_at_best_val']))
+        assert isfinite(result['test_at_best_val'])
     return states, metrics, descriptor
 
 
@@ -320,9 +322,9 @@ def verify(args):
     archive = args.source_archive.resolve() if args.source_archive else None
     source = source_record(archive, args.source_sha256)
     torch.set_num_threads(1)
-    config, recipe, _, data = setup(data_dir)
     files = (verify_data(data_dir, ROOT / 'tokenizer/tokenizer.json', ['train_1M.pt', 'val.pt', 'test.pt'])
              if data_dir else None)
+    config, recipe, _, data = setup(data_dir)
     output.mkdir()
     work.mkdir()
     specification = output / 'specification.json'
@@ -338,7 +340,7 @@ def verify(args):
         proof['nvidia_smi'] = subprocess.check_output(['nvidia-smi', '-L'], text=True)
 
     def run(label, path, case='', error=None):
-        outcomes = launch(specification, output, path, label, case)
+        outcomes = launch(specification, output, path, label, case, args.backend)
         proof['commands'][label] = outcomes
         assert [row['exit_code'] for row in outcomes] == [EXITS[label]] * WORLD, (label, outcomes)
         for row in outcomes:
@@ -401,7 +403,7 @@ def verify(args):
             straight, recovered = work / f'{case}-straight', work / f'{case}-recovered'
             run(f'{case}-straight', straight, case)
             want_states, metrics, final = read_run(straight, STEPS)
-            work_totals = check_training(config, recipe, case, want_states, metrics)
+            totals = check_training(config, recipe, case, want_states, metrics)
             run(f'{case}-interrupted', recovered, case)
             stopped_states, stopped_metrics, stopped = read_run(recovered, INTERRUPTED_STEP)
             check_training(config, recipe, case, stopped_states, stopped_metrics)
@@ -412,12 +414,13 @@ def verify(args):
             got_states, metrics, restored = read_run(recovered, STEPS)
             check_training(config, recipe, case, got_states, metrics)
             compare_exact(comparable(want_states), comparable(got_states), case)
-            result = lambda path: json.loads((path / 'result.json').read_text())['test_at_best_val']
-            compare_exact(result(straight), result(recovered), f'{case} held-out test')
+            test_losses = [json.loads((path / 'result.json').read_text())['test_at_best_val']
+                           for path in (straight, recovered)]
+            compare_exact(*test_losses, f'{case} held-out test')
             before = footprint(recovered)
             run(f'{case}-reopened', recovered, case)
             assert before == footprint(recovered), f'{case} changed files on completed reopen'
-            proof['checks'][case] = dict(straight=final, stopped=stopped, resumed=restored, totals=work_totals,
+            proof['checks'][case] = dict(straight=final, stopped=stopped, resumed=restored, totals=totals,
                                          files=before)
         assert proof['commands'].keys() == EXITS.keys() and proof['checks'].keys() == CHECKS
         assert source_record(archive, args.source_sha256) == source

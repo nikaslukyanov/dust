@@ -882,15 +882,22 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
     def check_fingerprint(extra):
         validate_checkpoint_accounting(extra)
         saved = extra['fingerprint']
-        changed = sorted(k for k in fingerprint if saved.get(k) != fingerprint[k])
-        if 'test_enabled' in saved and 'test_enabled' not in fingerprint:
-            changed.append('test_enabled')
+        if world > 1:
+            missing = object()
+            changed = sorted(key for key in saved.keys() | fingerprint.keys()
+                             if saved.get(key, missing) != fingerprint.get(key, missing))
+        else:
+            changed = sorted(key for key in fingerprint if saved.get(key) != fingerprint[key])
+            if 'test_enabled' in saved and 'test_enabled' not in fingerprint:
+                changed.append('test_enabled')
         if changed:
             raise ValueError(f'Cannot resume {output}: the run differs from the checkpoint in {changed}')
 
     if resume:
         prefix = completed = None
         state = None if resume_payload is None else resume_payload.state
+        if world == 1 and not state_file.is_file() and not descriptor_path(state_file).is_file():
+            raise FileNotFoundError(f'Nothing to resume: {state_file} does not exist')
         if world > 1:
             def validate(state):
                 nonlocal prefix, completed
@@ -916,8 +923,6 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
                     return completed
         elif state is not None:
             validate_training_state(state, model, optimizer)
-        elif not state_file.is_file() and not descriptor_path(state_file).is_file():
-            raise FileNotFoundError(f'Nothing to resume: {state_file} does not exist')
         restored_allocator = allocator if adaptive_multiplexing or state is not None else None
         start, allocator_state, extra = load_state(state_file, model=model, optimizer=optimizer,
                                                    estimator=estimator, rank=rank, world=world,
@@ -1074,9 +1079,9 @@ def main():
                         help='With --toy, multiply the direct-loss draw counts. Use 4 for adaptive multiplexing.')
     parser.add_argument('--device', help='cuda (default), cpu or mps. Only --toy runs are practical off CUDA.')
     parser.add_argument('--checkpoint-interval', type=int, default=0,
-                        help='Save resumable state to OUTPUT/state.pt every N steps and at the end (0: never).')
+                        help='Save resumable state every N steps and at the end (0: never).')
     parser.add_argument('--resume', action='store_true',
-                        help='Continue the run in --output from its state.pt (same settings and seed).')
+                        help='Continue the run in --output from its committed checkpoint.')
     parser.add_argument('--probe-interval', type=int, default=0,
                         help='Every N steps, log the cosine of the estimate to backprop on a held-out batch '
                              '(costs one backprop + one estimate per seed; 0: never).')

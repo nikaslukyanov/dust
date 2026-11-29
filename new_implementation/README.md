@@ -170,14 +170,15 @@ elementwise multiplies. See the [native CPU checks](../results/profile-calibrati
 - **Training loop → `train()`, with logging and checkpoint/resume.** `../dust.py`'s loop moved out of
   `main()` into `train(config, settings, training, validation, testing, output, ...)` — same steps in
   the same order (`test_training.py` checks it ends at the weights of a bare `DUST.step` loop). It now
-  writes `run_metrics` records, saves `state.pt` every `--checkpoint-interval` steps, continues with
+  writes `run_metrics` records, saves a checkpoint every `--checkpoint-interval` steps, continues with
   `--resume` (refusing a different accounting version/model/recipe/seed/world/data, and rewinding
   `metrics.jsonl` to the checkpoint), and probes gradient cosine every `--probe-interval` steps.
   `--toy` and `--device` allow CPU smoke runs. `elapsed_seconds` used to include evaluation time;
   `train_seconds` now excludes it.
-  Each rank checks its checkpoint version before its own tracker initialization or log rewrites.
-  The one-GPU A/B runner also checks before recovery. Older DUST checkpoints require their original
-  source snapshot; mixed distributed checkpoint sets have no atomic rejection guarantee.
+  A single rank saves `state.pt`. In a distributed run, rank zero publishes `state.pt.distributed.json`
+  after all ranks stage matching payloads. Each rank validates the committed generation before rank
+  zero opens the tracker or rewrites the logs. Legacy `state.pt.rankN` sets require their original
+  source snapshot. See the [distributed recovery guide](../results/distributed-validation-verification/README.md).
 - **`../baselines/backprop.py`** — same refactor into `train()` and the same `run_metrics` records (an
   update charged as 3 forwards), plus `--toy` / `--device`. No checkpoint/resume (not needed yet).
 - **`--wandb PROJECT`** (and `--wandb-entity/-group/-name/-tags`) on both trainers → `tracking.py`.
