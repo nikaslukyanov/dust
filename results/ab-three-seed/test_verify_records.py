@@ -2,6 +2,8 @@ import hashlib
 import io
 import json
 import shutil
+import subprocess
+import sys
 import tarfile
 import tempfile
 import unittest
@@ -118,6 +120,34 @@ class CampaignEvidenceTest(unittest.TestCase):
         self.refresh_checksum(path.name)
         with self.assertRaises(ValueError):
             verify_campaign(self.directory)
+
+    def assert_cli_rejects_reindexed_evidence(self, name):
+        self.refresh_checksum(name)
+        script = Path(__file__).with_name('verify_records.py')
+        saved_audit = self.directory / 'independent-audit.json'
+        original_audit = saved_audit.read_bytes()
+        result = subprocess.run([sys.executable, '-B', str(script), str(self.directory)],
+                                capture_output=True)
+        self.assertEqual(result.returncode, 1, f'CLI accepted substituted {name}')
+        self.assertEqual(result.stdout, b'')
+        self.assertEqual(saved_audit.read_bytes(), original_audit)
+
+    def test_rejects_reindexed_slurm_accounting(self):
+        path = self.directory / 'slurm-accounting.txt'
+        original = path.read_text()
+        for label, changed in (
+            ('elapsed only', original.replace('|1921|', '|2921|', 1)),
+            ('elapsed and timestamps', original.replace('T22:59:52|1921|', 'T23:16:32|2921|')),
+        ):
+            with self.subTest(label=label):
+                path.write_text(changed)
+                self.assert_cli_rejects_reindexed_evidence(path.name)
+
+    def test_rejects_reindexed_audit_log_with_duplicate_case(self):
+        path = self.directory / 'job-14166896.log'
+        path.write_text(path.read_text().replace('Verified full checkpoint 42 fixed\n',
+                                                 'Verified full checkpoint 44 fixed\n', 1))
+        self.assert_cli_rejects_reindexed_evidence(path.name)
 
 
 if __name__ == '__main__':
