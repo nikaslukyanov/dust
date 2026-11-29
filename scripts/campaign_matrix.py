@@ -3,13 +3,74 @@
 from copy import deepcopy
 from dataclasses import asdict, replace
 
-from ab_experiment import experiment_plan
-from dust import recipe
-from groups import population, total_draws
-from toy import toy_recipe
+
+DEFAULT_SEEDS = (42, 43, 44)
+WARMUP_STEPS = 3
+
+
+def validate_seeds(seeds):
+    if not seeds or len(set(seeds)) != len(seeds) or not all(0 <= seed < 2**64 - 3 for seed in seeds):
+        raise ValueError('Seeds must be unique non-negative integers below 2**64 - 3')
+
+
+def experiment_plan(toy, seeds, steps=None, checkpoint_interval=None):
+    from dust import DEFAULT_CONFIGS, GPTConfig, recipe
+    from allocation import Allocator
+    from toy import TOY_BATCH, TOY_CONFIG, TOY_EVAL_INTERVAL, TOY_STEPS, toy_recipe
+
+    validate_seeds(seeds)
+    total_steps = TOY_STEPS if toy else DEFAULT_CONFIGS['1M']['steps']
+    if steps is not None and (not toy or not WARMUP_STEPS < steps <= total_steps):
+        raise ValueError(f'--steps is for toy runs and must be between {WARMUP_STEPS + 1} and {TOY_STEPS}')
+    if checkpoint_interval is not None and checkpoint_interval < 1:
+        raise ValueError('--checkpoint-interval must be positive')
+    steps = steps or (5 if toy else total_steps)
+    batch = TOY_BATCH if toy else 8
+    config = TOY_CONFIG if toy else GPTConfig()
+    stock = toy_recipe(scale=2) if toy else recipe('1M', 256)
+    allocation = {
+        policy: dict(policy=policy, interval=4, ema=0.7, rate=0.5, minimum=2 * stock.nrep,
+                     budget='draws', objective='update')
+        for policy in ('variance', 'agreement')
+    }
+    initial = {policy: Allocator(stock, policy=policy).recipe(stock) for policy in allocation}
+    matrix = [
+        ('fixed', stock, stock, None, None),
+        ('adaptive-variance', stock, initial['variance'], allocation['variance'], 'fixed'),
+        ('adaptive-agreement', stock, initial['agreement'], allocation['agreement'], 'fixed'),
+        ('fixed-variance', initial['variance'], initial['variance'], None, None),
+        ('measure-variance', stock, initial['variance'], dict(allocation['variance'], interval=0), 'fixed-variance'),
+        ('fixed-agreement', initial['agreement'], initial['agreement'], None, None),
+        ('measure-agreement', stock, initial['agreement'], dict(allocation['agreement'], interval=0), 'fixed-agreement'),
+    ]
+    cases = [dict(name=name, requested_recipe=asdict(requested), initial_recipe=asdict(effective),
+                  allocation=options, control=control)
+             for name, requested, effective, options, control in matrix]
+    names = [case['name'] for case in cases]
+    runs = []
+    for index, seed in enumerate(seeds):
+        offset = index % len(names)
+        runs.append(dict(seed=seed, path=f'seed-{seed}', order=names[offset:] + names[:offset],
+                         paths={name: f'seed-{seed}/{name}' for name in names}))
+    return dict(
+        version=1, seeds=list(seeds), settings=dict(
+            model=asdict(config), steps=steps, batch_size=batch, train_sequences=total_steps * batch,
+            training_tokens=steps * batch * config.sequence_len,
+            evaluation_interval=TOY_EVAL_INTERVAL if toy else DEFAULT_CONFIGS['1M']['eval_interval'],
+            validation_sequences=32 if toy else 544, test_sequences=32 if toy else 544,
+            checkpoint_interval=checkpoint_interval or (1 if toy else 10),
+            warmup_steps=WARMUP_STEPS, execution='cached-suffix', world=1, probe_interval=0,
+            mode='cpu-toy' if toy else 'l40s', matmul_precision='high',
+        ),
+        cases=cases, runs=runs, summary_path='summary.json',
+    )
 
 
 def _fixed_cases(toy):
+    from dust import recipe
+    from groups import population, total_draws
+    from toy import toy_recipe
+
     if toy:
         stock = toy_recipe(scale=2)
         budgets = (

@@ -109,8 +109,9 @@ def test_b_pilot_counts_floors_and_matches(toy, labels, direct_budgets, recipes)
         direct_k = direct_budgets[index // 2]
         assert sum(counts) == case['direct_k'] == direct_k
         assert case['budget_label'] == labels[index // 2]
-        # All blocks have Q/K/V. Half the blocks have gates and value embeddings.
-        non_direct = (64 + 4 * 6 + 2 * 4 + 8) if toy else (1024 + 8 * 34 + 4 * 14 + 8)
+        toy_fixed_draws = 104
+        gpu_fixed_draws = 1360
+        non_direct = toy_fixed_draws if toy else gpu_fixed_draws
         assert case['total_draws'] == direct_k + non_direct
         cost = dust_update_cost(start, GPTConfig(**settings['model']), batch=settings['batch_size'])
         assert (cost['population'], cost['draws']) == (direct_k, direct_k + non_direct)
@@ -136,13 +137,12 @@ def test_campaign_plan_rejects_unknown_names(name):
 
 
 @pytest.mark.parametrize(
-    ('args', 'digest'),
+    ('args', 'c0c2cc5_stdout_sha256'),
     [
         ((), 'dd6154cf073e0dec47de3dd5593023c5801bd31cd4ac20d6cd0b5e5ea475ee35'),
         (('--toy',), '2f74b64280da4ce2e1c613152f29a56221cb7bdd1acd42a06bc733c3df40cc0e'),
     ],
 )
-def test_legacy_default_plan_serialization(args, digest):
-    # Exact stdout from the default plan command at c0c2cc5.
+def test_legacy_default_plan_serialization(args, c0c2cc5_stdout_sha256):
     output = subprocess.check_output([sys.executable, '-B', 'scripts/ab_experiment.py', 'plan', *args], cwd=ROOT)
-    assert hashlib.sha256(output).hexdigest() == digest
+    assert hashlib.sha256(output).hexdigest() == c0c2cc5_stdout_sha256

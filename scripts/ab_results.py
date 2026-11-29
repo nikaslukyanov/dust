@@ -189,7 +189,8 @@ def compare_seeds(seeds, cases):
                        if key.endswith('_ms') or key in ('training_seconds', 'analytic_needed_flops',
                                                         'analytic_executed_flops')}
             paired.append(dict(seed=seed['seed'], delta=delta, reduction_percent=percent))
-        comparisons.append(dict(case=case['name'], control=case['control'], seeds=paired,
+        comparisons.append(dict(case=case['name'], control=case['control'],
+                                **({'match': case['match']} if 'match' in case else {}), seeds=paired,
                                 delta=metric_columns([row['delta'] for row in paired]),
                                 reduction_percent=metric_columns([row['reduction_percent'] for row in paired])))
     return comparisons
@@ -197,6 +198,7 @@ def compare_seeds(seeds, cases):
 
 def summarize_campaign(manifest, seeds):
     return dict(
+        **({'matrix': manifest['matrix']} if 'matrix' in manifest else {}),
         mode=manifest['settings']['mode'], warmup_steps=manifest['settings']['warmup_steps'],
         source=manifest['source'], data=manifest['data'], runtime=seeds[0]['runtime'], seeds=seeds,
         cases={case['name']: metric_columns([seed['cases'][case['name']]['metrics'] for seed in seeds])
