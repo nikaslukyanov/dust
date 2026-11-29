@@ -144,6 +144,7 @@ def login_checkout(tmp_path, monkeypatch):
     (('--seeds', 43, 44), [43, 44], 'ab'),
     (('--matrix', 'b-pilot'), [81, 82], 'ab-b-pilot'),
     (('--matrix', 'b-pilot', '--seeds', 81, 82), [81, 82], 'ab-b-pilot'),
+    (('--matrix', 'b-optimizer'), [91, 92], 'ab-b-optimizer'),
 ])
 def test_slurm_submission_uses_stdlib_python(tmp_path, login_checkout, args, seeds, track):
     source, calls, submissions = login_checkout
@@ -167,8 +168,8 @@ def test_slurm_submission_uses_stdlib_python(tmp_path, login_checkout, args, see
 
     commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=source, text=True).strip()
     launch = dict(commit=commit, seeds=seeds)
-    if track == 'ab-b-pilot':
-        launch['matrix'] = 'b-pilot'
+    if track != 'ab':
+        launch['matrix'] = track.removeprefix('ab-')
     assert read_json(out / 'launch.json') == launch
     for name in ('launch_ab.py', 'campaign_matrix.py', 'setup_baseline_gpu.sbatch', 'ab_gpu.sbatch'):
         assert (scripts / name).read_bytes() == (source / 'scripts' / name).read_bytes()
@@ -197,11 +198,12 @@ def test_pilot_rejects_conflicting_overrides(args):
     assert 'b-pilot' in rejected.stderr
 
 
-def test_prepare_validates_test_bytes_without_loading_test_tensor(tmp_path):
+@pytest.mark.parametrize(('matrix', 'seeds'), [('b-pilot', [81, 82]), ('b-optimizer', [91, 92])])
+def test_prepare_validates_test_bytes_without_loading_test_tensor(tmp_path, matrix, seeds):
     output, data = tmp_path / 'batch', tmp_path / 'prepared'
     output.mkdir()
     data.mkdir()
-    launch = dict(commit=source_commit(), seeds=[81, 82], matrix='b-pilot')
+    launch = dict(commit=source_commit(), seeds=seeds, matrix=matrix)
     (output / 'launch.json').write_text(json.dumps(launch))
     for name, count in zip(DATA_FILES[:2], (488, 544)):
         torch.save(torch.zeros((count, 2049), dtype=torch.long), data / name)
@@ -227,8 +229,8 @@ def test_prepare_validates_test_bytes_without_loading_test_tensor(tmp_path):
     reject_manifest(matrix='unknown')
     reject_manifest(test_enabled=True)
     (output / 'manifest.json').write_text(json.dumps(manifest))
-    for seeds in ([82, 81], [81.0, 82]):
-        (output / 'launch.json').write_text(json.dumps(dict(launch, seeds=seeds)))
+    for invalid in (seeds[::-1], [float(seeds[0]), seeds[1]]):
+        (output / 'launch.json').write_text(json.dumps(dict(launch, seeds=invalid)))
         with pytest.raises(ValueError, match='[Ll]aunch'):
             validated_manifest(output)
     (output / 'launch.json').write_text(json.dumps(launch))
