@@ -1,3 +1,4 @@
+from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
@@ -177,7 +178,14 @@ def test_quality_toy_writes_raw_samples_and_summary(tmp_path):
     assert quality['reference']['float32_matmul_precision'] == 'highest'
     assert quality['reference']['chunk'] == 1
     assert quality['reference']['loss'] > 0
-    assert quality['timing']['warmup'] == 0
+    assert quality['timing']['warmup'] == manifest['options']['warmup'] == 1
+    assert quality['reference']['valid_targets'] == 512
+    assert quality['reference']['autocast_enabled'] is False
+    assert quality['reference']['cuda_memory'] is None
+    assert 'new_implementation/quality_metrics.py' in manifest['source']['files']
+    assert quality['fit_by_layer_type']['head']['populations'] == [
+        row['analytic_cost']['population_K'] for row in quality['populations']
+    ]
     assert [row['scale'] for row in quality['populations']] == [1, 2]
     for row in quality['populations']:
         assert row['status'] == 'complete'
@@ -186,8 +194,13 @@ def test_quality_toy_writes_raw_samples_and_summary(tmp_path):
             assert sample['clean_loss'] > 0
             assert sample['host_ms'] > 0
             assert sample['cuda_event_ms'] is None
+            assert sample['cuda_memory'] is None
+            assert sample['per_matrix']['lm_head.weight']['layer_type'] == 'head'
+            assert sample['per_layer_type']['head']['cosine'] == sample['per_matrix']['lm_head.weight']['cosine']
             assert set(sample['per_group']['head']) == {'cosine', 'rel_norm', 'ref_norm', 'est_norm'}
         assert row['summary']['per_group']['head']['cosine']['sample_sd'] > 0
+        assert row['summary']['per_layer_type']['head']['cosine']['n'] == 2
+        assert row['matrix_statistics']['lm_head.weight']['seed_count'] == 2
 
 
 def test_quality_summary_uses_sample_sd_over_seeds():
@@ -215,42 +228,104 @@ def test_quality_rejects_aliased_perturbation_seeds(tmp_path):
     assert not output.exists()
 
 
-def test_quality_oom_reports_unavailable_and_removes_hooks(tmp_path, monkeypatch):
+@pytest.mark.parametrize('completed_before_oom', [0, 1])
+def test_quality_oom_reports_unavailable_and_removes_hooks(tmp_path, monkeypatch, completed_before_oom):
     import torch
     import gpu_diagnostics as diagnostics
 
     output = tmp_path / 'oom'
     monkeypatch.setattr(torch.cuda, 'is_available', lambda: False)
     estimators = []
-    reference_calls = []
+    first_calls = 0
 
-    def reference(model, x, y, *, precision, chunk):
-        assert torch.get_float32_matmul_precision() == 'highest'
-        assert precision == 'fp32'
-        reference_calls.append(chunk)
-        return {'lm_head.weight': torch.tensor([1., 2.])}, 2.0
+    def reference(model, x, y, *, precision, chunk, **kwargs):
+        assert precision == 'fp32' and chunk == 1
+        planned = read_json(output / 'result.json')['quality']['populations']
+        assert [row['status'] for row in planned] == ['pending'] * 3
+        return {'lm_head.weight': torch.tensor([[1., 2.]])}, 2.0
 
     def estimate(estimator, x, y, *, seed):
+        nonlocal first_calls
         assert torch.get_float32_matmul_precision() == 'high'
+        assert torch.is_inference_mode_enabled()
         estimators.append(estimator)
         if estimator.settings.embedding == 2:
-            raise torch.cuda.OutOfMemoryError('test OOM')
-        return {'lm_head.weight': torch.tensor([1., 2.])}, 3.0
+            first_calls += 1
+            if first_calls == (1 if completed_before_oom == 0 else 3):
+                raise torch.cuda.OutOfMemoryError('test OOM')
+        return {'lm_head.weight': torch.tensor([[1., 2.]])}, 3.0
 
     monkeypatch.setattr(diagnostics, 'reference_gradients', reference)
     monkeypatch.setattr(diagnostics, 'estimate_gradients', estimate)
-    assert diagnostics.main(['quality', '--toy', '--output', str(output), '--scales', '1', '2']) == 1
+    assert diagnostics.main(['quality', '--toy', '--output', str(output), '--scales', '1', '2', '4']) == 1
     result = read_json(output / 'result.json')
     assert result['status'] == 'partial'
-    first, second = result['quality']['populations']
+    first, *complete = result['quality']['populations']
     assert first['status'] == 'unavailable'
-    assert first['recipe']['nrep'] == 2
+    assert first['recipe'] == read_json(output / 'manifest.json')['recipes'][0]['recipe']
     assert first['error'] == {'type': 'OutOfMemoryError', 'message': 'test OOM'}
-    assert second['status'] == 'complete'
-    assert len(second['samples']) == 3
-    assert reference_calls == [1]
+    assert len(first['samples']) == completed_before_oom
+    assert all(row['status'] == 'complete' and len(row['samples']) == 3 for row in complete)
+    fit = result['quality']['fit_by_layer_type']['head']
+    assert fit['populations'] == [row['analytic_cost']['population_K'] for row in complete]
     assert all(not module._forward_hooks and not module._forward_pre_hooks
                for estimator in estimators for module in estimator.modules.values())
+
+
+def test_quality_warmup_reseeds_and_excludes_warmup_timing(tmp_path, monkeypatch):
+    import torch
+    import gpu_diagnostics as diagnostics
+
+    monkeypatch.setattr(torch.cuda, 'is_available', lambda: False)
+    monkeypatch.setattr(diagnostics, 'reference_gradients',
+                        lambda *a, **kw: ({'lm_head.weight': torch.tensor([[1., 0.]])}, 2.0))
+    calls = []
+
+    def estimate(estimator, x, y, *, seed):
+        assert torch.is_inference_mode_enabled()
+        calls.append(seed)
+        return {'lm_head.weight': torch.tensor([[float(seed), 1.]])}, 3.0
+
+    monkeypatch.setattr(diagnostics, 'estimate_gradients', estimate)
+    results = []
+    for warmup in (1, 0):
+        elapsed = iter([900] * warmup + [10, 20])
+
+        @contextmanager
+        def timer(meters):
+            yield
+            meters.record_step(next(elapsed))
+
+        monkeypatch.setattr(diagnostics, 'measure', timer)
+        calls.clear()
+        output = tmp_path / str(warmup)
+        argv = ['quality', '--toy', '--output', str(output), '--scales', '1', '--seeds', '4', '9',
+                '--warmup', str(warmup)]
+        assert diagnostics.main(argv) == 0
+        assert calls == [4] * warmup + [4, 9]
+        row, = read_json(output / 'result.json')['quality']['populations']
+        timing = row.pop('timing')
+        assert timing['host_median_ms'] == 15
+        assert timing['host_p10_ms'] == 11
+        assert timing['host_p90_ms'] == 19
+        assert [sample['host_ms'] for sample in row['samples']] == [10, 20]
+        results.append(row)
+    assert results[0] == results[1]
+
+
+def test_stock_quality_cost_axes(tmp_path):
+    import gpu_diagnostics as diagnostics
+
+    args = diagnostics.parse_args(['quality', '--output', str(tmp_path), '--populations', '256'])
+    cost = diagnostics.diagnostic_plan(args)['recipes'][0]['analytic_cost']
+    assert cost['population_K'] == cost['direct_forwards'] == 256
+    assert cost['total_draws'] == 1616
+    assert cost['flops_total'] == 268_673_424_031_744
+    assert cost['flops_total_executed'] == 355_760_731_062_272
+    assert cost['flops_clean_forward'] == 1_116_876_046_336
+    assert cost['flops_clean_forward_executed'] == 1_443_109_011_456
+    assert cost['forward_equivalents'] == pytest.approx(240.55796067356655)
+    assert cost['forward_equivalents_executed'] == pytest.approx(246.52380952380952)
 
 
 def test_checkpoint_loading_is_strict(tmp_path):
@@ -276,6 +351,7 @@ def test_checkpoint_loading_is_strict(tmp_path):
     (['--seeds', '0'], '--seeds'),
     (['--seeds', '0', '0'], '--seeds'),
     (['--reference-chunk', '9'], '--reference-chunk'),
+    (['--warmup', '-1'], '--warmup must be non-negative'),
 ])
 def test_quality_rejects_mixed_or_unsupported_options(tmp_path, capsys, opts, expected):
     from gpu_diagnostics import parse_args
@@ -297,7 +373,7 @@ def test_launcher_dry_run_writes_nothing_and_preserves_arguments(tmp_path):
     sbatch.write_text(f'#!/bin/sh\ntouch {shlex.quote(str(submission))}\n')
     sbatch.chmod(0o755)
     run = cli('quality', '--output', output, '--data-dir', data, '--checkpoint', checkpoint,
-              '--populations', 256, 1024, '--seeds', 4, 9, '--reference-chunk', 2,
+              '--populations', 256, 1024, '--seeds', 4, 9, '--reference-chunk', 2, '--warmup', 0,
               '--dry-run', script='launch_diagnostics.py',
               env={**os.environ, 'PATH': str(tmp_path) + os.pathsep + os.environ['PATH']})
     assert run.returncode == 0, run.stderr
@@ -311,6 +387,7 @@ def test_launcher_dry_run_writes_nothing_and_preserves_arguments(tmp_path):
     expected = [
         'quality', '--output', str(output / 'diagnostics'), '--seed', '42', '--checkpoint',
         str(checkpoint), '--populations', '256', '1024', '--seeds', '4', '9', '--reference-chunk', '2',
+        '--warmup', '0',
     ]
     assert submit_args[-len(expected):] == expected
     assert inner_args[1:] == ['scripts/gpu_diagnostics.py', *expected, '--data-dir', '$scratch']
