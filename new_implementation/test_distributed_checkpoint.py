@@ -1,6 +1,9 @@
 """Exercise checkpoint publication with two real Gloo processes."""
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from datetime import timedelta
+from hashlib import sha256
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -12,8 +15,9 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from dust import DUST, average_ranks
+from dust import DUST, average_ranks, train
 from checkpoint import load_state, save_state
+from toy import TOY_CONFIG, toy_data, toy_recipe
 
 
 def run_ranks(directory, action):
@@ -39,6 +43,71 @@ def test_coherent_checkpoint_generation(tmp_path):
 
 def test_pooled_split_statistics(tmp_path):
     run_ranks(tmp_path, 'statistics')
+
+
+def test_train_reopens_only_valid_distributed_state(tmp_path):
+    run_ranks(tmp_path, 'train')
+    output = tmp_path / 'training'
+    before = footprint(output)
+    run_ranks(tmp_path, 'resume')
+    assert footprint(output) == before
+
+    descriptor = output / 'state.pt.distributed.json'
+    record = json.loads(descriptor.read_text())
+    entry = record['files'][1]
+    payload = output / entry['name']
+    original = payload.read_bytes()
+    descriptor_original = descriptor.read_bytes()
+    for section in ('identity', 'model', 'optimizer', 'generator', 'history', 'shared'):
+        state = torch.load(payload, weights_only=True)
+        if section == 'identity':
+            state['rank'] = 0
+        if section == 'model':
+            state['model']['resid_lambdas'] = torch.zeros(1)
+        if section == 'optimizer':
+            state['optimizer']['state'].pop(next(iter(state['optimizer']['state'])))
+        if section == 'generator':
+            state['generator'] = torch.zeros(1, dtype=torch.uint8)
+        if section == 'history':
+            state['extra']['history'] = []
+        if section == 'shared':
+            state['model']['resid_lambdas'] += 1
+        torch.save(state, payload)
+        entry['sha256'] = sha256(payload.read_bytes()).hexdigest()
+        descriptor.write_text(json.dumps(record))
+        rejected = footprint(output)
+        run_ranks(tmp_path, f'reject-{section}')
+        assert footprint(output) == rejected
+        payload.write_bytes(original)
+    descriptor.write_bytes(descriptor_original)
+
+
+def footprint(directory):
+    return {path.name: (sha256(path.read_bytes()).hexdigest(), path.stat().st_mtime_ns)
+            for path in directory.iterdir() if path.is_file()}
+
+
+def training(directory, rank, action):
+    settings = toy_recipe(scale=8)
+    settings = replace(settings, local=dict.fromkeys(settings.local, 4))
+    kwargs = dict(steps=3, eval_interval=2, rank=rank, world=2, batch_size=2, checkpoint_interval=1,
+                  allocation=dict(policy='variance', interval=1, rate=1.0), multiplex='hadamard',
+                  echo=lambda _: None)
+
+    def fit(resume):
+        return train(TOY_CONFIG, settings, *toy_data(steps=3, batch=2, held_out=2),
+                     directory / 'training', resume=resume, **kwargs)
+
+    if action.startswith('reject-'):
+        section = action.removeprefix('reject-')
+        message = dict(identity='rank or descriptor', model='model tensors', optimizer='optimizer momentum',
+                       generator='RNG', history='history', shared='disagree')[section]
+        with pytest.raises(ValueError, match=message):
+            fit(resume=True)
+    else:
+        result = fit(resume=action == 'resume')
+        if rank == 0:
+            assert len(result['history']) == 4
 
 
 def stats(rank):
@@ -100,12 +169,14 @@ def generations(directory, rank):
 if __name__ == '__main__':
     directory, action, rank = Path(sys.argv[1]), sys.argv[2], int(sys.argv[3])
     torch.set_num_threads(1)
-    torch.distributed.init_process_group('gloo', init_method=(directory / 'rendezvous').as_uri(),
+    torch.distributed.init_process_group('gloo', init_method=(directory / f'{action}.rendezvous').as_uri(),
                                          rank=rank, world_size=2, timeout=timedelta(seconds=15))
     try:
         if action == 'statistics':
             stats(rank)
-        else:
+        elif action == 'generation':
             generations(directory, rank)
+        else:
+            training(directory, rank, action)
     finally:
         torch.distributed.destroy_process_group()
