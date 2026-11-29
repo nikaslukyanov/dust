@@ -6,6 +6,7 @@ from hashlib import sha256
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 from types import SimpleNamespace
@@ -16,8 +17,10 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+import dust
 from dust import DUST, average_ranks, make_model, recipe, train
-from checkpoint import load_state, save_state
+from allocation import Allocator
+from checkpoint import load_state, read_distributed_state, save_state
 from toy import TOY_CONFIG, toy_data, toy_recipe
 
 
@@ -51,6 +54,11 @@ def test_coherent_checkpoint_generation(tmp_path):
 
 def test_pooled_split_statistics(tmp_path):
     run_ranks(tmp_path, 'statistics')
+
+
+@pytest.mark.parametrize('section', ['file', 'generator', 'model', 'optimizer', 'allocator'])
+def test_public_checkpoint_rejects_before_restoring_either_rank(tmp_path, section):
+    run_ranks(tmp_path, f'load-{section}')
 
 
 @pytest.mark.parametrize('population', [256, 1024])
@@ -100,7 +108,8 @@ def test_train_reopens_only_valid_distributed_state(tmp_path):
     rejects('metrics')
     metrics.write_bytes(raw_metrics)
 
-    for section in ('identity', 'model', 'optimizer', 'generator', 'history', 'shared'):
+    for section in ('identity', 'model', 'optimizer', 'generator', 'history', 'shared',
+                    'phase-shape', 'phase-name', 'phase-value'):
         state = torch.load(payload, weights_only=True)
         if section == 'identity':
             state['rank'] = 0
@@ -114,12 +123,58 @@ def test_train_reopens_only_valid_distributed_state(tmp_path):
             state['extra']['history'] = []
         if section == 'shared':
             state['model']['resid_lambdas'] += 1
+        if section == 'phase-shape':
+            state['extra']['history'][1]['phase_seconds'] = 'garbled'
+        if section == 'phase-name':
+            state['extra']['history'][1]['phase_seconds']['unknown'] = 1.0
+        if section == 'phase-value':
+            state['extra']['history'][1]['phase_seconds']['head'] = -1.0
         torch.save(state, payload)
         entry['sha256'] = sha256(payload.read_bytes()).hexdigest()
         descriptor.write_text(json.dumps(record))
         rejects(section)
         payload.write_bytes(original)
     descriptor.write_bytes(descriptor_original)
+
+
+@pytest.fixture(scope='module')
+def completed_run(tmp_path_factory):
+    directory = tmp_path_factory.mktemp('completed-distributed')
+    run_ranks(directory, 'train')
+    return directory / 'training'
+
+
+@pytest.mark.parametrize('section', ['timing', 'timing-value', 'timing-history', 'test-loss', 'short-result'])
+def test_completed_resume_rejects_corrupt_result(tmp_path, completed_run, section):
+    output = tmp_path / 'training'
+    shutil.copytree(completed_run, output)
+    path = output / 'result.json'
+    result = json.loads(path.read_text())
+    if section == 'short-result':
+        result = {'history': result['history'][:1]}
+    elif section == 'test-loss':
+        result['test_at_best_val'] = -1.0
+    elif section == 'timing':
+        result['timing'] = {}
+    elif section == 'timing-value':
+        result['timing']['elapsed_seconds'] = float('inf')
+    else:
+        result['timing']['host_median_ms'] += 1
+    path.write_text(json.dumps(result))
+    before = footprint(output)
+    run_ranks(tmp_path, 'reject-result')
+    assert footprint(output) == before
+
+
+def test_resume_finalizes_a_committed_extension(tmp_path):
+    run_ranks(tmp_path, 'train-short')
+    result = tmp_path / 'training' / 'result.json'
+    earlier = result.read_bytes()
+    assert len(json.loads(earlier)['history']) == 3
+    run_ranks(tmp_path, 'extend-interrupted', exits=(77, 77))
+    assert result.read_bytes() == earlier
+    run_ranks(tmp_path, 'finalize')
+    assert len(json.loads(result.read_bytes())['history']) == 4
 
 
 def footprint(directory):
@@ -130,7 +185,8 @@ def footprint(directory):
 def training(directory, rank, action):
     settings = toy_recipe(scale=8)
     settings = replace(settings, local=dict.fromkeys(settings.local, 4))
-    kwargs = dict(steps=3, eval_interval=2, rank=rank, world=2, batch_size=2, checkpoint_interval=1,
+    steps = 2 if action == 'train-short' else 3
+    kwargs = dict(steps=steps, eval_interval=2, rank=rank, world=2, batch_size=2, checkpoint_interval=1,
                   allocation=dict(policy='variance', interval=1, rate=1.0), multiplex='hadamard',
                   echo=lambda _: None)
 
@@ -143,13 +199,26 @@ def training(directory, rank, action):
         message = dict(identity='rank or descriptor', model='model tensors', optimizer='optimizer momentum',
                        generator='RNG', history='history', shared='disagree', missing='FileNotFoundError',
                        descriptor='JSONDecodeError', world='world=4', legacy='Legacy rank files',
-                       metrics='history differs from metrics.jsonl')[section]
+                       metrics='history differs from metrics.jsonl', result='Completed result',
+                       **dict.fromkeys(('phase-shape', 'phase-name', 'phase-value'), 'phase_seconds'))[section]
         with pytest.raises(ValueError, match=message):
+            fit(resume=True)
+    elif action == 'extend-interrupted':
+        save = dust.save_state
+
+        def stop_after_commit(*args, **kwargs):
+            save(*args, **kwargs)
+            os._exit(77)
+
+        with patch.object(dust, 'save_state', stop_after_commit):
+            fit(resume=True)
+    elif action == 'finalize':
+        with patch.object(DUST, 'step', side_effect=AssertionError('Unexpected training update')):
             fit(resume=True)
     else:
         result = fit(resume=action == 'resume')
         if rank == 0:
-            assert len(result['history']) == 4
+            assert len(result['history']) == steps + 1
 
 
 def stats(rank):
@@ -164,11 +233,98 @@ def stats(rank):
     torch.testing.assert_close(average_ranks(torch.tensor([1. + 2 * rank, 4. + 2 * rank])), torch.tensor([2., 5.]))
 
 
+def public_restore(directory, rank, section):
+    output = directory / 'generic'
+    if rank == 0:
+        output.mkdir()
+    torch.distributed.barrier()
+    base = output / 'state.pt'
+    model = torch.nn.Linear(1, 1, bias=False)
+    model.weight.data.fill_(3)
+    optimizer = torch.optim.SGD(model.parameters(), lr=0.2, momentum=0.8)
+    model.weight.grad = torch.ones_like(model.weight)
+    optimizer.step()
+    estimator = SimpleNamespace(generator=torch.Generator().manual_seed(42 + rank))
+    allocator = None
+    if section == 'allocator':
+        settings = toy_recipe(scale=8)
+        estimator.settings = replace(settings, local=dict.fromkeys(settings.local, 4))
+        allocator = Allocator(estimator.settings, world=2)
+    kwargs = dict(model=model, optimizer=optimizer, estimator=estimator, rank=rank, world=2)
+    saved_generator = estimator.generator.get_state()
+    saved_cpu_rng = torch.get_rng_state()
+    save_state(base, step=3, **kwargs, settings=getattr(estimator, 'settings', None),
+               allocator_state=allocator.state_dict() if allocator else None)
+
+    state = None
+    if section == 'file':
+        if rank == 1:
+            descriptor = output / 'state.pt.distributed.json'
+            record = json.loads(descriptor.read_text())
+            entry = record['files'][rank]
+            path = output / entry['name']
+            invalid = torch.load(path, weights_only=True)
+            invalid['generator'] = torch.zeros(1, dtype=torch.uint8)
+            torch.save(invalid, path)
+            entry['sha256'] = sha256(path.read_bytes()).hexdigest()
+            descriptor.write_text(json.dumps(record))
+        torch.distributed.barrier()
+    else:
+        state = read_distributed_state(base, rank=rank, world=2)
+        if rank == 1:
+            if section == 'generator':
+                state['generator'] = torch.zeros(1, dtype=torch.uint8)
+            elif section == 'model':
+                state['model']['weight'] = torch.zeros(3)
+            elif section == 'optimizer':
+                state['optimizer']['state'][0]['momentum_buffer'] = torch.zeros(3)
+            else:
+                state['allocator_state']['counts'].pop(next(iter(allocator.counts)))
+
+    model.weight.data.fill_(9)
+    optimizer.param_groups[0]['lr'] = 0.9
+    optimizer.state[model.weight]['momentum_buffer'].fill_(11)
+    estimator.generator.manual_seed(143)
+    torch.manual_seed(246)
+    generator, cpu_rng = estimator.generator.get_state(), torch.get_rng_state()
+    before = footprint(output)
+    if allocator:
+        unit = next(iter(allocator.counts))
+        allocator.variance, allocator.signal = {unit: 1.0}, {unit: 2.0}
+        estimator.settings = replace(estimator.settings, head=estimator.settings.head + 4)
+    allocator_before = allocator.state_dict() if allocator else None
+    settings_before = getattr(estimator, 'settings', None)
+    error = None
+    try:
+        load_state(base, **kwargs, state=state, allocator=allocator)
+    except (ValueError, RuntimeError) as failure:
+        error = failure
+    assert (model.weight.item(), optimizer.param_groups[0]['lr'],
+            optimizer.state[model.weight]['momentum_buffer'].item(),
+            torch.equal(estimator.generator.get_state(), generator),
+            torch.equal(torch.get_rng_state(), cpu_rng)) == (9.0, 0.9, 11.0, True, True), repr(error)
+    assert getattr(estimator, 'settings', None) == settings_before
+    assert (allocator.state_dict() if allocator else None) == allocator_before
+    assert isinstance(error, ValueError) and 'rank 1' in str(error), repr(error)
+    assert footprint(output) == before
+    if section == 'file':
+        return
+
+    valid = read_distributed_state(base, rank=rank, world=2)
+    assert load_state(base, **kwargs, state=valid, allocator=allocator)[0] == 3
+    assert optimizer.param_groups[0]['lr'] == 0.2
+    assert torch.equal(estimator.generator.get_state(), saved_generator)
+    assert torch.equal(torch.get_rng_state(), saved_cpu_rng)
+    if allocator:
+        assert allocator.state_dict() == valid['allocator_state']
+        assert estimator.settings.head != settings_before.head
+
+
 def generations(directory, rank, action):
     base = directory / 'state.pt'
     model = torch.nn.Linear(1, 1, bias=False)
     model.weight.data.fill_(1)
-    optimizer = torch.optim.SGD(model.parameters(), lr=0.2)
+    optimizer = torch.optim.SGD(model.parameters(), lr=0.2, momentum=0.8)
     estimator = SimpleNamespace(generator=torch.Generator().manual_seed(42 + rank))
     kwargs = dict(model=model, optimizer=optimizer, estimator=estimator, rank=rank, world=2)
     if action == 'recover':
@@ -227,6 +383,8 @@ if __name__ == '__main__':
             stats(rank)
         elif action in ('generation', 'crash', 'recover'):
             generations(directory, rank, action)
+        elif action.startswith('load-'):
+            public_restore(directory, rank, action.removeprefix('load-'))
         else:
             training(directory, rank, action)
     finally:
