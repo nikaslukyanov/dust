@@ -18,23 +18,24 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from dust import (  # noqa: E402
-    DEFAULT_CONFIGS, GPTConfig, Recipe, atomic_write_text, data_hash, load_sequences, recipe, train,
+    GPTConfig, Recipe, atomic_write_text, data_hash, load_sequences, train,
 )
 from accounting import validate_checkpoint_accounting  # noqa: E402
 from allocation import Allocator  # noqa: E402
 from checkpoint import ResumePayload, read_metrics_prefix, validation_checkpoint_identity  # noqa: E402
-from toy import TOY_BATCH, TOY_CONFIG, TOY_EVAL_INTERVAL, TOY_STEPS, toy_data, toy_recipe  # noqa: E402
+from toy import toy_data, toy_sequences  # noqa: E402
 from ab_results import (  # noqa: E402
     check_checkpoint_log, check_history, check_records, summarize_campaign, validate_result,
 )
+from campaign_matrix import (  # noqa: E402,F401
+    DEFAULT_SEEDS, WARMUP_STEPS, campaign_plan, experiment_plan, validate_seeds,
+)
 from verify_data import sha256, verify_data  # noqa: E402
 
-DEFAULT_SEEDS = (42, 43, 44)
-WARMUP_STEPS = 3
 DATA_FILES = ('train_1M.pt', 'val.pt', 'test.pt')
 SOURCE_FILES = (
     'dust.py', 'model.py', 'requirements.txt', 'scripts/ab_experiment.py', 'scripts/ab_results.py',
-    'scripts/check_baseline_results.py', 'scripts/verify_data.py', 'scripts/launch_ab.py',
+    'scripts/campaign_matrix.py', 'scripts/check_baseline_results.py', 'scripts/verify_data.py', 'scripts/launch_ab.py',
     'scripts/ab_gpu.sbatch', 'scripts/setup_baseline_gpu.sbatch',
     *(f'new_implementation/{name}.py' for name in
       ('accounting', 'allocation', 'checkpoint', 'groups', 'multiplexing', 'run_metrics', 'toy', 'tracking')),
@@ -43,63 +44,34 @@ RESULT_FILES = ('config.json', 'metrics.jsonl', 'result.json', 'best.pt', 'state
 TRAINER_TEMP_FILES = ('config.json.tmp', 'metrics.jsonl.tmp', 'result.json.tmp', 'state.pt.tmp')
 
 
-def validate_seeds(seeds):
-    if not seeds or len(set(seeds)) != len(seeds) or not all(0 <= seed < 2**64 - 3 for seed in seeds):
-        raise ValueError('Seeds must be unique non-negative integers below 2**64 - 3')
+def selected_plan(toy, seeds=None, steps=None, checkpoint_interval=None, *, matrix=None):
+    if matrix is None:
+        return experiment_plan(toy, DEFAULT_SEEDS if seeds is None else seeds, steps, checkpoint_interval)
+
+    plan = campaign_plan(matrix, toy=toy)
+    settings = plan['settings']
+    if ((seeds is not None and list(seeds) != plan['seeds'])
+            or (steps is not None and steps != settings['steps'])
+            or (checkpoint_interval is not None and checkpoint_interval != settings['checkpoint_interval'])):
+        raise ValueError(f'{matrix} fixes the seeds, steps, and checkpoint interval')
+    return plan
 
 
-def experiment_plan(toy, seeds, steps=None, checkpoint_interval=None):
-    validate_seeds(seeds)
-    total_steps = TOY_STEPS if toy else DEFAULT_CONFIGS['1M']['steps']
-    if steps is not None and (not toy or not WARMUP_STEPS < steps <= total_steps):
-        raise ValueError(f'--steps is for toy runs and must be between {WARMUP_STEPS + 1} and {TOY_STEPS}')
-    if checkpoint_interval is not None and checkpoint_interval < 1:
-        raise ValueError('--checkpoint-interval must be positive')
-    steps = steps or (5 if toy else total_steps)
-    batch = TOY_BATCH if toy else 8
-    config = TOY_CONFIG if toy else GPTConfig()
-    stock = toy_recipe(scale=2) if toy else recipe('1M', 256)
-    allocation = {
-        policy: dict(policy=policy, interval=4, ema=0.7, rate=0.5, minimum=2 * stock.nrep,
-                     budget='draws', objective='update')
-        for policy in ('variance', 'agreement')
-    }
-    initial = {policy: Allocator(stock, policy=policy).recipe(stock) for policy in allocation}
-    matrix = [
-        ('fixed', stock, stock, None, None),
-        ('adaptive-variance', stock, initial['variance'], allocation['variance'], 'fixed'),
-        ('adaptive-agreement', stock, initial['agreement'], allocation['agreement'], 'fixed'),
-        ('fixed-variance', initial['variance'], initial['variance'], None, None),
-        ('measure-variance', stock, initial['variance'], dict(allocation['variance'], interval=0), 'fixed-variance'),
-        ('fixed-agreement', initial['agreement'], initial['agreement'], None, None),
-        ('measure-agreement', stock, initial['agreement'], dict(allocation['agreement'], interval=0), 'fixed-agreement'),
-    ]
-    cases = [dict(name=name, requested_recipe=asdict(requested), initial_recipe=asdict(effective),
-                  allocation=options, control=control)
-             for name, requested, effective, options, control in matrix]
-    names = [case['name'] for case in cases]
-    runs = []
-    for index, seed in enumerate(seeds):
-        offset = index % len(names)
-        runs.append(dict(seed=seed, path=f'seed-{seed}', order=names[offset:] + names[:offset],
-                         paths={name: f'seed-{seed}/{name}' for name in names}))
-    return dict(
-        version=1, seeds=list(seeds), settings=dict(
-            model=asdict(config), steps=steps, batch_size=batch, train_sequences=total_steps * batch,
-            training_tokens=steps * batch * config.sequence_len,
-            evaluation_interval=TOY_EVAL_INTERVAL if toy else DEFAULT_CONFIGS['1M']['eval_interval'],
-            validation_sequences=32 if toy else 544, test_sequences=32 if toy else 544,
-            checkpoint_interval=checkpoint_interval or (1 if toy else 10),
-            warmup_steps=WARMUP_STEPS, execution='cached-suffix', world=1, probe_interval=0,
-            mode='cpu-toy' if toy else 'l40s', matmul_precision='high',
-        ),
-        cases=cases, runs=runs, summary_path='summary.json',
-    )
+def launch_plan(launch):
+    if 'matrix' not in launch:
+        return selected_plan(False, seeds=launch['seeds'])
+    if launch['matrix'] != 'b-pilot':
+        raise ValueError('Launch has an unknown campaign matrix')
+    plan = selected_plan(False, matrix=launch['matrix'])
+    if launch['seeds'] != plan['seeds']:
+        raise ValueError('Launch seeds differ from the plan')
+    return plan
 
 
 def add_experiment_options(parser):
     parser.add_argument('--toy', action='store_true', help='Use synthetic data and a small CPU model.')
-    parser.add_argument('--seeds', type=int, nargs='+', default=DEFAULT_SEEDS)
+    parser.add_argument('--seeds', type=int, nargs='+')
+    parser.add_argument('--matrix', choices=('b-pilot',), help='Use the sealed B pilot plan.')
     parser.add_argument('--steps', type=int, help='Limit the toy run to 4–40 steps (default: 5).')
     parser.add_argument('--checkpoint-interval', type=int, help='Save state every N steps and at the end.')
 
@@ -126,7 +98,7 @@ def source_commit():
     return subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], text=True).strip()
 
 
-def actual_runtime(toy):
+def actual_runtime(toy, *, pilot=False):
     runtime = dict(
         device='cpu' if toy else 'cuda:0', python=platform.python_version(), torch=str(torch.__version__),
         system=platform.system(), architecture=platform.machine(), torch_threads=torch.get_num_threads(),
@@ -142,6 +114,17 @@ def actual_runtime(toy):
             raise ValueError('The GPU campaign requires PyTorch 2.10.0 with CUDA 12.8')
         runtime.update(gpu=gpu.name, gpu_memory_bytes=gpu.total_memory,
                        compute_capability=list(torch.cuda.get_device_capability(0)), cuda=torch.version.cuda)
+    if pilot:
+        runtime.update(
+            matmul_precision=torch.get_float32_matmul_precision(), autocast=None if toy else 'bfloat16',
+            deterministic_algorithms=torch.are_deterministic_algorithms_enabled(),
+            deterministic_warn_only=torch.is_deterministic_algorithms_warn_only_enabled(),
+        )
+        if not toy:
+            runtime.update(cuda_matmul_tf32=torch.backends.cuda.matmul.allow_tf32,
+                           cudnn_deterministic=torch.backends.cudnn.deterministic,
+                           cudnn_benchmark=torch.backends.cudnn.benchmark,
+                           cublas_workspace_config=os.environ.get('CUBLAS_WORKSPACE_CONFIG'))
     return runtime
 
 
@@ -151,21 +134,38 @@ def verified_data(directory):
     return verify_data(directory, ROOT / 'tokenizer/tokenizer.json', DATA_FILES)
 
 
+def seed_order(seed, count):
+    return torch.randperm(count, generator=torch.Generator().manual_seed(seed + 1))
+
+
+def tensor_identity(tensor):
+    return dict(shape=list(tensor.shape), sha256=data_hash(tensor))
+
+
+def pilot_data_identity(manifest, rows):
+    training, validation, _ = rows
+    return dict(tensors=dict(train=tensor_identity(training), validation=tensor_identity(validation)),
+                orders={str(seed): tensor_identity(seed_order(seed, len(training))) for seed in manifest['seeds']})
+
+
 def load_data(manifest, directory):
     settings = manifest['settings']
+    training, validation, testing = (settings[key] for key in
+                                     ('train_sequences', 'validation_sequences', 'test_sequences'))
     if settings['mode'] == 'cpu-toy':
-        rows = toy_data(settings['train_sequences'] // settings['batch_size'], settings['batch_size'],
-                        held_out=settings['validation_sequences'])
+        rows = (toy_data(training // settings['batch_size'], settings['batch_size'], held_out=validation)
+                if testing else (toy_sequences(training, 0), toy_sequences(validation, 1), None))
         return rows, dict(
-            source='toy rule', tensor_sha256={name: data_hash(tensor)
-                                             for name, tensor in zip(('train', 'validation', 'test'), rows)},
+            source='toy rule', tensor_sha256={name: data_hash(tensor) for name, tensor in
+                                             zip(('train', 'validation', 'test'), rows) if tensor is not None},
         )
+
     identity = verified_data(directory)
-    if identity != manifest['data']:
+    if 'data' in manifest and identity != manifest['data']:
         raise ValueError('Data differs from the experiment manifest')
-    counts = [settings[key] for key in ('train_sequences', 'validation_sequences', 'test_sequences')]
     sequence_len = settings['model']['sequence_len']
-    rows = tuple(load_sequences(directory / name, count, sequence_len) for name, count in zip(DATA_FILES, counts))
+    rows = tuple(load_sequences(directory / name, count, sequence_len) if count else None
+                 for name, count in zip(DATA_FILES, (training, validation, testing)))
     return rows, identity
 
 
@@ -191,8 +191,13 @@ def bind_manifest(output, manifest):
 
 def prepare_gpu(output, directory):
     launch = read_json(output / 'launch.json')
-    manifest = experiment_plan(False, launch['seeds'])
-    manifest.update(source=source_identity(launch['commit']), data=verified_data(directory),
+    manifest = launch_plan(launch)
+    if manifest['version'] == 2:
+        rows, data = load_data(manifest, directory)
+        manifest['loaded_data'] = pilot_data_identity(manifest, rows)
+    else:
+        data = verified_data(directory)
+    manifest.update(source=source_identity(launch['commit']), data=data,
                     runtime_requirements=dict(device='cuda:0', gpu='NVIDIA L40S', gpus=1,
                                               precision='bfloat16 autocast', torch='2.10.0', cuda='12.8'))
     bind_manifest(output, manifest)
@@ -200,18 +205,34 @@ def prepare_gpu(output, directory):
 
 def validated_manifest(output):
     manifest = read_json(output / 'manifest.json')
-    settings = manifest['settings']
-    toy = settings['mode'] == 'cpu-toy'
-    plan = experiment_plan(toy, manifest['seeds'], settings['steps'] if toy else None,
-                           settings['checkpoint_interval'])
-    if any(manifest[key] != value for key, value in plan.items()):
+    if not isinstance(manifest, dict) or type(manifest.get('version')) is not int:
+        raise ValueError('Manifest has an invalid version')
+    version = manifest['version']
+    v2_keys = {'matrix', 'test_enabled', 'tokens', 'loaded_data'}
+    if version == 1 and not manifest.keys() & v2_keys:
+        settings = manifest['settings']
+        toy = settings['mode'] == 'cpu-toy'
+        plan = experiment_plan(toy, manifest['seeds'], settings['steps'] if toy else None,
+                               settings['checkpoint_interval'])
+    elif version == 2 and v2_keys <= manifest.keys() and manifest['matrix'] == 'b-pilot':
+        toy = manifest['settings']['mode'] == 'cpu-toy'
+        plan = selected_plan(toy, matrix=manifest['matrix'])
+    else:
+        raise ValueError('Manifest has an unknown or inconsistent version and matrix')
+
+    bound_plan = {key: manifest.get(key) for key in plan}
+    if version == 2:
+        if (manifest.keys() != plan.keys() | {'source', 'data', 'runtime_requirements', 'loaded_data'}
+                or fingerprint(bound_plan) != fingerprint(plan)):
+            raise ValueError('Manifest case matrix or training configuration differs')
+    elif bound_plan != plan:
         raise ValueError('Manifest case matrix or training configuration differs')
     if toy:
         commit = source_commit()
     else:
         launch = read_json(output / 'launch.json')
-        if launch['seeds'] != manifest['seeds']:
-            raise ValueError('Launch seeds differ from the experiment manifest')
+        if launch_plan(launch) != plan:
+            raise ValueError('Launch plan differs from the experiment manifest')
         commit = launch['commit']
     if manifest['source'] != source_identity(commit):
         raise ValueError('Source differs from the experiment manifest')
@@ -219,8 +240,14 @@ def validated_manifest(output):
 
 
 def case_metadata(manifest, case, seed, runtime):
-    return dict(campaign_sha256=fingerprint(manifest), case=case, settings=manifest['settings'],
-                seed=seed, runtime=runtime)
+    metadata = dict(campaign_sha256=fingerprint(manifest), case=case, settings=manifest['settings'],
+                    seed=seed, runtime=runtime)
+    if manifest['version'] == 2:
+        data = manifest['loaded_data']
+        metadata.update(test_enabled=manifest['test_enabled'], data=dict(
+            **data['tensors'], order=data['orders'][str(seed)],
+        ))
+    return metadata
 
 
 def result_hashes(folder):
@@ -346,7 +373,7 @@ def run_case(folder, metadata, rows, device):
 def run_seed(output, manifest, entry, rows, runtime):
     seed = entry['seed']
     training, validation, testing = rows
-    order = torch.randperm(len(training), generator=torch.Generator().manual_seed(seed + 1))
+    order = seed_order(seed, len(training))
     rows = (training[order], validation, testing)
     directory = output / entry['path']
     directory.mkdir(parents=True, exist_ok=True)
@@ -372,20 +399,24 @@ def run_seed(output, manifest, entry, rows, runtime):
 
 
 def run_campaign(args):
+    torch.set_float32_matmul_precision('high')
     if args.toy:
         os.environ['CUDA_VISIBLE_DEVICES'] = ''
-    torch.set_float32_matmul_precision('high')
-    runtime = actual_runtime(args.toy)
-    if args.toy:
-        manifest = experiment_plan(True, args.seeds, args.steps, args.checkpoint_interval)
+        manifest = selected_plan(True, args.seeds, args.steps, args.checkpoint_interval, matrix=args.matrix)
+        runtime = actual_runtime(True, pilot=manifest['version'] == 2)
         rows, data = load_data(manifest, None)
+        if manifest['version'] == 2:
+            manifest['loaded_data'] = pilot_data_identity(manifest, rows)
         manifest.update(source=source_identity(source_commit()), data=data, runtime_requirements=runtime)
         bind_manifest(args.output, manifest)
     else:
         manifest = validated_manifest(args.output)
         if manifest['settings']['mode'] != 'l40s':
             raise ValueError('Use --toy to run this CPU experiment')
+        runtime = actual_runtime(False, pilot=manifest['version'] == 2)
         rows, _ = load_data(manifest, args.data_dir)
+        if manifest['version'] == 2 and pilot_data_identity(manifest, rows) != manifest['loaded_data']:
+            raise ValueError('Loaded tensors or order differ from the experiment manifest')
 
     entries = [entry for entry in manifest['runs'] if args.seed is None or entry['seed'] == args.seed]
     if not entries:
@@ -432,12 +463,13 @@ def main():
     args = parser.parse_args()
     try:
         if args.command == 'plan':
-            print(json.dumps(experiment_plan(args.toy, args.seeds, args.steps, args.checkpoint_interval), indent=2))
+            plan = selected_plan(args.toy, args.seeds, args.steps, args.checkpoint_interval, matrix=args.matrix)
+            print(json.dumps(plan, indent=2))
         elif args.command == 'prepare':
             prepare_gpu(args.output, args.data_dir)
         elif args.command == 'run':
             if not args.toy and (args.seed is None or args.steps is not None or args.checkpoint_interval is not None
-                                 or args.seeds != DEFAULT_SEEDS):
+                                 or args.seeds is not None or args.matrix is not None):
                 raise ValueError('GPU runs require --seed and take campaign settings from the Slurm manifest')
             run_campaign(args)
         else:

@@ -198,7 +198,7 @@ def test_pilot_cli_recovers_and_summarizes_both_seeds(tmp_path):
         assert identity['order'] == dict(shape=[320], sha256=data_hash(order))
         assert identity['train'] == dict(shape=[320, 65], sha256=data_hash(toy_sequences(320, 0)))
         assert identity['validation'] == dict(shape=[32, 65], sha256=data_hash(toy_sequences(32, 1)))
-        for case_dir in (path for path in seed_dir.iterdir() if path.is_dir()):
+        for case_dir in (path for path in seed_dir.iterdir() if path.is_dir() and not path.name.startswith('.')):
             result = read_json(case_dir / 'result.json')
             evaluated = [row for row in result['history'] if 'val_loss' in row]
             best = min(evaluated, key=lambda row: row['val_loss'])

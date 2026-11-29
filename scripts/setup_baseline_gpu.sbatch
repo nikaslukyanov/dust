@@ -14,22 +14,33 @@
 set -euo pipefail
 repo=$1
 experiment=$2
+track=${3:-}
 cd "$repo"
 module load anaconda/2023.09
 unset PYTHONPATH
 export PYTHONNOUSERSITE=1
-export PIP_DISABLE_PIP_VERSION_CHECK=1
-unset PIP_NO_CACHE_DIR
-export PIP_CACHE_DIR="$repo/.venv/pip-cache"
 env_dir="$repo/.venv/baseline-cu128"
-wheelhouse="$repo/.venv/wheelhouse-cu128"
-test -f "$wheelhouse/wheels.ready"
-python --version
-python -m venv "$env_dir"
-# Large CUDA wheels are staged and checksum-verified before submission. Keep
-# downloads off the setup job's critical path and retain smaller pip downloads.
-"$env_dir/bin/python" -m pip install --index-url https://pypi.org/simple "$wheelhouse"/*.whl
-"$env_dir/bin/python" -m pip install -r "$experiment/source/requirements.txt" pytest
+if [ "$track" = ab-b-pilot ]; then
+    test -x "$env_dir/bin/python"
+    "$env_dir/bin/python" - <<'PYTHON'
+from importlib.metadata import version
+import torch
+
+assert torch.__version__.split("+")[0] == "2.10.0" and torch.version.cuda == "12.8"
+assert version("tokenizers") == "0.23.1" and version("datasets") == "4.8.4"
+PYTHON
+else
+    export PIP_DISABLE_PIP_VERSION_CHECK=1
+    unset PIP_NO_CACHE_DIR
+    export PIP_CACHE_DIR="$repo/.venv/pip-cache"
+    wheelhouse="$repo/.venv/wheelhouse-cu128"
+    test -f "$wheelhouse/wheels.ready"
+    python --version
+    python -m venv "$env_dir"
+    # Large CUDA wheels are staged and checksum-verified before submission.
+    "$env_dir/bin/python" -m pip install --index-url https://pypi.org/simple "$wheelhouse"/*.whl
+    "$env_dir/bin/python" -m pip install -r "$experiment/source/requirements.txt" pytest
+fi
 "$env_dir/bin/python" -m pip check
 "$env_dir/bin/python" -m pip freeze > "$experiment/environment.txt"
 "$env_dir/bin/python" -c 'import torch, tokenizers, datasets; assert torch.__version__.startswith("2.10.0"); assert torch.version.cuda == "12.8"; print("CUDA wheel ready:", torch.__version__, torch.version.cuda)'
@@ -42,7 +53,7 @@ cd "$experiment/source"
     new_implementation/test_suffix.py new_implementation/test_gradient_check.py \
     new_implementation/test_checkpoint.py new_implementation/test_training.py \
     --basetemp="$experiment/cpu-tests"
-if [ "${3:-}" = ab ]; then
+if [ "$track" = ab ] || [ "$track" = ab-b-pilot ]; then
     "$env_dir/bin/python" scripts/ab_experiment.py prepare --output "$experiment" --data-dir "$repo/data"
 fi
 date --iso-8601=seconds > "$experiment/environment.ready"
