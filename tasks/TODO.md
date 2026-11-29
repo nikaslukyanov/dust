@@ -456,9 +456,13 @@ more draws to the groups whose estimate is least reliable.
 - [x] **B pilot runner and CPU verification.** Ran all 30 validation-only toy cases and recovered
       seed 81 after a checkpoint with a changed allocation. Verified the paired summary and Slurm
       dry run. [Verification](../runs/budget-development/b-pilot-lifecycle.md).
-- [ ] **(GPU) Smaller draw budgets and allocation intervals.** Run and summarize `b-pilot` on
-      Insomnia. The pilot compares 128 and 256 direct draws and allocation intervals 1, 4, and 8.
-      [Pilot commands](../README.md#budget-and-allocation-interval-pilot).
+- [x] **(GPU) Smaller draw budgets and allocation intervals.** The two L40S jobs completed 30
+      validation-only cases in total at 128 or 256 direct draws. CPU job `14175311` verified all full
+      states and best-weight receipts. The archive reproduces all 13 paired comparisons.
+      [Pilot results](../results/b-pilot/README.md).
+- [ ] **(GPU) Optimizer tuning and final comparison.** Run the bounded learning-rate and
+      momentum grid with validation-only selection, then compare the selected configurations on
+      the reserved seeds.
 
 ## Track 3 — perturb several groups at once and untangle them (C) — built and CPU-tested; first result is negative
 
