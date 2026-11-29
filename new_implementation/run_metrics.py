@@ -23,6 +23,7 @@ disturbing training: it saves and restores the perturbation generator, so a prob
 like an unprobed one.
 """
 import json
+import sys
 import time
 from contextlib import contextmanager
 
@@ -31,6 +32,12 @@ import torch
 from accounting import RunMeters, analytic_cost, block_flops, head_flops, measure, window_sizes
 
 ALLOCATION_FIELDS = ('writers', 'hidden', 'hubs', 'embedding', 'head', 'local', 'nrep')
+TRAINING_PHASES = frozenset(('clean', 'direct', 'embedding', 'hubs', 'head', 'local', 'scalars'))
+HISTORY_TOTALS = ('flops', 'flops_executed', 'forward_equivalents', 'draws', 'train_seconds')
+
+
+def nonnegative(value):
+    return type(value) in (int, float) and 0 <= value <= sys.float_info.max
 
 
 def allocation(settings):
@@ -153,6 +160,54 @@ class TrainingLog:
         self.elapsed_before, self.started = state['elapsed'], time.monotonic()
         self.last_allocation = state['last_allocation']
         self.meters = RunMeters(**state['meters'])
+
+
+def validate_completed_result(result, extra, *, world, test_enabled):
+    fields = {'history', 'best_step', 'best_val', 'timing'}
+    if test_enabled:
+        fields.add('test_at_best_val')
+    if not isinstance(result, dict) or result.keys() != fields:
+        raise ValueError('Completed result has invalid fields')
+    history = result['history']
+    saved_history = extra['history']
+    if not isinstance(history, list) or not 2 <= len(history) <= len(saved_history):
+        raise ValueError('Completed result has invalid history length')
+    if (json.dumps(history, sort_keys=True) != json.dumps(saved_history[:len(history)], sort_keys=True)
+            or 'val_loss' not in history[-1]):
+        raise ValueError('Completed result history disagrees with its checkpoint')
+    best = min((row for row in history if 'val_loss' in row), key=lambda row: row['val_loss'])
+    if (not nonnegative(result['best_val']) or type(result['best_step']) is not int
+            or (result['best_step'], result['best_val']) != (best['step'], best['val_loss'])
+            or (test_enabled and not nonnegative(result['test_at_best_val']))):
+        raise ValueError('Completed result has invalid losses or best step')
+
+    log = extra['log']
+    host = [row['step_host_ms'] for row in history[1:]]
+    gpu = [row['step_gpu_ms'] for row in history[1:] if 'step_gpu_ms' in row]
+    meters = RunMeters(warmup=log['meters']['warmup'], step_host_ms=host, step_gpu_ms=gpu)
+    expected = meters.summary(world=world)
+    expected['peak_memory_gib'] = history[-1].get('peak_memory_gib', 0.0)
+    timing = result['timing']
+    elapsed = timing.get('elapsed_seconds') if isinstance(timing, dict) else None
+    if (not isinstance(timing, dict) or timing.keys() != expected.keys() | {'totals', 'elapsed_seconds'}
+            or any(type(timing[key]) is not type(value) or timing[key] != value
+                   for key, value in expected.items())
+            or not nonnegative(expected['peak_memory_gib']) or not nonnegative(elapsed)
+            or elapsed < max(history[-1]['elapsed_seconds'], expected['wall_seconds'])):
+        raise ValueError('Completed result timing disagrees with its history')
+
+    totals, saved_totals = timing['totals'], log['totals']
+    if (not isinstance(totals, dict) or totals.keys() != saved_totals.keys()
+            or any(not nonnegative(value) for value in totals.values())
+            or any(value > elapsed for key, value in totals.items() if key.endswith('_seconds'))
+            or any(totals[key] != history[-1][key] for key in HISTORY_TOTALS)):
+        raise ValueError('Completed result totals disagree with its history')
+    if len(history) == len(saved_history) and (
+        any(totals[key] != value for key, value in saved_totals.items() if key != 'checkpoint_seconds')
+        or totals['checkpoint_seconds'] < saved_totals['checkpoint_seconds']
+        or elapsed < log['elapsed']
+    ):
+        raise ValueError('Completed result timing disagrees with its checkpoint')
 
 
 def gradient_probe(estimator, x, y, seeds=(0,), sync=False, precision='fp32', chunk=1):

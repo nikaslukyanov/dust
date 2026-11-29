@@ -45,7 +45,7 @@ from checkpoint import (  # noqa: E402
 from tracking import WandbLogger  # noqa: E402
 from groups import LOCAL_GROUPS, layer_of  # noqa: E402
 from multiplexing import KINDS, centered, code_length, codebook  # noqa: E402
-from run_metrics import TrainingLog, dust_update_cost, gradient_probe  # noqa: E402
+from run_metrics import TrainingLog, dust_update_cost, gradient_probe, validate_completed_result  # noqa: E402
 
 
 @dataclass
@@ -765,19 +765,14 @@ def atomic_write_text(path, text):
     pending.replace(path)
 
 
-def completed_distributed_result(output, extra, testing):
+def completed_distributed_result(output, extra, testing, world):
     path = output / 'result.json'
     if not path.is_file():
         return None
     result = json.loads(path.read_text())
-    history = result['history']
-    if 0 < len(history) < len(extra['history']) and history == extra['history'][:len(history)]:
+    validate_completed_result(result, extra, world=world, test_enabled=testing is not None)
+    if len(result['history']) < len(extra['history']):
         return None  # A longer run committed its checkpoint before replacing an earlier result.
-    if (history != extra['history'] or result['best_val'] != extra['best']
-            or result['best_step'] != extra['best_step'] or not isinstance(result['timing'], dict)
-            or ('test_at_best_val' in result) != (testing is not None)
-            or (testing is not None and not math.isfinite(result['test_at_best_val']))):
-        raise ValueError('Completed result disagrees with its checkpoint')
     best = torch.load(output / 'best.pt', map_location='cpu', weights_only=True)
     expected = extra['best_state']
     if not isinstance(best, dict) or best.keys() != expected.keys() or any(
@@ -910,7 +905,7 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
                     if extra['history'] != expected:
                         raise ValueError('Checkpoint history differs from metrics.jsonl')
                     if state['step'] == steps:
-                        completed = completed_distributed_result(output, extra, testing)
+                        completed = completed_distributed_result(output, extra, testing, world)
                         if completed is not None and prefix != metrics_file.read_text():
                             raise ValueError('Completed metrics contain records after the committed checkpoint')
 
