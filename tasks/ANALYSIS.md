@@ -179,6 +179,6 @@ seed 42 and one frozen batch. The five ordinary host timing medians were 8.043, 
 5.105, and 5.103 s respectively. All five separately profiled estimates linked efficient SDPA
 operators to their CUDA kernels. The coded recipes used 144 direct forward rows compared with
 256 in the other cases. The trace-derived host issue model undershot the five estimate windows
-by 1.699 to 2.666 s. The traces measure occupancy but leave compute, DRAM, and host-launch
+by 1.699 to 2.666 s. The traces record GPU activity and idle intervals but leave compute, DRAM, and host-launch
 causation unresolved. The fixed-batch estimates do not establish relative training performance.
 [L40S calibration record](../results/gpu-calibration/README.md)
