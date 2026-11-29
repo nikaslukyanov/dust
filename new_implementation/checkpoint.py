@@ -16,10 +16,12 @@ What is captured:
 Each rank writes an immutable payload with its own RNG state. Rank zero publishes a descriptor
 after all ranks stage matching shared state. Resume opens only the generation in that descriptor.
 """
+from copy import copy
 from dataclasses import asdict, dataclass
 import hashlib
 from itertools import islice
 import json
+import math
 from pathlib import Path
 import re
 from uuid import uuid4
@@ -47,7 +49,7 @@ def read_metrics_prefix(path, step):
     return records, ''.join(line + '\n' for line in lines)
 
 
-def validate_training_state(state, model, optimizer):
+def validate_training_state(state, model, optimizer, *, has_best=True):
     def check_tensors(saved, current, label):
         if not isinstance(saved, dict) or saved.keys() != current.keys() or any(
             not isinstance(value, torch.Tensor) or value.shape != current[name].shape
@@ -60,7 +62,11 @@ def validate_training_state(state, model, optimizer):
 
     parameters = model.state_dict()
     check_tensors(state['model'], parameters, 'model')
-    check_tensors(state['extra']['best_state'], parameters, 'best state')
+    best = state['extra']['best_state']
+    if has_best:
+        check_tensors(best, parameters, 'best state')
+    elif best is not None:
+        raise ValueError('Only rank zero may carry checkpoint best weights')
 
     saved = state['optimizer']
     groups = optimizer.state_dict()['param_groups']
@@ -76,6 +82,80 @@ def validate_training_state(state, model, optimizer):
     ):
         raise ValueError('invalid checkpoint optimizer momentum state')
     check_tensors({key: entry['momentum_buffer'] for key, entry in buffers.items()}, expected, 'optimizer')
+
+
+def validate_distributed_training(state, model, optimizer, estimator, allocator, run_log, steps):
+    step, extra = state['step'], state['extra']
+    if not 1 <= step <= steps:
+        raise ValueError(f'Invalid checkpoint step {step} for a {steps}-step run')
+    validate_training_state(state, model, optimizer, has_best=state['rank'] == 0)
+
+    saved = state['allocator_state']
+    settings = estimator.settings
+    if allocator is None:
+        if saved is not None:
+            raise ValueError('Fixed training checkpoint has allocation state')
+    else:
+        restored = copy(allocator)
+        restored.validate_state(saved)
+        restored.load_state_dict(saved)
+        settings = restored.recipe(settings)
+    if asdict(settings) != state['settings']:
+        raise ValueError('Checkpoint settings disagree with the next-step recipe')
+
+    def check_rng(device, saved):
+        try:
+            torch.Generator(device).set_state(saved)
+        except (TypeError, RuntimeError) as failure:
+            raise ValueError(f'Invalid checkpoint RNG state for {device}') from failure
+
+    check_rng(estimator.device, state['generator'])
+    check_rng('cpu', state['torch_rng'])
+    cuda = state['cuda_rng']
+    if torch.cuda.is_available():
+        if not isinstance(cuda, list) or len(cuda) != torch.cuda.device_count():
+            raise ValueError('Invalid checkpoint CUDA RNG list')
+        for index, saved_rng in enumerate(cuda):
+            check_rng(f'cuda:{index}', saved_rng)
+    elif cuda is not None:
+        raise ValueError('Checkpoint contains CUDA RNG state on a CPU host')
+
+    validate_distributed_history(extra, step, run_log)
+
+
+def validate_distributed_history(extra, step, run_log):
+    def nonnegative(value):
+        return type(value) in (int, float) and math.isfinite(value) and value >= 0
+
+    history = extra['history']
+    if (not isinstance(history, list) or len(history) != step + 1
+            or any(not isinstance(row, dict) or type(row.get('step')) is not int or row['step'] != index
+                   for index, row in enumerate(history))
+            or history[0].keys() != {'step', 'val_loss'}
+            or any(not nonnegative(row.get('train_loss')) for row in history[1:])
+            or any(not nonnegative(row['val_loss']) for row in history if 'val_loss' in row)):
+        raise ValueError('Invalid checkpoint history')
+    best = min((row for row in history if 'val_loss' in row), key=lambda row: row['val_loss'])
+    if type(extra['best_step']) is not int or (extra['best_step'], extra['best']) != (best['step'], best['val_loss']):
+        raise ValueError('Checkpoint best step or loss differs from its history')
+    log = extra['log']
+    meters, totals = log['meters'], log['totals']
+    expected = run_log.state_dict()
+    if (log.keys() != expected.keys() or not nonnegative(log['elapsed'])
+            or meters.keys() != expected['meters'].keys() or meters['warmup'] != expected['meters']['warmup']
+            or type(meters['peak_memory_bytes']) is not int or meters['peak_memory_bytes'] < 0
+            or meters['eval_seconds'] != []
+            or totals.keys() != expected['totals'].keys() or any(not nonnegative(value) for value in totals.values())
+            or any(totals[key] != history[-1][key]
+                   for key in ('flops', 'flops_executed', 'forward_equivalents', 'draws', 'train_seconds'))):
+        raise ValueError('Invalid checkpoint log totals or meters')
+    for key in ('step_host_ms', 'step_gpu_ms'):
+        if (meters[key] != [row[key] for row in history[1:] if key in row]
+                or not all(nonnegative(value) for value in meters[key])):
+            raise ValueError('Checkpoint timing meters differ from its history')
+    active = next((row['allocation'] for row in reversed(history) if 'allocation' in row), None)
+    if active is None or log['last_allocation'] != active:
+        raise ValueError('Checkpoint log allocation differs from its history')
 
 
 def checkpoint_path(base, rank=0, world=1):

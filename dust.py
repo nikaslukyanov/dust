@@ -18,6 +18,7 @@ No autograd or backward pass is used. One update (DUST.step):
 import argparse
 from contextlib import contextmanager, nullcontext
 from dataclasses import asdict, dataclass
+from datetime import timedelta
 from functools import partial
 import hashlib
 import json
@@ -38,8 +39,8 @@ sys.path.append(str(Path(__file__).resolve().parent / 'new_implementation'))
 from accounting import ACCOUNTING_VERSION, validate_checkpoint_accounting  # noqa: E402
 from allocation import Allocator, draw_costs  # noqa: E402
 from checkpoint import (  # noqa: E402
-    checkpoint_path, load_state, read_metrics_prefix, save_state, validate_training_state,
-    validation_checkpoint_identity,
+    descriptor_path, file_hash, load_state, read_distributed_state, read_metrics_prefix, save_state,
+    validate_distributed_training, validate_training_state, validation_checkpoint_identity,
 )
 from tracking import WandbLogger  # noqa: E402
 from groups import LOCAL_GROUPS, layer_of  # noqa: E402
@@ -746,14 +747,6 @@ def make_allocator(model, optimizer, config, settings, *, world=1, batch_size=8,
     return Allocator(settings, world=world, weights=weights, costs=costs, code_order=order, **options)
 
 
-def file_hash(path):
-    digest = hashlib.sha256()
-    with open(path, 'rb') as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b''):
-            digest.update(block)
-    return digest.hexdigest()
-
-
 def data_hash(*tensors):
     """SHA-256 of token tensors, so a resumed run can check it sees the same data."""
     digest = hashlib.sha256()
@@ -772,6 +765,29 @@ def atomic_write_text(path, text):
     pending.replace(path)
 
 
+def completed_distributed_result(output, extra, testing):
+    path = output / 'result.json'
+    if not path.is_file():
+        return None
+    result = json.loads(path.read_text())
+    history = result['history']
+    if 0 < len(history) < len(extra['history']) and history == extra['history'][:len(history)]:
+        return None  # A longer run committed its checkpoint before replacing an earlier result.
+    if (history != extra['history'] or result['best_val'] != extra['best']
+            or result['best_step'] != extra['best_step'] or not isinstance(result['timing'], dict)
+            or ('test_at_best_val' in result) != (testing is not None)
+            or (testing is not None and not math.isfinite(result['test_at_best_val']))):
+        raise ValueError('Completed result disagrees with its checkpoint')
+    best = torch.load(output / 'best.pt', map_location='cpu', weights_only=True)
+    expected = extra['best_state']
+    if not isinstance(best, dict) or best.keys() != expected.keys() or any(
+        not isinstance(value, torch.Tensor) or value.dtype != expected[name].dtype
+        or not torch.equal(value, expected[name]) for name, value in best.items()
+    ):
+        raise ValueError('Completed best weights disagree with their checkpoint')
+    return result
+
+
 def train(config, settings, training, validation, testing, output, *, steps, eval_interval, seed=42,
           device=torch.device('cpu'), rank=0, world=1, suffix=True, batch_size=8, checkpoint_interval=0,
           resume=False, probe_interval=0, probe_seeds=(0,), allocation=None, multiplex=None, metadata=None,
@@ -788,7 +804,8 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
       per phase -- clean, direct, embedding, hubs, head, local, scalars);
     - best.pt: weights at the best validation loss; result.json: best val, test at best val, history,
       timing summary;
-    - state.pt (every rank, every ``checkpoint_interval`` steps and at the end): resumable full state.
+    - state.pt (one process) or state.pt.distributed.json (multiple ranks): resumable full state.
+      Checkpoints are published every ``checkpoint_interval`` steps and at the end.
       ``resume=True`` checks the accounting version, model, recipe, seed, world size and data before
       rewinding metrics.jsonl to the checkpoint.
 
@@ -824,8 +841,10 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
                        allocation=allocation, multiplex=multiplex)
     if testing is None:
         fingerprint.update(validation_checkpoint_identity(metadata))
-    if resume_payload is not None and (not resume or testing is not None):
-        raise ValueError('A resume payload requires validation-only resume')
+    elif world > 1:
+        fingerprint['test_sha256'] = data_hash(testing)
+    if resume_payload is not None and (not resume or testing is not None or world > 1):
+        raise ValueError('A resume payload requires single-process validation-only resume')
 
     model = make_model(config, device, seed)
     optimizer = make_optimizer(model, settings)
@@ -857,23 +876,10 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
                    multiplex=multiplex is not None)
     run_log = TrainingLog(cost, world=world)
 
-    if resume:
-        if not checkpoint_path(state_file, rank, world).is_file():
-            raise FileNotFoundError(f'Nothing to resume: {checkpoint_path(state_file, rank, world)} does not exist')
-    elif output.exists() and any(output.iterdir()):
+    if not resume and output.exists() and any(output.iterdir()):
         raise FileExistsError(f'Choose an empty output directory: {output}')
-    if rank == 0:
-        output.mkdir(parents=True, exist_ok=True)
-    if world > 1:
-        torch.distributed.barrier()
-    if resume:
-        state = None if resume_payload is None else resume_payload.state
-        if state is not None:
-            validate_training_state(state, model, optimizer)
-        restored_allocator = allocator if adaptive_multiplexing or state is not None else None
-        start, allocator_state, extra = load_state(state_file, model=model, optimizer=optimizer,
-                                                   estimator=estimator, rank=rank, world=world,
-                                                   allocator=restored_allocator, state=state)
+
+    def check_fingerprint(extra):
         validate_checkpoint_accounting(extra)
         saved = extra['fingerprint']
         changed = sorted(k for k in fingerprint if saved.get(k) != fingerprint[k])
@@ -881,14 +887,56 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
             changed.append('test_enabled')
         if changed:
             raise ValueError(f'Cannot resume {output}: the run differs from the checkpoint in {changed}')
+
+    if resume:
+        prefix = completed = None
+        state = None if resume_payload is None else resume_payload.state
+        if world > 1:
+            def validate(state):
+                nonlocal prefix, completed
+                extra = state['extra']
+                check_fingerprint(extra)
+                validate_distributed_training(state, model, optimizer, estimator, allocator, run_log, steps)
+                if rank == 0:
+                    records, prefix = read_metrics_prefix(metrics_file, state['step'])
+                    expected = [dict(step=0, val_loss=records[0]['val_loss']), *records[1:]]
+                    if extra['history'] != expected:
+                        raise ValueError('Checkpoint history differs from metrics.jsonl')
+                    if state['step'] == steps:
+                        completed = completed_distributed_result(output, extra, testing)
+                        if completed is not None and prefix != metrics_file.read_text():
+                            raise ValueError('Completed metrics contain records after the committed checkpoint')
+
+            state = read_distributed_state(state_file, rank=rank, world=world, validate=validate)
+            if state['step'] == steps:
+                reopen = [completed is not None]
+                torch.distributed.broadcast_object_list(reopen, src=0)
+                if reopen[0]:
+                    estimator.close()
+                    return completed
+        elif state is not None:
+            validate_training_state(state, model, optimizer)
+        elif not state_file.is_file() and not descriptor_path(state_file).is_file():
+            raise FileNotFoundError(f'Nothing to resume: {state_file} does not exist')
+        restored_allocator = allocator if adaptive_multiplexing or state is not None else None
+        start, allocator_state, extra = load_state(state_file, model=model, optimizer=optimizer,
+                                                   estimator=estimator, rank=rank, world=world,
+                                                   allocator=restored_allocator, state=state)
+        if world == 1:
+            check_fingerprint(extra)
         if allocator is not None and restored_allocator is None:
             allocator.load_state_dict(allocator_state)
             estimator.settings = allocator.recipe(settings)
         best, best_step, best_state, history = extra['best'], extra['best_step'], extra['best_state'], extra['history']
         run_log.load_state_dict(extra['log'])
-        if rank == 0:
+        if rank == 0 and world == 1:
             prefix = (read_metrics_prefix(metrics_file, start)[1] if resume_payload is None
                       else resume_payload.metrics_prefix)
+    else:
+        if rank == 0:
+            output.mkdir(parents=True, exist_ok=True)
+        if world > 1:
+            torch.distributed.barrier()
     tracker = WandbLogger(output, metadata, resume=resume, **wandb) if wandb and rank == 0 else None
 
     def save_best():
@@ -1069,7 +1117,7 @@ def main():
         device = torch.device(args.device)
     torch.set_float32_matmul_precision('high')
     if world > 1:
-        torch.distributed.init_process_group('nccl', device_id=device)
+        torch.distributed.init_process_group('nccl', device_id=device, timeout=timedelta(minutes=5))
     if min(args.checkpoint_interval, args.probe_interval) < 0 or args.probe_seeds < 1:
         parser.error('--checkpoint-interval and --probe-interval must be >= 0, --probe-seeds >= 1')
     if args.allocation_interval < 0:
