@@ -206,6 +206,13 @@ metric. The new GPU sweep has three seeds and one repetition per seed; the SDPA 
 - [x] **`new_implementation/profiling.py` — the torch.profiler harness.** Produces the per-op and
       per-phase breakdown and a timeline trace, plus a quick "double the batch and see if the time
       doubles" test that says whether we're GPU-bound or launch-bound before trusting any savings number.
+- [x] **Gradient quality/cost extension implemented and CPU verified.** Strict FP32 references
+      disable ambient autocast and restore precision settings. The frozen CLI scopes inference
+      around estimates, discards configurable warm-ups, reports per-matrix/layer-type statistics,
+      empirical bias and sample variance, and fits signed cosine means against nominal K.
+      Raw seed samples, exact recipes, separate needed/executed axes and unavailable populations
+      remain auditable. [Commands and metric definitions](../README.md#frozen-model-diagnostics).
+      **The initialized/trained L40S population ladder remains pending.**
 - [x] **Frozen-model diagnostics CLI** (`scripts/gpu_diagnostics.py`): `profile` keeps ordinary,
       synchronized-phase, and profiler timings separate. `quality` reuses one model and batch for
       the shipped populations, with FP32 chunked backprop and bf16 DUST on CUDA. Both record source,
