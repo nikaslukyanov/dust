@@ -42,7 +42,7 @@ Done on branch `run-pipeline-fixes` (2026-11-18):
       record; executed matches PyTorch's own count exactly on full and sliding windows.
 
 Still to build:
-- [ ] Campaign plots and Track D. Smaller model configs remain out of scope.
+- [ ] Campaign plots and GPU evaluation for Track D. Smaller model configs remain out of scope.
 
 ### 2. Out of scope (decided 2026-11-18)
 
@@ -297,6 +297,10 @@ deliberately broken version of the code must fail it. Run: `python -m pytest new
       val + best weights. Fixed `checkpoint.load_state` for CUDA generators (`set_state` needs a CPU
       tensor) — verified on GPU by the preflight resume check (L40S: weight difference 0.0, generator
       state identical). Backprop baseline has logging but no resume.
+- [ ] **Recover a torn metrics tail.** Direct `dust.train` resume currently parses JSON rows beyond
+      the committed checkpoint before truncating them. A partially written later row can block
+      recovery. Validate the committed prefix and saved next-step state before rewriting artifacts;
+      cover a malformed trailing row in the campaign/recovery verification.
 - [x] **`toy.py` + `--toy` / `--device`** — CPU smoke runs of both trainers (DUST: val 8.32 → ~2.1 in
       40 steps, ~15 s). **`test_training.py`**: train() = bare `DUST.step` loop; both methods learn; logged
       cost = steps × analytic cost (draws checked against `groups`); eval excluded from train time; the
@@ -383,9 +387,9 @@ more draws to the groups whose estimate is least reliable.
       of the way, and each allocation used from the step after the one that measured it.
   - **`variance`** (Neyman): draws ∝ per-draw noise. Units: each block's `writers`, each block's
     `hidden`, and `embedding`.
-  - **`agreement`** (gradient agreement / the norm test): draws ∝ noise² ÷ signal², which brings every
-    unit to the same cosine between its two half-population estimates. Scale-free, so it also
-    reallocates the `hubs`.
+  - **`agreement`** (gradient agreement / the norm test): draws ∝ noise² ÷ signal², which targets a
+    shared moment-based proxy for cosine between half-population estimates. The ratio is scale-free,
+    so the policy also reallocates the `hubs`.
 - [x] **Split measurement hook.** `DUST.direct_errors(split=True)` sums the draw chunks it already
       runs into two halves. `split_statistics()` reports per-draw variance, squared gradient norm,
       and half-to-half cosine. The hook adds no forward pass and leaves the gradient estimate
@@ -505,13 +509,19 @@ separate out each group's individual effect afterward.
 - [ ] **Learning-rate retune for C.** Hadamard estimates omit the stock (1 − 1/nrep) centering
       factor, so the same learning rate gives a larger step.
 
-## Track D — combine B and C — todo
+## Track D adaptive multiplexing
 
-- [ ] Make adaptive allocation and multiplexing agree on sizes (draw counts vs code lengths), integrate
-      them, and attribute the speedup to each piece against baselines A, B, and C.
-      `dust.train` refuses `allocation` together with `multiplex` until this exists. What it needs:
-      multiplexed writers + hidden draw from one count per block (one allocation unit, in multiples of
-      the code length 4), and the split-half measurement taken over whole code sequences.
+- [x] **CPU implementation.** Each block's writers and hidden layer share one allocation count.
+  Split measurement uses whole sequences for both code kinds. CPU checks cover exact draw budgets,
+  FLOP caps with legal rounding slack, and one-rank resume after reallocation.
+  [Run the matched toy commands](../README.md#adaptive-multiplexing-on-cpu).
+- [ ] **(GPU) Frozen-estimator pilot.** Check bf16 coded noise, alignment to FP32 reference gradients,
+  and measured cost on the real model. Use disjoint seeds for allocation calibration and evaluation.
+- [ ] **(GPU) Training comparison.** Use the frozen-estimator pilot to select bounded settings for
+  short matched A/B/C/D runs. Compare D with C to measure allocation and D with B to measure coding.
+  Evaluate held-out loss and timed work before extending any campaign.
+- [ ] **(GPU) Distributed recovery.** Verify live collectives and rejection of incompatible
+  checkpoint sets before rank 0 changes run artifacts.
 
 ## Model sizes — todo
 

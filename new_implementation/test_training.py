@@ -252,3 +252,19 @@ def test_command_lines(tmp_path):
                    '--output', str(tmp_path / 'bp'))
     assert baseline.returncode == 0, baseline.stderr
     assert (tmp_path / 'bp' / 'result.json').is_file()
+
+
+def test_coded_adaptive_command_line_metadata(tmp_path):
+    output = tmp_path / 'coded'
+    result = cli('dust.py', '--toy', '--toy-scale', '4', '--device', 'cpu', '--steps', '1',
+                 '--multiplex', 'hadamard', '--adaptive', '--allocation-interval', '0',
+                 '--output', str(output))
+    assert result.returncode == 0, result.stderr
+    config = json.loads((output / 'config.json').read_text())
+    assert config['recipe']['nrep'] == 2
+    assert config['adaptive_multiplexing']['code_order'] == 4
+    assert config['reward_centering'] == {
+        'coded': 'code-column mean over the full code sequence',
+        'uncoded_direct': 'per-token local draw-chunk mean, skipped at nrep=1',
+        'rescaling': False,
+    }
