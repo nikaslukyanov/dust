@@ -156,6 +156,101 @@ def test_two_estimate_windows_exclude_intervening_work_and_clip_boundary():
     assert first['devices'][0]['idle']['total_ns'] == 8_000
 
 
+def test_estimate_with_contained_issuer_and_positive_kernel_is_complete():
+    result = summary([
+        phase('estimate', 0, 10), phase('direct', 0, 8, tid=99),
+        api(1, 2, 1, tid=99), gpu(2, 5, 1),
+    ])
+    assert result['status'] == 'complete'
+    window, = result['windows']
+    assert (window['status'], window['reasons']) == ('complete', [])
+    assert window['host_apis']['linked_launches']['count'] == 1
+    device, = window['devices']
+    assert device['idle']['total_ns'] == 7_000
+
+
+def test_copy_only_estimate_cannot_borrow_kernel_evidence_from_another_window():
+    result = summary([
+        phase('estimate', 0, 10), phase('direct', 0, 8), api(1, 2, 1), gpu(2, 5, 1),
+        phase('estimate', 20, 30), phase('readout', 20, 28),
+        api(21, 22, 2, name='cudaMemcpyAsync'),
+        gpu(22, 25, 2, kind='gpu_memcpy', name='Memcpy DtoH', bytes=16),
+    ])
+    assert result['status'] == 'degraded'
+    assert result['reasons'] == ['no_kernel_activity']
+    first, second = result['windows']
+    assert first['status'] == 'complete'
+    assert first['devices'][0]['idle']['total_ns'] == 7_000
+    assert (second['status'], second['reasons']) == ('degraded', ['no_kernel_activity'])
+    device, = second['devices']
+    assert device['busy_ns'] == 3_000
+    assert device['idle']['total_ns'] is None
+    assert device['copy_bytes_by_direction'] == {'DtoH': 16}
+
+
+def test_copy_only_device_cannot_borrow_kernel_evidence_from_a_peer():
+    result = summary([
+        phase('estimate', 0, 10), phase('direct', 0, 8), api(1, 2, 1), gpu(2, 5, 1),
+        api(2, 3, 2, name='cudaMemcpyAsync'),
+        gpu(4, 6, 2, device=1, kind='gpu_memcpy', name='Memcpy HtoD', bytes=32),
+    ])
+    window, = result['windows']
+    kernel_device, copy_device = window['devices']
+    assert copy_device['idle']['total_ns'] is None
+    assert copy_device['reasons'] == ['no_kernel_activity']
+    assert copy_device['copy_bytes_by_direction'] == {'HtoD': 32}
+    assert kernel_device['idle']['total_ns'] == 7_000
+    assert (window['status'], window['reasons']) == ('degraded', ['no_kernel_activity'])
+    assert result['status'] == 'degraded'
+
+
+def test_zero_duration_kernel_preserves_count_without_proving_a_complete_estimate():
+    result = summary([phase('estimate', 0, 10), phase('direct', 0, 8), api(1, 2, 1), gpu(2, 2, 1)])
+    assert result['status'] == 'degraded'
+    assert result['reasons'] == ['no_kernel_activity']
+    window, = result['windows']
+    assert (window['status'], window['reasons']) == ('degraded', ['no_kernel_activity'])
+    device, = window['devices']
+    assert device['work']['kernel'] == dict(count=1, raw_sum_ns=0, union_ns=0)
+    assert device['busy_ns'] == 0
+    assert device['idle']['total_ns'] is None
+
+
+def test_delayed_kernel_degrades_the_window_but_retains_its_issuing_phase():
+    result = summary([
+        phase('estimate', 0, 10), phase('direct', 0, 8),
+        api(1, 2, 1), api(2, 3, 2), gpu(3, 4, 1),
+        phase('estimate', 20, 30), gpu(23, 25, 2),
+    ])
+    assert result['status'] == 'degraded'
+    assert result['reasons'] == ['issuer_outside_estimate_window']
+    first, second = result['windows']
+    assert first['status'] == 'complete'
+    assert first['devices'][0]['idle']['total_ns'] == 9_000
+    assert (second['status'], second['reasons']) == ('degraded', ['issuer_outside_estimate_window'])
+    assert second['host_apis']['linked_launches']['count'] == 0
+    device, = second['devices']
+    assert device['phase_partition_ns'] == {'direct': 2_000}
+    assert device['work']['kernel'] == dict(count=1, raw_sum_ns=2_000, union_ns=2_000)
+    assert device['idle'] == dict(leading_ns=3_000, interior_ns=0, trailing_ns=5_000, total_ns=None)
+
+
+@pytest.mark.parametrize('issuer', [(-4, -2), (-1, 2)])
+def test_warmup_issuer_must_be_contained_in_estimate(issuer):
+    result = summary([
+        phase('direct', -5, 4), api(*issuer, 1),
+        phase('estimate', 0, 10), gpu(2, 5, 1),
+    ])
+    assert result['status'] == 'degraded'
+    assert result['reasons'] == ['issuer_outside_estimate_window']
+    window, = result['windows']
+    assert (window['status'], window['reasons']) == ('degraded', ['issuer_outside_estimate_window'])
+    device, = window['devices']
+    assert device['phase_partition_ns'] == {'direct': 3_000}
+    assert device['busy_ns'] == 3_000
+    assert device['idle']['total_ns'] is None
+
+
 def test_copy_only_and_cpu_only_evidence():
     copy_only = summary([gpu(1, 2, kind='gpu_memcpy')])
     assert copy_only['status'] == 'degraded'
