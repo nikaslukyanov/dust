@@ -260,6 +260,51 @@ a new directory. The full population sweep and comparisons with the paper remain
 See the [verification record](results/gpu-diagnostics-verification/README.md) for completed CPU
 and L40S checks, the reporting fixes, and the remaining scientific experiments.
 
+## Matched Kineto calibration
+
+Run all five cases on CPU with the scale-2 toy recipe. Use a new output directory for each case.
+
+```bash
+for case in stock matched split hadamard rademacher; do
+    OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 scripts/gpu_diagnostics.py calibrate \
+        --toy --case "$case" --warmup 1 --repeats 1 --output "runs/calibration-toy-$case"
+done
+```
+
+On Insomnia, preview a launch or run the case in an existing L40S allocation.
+
+```bash
+.venv/baseline-cu128/bin/python scripts/launch_diagnostics.py calibrate \
+    --case split --output runs/calibration-split-job --dry-run
+.venv/baseline-cu128/bin/python scripts/gpu_diagnostics.py calibrate \
+    --case split --data-dir data --output runs/calibration-split
+```
+
+Remove `--dry-run` from the launch command to submit the Slurm job. Keep the model seed,
+checkpoint, data, and timing options fixed across cases. Each L40S case uses population 256,
+batch 8, context 2,048, and 1,616 accounted draws. Use `stock` to reproduce the saved recipe
+and `matched` as the baseline for `split`, `hadamard`, and `rademacher`. The matched recipe
+aligns writer and hidden draws for a length-four code. Coded cases share their writer and hidden
+forward rows. The plan reports those rows, independent directions, and draws separately.
+
+The command discards three warm-ups and retains five ordinary timing samples by default. It
+uses one further estimate for the Kineto capture. The perturbation generator continues across
+all estimates. The capture ends after a labeled CUDA drain inside `dust/estimate`. The readout
+phase includes the train-loss scalar. Optimizer updates, split statistics readout, and allocator
+decisions are outside the estimate.
+
+Read the unprofiled host and CUDA event distributions in `result.json`. The raw export and
+`trace-summary.json` provide GPU activity unions, idle time, copies, launch counts, and
+attribution coverage. `comparison.json` ties them to the input hashes and records analytic
+floors for a supported SDPA backend when linked operator evidence establishes one. The
+calibrated launch term uses the mean of the canonical linked host API durations under Kineto.
+Kernel unions and idle gaps leave the compute, device DRAM, and causal idle breakdown unknown.
+The trace-to-ordinary elapsed ratios compare different clocks and boundaries.
+
+CPU tests cover all cases and the comparison arithmetic. CPU runs report CUDA evidence as
+unavailable. A GPU run with missing or degraded evidence exits nonzero and preserves its
+artifacts. Matched L40S captures and measured calibration are pending.
+
 ## Offline profile analysis
 
 Summarize an existing Kineto JSON or gzip export from the repository root. Use a new output path
