@@ -428,6 +428,10 @@ def verify_archive(root):
 
 
 def main():
+    if sys.version_info < (3, 11):
+        print('Verification requires Python 3.11 or newer.', file=sys.stderr)
+        return 1
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('archive', nargs='?', type=Path, default=Path(__file__).resolve().parent / 'archive')
     args = parser.parse_args()

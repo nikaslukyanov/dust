@@ -84,7 +84,9 @@ convergence, learning-rate selection, and held-out validation performance remain
 ## Verify the archive
 
 Run from the repository root, or copy `verify_pilot.py` and its sibling `archive/` to another
-directory. The verifier uses the Python 3.10+ standard library and writes its report to stdout.
+directory. The verifier uses the standard library in Python 3.11 or newer and writes its
+report to stdout. Python 3.10 can round sample standard deviations differently, which breaks
+the byte comparison with `summary.json`.
 
 ```bash
 proof=$(mktemp)
