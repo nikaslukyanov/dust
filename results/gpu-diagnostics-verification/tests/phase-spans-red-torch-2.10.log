@@ -1,0 +1,96 @@
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+_ test_profiler_phase_totals_use_separate_cpu_and_cuda_annotations[cuda-annotation] _
+
+tmp_path = PosixPath('/private/var/folders/x3/40vnrw8d4fz2ns5khjmvbp380000gn/T/pytest-of-patrick/pytest-49/test_profiler_phase_totals_use0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10c90b360>
+cuda_span = 48.0
+
+    @pytest.mark.parametrize('cuda_span', [48.0, None], ids=['cuda-annotation', 'missing-cuda-annotation'])
+    def test_profiler_phase_totals_use_separate_cpu_and_cuda_annotations(tmp_path, monkeypatch, cuda_span):
+        import torch
+        import gpu_diagnostics as diagnostics
+    
+        device = torch.autograd.DeviceType
+        averages = [
+            SimpleNamespace(key='dust/clean', count=2, device_type=device.CPU,
+                            cpu_time_total=60.0, device_time_total=12.0),
+        ]
+        if cuda_span is not None:
+            averages.append(SimpleNamespace(key='dust/clean', count=2, device_type=device.CUDA,
+                                            cpu_time_total=0.0, device_time_total=48.0))
+        profiler = SimpleNamespace(key_averages=lambda: averages, events=lambda: ())
+    
+        def profile_estimate(*args, trace_path, **kwargs):
+            trace_path.touch()
+            return 'test profiler', profiler
+    
+        estimator = SimpleNamespace(estimate=lambda x, y: ({'head': torch.ones(1)}, 1, 1.0),
+                                    close=lambda: None)
+        monkeypatch.setattr(torch.cuda, 'is_available', lambda: False)
+        monkeypatch.setattr(diagnostics, 'DUST', lambda *args, **kwargs: estimator)
+        monkeypatch.setattr(diagnostics, 'profile_estimate', profile_estimate)
+        args = diagnostics.parse_args(['profile', '--output', str(tmp_path), '--warmup', '0',
+                                       '--repeats', '1', '--active', '2'])
+        result = {'artifacts': {}}
+        diagnostics.run_profile(args, None, SimpleNamespace(is_cuda=True), None,
+                                diagnostics.diagnostic_plan(args)['recipes'][0], result)
+>       assert result['profile']['profiler']['phases'] == {
+            'clean': {'count': 2, 'cpu_total_us': 60.0, 'device_span_us': cuda_span},
+        }
+E       AssertionError: assert {'clean': {'c...al_us': 12.0}} == {'clean': {'c...an_us': 48.0}}
+E         
+E         Differing items:
+E         {'clean': {'count': 2, 'cpu_total_us': 60.0, 'device_total_us': 12.0}} != {'clean': {'count': 2, 'cpu_total_us': 60.0, 'device_span_us': 48.0}}
+E         Use -v to get more diff
+
+scripts/test_gpu_diagnostics.py:127: AssertionError
+_ test_profiler_phase_totals_use_separate_cpu_and_cuda_annotations[missing-cuda-annotation] _
+
+tmp_path = PosixPath('/private/var/folders/x3/40vnrw8d4fz2ns5khjmvbp380000gn/T/pytest-of-patrick/pytest-49/test_profiler_phase_totals_use1')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10c90afd0>
+cuda_span = None
+
+    @pytest.mark.parametrize('cuda_span', [48.0, None], ids=['cuda-annotation', 'missing-cuda-annotation'])
+    def test_profiler_phase_totals_use_separate_cpu_and_cuda_annotations(tmp_path, monkeypatch, cuda_span):
+        import torch
+        import gpu_diagnostics as diagnostics
+    
+        device = torch.autograd.DeviceType
+        averages = [
+            SimpleNamespace(key='dust/clean', count=2, device_type=device.CPU,
+                            cpu_time_total=60.0, device_time_total=12.0),
+        ]
+        if cuda_span is not None:
+            averages.append(SimpleNamespace(key='dust/clean', count=2, device_type=device.CUDA,
+                                            cpu_time_total=0.0, device_time_total=48.0))
+        profiler = SimpleNamespace(key_averages=lambda: averages, events=lambda: ())
+    
+        def profile_estimate(*args, trace_path, **kwargs):
+            trace_path.touch()
+            return 'test profiler', profiler
+    
+        estimator = SimpleNamespace(estimate=lambda x, y: ({'head': torch.ones(1)}, 1, 1.0),
+                                    close=lambda: None)
+        monkeypatch.setattr(torch.cuda, 'is_available', lambda: False)
+        monkeypatch.setattr(diagnostics, 'DUST', lambda *args, **kwargs: estimator)
+        monkeypatch.setattr(diagnostics, 'profile_estimate', profile_estimate)
+        args = diagnostics.parse_args(['profile', '--output', str(tmp_path), '--warmup', '0',
+                                       '--repeats', '1', '--active', '2'])
+        result = {'artifacts': {}}
+        diagnostics.run_profile(args, None, SimpleNamespace(is_cuda=True), None,
+                                diagnostics.diagnostic_plan(args)['recipes'][0], result)
+>       assert result['profile']['profiler']['phases'] == {
+            'clean': {'count': 2, 'cpu_total_us': 60.0, 'device_span_us': cuda_span},
+        }
+E       AssertionError: assert {'clean': {'c...al_us': 12.0}} == {'clean': {'c...an_us': None}}
+E         
+E         Differing items:
+E         {'clean': {'count': 2, 'cpu_total_us': 60.0, 'device_total_us': 12.0}} != {'clean': {'count': 2, 'cpu_total_us': 60.0, 'device_span_us': None}}
+E         Use -v to get more diff
+
+scripts/test_gpu_diagnostics.py:127: AssertionError
+=========================== short test summary info ============================
+FAILED scripts/test_gpu_diagnostics.py::test_profiler_phase_totals_use_separate_cpu_and_cuda_annotations[cuda-annotation]
+FAILED scripts/test_gpu_diagnostics.py::test_profiler_phase_totals_use_separate_cpu_and_cuda_annotations[missing-cuda-annotation]
+2 failed in 0.91s

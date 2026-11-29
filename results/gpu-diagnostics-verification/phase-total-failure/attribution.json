@@ -1,0 +1,149 @@
+{
+  "trace_sha256": "9fd6dc954ffb4a27d514cbe0376d50c03a0d4ad7028a0fb6830a0a2e813934a0",
+  "phase_attribution": {
+    "clean": {
+      "result_us": 30471.28900000001,
+      "linked_us": 30460.666,
+      "falsely_credited_us": {
+        "Activity Buffer Request": 10.623
+      },
+      "replay_us": 30471.289,
+      "residual_us": 1.0913936421275139e-11,
+      "span_us": 31363.303
+    },
+    "direct": {
+      "result_us": 8761071.891999993,
+      "linked_us": 5788281.825,
+      "falsely_credited_us": {
+        "Command Buffer Full": 2972663.666,
+        "Activity Buffer Request": 93.025,
+        "Buffer Flush": 33.376
+      },
+      "replay_us": 8761071.892,
+      "residual_us": -7.450580596923828e-09,
+      "span_us": 5819937.057
+    },
+    "embedding": {
+      "result_us": 454334.9529999811,
+      "linked_us": 302540.821,
+      "falsely_credited_us": {
+        "Command Buffer Full": 151794.132
+      },
+      "replay_us": 454334.953,
+      "residual_us": -1.885928213596344e-08,
+      "span_us": 304265.099
+    },
+    "hubs": {
+      "result_us": 876677.6670000339,
+      "linked_us": 585554.106,
+      "falsely_credited_us": {
+        "Command Buffer Full": 291091.688,
+        "Activity Buffer Request": 21.793,
+        "Buffer Flush": 10.08
+      },
+      "replay_us": 876677.6670000001,
+      "residual_us": 3.3760443329811096e-08,
+      "span_us": 588764.069
+    },
+    "head": {
+      "result_us": 280127.3639998613,
+      "linked_us": 271354.695,
+      "falsely_credited_us": {
+        "Command Buffer Full": 8709.884,
+        "Activity Buffer Request": 11.424,
+        "Buffer Flush": 51.361
+      },
+      "replay_us": 280127.364,
+      "residual_us": -1.3870885595679283e-07,
+      "span_us": 315785.796
+    },
+    "local": {
+      "result_us": 780892.9739999119,
+      "linked_us": 562644.057,
+      "falsely_credited_us": {
+        "Command Buffer Full": 218248.917
+      },
+      "replay_us": 780892.974,
+      "residual_us": -8.812639862298965e-08,
+      "span_us": 568058.573
+    },
+    "scalars": {
+      "result_us": 478368.1189999534,
+      "linked_us": 455227.275,
+      "falsely_credited_us": {
+        "Command Buffer Full": 23053.548,
+        "Activity Buffer Request": 43.648,
+        "Buffer Flush": 43.648
+      },
+      "replay_us": 478368.119,
+      "residual_us": -4.662433639168739e-08,
+      "span_us": 464449.171
+    }
+  },
+  "examples": [
+    {
+      "phase": "direct",
+      "external_id": 6399,
+      "frontend_op": "aten::sub",
+      "falsely_credited_kernels": 1,
+      "falsely_credited_us": 18.401
+    },
+    {
+      "phase": "direct",
+      "external_id": 6400,
+      "frontend_op": "aten::ge",
+      "falsely_credited_kernels": 1,
+      "falsely_credited_us": 8.928
+    },
+    {
+      "phase": "direct",
+      "external_id": 6401,
+      "frontend_op": "aten::le",
+      "falsely_credited_kernels": 1,
+      "falsely_credited_us": 8.288
+    },
+    {
+      "phase": "direct",
+      "external_id": 6403,
+      "frontend_op": "aten::bitwise_and",
+      "falsely_credited_kernels": 1,
+      "falsely_credited_us": 5.184
+    },
+    {
+      "phase": "direct",
+      "external_id": 6458,
+      "frontend_op": "aten::_fused_rms_norm",
+      "falsely_credited_kernels": 1,
+      "falsely_credited_us": 33.121
+    },
+    {
+      "phase": "direct",
+      "external_id": 6466,
+      "frontend_op": "aten::copy_",
+      "falsely_credited_kernels": 1,
+      "falsely_credited_us": 12.416
+    }
+  ],
+  "overhead_duration_us": {
+    "Activity Buffer Request": 10108.387,
+    "Command Buffer Full": 6178834.81,
+    "Buffer Flush": 589.873
+  },
+  "false_claim_counts": {
+    "clean/Activity Buffer Request": 1,
+    "direct/Command Buffer Full": 21779,
+    "direct/Activity Buffer Request": 4,
+    "direct/Buffer Flush": 1,
+    "embedding/Command Buffer Full": 1240,
+    "hubs/Command Buffer Full": 2209,
+    "hubs/Activity Buffer Request": 1,
+    "hubs/Buffer Flush": 1,
+    "head/Command Buffer Full": 552,
+    "head/Activity Buffer Request": 2,
+    "head/Buffer Flush": 1,
+    "local/Command Buffer Full": 2464,
+    "scalars/Command Buffer Full": 430,
+    "scalars/Activity Buffer Request": 1,
+    "scalars/Buffer Flush": 1
+  }
+}

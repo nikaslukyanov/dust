@@ -1,0 +1,17 @@
+{
+  "status": "pending",
+  "observed_at": "2026-11-29T01:29:49+00:00",
+  "source_commit": "87ac6d3d680313688502b4d154d995627191584a",
+  "source_archive_sha256": "34d519e86a22af808162d86e90eeac7aa021d8302a2c63f3ef76a48e48885a73",
+  "remote_run": "/insomnia001/home/pts2125/hpml/runs/gpu-diagnostics-87ac6d3-20261129T012652Z",
+  "jobs": {
+    "profile": 14161455,
+    "quality": 14161456
+  },
+  "slurm": [
+    "14161455|PENDING|0:0",
+    "14161456|PENDING|0:0"
+  ],
+  "collector": "bash runs/gpu-diagnostics-development/gpu-verification/collect-final.sh",
+  "limitations": "Full schema-2 GPU CLI verification remains pending. Prior schema-1 GPU results and CPU schema-2 checks are separate evidence."
+}

@@ -162,9 +162,12 @@ Toy scales change the toy recipe's direct draws and are labelled separately from
 The direct command writes `manifest.json` and `result.json` under `--output`. Slurm launches put
 them in `OUTPUT/diagnostics/`. The manifest records recipes, source, data, model, seeds, and runtime.
 Profile outputs also include an operator table and Chrome trace. Ordinary estimate timing,
-synchronized phase timing, and profiler timing are separate measurements. FLOPs are analytic
-needed and dense-executed estimates. MFU uses the unprofiled estimate time and the L40S's dense
-bf16 peak; it is not hardware-counter utilization. Quality reports raw per-seed group metrics,
+synchronized phase timing, and profiler timing are separate measurements. Schema 2 reports
+`cpu_total_us` and `device_span_us` for each profiler phase. GPU spans include idle gaps and
+instrumentation; they are not kernel busy time. The raw PyTorch 2.10 table can duplicate device
+charges on host overhead records, so its inclusive device totals are not used for these spans.
+FLOPs are analytic needed and dense-executed estimates. MFU uses the unprofiled estimate time
+and the L40S's dense bf16 peak; it is not hardware-counter utilization. Quality reports raw per-seed group metrics,
 means, and sample standard deviations. Quality timings include estimate normalization and copying,
 with no discarded warm-up samples. These are perturbation-seed repetitions on one model
 and batch, not independent training runs. Perturbation seeds must be distinct unsigned 32-bit
@@ -174,7 +177,7 @@ Use a new output directory for each diagnostic. Existing outputs are never overw
 An interrupted or partial diagnostic remains available for inspection and must be rerun into
 a new directory. The full population sweep and comparisons with the paper remain separate work.
 See the [verification record](results/gpu-diagnostics-verification/README.md) for completed CPU
-and initial L40S checks, the reporting fixes, and the pending corrected GPU runs.
+and L40S checks, the reporting fixes, and the pending schema-2 GPU runs.
 
 ## Outputs
 

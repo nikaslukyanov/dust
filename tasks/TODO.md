@@ -63,8 +63,9 @@ covers the first two items below in one go.
       `runs/baseline-gpu-20261118-172822/`, and record the accessible dashboard URL.
 - [~] **Profiler pass** (`profiling.py`): the diagnostic CLI now records a per-phase table, trace,
       observed SDPA operators, and analytic MFU from separate unprofiled timing.
-      Initial L40S evidence identified memory-efficient SDPA and a phase-summary bug, now fixed.
-      Corrected CLI jobs `14151824/14151825` are queued. See the
+      L40S evidence identified memory-efficient SDPA and two phase-reporting defects, now fixed.
+      Schema 2 reports CPU durations and GPU annotation spans; the raw PyTorch 2.10 table can
+      duplicate device charges on host overhead. Final CLI jobs `14161455/14161456` are queued. See the
       [verification record](../results/gpu-diagnostics-verification/README.md).
       *For:* the report's profiling section.
 - [ ] **Quality vs population** (`gradient_check.py`) against the paper. *For:* final gate for A.
@@ -205,7 +206,8 @@ metric. The new GPU sweep has three seeds and one repetition per seed; the SDPA 
       the shipped populations, with FP32 chunked backprop and bf16 DUST on CUDA. Both record source,
       data, runtime, recipes, and frozen-model hashes. Quality saves raw perturbation-seed metrics
       and mean/sample-SD summaries. CPU toy checks, explicit failures, and safe Slurm dry runs are
-      implemented. Use a fresh output directory; these diagnostics do not resume.
+      implemented. Schema 2 uses `device_span_us` for elapsed CUDA annotation spans and flags
+      the raw table's attribution limitation. Use a fresh output directory; these diagnostics do not resume.
 
       ```bash
       OMP_NUM_THREADS=1 python3 scripts/gpu_diagnostics.py profile --toy --warmup 1 --repeats 2 --output runs/profile-toy

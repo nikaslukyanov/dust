@@ -1,0 +1,50 @@
+{
+  "source_commit": "4ef4ac0406cd6b77855178031b7355f501da78bb",
+  "source_files_verified": 19,
+  "job": 14151825,
+  "model_state_sha256": "65daa6215b6ef81e805a1a7f4acf5240963639f6fcdd6f6c9396ebde6e6ef026",
+  "data": {
+    "manifest_sha256": "72ef758235245db94b56c3958dca85d1f3b81cdc623b3ed17c82199bdda2d215",
+    "tokenizer_sha256": "a15168ae52f4a1b1c80b270a5e18a2ce3e038b5e3772a1ad3982044602da0ae7",
+    "files": {
+      "train_1M.pt": "f9996e06a0a617c5acf25e3454ccfbbe550db89f1ab0d587fe7d48b7d38efd7d"
+    },
+    "source": "train_1M.pt",
+    "first_row": 0,
+    "row_count": 8,
+    "tensor_sha256": "1e204526b83e3fa1e27e5f0aa50f35129fff84b34bbfb7d2e4993acb6a3e8951",
+    "shape": [
+      8,
+      2049
+    ],
+    "dtype": "torch.int64"
+  },
+  "measurements": {
+    "reference_loss": 8.318515539169312,
+    "population_audit": {
+      "256": {
+        "cost": {
+          "nominal_population": 256,
+          "all_draws": 1616,
+          "needed_flops": 267762169544704,
+          "dense_executed_flops": 353561707806720
+        },
+        "summary_metrics": 41,
+        "samples": [
+          {
+            "seed": 0,
+            "clean_loss": 8.318514823913574,
+            "host_ms": 8081.247963942587,
+            "cuda_event_ms": 8081.32666015625
+          },
+          {
+            "seed": 1,
+            "clean_loss": 8.318514823913574,
+            "host_ms": 7971.398127032444,
+            "cuda_event_ms": 7971.41357421875
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,8 +1,8 @@
 # Frozen-model diagnostics verification
 
-The diagnostic commands are implemented and CPU-verified at `4ef4ac0`. The initial real L40S
-checks completed at `88c5bf0` and exposed a profiler-summary defect. The fix passes CPU checks
-and replay against captured GPU events. **The corrected full GPU CLI runs are pending.**
+The diagnostic commands are implemented and CPU-verified at `87ac6d3`. Real L40S checks at
+`88c5bf0` and `4ef4ac0` exposed two profiler-reporting defects. Schema 2 reports CPU durations
+and explicit CUDA annotation spans. **The full schema-2 GPU CLI runs are pending.**
 
 Use the [reproduction commands](../../README.md#frozen-model-diagnostics) for the CPU toy modes,
 Slurm dry runs, and L40S launches. Each diagnostic uses one frozen model and batch. It does not
@@ -19,6 +19,13 @@ snapshots committed source. Existing outputs are preserved.
   These cover profiling, gradients, accounting, roofline, A/B campaigns, and baseline summaries.
 - [31 focused checks](tests/green-focused.log) passed after the corrections. These include the
   new diagnostics, existing profiler tests, A/B snapshot reuse, and A/B launch dry runs.
+- The schema-2 correction passed [30 diagnostics and profiler checks](tests/phase-spans-green.log)
+  on PyTorch 2.10. The [red fixtures](tests/phase-spans-red-torch-2.10.log) distinguished a CPU
+  duration of 60, an attached kernel total of 12, and a CUDA span of 48 microseconds. They also
+  covered an absent CUDA annotation. A final wording change passed [both focused cases](tests/phase-spans-final-focused-green.log).
+- A fresh schema-2 [CPU CLI artifact](cpu/schema2-result.json) passed a separate
+  [trace audit](cpu/schema2-audit.json). Both active estimates appear in all seven phases,
+  the summed CPU durations match, and every GPU span is null.
 - [Four regressions failed before their fixes](tests/red.log). The profiler fixture reported
   CPU/device totals of `0/48` instead of the independently specified `60/12`.
 - The statistical fixture rejected a [population-SD mutation](tests/statistics-mutation.log).
@@ -77,26 +84,47 @@ initial profile trace remains on Insomnia at
 `/insomnia001/home/pts2125/hpml/runs/gpu-diagnostics-88c5bf0-20261128T063649Z/profile/diagnostics/trace.json`.
 Its SHA-256 is `8070ade582144eb158dfeed6c60047c1e64e6f12c9a33b7fbccda9145b18aade`.
 
+## Device-attribution correction
+
+Jobs `14151824` and `14151825` completed with exit `0:0` at `4ef4ac0`. All seven CPU phase
+durations matched the trace, and the [quality audit](phase-total-failure/quality-audit.json)
+passed. The [profile result](phase-total-failure/profile-result.json) still overstated device
+totals because PyTorch 2.10 attached duplicate kernel charges to host overhead records.
+
+The [independent reconstruction](phase-total-failure/attribution.json) reproduces all seven
+incorrect totals within 0.000001 microseconds. In the direct phase, 5.788282 seconds of linked
+device activity plus 2.972790 seconds of duplicate charges produced the reported 8.761072 seconds.
+The duplicate charges are not measurements of overhead duration. The original
+[failing audit](phase-total-failure/audit-failure.log) is preserved.
+
+Schema 2 replaces `device_total_us` with `device_span_us`. It reads the elapsed CUDA annotation
+span separately from the CPU duration. GPU spans include idle gaps and instrumentation.
+Kernel busy time requires a separate measurement. The raw PyTorch table remains available with
+an attribution caveat. The training algorithm, pinned runtime, ordinary timing, and quality
+calculations are unchanged. Independent code and comment review found no blocking issues.
+
 ## Pending hardware confirmation and limitations
 
-Corrected source `4ef4ac0` is staged at
-`/insomnia001/home/pts2125/hpml/runs/gpu-diagnostics-4ef4ac0-20261128T064927Z`.
-Profile job `14151824` and quality job `14151825` are pending as of 2026-11-28 01:56 EST.
-The scheduler projected starts after 06:00 EST. Smaller resource requests and alternate
-permitted queues offered no earlier slot. Each job has a 15-minute limit.
+Source `87ac6d3` is staged at
+`/insomnia001/home/pts2125/hpml/runs/gpu-diagnostics-87ac6d3-20261129T012652Z`.
+Profile job `14161455` and quality job `14161456` are pending as of 2026-11-28 20:29 EST.
+The scheduler projects starts at 22:30 and 22:50 EST. Smaller resource requests and alternate
+permitted queues offered no earlier slot. Each job has a 15-minute limit. The source and
+job identities are recorded in [pending-gpu.json](pending-gpu.json).
 
 ```bash
-ssh insomnia 'squeue --start -j 14151824,14151825; sacct -X -j 14151824,14151825 -o JobID,State,ExitCode,Elapsed,NodeList'
-bash runs/gpu-diagnostics-development/gpu-verification/collect-corrected.sh
+ssh insomnia 'squeue --start -j 14161455,14161456; sacct -X -j 14161455,14161456 -o JobID,State,ExitCode,Elapsed,NodeList'
+bash runs/gpu-diagnostics-development/gpu-verification/collect-final.sh
 ```
 
 The collection script remains in the development evidence directory. It refuses to call a
-pending run complete. The existing cluster checkout remains clean on `patrick-next-steps`.
+pending run complete. Its schema-2 audit compares the reported spans with raw GPU annotations.
+The existing cluster checkout remains clean on `patrick-next-steps`.
 
 The cost formulas report approximately `2.67762e14` needed and `3.53562e14` dense-executed
 FLOPs per estimate. Dividing those by the ordinary median and the L40S's dense bf16 peak gives
-modeled MFU of 9.20% and 12.14%. These are analytic estimates, not complete hardware-counter
-measurements. In particular, the trace exposed 32 local attention baseline recomputes omitted
+modeled MFU of 9.20% and 12.14% for the initial profile at `88c5bf0`. These are analytic estimates,
+not complete hardware-counter measurements. In particular, the trace exposed 32 local attention baseline recomputes omitted
 by the existing formulas. A separate [accounting task](../../tasks/TODO.md) records that gap.
 
 The full population sweep, paper comparison, larger-population resource limits, trained-checkpoint

@@ -1,0 +1,10 @@
+Traceback (most recent call last):
+  File "/Users/patrick/documents/school/hpml/dust/runs/gpu-diagnostics-development/gpu-verification/audit-artifacts.py", line 311, in <module>
+    main()
+    ~~~~^^
+  File "/Users/patrick/documents/school/hpml/dust/runs/gpu-diagnostics-development/gpu-verification/audit-artifacts.py", line 296, in main
+    measurements = check_profile(result, manifest, directory, trace_audit, corrected)
+  File "/Users/patrick/documents/school/hpml/dust/runs/gpu-diagnostics-development/gpu-verification/audit-artifacts.py", line 204, in check_profile
+    assert math.isclose(device_us, linked_us, rel_tol=.005, abs_tol=.01), (phase, device_us, linked_us)
+           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ('direct', 8761071.891999993, 5788281.824999973)
