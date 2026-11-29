@@ -99,7 +99,8 @@ Two consequences drive everything in this folder:
   across the local chunk for uncoded direct draws.
   [Run the matched CPU example](../README.md#adaptive-multiplexing-on-cpu).
 - **`multiplex_experiment.py`** — method C's comparison on one block: separate vs joint vs Hadamard vs
-  Rademacher, scored against backprop over seeds. Runs on CPU in seconds.
+  Rademacher, scored against backprop over seeds. The [frozen-model runner](../README.md#two-group-multiplexing-diagnostics)
+  adds a strict reference, per-seed results, warmed timing, and a suffix work ledger.
 - **`toy.py`** — a **toy setup** (4×64 model, tiny recipe, synthetic data with a learnable next-token
   rule) so the full training path runs on a CPU in seconds: `python dust.py --toy`,
   `python baselines/backprop.py --toy`. For checking plumbing, not for results.
