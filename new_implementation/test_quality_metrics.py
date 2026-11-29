@@ -76,6 +76,8 @@ def test_matrix_statistics_use_measured_gradient_mean_and_sample_variance():
     ([1, 4, 16], [-0.05, 0.22, 0.46], 1, 79.7357, 0.09770315),
     ([1, 4, 16], [1 / math.sqrt(5), 1 / math.sqrt(2), 1 / math.sqrt(1.25)], 1, 4, 0),
     ([1, 4, 16], [0.75] * 3, 0.75, 0, 0),
+    ([1, 100, 10_000, 100_000_000], [-0.42, 0.71, -0.19, 0.24],
+     0.212276923, 23.8861262, 0.401870745),
 ])
 def test_bounded_cosine_fit_preserves_signed_points(populations, cosines, ceiling, scale, rmse):
     from quality_metrics import fit_population_cosines
