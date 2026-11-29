@@ -54,10 +54,18 @@ def test_profile_toy_writes_evidence(tmp_path):
     assert ordinary['cuda_event_ms'] == []
     assert profile['mfu']['needed'] is None
     assert 'CUDA' in profile['mfu']['reason']
-    assert set(profile['synchronized_phase_timing']['seconds']) == {
+    phase_names = {
         'clean', 'direct', 'embedding', 'hubs', 'head', 'local', 'scalars',
     }
-    assert profile['profiler']['phases']['clean']['count'] == 2
+    assert set(profile['synchronized_phase_timing']['seconds']) == phase_names
+    phases = profile['profiler']['phases']
+    assert set(phases) == phase_names
+    for phase in phases.values():
+        assert phase['count'] == 2
+        assert phase['cpu_total_us'] > 0
+        assert set(phase) == {'count', 'cpu_total_us', 'device_span_us'}
+        assert phase['device_span_us'] is None
+    assert manifest['schema_version'] == result['schema_version'] == 2
     assert profile['profiler']['sdpa']['operators']['aten::scaled_dot_product_attention'] > 0
     assert 'Self CPU' in (output / result['artifacts']['table']).read_text()
     with (output / result['artifacts']['trace']).open() as trace:
@@ -87,7 +95,8 @@ def test_profile_rejects_nonfinite_checkpoint(tmp_path):
     assert not (output / 'trace.json').exists()
 
 
-def test_profiler_phase_totals_use_cpu_annotations(tmp_path, monkeypatch):
+@pytest.mark.parametrize('cuda_span', [48.0, None], ids=['cuda-annotation', 'missing-cuda-annotation'])
+def test_profiler_phase_totals_use_separate_cpu_and_cuda_annotations(tmp_path, monkeypatch, cuda_span):
     import torch
     import gpu_diagnostics as diagnostics
 
@@ -95,9 +104,10 @@ def test_profiler_phase_totals_use_cpu_annotations(tmp_path, monkeypatch):
     averages = [
         SimpleNamespace(key='dust/clean', count=2, device_type=device.CPU,
                         cpu_time_total=60.0, device_time_total=12.0),
-        SimpleNamespace(key='dust/clean', count=2, device_type=device.CUDA,
-                        cpu_time_total=0.0, device_time_total=48.0),
     ]
+    if cuda_span is not None:
+        averages.append(SimpleNamespace(key='dust/clean', count=2, device_type=device.CUDA,
+                                        cpu_time_total=0.0, device_time_total=48.0))
     profiler = SimpleNamespace(key_averages=lambda: averages, events=lambda: ())
 
     def profile_estimate(*args, trace_path, **kwargs):
@@ -109,12 +119,13 @@ def test_profiler_phase_totals_use_cpu_annotations(tmp_path, monkeypatch):
     monkeypatch.setattr(torch.cuda, 'is_available', lambda: False)
     monkeypatch.setattr(diagnostics, 'DUST', lambda *args, **kwargs: estimator)
     monkeypatch.setattr(diagnostics, 'profile_estimate', profile_estimate)
-    args = diagnostics.parse_args(['profile', '--output', str(tmp_path), '--warmup', '0', '--repeats', '1'])
+    args = diagnostics.parse_args(['profile', '--output', str(tmp_path), '--warmup', '0',
+                                   '--repeats', '1', '--active', '2'])
     result = {'artifacts': {}}
     diagnostics.run_profile(args, None, SimpleNamespace(is_cuda=True), None,
                             diagnostics.diagnostic_plan(args)['recipes'][0], result)
     assert result['profile']['profiler']['phases'] == {
-        'clean': {'count': 2, 'cpu_total_us': 60.0, 'device_total_us': 12.0},
+        'clean': {'count': 2, 'cpu_total_us': 60.0, 'device_span_us': cuda_span},
     }
 
 
