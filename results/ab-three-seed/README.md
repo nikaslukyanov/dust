@@ -14,8 +14,9 @@ width 512, and vocabulary 4,096. Each run used 999,424 FineWeb training predicti
 autocast, PyTorch 2.10.0+cu128, CUDA 12.8, Python 3.11.5, and high float32 matmul precision.
 Case order rotated by one position per seed. [Manifest and runtime requirements](manifest.json)
 
-Every update used 256 direct-loss draws and 1,616 draws across all groups. SGD used learning rate
-0.25, momentum 0.95, and a decay factor of 0.98 throughout the matrix. Adaptive policies made
+Every update used 256 direct-loss draws and 1,616 draws across all groups. The recipe used base
+learning rate 0.25 and momentum 0.95, with the existing parameter-group rates unchanged.
+Attention-internal credit decay was 0.98 per token of lag. Adaptive policies made
 decisions every four updates, with EMA 0.7 and movement rate 0.5. Effective starting recipes
 apply the four-draw floor to the units each policy can move. Each measurement-only case
 collects split statistics without reallocating. Its fixed control uses the same effective recipe.
