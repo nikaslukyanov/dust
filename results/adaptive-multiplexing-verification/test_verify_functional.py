@@ -1,9 +1,13 @@
+from argparse import Namespace
+from copy import deepcopy
+import json
 import subprocess
 import sys
 
 import pytest
 import torch
 
+import verify_functional as verifier
 from verify_functional import compare_exact, expect_exit
 
 
@@ -55,3 +59,112 @@ def test_incomplete_frozen_evidence_cannot_pass(tmp_path, missing):
         path.write_text('{"codes": {"hadamard": {}}}')
     with pytest.raises(AssertionError, match='frozen'):
         frozen_result(path)
+
+
+
+@pytest.mark.parametrize('child', [
+    "try:\n raise ValueError('wrong recipe')\nexcept ValueError as error:\n"
+    " raise RuntimeError('unrelated failure') from error",
+    "print('ValueError: wrong recipe'); raise SystemExit(7)",
+    "print('ValueError: wrong recipe'); raise SystemExit(1)",
+    "raise ValueError('wrong recipe hint')",
+])
+def test_only_the_terminal_checkpoint_exception_counts(tmp_path, child):
+    with pytest.raises(AssertionError, match='expected checkpoint error'):
+        expect_exit([sys.executable, '-c', child], tmp_path / 'worker.log', error='wrong recipe')
+
+
+def test_expected_terminal_checkpoint_exception_counts(tmp_path):
+    result = expect_exit([sys.executable, '-c', "raise ValueError('wrong recipe')"],
+                         tmp_path / 'worker.log', error='wrong recipe')
+    assert result['exit_code'] == 1
+
+
+@pytest.fixture(scope='module')
+def frozen_inputs():
+    spec = verifier.Spec('cpu', None)
+    config, settings = spec.setup()
+    rows, _ = verifier.load_data(spec, config)
+    return spec, config, settings, rows[0], torch.device('cpu')
+
+
+@pytest.fixture(scope='module')
+def frozen_evidence(frozen_inputs):
+    return verifier.frozen(*frozen_inputs)
+
+
+@pytest.mark.parametrize('path, invalid', [
+    (('model_and_buffers',), {}),
+    (('model_and_buffers', 'cos', 'sha256'), 'not a hash'),
+    (('codes', 'hadamard', 'tensors'), {'arbitrary': 3}),
+    (('codes', 'hadamard', 'tensors', 'hadamard.rng.perturbation', 'max_abs_diff'), 1),
+    (('codes', 'hadamard', 'statistics'), [True]),
+    (('codes', 'hadamard', 'statistics', 'o@0', 'draws'), 1),
+    (('codes', 'hadamard', 'statistics', 'o@0', 'variance'), float('nan')),
+    (('codes', 'hadamard', 'forwards'), ['made up']),
+    (('codes', 'hadamard', 'forwards', '1'), 0),
+    (('codes', 'hadamard', 'loss'), float('inf')),
+    (('codes', 'hadamard', 'valid_tokens'), 1),
+])
+def test_malformed_frozen_evidence_cannot_pass(tmp_path, frozen_evidence, path, invalid):
+    filename = tmp_path / 'frozen.json'
+    evidence = deepcopy(frozen_evidence)
+    record = evidence
+    for name in path[:-1]:
+        record = record[name]
+    record[path[-1]] = invalid
+    filename.write_text(json.dumps(evidence))
+    with pytest.raises(AssertionError, match='frozen'):
+        verifier.frozen_result(filename)
+
+
+def test_missing_cases_cannot_pass(tmp_path, monkeypatch, frozen_evidence):
+    output = tmp_path / 'proof'
+
+    def run_frozen_child(command, log_path, **kwargs):
+        assert command[3] == '_frozen'
+        verifier.write_json(output / 'frozen.json', frozen_evidence)
+        return dict(exit_code=0)
+
+    monkeypatch.setattr(verifier, 'source_record', lambda *args: {})
+    monkeypatch.setattr(verifier, 'expect_exit', run_frozen_child)
+    monkeypatch.setattr(verifier, 'CASES', ())
+    args = Namespace(device='cpu', data_dir=None, output=output, work_dir=None,
+                     source_archive=None, source_sha256=None)
+    with pytest.raises(AssertionError, match='verification checks'):
+        verifier.verify(args)
+    assert json.loads((output / 'proof.json').read_text())['status'] == 'incomplete'
+
+
+@pytest.mark.parametrize('mutation', ['replace', 'add', 'remove', 'in-place'])
+def test_frozen_estimate_rejects_changed_buffers(monkeypatch, frozen_inputs, mutation):
+    estimate = verifier.dust.DUST.estimate
+
+    def change_final_buffer(estimator, *args):
+        result = estimate(estimator, *args)
+        if estimator.multiplex == 'rademacher' and estimator.measure_split:
+            model = estimator.model
+            if mutation == 'replace':
+                model.cos = model.cos + 1
+            elif mutation == 'add':
+                model.register_buffer('added', model.cos.clone())
+            elif mutation == 'remove':
+                del model.cos
+            else:
+                model.cos.add_(1)
+        return result
+
+    monkeypatch.setattr(verifier.dust.DUST, 'estimate', change_final_buffer)
+    with pytest.raises(AssertionError, match=r'rademacher.True.frozen'):
+        verifier.frozen(*frozen_inputs)
+
+
+def test_runtime_records_effective_torch_threads_separately(monkeypatch):
+    monkeypatch.setenv('OMP_NUM_THREADS', '1')
+    monkeypatch.setenv('MKL_NUM_THREADS', '2')
+    _, runtime = verifier.runtime(verifier.Spec('cpu', None))
+    assert runtime['threads'] == {'OMP_NUM_THREADS': '1', 'MKL_NUM_THREADS': '2'}
+    assert runtime.get('torch_threads') == {
+        'intra_op': torch.get_num_threads(),
+        'inter_op': torch.get_num_interop_threads(),
+    }
