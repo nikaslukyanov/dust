@@ -382,7 +382,7 @@ def target_figure(targets, counts):
 
     fig, axes = pyplot().subplots(2, 3, figsize=(13.5, 7), sharey=True, layout='constrained')
     target = targets[0]['target_loss']
-    fig.suptitle(f'First observed validation loss at or below {target:g}', fontweight='bold')
+    fig.suptitle(f'First observed validation loss at or below {target!s}', fontweight='bold')
     fig.supxlabel('Each point shows one seed at its first qualifying checkpoint. '
                   f'Wall time through validation is unavailable.\n{TRAINING_SCOPE}', fontsize=9)
     positions = {row['case']: i for i, row in enumerate(reversed(counts))}
