@@ -1,4 +1,4 @@
-"""Reduce Kineto activity records without loading PyTorch."""
+"""Reduce GPU activity records without loading PyTorch."""
 from collections import Counter, defaultdict
 from dataclasses import dataclass, replace
 from decimal import Decimal
@@ -282,7 +282,7 @@ def _final_device_drain(window, annotations, apis, rows, issuers):
     if not markers:
         return dict(evidence, reason='missing_positive_same_thread_drain_annotation')
     candidates = [(marker, api) for marker in markers for api in apis
-                  if api.domain == 'cuda_runtime' and api.name == 'cudaDeviceSynchronize'
+                  if api.domain == 'cuda_runtime' and API_SUFFIX.sub('', api.name) == 'cudaDeviceSynchronize'
                   and _thread(api) == _thread(marker) and api.start < api.end and _contains(marker, api)]
     if not candidates:
         return dict(evidence, reason='missing_positive_device_sync_in_drain_annotation')

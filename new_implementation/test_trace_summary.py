@@ -93,13 +93,17 @@ def test_integer_tick_oracle_checks_both_partitions():
     device = summary(timeline())['windows'][0]['devices'][0]
     workload = [(2, 8, 'kernel', 'clean'), (6, 12, 'kernel', 'direct'), (11, 14, 'memory', 'direct'),
                 (16, 18, 'kernel', 'direct'), (20, 22, 'kernel', 'unattributed')]
+    assert_tick_partitions(device, workload, 30, tick_ns=1_000)
+
+
+def assert_tick_partitions(device, workload, duration, *, tick_ns=1):
     work_ticks, phase_ticks = Counter(), Counter()
-    for instant in range(30):
+    for instant in range(duration):
         kinds = {kind for start, end, kind, _ in workload if start <= instant < end}
         phases = {phase for start, end, _, phase in workload if start <= instant < end}
         if kinds:
-            work_ticks[next(iter(kinds)) + '_only' if len(kinds) == 1 else 'overlap'] += 1000
-            phase_ticks[next(iter(phases)) if len(phases) == 1 else 'overlap'] += 1000
+            work_ticks[next(iter(kinds)) + '_only' if len(kinds) == 1 else 'overlap'] += tick_ns
+            phase_ticks[next(iter(phases)) if len(phases) == 1 else 'overlap'] += tick_ns
     assert work_ticks == device['work_partition_ns']
     assert phase_ticks == device['phase_partition_ns']
 

@@ -438,12 +438,18 @@ group. Rademacher's centering factor is the theoretical expectation under ideal 
 
 ## Offline profile analysis
 
-Summarize an existing Kineto JSON or gzip export from the repository root. Use a new output path
-in an existing directory. The command uses only the Python standard library.
+Run either command from the repository root. Use a new output path in an existing directory.
+Both commands use only the Python standard library.
 
 ```bash
-python3 -S scripts/summarize_trace.py --kineto path/to/trace.json.gz --output path/to/new-summary.json
+python3 -B -S scripts/summarize_trace.py --kineto path/to/trace.json.gz --output path/to/kineto-summary.json
+python3 -B -S scripts/summarize_trace.py --nsys-sqlite path/to/trace.sqlite --output path/to/nsys-summary.json
 ```
+
+Export a capture with `nsys export --type sqlite path/to/trace.nsys-rep`. The reader accepts
+finalized Nsight Systems schema `3.4.0` exports with kernel, CUDA API, and NVTX tables.
+It reports the source SHA-256, product name and version, and schema version. Use the
+original standalone export in SQLite rollback mode.
 
 Each device's busy time is the union of observed kernel, copy, and memset intervals, clipped
 to the estimate window. The union counts overlapping time once. An elapsed span includes
