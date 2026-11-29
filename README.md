@@ -197,8 +197,12 @@ python3 scripts/ab_experiment.py summary --output runs/b-pilot-toy
 Repeat the run command to resume an interruption. The runner verifies completed cases before
 skipping them. The paired summary reports validation loss, draw and FLOP counts, and timings.
 
-The GPU pilot is pending. The dry run prints the full plan and Slurm commands for two L40S jobs.
-Run it with PyTorch installed locally or on an allocated Insomnia CPU node.
+The two L40S jobs completed 30 cases in total, and CPU audit job `14175311` verified the full states
+and validation-selected weights. The archive reproduces all 13 paired comparisons. The pilot
+leaves optimizer selection and final comparisons open. [Pilot results](results/b-pilot/README.md)
+
+To reproduce the launch plan, run the dry run with PyTorch installed locally or on an
+allocated Insomnia CPU node.
 
 ```bash
 .venv/baseline-cu128/bin/python scripts/launch_ab.py --dry-run --matrix b-pilot --output runs/b-pilot-gpu
