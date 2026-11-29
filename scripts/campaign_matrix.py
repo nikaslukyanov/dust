@@ -2,7 +2,10 @@
 
 from copy import deepcopy
 from dataclasses import asdict, replace
+from pathlib import Path
+import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 DEFAULT_SEEDS = (42, 43, 44)
 WARMUP_STEPS = 3

@@ -109,9 +109,10 @@ def test_prepare_validates_test_bytes_without_loading_test_tensor(tmp_path):
     reject_manifest(matrix='unknown')
     reject_manifest(test_enabled=True)
     (output / 'manifest.json').write_text(json.dumps(manifest))
-    (output / 'launch.json').write_text(json.dumps(dict(launch, seeds=[82, 81])))
-    with pytest.raises(ValueError, match='[Ll]aunch'):
-        validated_manifest(output)
+    for seeds in ([82, 81], [81.0, 82]):
+        (output / 'launch.json').write_text(json.dumps(dict(launch, seeds=seeds)))
+        with pytest.raises(ValueError, match='[Ll]aunch'):
+            validated_manifest(output)
     (output / 'launch.json').write_text(json.dumps(launch))
     (data / 'test.pt').write_bytes(b'changed')
     before = (output / 'manifest.json').read_bytes()

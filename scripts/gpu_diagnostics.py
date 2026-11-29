@@ -44,7 +44,7 @@ POPULATIONS = (256, 1024, 4096, 16384)
 SOURCE_FILES = (
     'dust.py', 'model.py', 'requirements.txt', 'scripts/diagnostics_gpu.sbatch',
     *(f'scripts/{name}.py' for name in
-      ('ab_experiment', 'ab_results', 'check_baseline_results', 'gpu_diagnostics', 'launch_ab',
+      ('ab_experiment', 'ab_results', 'campaign_matrix', 'check_baseline_results', 'gpu_diagnostics', 'launch_ab',
        'launch_diagnostics', 'summarize_trace', 'verify_data')),
     *(f'new_implementation/{name}.py' for name in
       ('accounting', 'allocation', 'calibration', 'checkpoint', 'gradient_check', 'groups',
