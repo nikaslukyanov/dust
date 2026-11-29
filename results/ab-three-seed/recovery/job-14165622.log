@@ -1,0 +1,15 @@
+preflight.py: OK
+preflight.sbatch: OK
+Verified completed 42 fixed
+Verified completed 42 adaptive-variance
+Verified completed 42 adaptive-agreement
+Verified interrupted {'seed': 42, 'case': 'fixed-variance', 'saved_step': 10, 'metric_tail': 20, 'state_bytes': 390150414}
+Verified completed 43 adaptive-variance
+Verified completed 43 adaptive-agreement
+Verified completed 43 fixed-variance
+Verified interrupted {'seed': 43, 'case': 'measure-variance', 'saved_step': 10, 'metric_tail': 20, 'state_bytes': 390151694}
+Verified completed 44 adaptive-agreement
+Verified completed 44 fixed-variance
+Verified completed 44 measure-variance
+Verified interrupted {'seed': 44, 'case': 'fixed-agreement', 'saved_step': 10, 'metric_tail': 20, 'state_bytes': 390150414}
+Recovery preflight passed
