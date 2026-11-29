@@ -12,7 +12,7 @@ import tempfile
 if __name__ == '__main__' and '--dry-run' in sys.argv[1:]:
     sys.dont_write_bytecode = True
 
-from campaign_matrix import B_PILOT_SEEDS, DEFAULT_SEEDS, validate_seeds
+from campaign_matrix import CAMPAIGN_SEEDS, DEFAULT_SEEDS, validate_seeds
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -60,16 +60,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path)
     parser.add_argument('--seeds', type=int, nargs='+')
-    parser.add_argument('--matrix', choices=('b-pilot',), help='Use the sealed B pilot plan.')
+    parser.add_argument('--matrix', choices=CAMPAIGN_SEEDS, help='Use a sealed validation-only plan.')
     parser.add_argument('--dry-run', action='store_true', help='Print the matrix and shell-safe commands.')
     args = parser.parse_args()
     batch = (args.output or ROOT / f'runs/ab-gpu-{datetime.now():%Y%m%d-%H%M%S}').resolve()
-    defaults = B_PILOT_SEEDS if args.matrix else DEFAULT_SEEDS
+    defaults = CAMPAIGN_SEEDS.get(args.matrix, DEFAULT_SEEDS)
     seeds = list(defaults) if args.seeds is None else args.seeds
 
     try:
         if args.matrix is None:
             validate_seeds(seeds)
+        elif tuple(seeds) != defaults:
+            raise ValueError(f'{args.matrix} fixes the seeds to {list(defaults)}')
         if args.dry_run:
             from ab_experiment import selected_plan
 
@@ -77,8 +79,6 @@ def main():
             seeds = plan['seeds']
             print(json.dumps(plan, indent=2))
         else:
-            if args.matrix is not None and tuple(seeds) != B_PILOT_SEEDS:
-                raise ValueError(f'{args.matrix} fixes the seeds to {list(B_PILOT_SEEDS)}')
             if shutil.which('sbatch') is None:
                 raise ValueError('Run this command on an Insomnia login node')
             if git('status', '--porcelain'):
@@ -96,7 +96,7 @@ def main():
 
         setup = None
         if args.dry_run or not (batch / 'environment.ready').is_file():
-            track = 'ab-b-pilot' if args.matrix == 'b-pilot' else 'ab'
+            track = f'ab-{args.matrix}' if args.matrix else 'ab'
             setup = submit(submission(batch, 'setup_baseline_gpu.sbatch', 'setup-%j.log', track), args.dry_run)
         for seed in seeds:
             if not args.dry_run:

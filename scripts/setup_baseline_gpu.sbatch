@@ -20,7 +20,7 @@ module load anaconda/2023.09
 unset PYTHONPATH
 export PYTHONNOUSERSITE=1
 env_dir="$repo/.venv/baseline-cu128"
-if [ "$track" = ab-b-pilot ]; then
+if [[ "$track" == ab-b-pilot || "$track" == ab-b-optimizer ]]; then
     test -x "$env_dir/bin/python"
     "$env_dir/bin/python" - <<'PYTHON'
 from importlib.metadata import version
@@ -53,7 +53,9 @@ cd "$experiment/source"
     new_implementation/test_suffix.py new_implementation/test_gradient_check.py \
     new_implementation/test_checkpoint.py new_implementation/test_training.py \
     --basetemp="$experiment/cpu-tests"
-if [ "$track" = ab ] || [ "$track" = ab-b-pilot ]; then
-    "$env_dir/bin/python" scripts/ab_experiment.py prepare --output "$experiment" --data-dir "$repo/data"
-fi
+case "$track" in
+    ab|ab-b-pilot|ab-b-optimizer)
+        "$env_dir/bin/python" scripts/ab_experiment.py prepare --output "$experiment" --data-dir "$repo/data"
+        ;;
+esac
 date --iso-8601=seconds > "$experiment/environment.ready"
