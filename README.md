@@ -22,6 +22,20 @@ python -m pip install torch==2.10.0 --index-url https://download.pytorch.org/whl
 python -m pip install -r requirements.txt
 ```
 
+## CPU tests
+
+The [CPU workflow](.github/workflows/cpu-tests.yml) is configured for pushes and pull requests.
+It uses Ubuntu, Python 3.11, the pinned CPU PyTorch wheel, and full Git history for the upstream
+equivalence tests. W&B's integration test runs offline. Run both test directories locally with:
+
+```bash
+OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python -m pytest -q -ra new_implementation/ scripts/
+```
+
+Workflow syntax and dependency resolution are checked. Hosted verification is pending: GitHub has
+not started runs for the published feature or isolated failure-probe branch. The user deferred
+repository Actions configuration; this is not a verified hosted pass.
+
 ## Data
 
 Prepare the 1M and 10M training sets:

@@ -267,7 +267,10 @@ deliberately broken version of the code must fail it. Run: `python -m pytest new
       of known cost (constant → launch-bound, proportional → GPU-bound).
 - [x] `gradient_check._cosine` now computes in float64: fp32 over the embedding group gave cos(g, g) =
       1.00016 and failed `test_compare_on_known_answers` on this machine.
-- [ ] **CI** — run `pytest new_implementation/` on CPU on every push (GitHub Actions). Team decision.
+- [~] **CI** — `.github/workflows/cpu-tests.yml` is implemented on `patrick-cpu-ci` for pushes and
+      pull requests. It runs both `new_implementation/` and `scripts/` with CPU PyTorch and full
+      upstream history. Independent review, syntax checks, and Linux dependency resolution passed.
+      Hosted red/green execution remains pending; the user deferred repository Actions configuration.
 - Note: the estimate's expected size is (1 − 1/n) of the gradient (centering includes the draw
   itself; n = nrep for direct sites, the batch for the head), and smaller still for σ-smoothed and
   attention-internal groups (measured 0.25–0.44 on the tiny model). Read `rel_norm` with that in mind.
