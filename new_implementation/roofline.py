@@ -13,9 +13,8 @@ FLOPs, bytes, kernel launches and host syncs, then gives three time floors on a 
 
 An op's roofline time is max(compute, memory). A phase's predicted time is max(the sum of its ops'
 roofline times, its launch time), after T_step ~ max(sum CPU issue, sum GPU work) (L3 s37). Whichever
-floor wins names the regime. Phases are DUST.estimate's record_function labels plus 'apply' (the SGD
-step and everything outside the labels), so a prediction lines up row by row with
-profiling.profile_estimate's table.
+floor wins names the regime. The update report uses DUST.estimate's record_function labels plus
+'apply'. The estimate report puts the train-loss readout in its own phase and excludes apply.
 
 Byte conventions: every op reads its inputs from HBM and writes its outputs to HBM once (no L2 reuse
 across kernels, no fusion); activations are bf16 under autocast, fp32 where dust.py upcasts. Weights
@@ -246,70 +245,151 @@ def _parameters(config):
     return params
 
 
-def _direct(config, tokens, nrep, sites, start, suffix, attention):
-    """DUST.direct_errors for one group of sites: (once-per-call ops, ops per chunk of nrep draws).
-
-    sites is a list of (jitter site, error width). start is the block the sites live in, or None for
-    the token embedding, which always reruns the whole network.
-    """
-    rows = nrep * tokens
-    n = config.n_embd
+def _direct_setup(config, tokens, nrep, sites, start):
     once = [_ew('error accumulator init', tokens * width, F32) for _, width in sites]
     once += [_ew('error average', tokens * width, 2 * F32) for _, width in sites]
-    resume = start if suffix else None
-    if resume is not None:  # streams[start].repeat and streams[0].repeat for the replicated batch
-        once.append(Op('suffix stream repeat', 'elementwise', 2 * rows * n, 2 * (tokens + rows) * n * ACT, 2, 'fp32'))
+    if start is not None:
+        rows, width = nrep * tokens, config.n_embd
+        once.append(Op('suffix stream repeat', 'elementwise', 2 * rows * width,
+                       2 * (tokens + rows) * width * ACT, 2, 'fp32'))
+    return once
+
+
+def _error_update(tokens, rows, width):
+    # einsum('nbt,nbtd->btd'), followed by cast, division and subtraction.
+    return [
+        _matmul('reward-weighted noise', 2 * rows * width,
+                (rows * width + rows + tokens * width) * ACT),
+        _ew('error update', tokens * width, ACT + F32 + 2 * F32 + 3 * F32, kernels=3),
+    ]
+
+
+def _direct(config, tokens, nrep, sites, start, attention):
+    """DUST.direct_errors for one group: once-per-group work and work per chunk."""
+    rows = nrep * tokens
     chunk = []
     for _, width in sites:
         chunk += [_ew('noise', rows * width, ACT), _ew('jitter scale', rows * width, 2 * ACT)]
-    chunk += _forward(config, rows, resume, {site for site, _ in sites}, attention)
+    chunk += _forward(config, rows, start, {site for site, _ in sites}, attention)
     chunk.append(_ew('reward', rows, 3 * F32, kernels=3 if nrep > 1 else 1))
     for _, width in sites:
-        # einsum('nbt,nbtd->btd') sums the nrep draws per token: 2 FLOPs per noise element read
-        chunk.append(_matmul('reward-weighted noise', 2 * rows * width,
-                             rows * width * ACT + rows * ACT + tokens * width * ACT))
-        chunk.append(_ew('error update', tokens * width, ACT + F32 + 2 * F32 + 3 * F32, kernels=3))
-    return once, chunk
+        chunk += _error_update(tokens, rows, width)
+    return _direct_setup(config, tokens, nrep, sites, start), chunk
 
 
-def update_ops(recipe, config, world=1, batch=8, suffix=True, attention='efficient'):
-    """Per-phase op ledgers of one DUST.estimate followed by DUST.apply, on one GPU.
+def _split_cost(ledger, tokens, paired, sites, gradients, statistics_sizes):
+    if not paired:
+        return
+    for (_, width), size in zip(sites, statistics_sizes):
+        elements = tokens * width
+        ledger.add(Op('split half init', 'elementwise', 0, elements * F32, precision='fp32'), 2)
+        ledger.add(_ew('split half accumulation', elements, 3 * F32), paired)
+        # Five pointwise ops, four reductions, and one stack of four scalar results.
+        ledger.add(Op('split statistics', 'elementwise', 9 * size - 4, (16 * size + 12) * F32,
+                      kernels=10, precision='fp32'))
+    ledger.add([replace(op, name=f'split {op.name}') for op in gradients], 2)
 
-    Draw counts are divided by world as dust.py does; the clean pass and the scalars' forwards run on
-    every GPU. suffix=False models --full-replay. Communication (average_ranks) is not modelled.
+
+def _coded_direct(ledger, config, tokens, nrep, sites, passes, start, order, kind, attention):
+    """One shared writers/hidden forward per chunk, with fields generated per code sequence."""
+    rows, chunks, sequences = nrep * tokens, passes // nrep, passes // order
+    groups = 2
+    code_elements = order * groups
+    ledger.add(_direct_setup(config, tokens, nrep, sites, start))
+    if kind == 'hadamard':
+        ledger.add(Op('Hadamard code copy', 'elementwise', 0, code_elements * F32, precision='fp32', syncs=1))
+    else:
+        ledger.add(_ew('Rademacher signs', code_elements, ACT), sequences)
+        ledger.add(_ew('Rademacher sign mapping', code_elements, ACT + F32 + 2, kernels=2), sequences)
+    ledger.add(Op('code center', 'elementwise', 2 * code_elements, (3 * code_elements + 2 * groups) * F32,
+                  kernels=2, precision='fp32'), passes)
+    chunk = _forward(config, rows, start, {site for site, _ in sites}, attention)
+    chunk += [
+        Op('coded sign and weight stacks', 'elementwise', 0, 4 * nrep * groups * F32, kernels=2, precision='fp32'),
+        _ew('coded reward', rows, 3 * F32),
+    ]
+    for _, width in sites:
+        ledger.add(_ew('noise', tokens * width, ACT), sequences)
+        elements = rows * width
+        chunk += [
+            Op('coded field stack', 'elementwise', 0, 2 * elements * ACT, precision='fp32'),
+            _ew('coded sign cast and scale', nrep, F32 + 3 * ACT, kernels=2),
+            Op('coded jitter multiply', 'elementwise', elements, (2 * elements + nrep) * ACT, precision='fp32'),
+            Op('coded reward decode', 'elementwise', rows, (3 * rows + nrep) * F32 + rows * ACT,
+               kernels=2, precision='fp32'),
+            *_error_update(tokens, rows, width),
+        ]
+    ledger.add(chunk, chunks)
+
+
+def _code_order(recipe, world, split, multiplex):
+    from multiplexing import KINDS, code_length
+
+    if multiplex not in KINDS:
+        raise ValueError(f'multiplex must be None or one of {KINDS}')
+    if split or recipe.writers != recipe.hidden:
+        raise ValueError('Multiplexing needs equal writer and hidden draws, and no split measurement')
+    order, nrep = code_length(2), recipe.nrep
+    if any((draws // world) % order for draws in recipe.writers) or (order % nrep and nrep % order):
+        raise ValueError(f'Passes cannot be run as code sequences of {order} in chunks of {nrep}')
+    return order
+
+
+def update_ops(recipe, config, world=1, batch=8, suffix=True, attention='efficient', *,
+               split=False, multiplex=None, scope='update'):
+    """Analytic operation ledgers per rank, for estimate alone or estimate plus apply.
+
+    The estimate includes the train-loss readout. Communication, split_statistics() host readout
+    and Python allocator decisions are outside both scopes. Bytes are logical operand traffic and
+    kernel counts are approximate. suffix=False models --full-replay.
     """
+    if scope not in ('update', 'estimate'):
+        raise ValueError("scope must be 'update' or 'estimate'")
     if attention not in ATTENTION_KERNELS:
         raise ValueError(f'attention kernel must be one of {ATTENTION_KERNELS}')
-    # The same divisibility DUST.__init__ enforces, so the model never floors a count the run would reject
     counts = recipe.writers + recipe.hidden + recipe.hubs + [recipe.embedding] + list(recipe.local.values())
     slabs = config.vocab_size // SLAB
-    if any(k % (world * recipe.nrep) for k in counts) or 8 % world or recipe.head % (world * recipe.nrep * slabs):
+    if world <= 0 or recipe.nrep <= 0 or any(k % (world * recipe.nrep) for k in counts) or 8 % world:
         raise ValueError('Population/chunk size is incompatible with this GPU count.')
-    T, n, h = config.sequence_len, config.n_embd, config.n_head
-    kv = config.n_kv_head * (n // h)
-    tokens, nrep = batch * T, recipe.nrep
-    rows = nrep * tokens
-    ledgers = {phase: Ledger() for phase in PHASES}
+    if not slabs or config.vocab_size % SLAB or recipe.head % (world * recipe.nrep * slabs):
+        raise ValueError('Head draws must visit each slab equally on every GPU.')
+    order = _code_order(recipe, world, split, multiplex) if multiplex is not None else None
+    tokens, nrep, n = batch * config.sequence_len, recipe.nrep, config.n_embd
+    phases = (*PHASES[:-1], 'readout') if scope == 'estimate' else PHASES
+    ledgers = {phase: Ledger() for phase in phases}
 
     clean = ledgers['clean']
     clean.add(_forward(config, tokens, attention=attention))
     clean.add([_ew('capture input cast', tokens * fan_in, ACT + F32) for fan_in in _linear_inputs(config)])
 
-    def direct_group(ledger, sites, draws, start, gradients):
-        once, chunk = _direct(config, tokens, nrep, sites, start, suffix, attention)
+    def direct_group(ledger, sites, draws, start, gradients, statistics_sizes):
+        once, chunk = _direct(config, tokens, nrep, sites, start, attention)
+        chunks = draws // (world * nrep)
         ledger.add(once)
-        ledger.add(chunk, draws // nrep)
+        ledger.add(chunk, chunks)
         ledger.add(gradients)
+        if split:
+            _split_cost(ledger, tokens, 2 * (chunks // 2), sites, gradients, statistics_sizes)
 
+    writers = [('attn.c_proj', n), ('mlp.c_proj', n)]
+    hidden = [('mlp.c_fc', 4 * n)]
+    writer_gradients = [_weight_gradient(tokens, n, n), _weight_gradient(tokens, n, 4 * n)]
+    hidden_gradients = [_weight_gradient(tokens, 4 * n, n)]
+    direct = ledgers['direct']
     for layer in range(config.n_layer):
-        direct_group(ledgers['direct'], [('attn.c_proj', n), ('mlp.c_proj', n)], recipe.writers[layer] // world,
-                     layer, [_weight_gradient(tokens, n, n), _weight_gradient(tokens, n, 4 * n)])
-        direct_group(ledgers['direct'], [('mlp.c_fc', 4 * n)], recipe.hidden[layer] // world,
-                     layer, [_weight_gradient(tokens, 4 * n, n)])
-    direct_group(ledgers['embedding'], [('wte', n)], recipe.embedding // world, None,
-                 _embedding_gradient(config, tokens, n))
+        start = layer if suffix else None
+        if order is not None:
+            _coded_direct(direct, config, tokens, nrep, writers + hidden, recipe.writers[layer] // world,
+                          start, order, multiplex, attention)
+            direct.add(writer_gradients + hidden_gradients)
+        else:
+            direct_group(direct, writers, recipe.writers[layer], start, writer_gradients, (n * n, 4 * n * n))
+            direct_group(direct, hidden, recipe.hidden[layer], start, hidden_gradients, (4 * n * n,))
+    direct_group(ledgers['embedding'], [('wte', n)], recipe.embedding, None,
+                 _embedding_gradient(config, tokens, n), (_padded_vocab(config) * n,))
     for layer in range(config.n_layer):
-        direct_group(ledgers['hubs'], [('o', n)], recipe.hubs[layer] // world, layer, [])
+        direct_group(ledgers['hubs'], [('o', n)], recipe.hubs[layer], layer if suffix else None,
+                     [], (tokens * n,))
 
     _head(ledgers['head'], config, tokens, nrep, recipe.head // world)
     for kind, draws in recipe.local.items():
@@ -322,8 +402,12 @@ def update_ops(recipe, config, world=1, batch=8, suffix=True, attention='efficie
     scalars.add(_ew('scalar perturbation', 4 * config.n_layer, 2 * F32, kernels=5), draws)
     scalars.add(_ew('scalar reward', tokens, 4 * F32, kernels=5, syncs=1), draws)
 
+    readout = ledgers['readout' if scope == 'estimate' else 'apply']
+    readout.add(_ew('train-loss readout', tokens, 2 * F32, kernels=3, syncs=2))
+    if scope == 'estimate':
+        return ledgers
+
     apply = ledgers['apply']
-    apply.add(_ew('train-loss readout', tokens, 2 * F32, kernels=3, syncs=2))  # [y != -1].mean().item()
     for elements, width in _parameters(config):
         apply.add(_ew('gradient normalize', elements, 2 * F32 + (F32 + width if width != F32 else 0)))
         apply.add(_ew('finite check', elements, width + 1, kernels=2, syncs=1))  # isfinite().all() in an if
@@ -468,14 +552,29 @@ def _summarize(name, ops, hardware, top):
     )
 
 
-def roofline(recipe, config, hardware=L40S, world=1, batch=8, suffix=True, attention='efficient', top=3):
-    """Place one DUST update on `hardware`'s roofline, per phase and in total.
+def roofline(recipe, config, hardware=L40S, world=1, batch=8, suffix=True, attention='efficient', top=3, *,
+             split=False, multiplex=None, scope='update'):
+    """Place one DUST estimate or update on `hardware`'s roofline, per phase and in total.
 
-    The total's predicted_s is max(sum of GPU floors, sum of launch floors) over the whole update
-    (the CPU can run ahead across phases between syncs), so the phases' predicted_s need not sum to it.
-    predicted_mfu is the best MFU this update could reach: its FLOPs over predicted_s at the bf16 peak.
+    The total's predicted_s is max(sum of GPU floors, sum of launch floors) over the selected scope.
+    The CPU can run ahead across phases between syncs, so the phases' predicted_s need not sum to it.
+    predicted_mfu divides modeled FLOPs by predicted_s and the BF16 peak.
     """
-    ledgers = update_ops(recipe, config, world, batch, suffix, attention)
+    ledgers = update_ops(recipe, config, world, batch, suffix, attention, split=split, multiplex=multiplex, scope=scope)
+    settings = dict(world=world, batch=batch, suffix=suffix, attention=attention, nrep=recipe.nrep)
+    if split or multiplex is not None or scope != 'update':
+        settings.update(scope=scope, split=split, multiplex=multiplex,
+                        excluded=['communication', 'split_statistics host readout', 'Python allocator decisions'],
+                        byte_basis='analytic logical operand bytes', kernel_basis='approximate operation count',
+                        tf32_assumption='float32_matmul_precision=high')
+    if multiplex is not None:
+        from multiplexing import code_length
+
+        passes = sum(recipe.writers) // world
+        sequences = passes // code_length(2)
+        settings['coded_direct'] = dict(passes=passes, chunks=passes // recipe.nrep, code_sequences=sequences,
+                                        group_draws=2 * passes, independent_group_directions=2 * sequences,
+                                        noise_fields=3 * sequences)
     phases = {name: _summarize(name, list(ledger.ops.values()), hardware, top) for name, ledger in ledgers.items()}
     every = [op for ledger in ledgers.values() for op in ledger.ops.values()]
     total = _summarize('total', every, hardware, top)
@@ -483,7 +582,7 @@ def roofline(recipe, config, hardware=L40S, world=1, batch=8, suffix=True, atten
     total.predicted_s = max(total.roofline_s, total.launch_s)
     return dict(
         hardware=asdict(hardware),
-        settings=dict(world=world, batch=batch, suffix=suffix, attention=attention, nrep=recipe.nrep),
+        settings=settings,
         phases=phases,
         total=total,
         weight_byte_share=sum(op.weight_bytes for op in every) / total.nbytes,

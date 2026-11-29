@@ -255,6 +255,8 @@ def test_split_native_counts_tensors_and_logical_bytes():
     assert count_phase(split_calls, 'hubs', 'aten::stack') == 4
     assert count_phase(split_calls, 'embedding', 'aten::index_add_') == 3
     direct = ops['direct'].ops
+    assert sum(prod(key[2]) * count for key, count in base_calls.items()
+               if key[:2] == ('direct', 'noise')) == direct['noise'].flops == 1_179_648
     assert direct['weight-gradient matmul'].kernels == 12
     extra = direct['split weight-gradient matmul']
     assert (extra.flops, extra.nbytes, extra.kernels, extra.precision) == (75_497_472, 4_325_376, 24, 'tf32')
@@ -268,7 +270,7 @@ def test_split_native_counts_tensors_and_logical_bytes():
 
 
 def test_split_odd_last_chunk_and_one_chunk_sites():
-    settings = tiny_recipe()
+    settings = replace(tiny_recipe(), head=64)
     ops = rl.update_ops(settings, TINY, batch=2, split=True, scope='estimate')
     _, flops, calls = measure_estimate(settings, split=True)
     assert matmul_flops(ops) == flops == 6_047_010_816
@@ -293,7 +295,8 @@ def test_coded_passes_match_native_counts(nrep, kind, expected_flops, chunks, rn
     _, flops, calls = measure_estimate(settings, multiplex=kind)
     ops = rl.update_ops(settings, TINY, batch=2, multiplex=kind, scope='estimate')['direct'].ops
     assert flops == expected_flops
-    assert count_phase(calls, 'direct', 'losses') == chunks
+    assert count_phase(calls, 'direct', 'losses') == ops['lm_head matmul'].kernels == chunks
+    assert {key[2] for key in calls if key[:2] == ('direct', 'losses')} == {2 * nrep}
     assert sorted({key[3] for key in calls if key[:2] == ('direct', 'losses')}) == [0, 1, 2, 3]
     assert calls['direct', 'reassemble'] == ops['weight-gradient matmul'].kernels == 12
     assert count_phase(calls, 'direct', 'aten::stack') == 5 * chunks
