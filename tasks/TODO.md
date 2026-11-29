@@ -561,9 +561,12 @@ these are the refinements the lectures call for, grouped by file.
 - [x] **Offline B/C estimate ledgers.** Compare fixed, split, and coded estimates with the
       [roofline Python API](../new_implementation/README.md#model-estimate-costs). Native CPU matmul,
       reassembly, and noise counters checked the detailed costs. Split plus coding remains part of D.
-- [ ] **(GPU) Roofline calibration.** Capture matched fixed, split, and coded estimates on L40S.
-      Identify the SDPA kernel and compare predicted and observed phase times. Measure launch
-      latency and validate time fractions before using them in `amdahl()`.
+- [x] **Matched Kineto calibration CLI.** Run the [five frozen cases](../README.md#matched-kineto-calibration)
+      on CPU and verify their recipes, replay counts, trace scope, and measured-versus-modeled arithmetic.
+      CPU runs mark GPU evidence unavailable.
+- [ ] **(GPU) Roofline calibration.** Capture stock, matched fixed, split, Hadamard, and Rademacher
+      estimates on L40S. Verify linked SDPA evidence, observed phase activity, canonical host launch
+      durations, and disjoint time fractions before using them in an Amdahl scenario.
 - [x] **Account for local attention baseline recomputes.** Implemented and verified on CPU.
       Native math SDPA confirmed the missing baseline work in `DUST.local_errors`; the L40S trace
       contains 32 such calls. Each eligible group/layer now charges `draws + world` attention forwards.
