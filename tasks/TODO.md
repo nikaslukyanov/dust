@@ -119,7 +119,8 @@ metric. The new GPU sweep has three seeds and one repetition per seed; the SDPA 
       `FlopCounterMode`, roofline + MFU + Amdahl (`roofline.py`), launch-bound test, gradient cosine /
       bias / variance vs backprop (`gradient_check.py`), per-step `metrics.jsonl` + `compare_runs.py`,
       W&B (`tracking.py`). Include the offline Kineto reducer and detailed B/C roofline ledgers.
-      Production NVTX and Nsight Systems timelines and measured calibration remain pending.
+      Five frozen-estimate L40S cases have audited Kineto and roofline comparisons. Production
+      NVTX and Nsight Systems timelines remain pending. [Calibration record](../results/gpu-calibration/README.md)
 - [ ] **Project links** — GitHub: <https://github.com/nikaslukyanov/dust> (check graders can open it).
       Online W&B publication is excluded by the user's 2026-11-28 decision; link saved metrics and plots.
 
@@ -136,8 +137,9 @@ metric. The new GPU sweep has three seeds and one repetition per seed; the SDPA 
 - [~] **(GPU) Profiling / baseline analysis** — limiting resource per phase. Measured now: the
       `phase_seconds` breakdown and peak training memory 6.63 GiB. All three new launch-bound
       checks report GPU-bound. The L40S roofline is implemented; its bandwidth and kernel conclusions
-      remain predictions. The offline reducer and B/C ledgers are verified. Matched estimate
-      captures, the baseline's observed SDPA kernel, and calibrated MFU remain pending.
+      remain predictions. The matched estimate captures link efficient SDPA kernels and report
+      analytic MFU. The kernel used by the historical training baseline remains undetermined.
+      [Calibration record](../results/gpu-calibration/README.md)
 - [x] **First optimization status** — GPU result for Track 1: cached suffix cuts median step time
       13.54% ± 0.13 percentage points across three seeds (mean step medians 9.273 → 8.018 s).
       Mean test loss: 6.06783 vs 6.06719; **no** peak-memory saving. GPU trajectories are not
@@ -231,8 +233,7 @@ metric. The new GPU sweep has three seeds and one repetition per seed; the SDPA 
       ```
 
       Add `--checkpoint /path/to/best.pt` for trained weights. The default is seeded initialization.
-      The broader population sweep, paper comparison, roofline calibration, and multiplexing
-      diagnostics remain separate. See [usage and measurement scopes](../README.md#frozen-model-diagnostics).
+      The broader population sweep, paper comparison, and multiplexing diagnostics remain separate. See [usage and measurement scopes](../README.md#frozen-model-diagnostics).
 - [x] **`new_implementation/checkpoint.py` — resume a run exactly where it stopped.** Saves everything
       needed to continue bit-for-bit (weights, optimizer momentum, the noise generator's state, the
       allocator's state, the step count), writes it safely, one file per worker.
@@ -501,7 +502,8 @@ separate out each group's individual effect afterward.
       groups from the adjacent block.
 - [x] **Detailed coded cost.** `roofline(..., multiplex='hadamard')` and
       `roofline(..., multiplex='rademacher')` charge shared passes once and include coded estimator
-      overhead. Native CPU counters verified the ledger. GPU calibration remains pending.
+      overhead. Native CPU counters verified the ledger. Frozen L40S captures compare both coded
+      predictions with measured estimate windows. [Calibration record](../results/gpu-calibration/README.md)
 - [ ] **Learning-rate retune for C.** Hadamard estimates omit the stock (1 − 1/nrep) centering
       factor, so the same learning rate gives a larger step.
 
@@ -542,9 +544,9 @@ these are the refinements the lectures call for, grouped by file.
 - [x] **Matched Kineto calibration CLI.** Run the [five frozen cases](../README.md#matched-kineto-calibration)
       on CPU and verify their recipes, replay counts, trace scope, and measured-versus-modeled arithmetic.
       CPU runs mark GPU evidence unavailable.
-- [ ] **(GPU) Roofline calibration.** Capture stock, matched fixed, split, Hadamard, and Rademacher
-      estimates on L40S. Verify linked SDPA evidence, observed phase activity, canonical host launch
-      durations, and disjoint time fractions before using them in an Amdahl scenario.
+- [x] **(GPU) Frozen-estimate roofline comparison.** Stock, matched fixed, split, Hadamard, and
+      Rademacher completed on L40S. The audit verifies SDPA links, phase activity, host API
+      durations, and disjoint time fractions. [Calibration record](../results/gpu-calibration/README.md)
 - [x] **Account for local attention baseline recomputes.** Implemented and verified on CPU.
       Native math SDPA confirmed the missing baseline work in `DUST.local_errors`; the L40S trace
       contains 32 such calls. Each eligible group/layer now charges `draws + world` attention forwards.
@@ -556,7 +558,7 @@ these are the refinements the lectures call for, grouped by file.
       [verification record](../results/local-attention-accounting-verification/README.md) for commands
       and the remaining limits of the analytic estimate. Native SDPA, real interruption/resume,
       rejected checkpoint preservation, and historical summaries passed. No new GPU campaign is required for this
-      arithmetic correction; GPU roofline calibration and population experiments remain open.
+      arithmetic correction. The population experiments remain separate.
 - [x] **Offline Kineto trace reduction.** Summarize GPU activity unions, observed idle gaps, and
       issuing phases. Per-window status records incomplete kernel evidence and invalid ownership.
       See the [verification record](../results/profile-calibration-verification/README.md).
