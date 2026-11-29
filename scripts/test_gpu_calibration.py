@@ -402,8 +402,11 @@ def test_calibration_toy_cli_preserves_artifacts_and_replay_counts(tmp_path, cas
 
 
 def test_calibration_continues_rng_and_excludes_split_statistics(tmp_path, monkeypatch):
+    import hashlib
+
     import torch
     import gpu_diagnostics as diagnostics
+    from test_gpu_diagnostics import read_json
 
     draws, estimators = [], []
 
@@ -430,6 +433,24 @@ def test_calibration_continues_rng_and_excludes_split_statistics(tmp_path, monke
     estimator, = estimators
     assert estimator.suffix and estimator.multiplex is None and estimator.closed
 
+    generator = torch.Generator().manual_seed(14)
+    for _ in range(4):
+        torch.rand((), generator=generator)
+    expected_hash = hashlib.sha256(generator.get_state().numpy().tobytes()).hexdigest()
+    ordinary = read_json(output / 'result.json')
+    assert ordinary['calibration']['pre_capture_rng_sha256'] == expected_hash
+    draws.clear()
+    monkeypatch.setattr(diagnostics, 'capture_nsys_estimate', lambda estimator, x, y: estimator.estimate(x, y))
+    args = diagnostics.parse_args(['capture-nsys', '--case', 'split', '--output', str(tmp_path / 'capture'),
+                                   '--seed', '11', '--warmup', '2', '--repeats', '2'])
+    captured = {}
+    diagnostics.run_nsys_capture(args, None, None, None, diagnostics.diagnostic_plan(args), captured)
+    assert draws == torch.rand(5, generator=torch.Generator().manual_seed(14)).tolist()
+    assert captured['capture_nsys']['pre_capture_rng_sha256'] == expected_hash
+    assert captured['capture_nsys']['replayed_estimates'] == 4
+    assert captured['capture_nsys']['estimate_validated'] is True
+    assert estimators[-1].closed
+
 
 def test_calibration_preserves_trace_when_reducer_fails(tmp_path, monkeypatch):
     from types import SimpleNamespace
@@ -442,7 +463,7 @@ def test_calibration_preserves_trace_when_reducer_fails(tmp_path, monkeypatch):
         return 'partial profiler table', SimpleNamespace(key_averages=lambda: [], events=lambda: ())
 
     estimator = SimpleNamespace(estimate=lambda x, y: ({'head': torch.ones(1)}, 1, 1.0),
-                                close=lambda: None)
+                                generator=torch.Generator(), close=lambda: None)
     monkeypatch.setattr(diagnostics, 'DUST', lambda *args, **kwargs: estimator)
     monkeypatch.setattr(diagnostics, 'profile_estimate', profile_estimate)
     output = tmp_path / 'reducer-error'
