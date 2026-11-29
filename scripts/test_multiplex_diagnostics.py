@@ -1,6 +1,8 @@
 import hashlib
 import json
 import math
+import os
+import py_compile
 import subprocess
 import sys
 
@@ -9,18 +11,177 @@ import torch
 
 from gpu_diagnostics import ROOT, TOY_CONFIG, make_model
 
-CLI = ROOT / 'scripts/multiplex_diagnostics.py'
 
-
-def cli(tmp_path, *args):
-    output = tmp_path / 'comparison'
-    run = subprocess.run([sys.executable, str(CLI), '--toy', '--output', str(output), *map(str, args)],
-                         cwd=ROOT, capture_output=True, text=True)
+def cli(tmp_path, *args, source=ROOT, name='comparison'):
+    output = tmp_path / name
+    command = source / 'scripts/multiplex_diagnostics.py'
+    run = subprocess.run([sys.executable, str(command), '--toy', '--output', str(output), *map(str, args)],
+                         cwd=source, capture_output=True, text=True)
     return run, output
 
 
 def read(path):
     return json.loads(path.read_text())
+
+
+
+def small_comparison(tmp_path, **kwargs):
+    return cli(tmp_path, '--methods', 'joint', '--passes', 2, **kwargs)
+
+
+def untimed_evidence(output):
+    manifest, result = read(output / 'manifest.json'), read(output / 'result.json')
+    for state in result['frozen_states']:
+        del state['capture']['host_ms'], state['capture']['cuda_event_ms']
+    for cell in result['cells']:
+        del cell['timing']
+        for sample in cell['samples']:
+            del sample['host_ms'], sample['cuda_event_ms']
+    return {key: manifest[key] for key in ('source', 'runtime', 'data')}, result
+
+
+def shadow_toy(directory):
+    official = ROOT / 'new_implementation/toy.py'
+    (directory / 'toy.py').write_text(f'''from pathlib import Path
+__file__ = {str(official)!r}
+exec(compile(Path(__file__).read_bytes(), __file__, 'exec'))
+original_sequences = toy_sequences
+
+def toy_sequences(*args, **kwargs):
+    return original_sequences(*args, **kwargs).roll(1, dims=1)
+''')
+
+
+def test_inherited_pythonpath_preserves_untimed_evidence(tmp_path, monkeypatch):
+    monkeypatch.delenv('PYTHONPATH', raising=False)
+    plain, plain_output = small_comparison(tmp_path, name='plain')
+    assert plain.returncode == 0, plain.stderr
+    inherited = tmp_path / 'inherited'
+    inherited.mkdir()
+    shadow_toy(inherited)
+    monkeypatch.setenv('PYTHONPATH', str(inherited))
+    shadowed, shadowed_output = small_comparison(tmp_path, name='shadowed')
+    assert shadowed.returncode == 0, shadowed.stderr
+    assert read(plain_output / 'manifest.json')['data'] == read(shadowed_output / 'manifest.json')['data']
+    assert untimed_evidence(plain_output) == untimed_evidence(shadowed_output)
+
+
+def test_cli_rejects_preloaded_foreign_project_module(tmp_path, monkeypatch):
+    shadow_toy(tmp_path)
+    (tmp_path / 'sitecustomize.py').write_text(f'import sys\n'
+                                              f'sys.path.insert(0, {str(ROOT)!r})\n'
+                                              f'import toy\n')
+    monkeypatch.setenv('PYTHONPATH', str(tmp_path))
+    run, output = small_comparison(tmp_path)
+    assert run.returncode == 1, run.stderr
+    assert 'toy' in run.stderr
+    assert read(output / 'result.json')['status'] == 'failed'
+
+
+def test_cli_rejects_checkout_source_drift(tmp_path):
+    checkout = tmp_path / 'checkout'
+    subprocess.run(['git', 'clone', '--quiet', '--shared', str(ROOT), str(checkout)], check=True)
+    source_file = checkout / 'requirements.txt'
+    source_file.write_text(source_file.read_text() + '\n')
+    run, output = small_comparison(tmp_path, source=checkout)
+    assert run.returncode == 1, run.stderr
+    assert 'requirements.txt' in run.stderr
+    assert read(output / 'result.json')['status'] == 'failed'
+
+
+def write_archive(path, *pathspec):
+    subprocess.run(['git', 'archive', '--format=tar', '-o', str(path), 'HEAD', *pathspec],
+                   cwd=ROOT, check=True)
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+@pytest.fixture
+def staged_source(tmp_path):
+    source = tmp_path / 'source'
+    source.mkdir()
+    archive = tmp_path / 'source.tar'
+    digest = write_archive(archive)
+    subprocess.run(['tar', '-xf', str(archive), '-C', str(source)], check=True)
+    commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
+    (tmp_path / 'launch.json').write_text(json.dumps(dict(commit=commit, source_archive_sha256=digest)))
+    return source
+
+
+def test_cli_accepts_sealed_staging(tmp_path, staged_source):
+    run, output = small_comparison(tmp_path, source=staged_source)
+    assert run.returncode == 0, run.stderr
+    manifest = read(output / 'manifest.json')
+    launch = read(tmp_path / 'launch.json')
+    assert manifest['source']['commit'] == launch['commit']
+    assert manifest['source']['source_archive_sha256'] == launch['source_archive_sha256']
+    assert manifest['source']['launch_sha256'] == hashlib.sha256((tmp_path / 'launch.json').read_bytes()).hexdigest()
+    result = read(output / 'result.json')
+    assert result['status'] == 'complete'
+    assert result['source_after'] == manifest['source']
+
+
+@pytest.mark.parametrize('change, reason', [
+    ('stale commit', 'commit'),
+    ('wrong digest', 'source_archive_sha256'),
+    ('missing archive', 'source.tar'),
+    ('missing launch', 'launch.json'),
+    ('missing member', 'requirements.txt'),
+    ('extracted drift', 'requirements.txt'),
+])
+def test_cli_rejects_unbound_staging(tmp_path, staged_source, change, reason):
+    launch = tmp_path / 'launch.json'
+    archive = tmp_path / 'source.tar'
+    if change == 'stale commit':
+        launch.write_text(json.dumps(dict(read(launch), commit='d98522039c6fc290e938f2a499b9b0a305a596e1')))
+    elif change == 'wrong digest':
+        launch.write_text(json.dumps(dict(read(launch), source_archive_sha256='0' * 64)))
+    elif change == 'missing archive':
+        archive.unlink()
+    elif change == 'missing launch':
+        launch.unlink()
+    elif change == 'missing member':
+        digest = write_archive(archive, '--', '.', ':(exclude)requirements.txt')
+        launch.write_text(json.dumps(dict(read(launch), source_archive_sha256=digest)))
+    elif change == 'extracted drift':
+        source_file = staged_source / 'requirements.txt'
+        source_file.write_text(source_file.read_text() + '\n')
+    run, output = small_comparison(tmp_path, source=staged_source)
+    assert run.returncode == 1, run.stderr
+    assert reason in run.stderr
+    result = read(output / 'result.json')
+    assert result['status'] == 'failed'
+    assert [cell['status'] for cell in result['cells']] == ['pending']
+
+
+def test_cli_ignores_stale_timestamp_bytecode(tmp_path, staged_source):
+    before, before_output = small_comparison(tmp_path, source=staged_source, name='plain')
+    assert before.returncode == 0, before.stderr
+
+    toy = staged_source / 'new_implementation/toy.py'
+    original = toy.read_bytes()
+    times = toy.stat()
+    altered = original.replace(b' + 3) % ALPHABET', b' + 4) % ALPHABET')
+    assert altered != original and len(altered) == len(original)
+    toy.write_bytes(altered)
+    os.utime(toy, ns=(times.st_atime_ns, times.st_mtime_ns))
+    py_compile.compile(toy, doraise=True, invalidation_mode=py_compile.PycInvalidationMode.TIMESTAMP)
+    toy.write_bytes(original)
+    os.utime(toy, ns=(times.st_atime_ns, times.st_mtime_ns))
+
+    after, after_output = small_comparison(tmp_path, source=staged_source, name='stale-bytecode')
+    assert after.returncode == 0, after.stderr
+    assert read(before_output / 'manifest.json')['data'] == read(after_output / 'manifest.json')['data']
+    assert untimed_evidence(before_output) == untimed_evidence(after_output)
+
+
+def test_staged_dry_run_needs_no_source_seal_and_writes_no_bytecode(tmp_path, staged_source):
+    (tmp_path / 'source.tar').unlink()
+    (tmp_path / 'launch.json').unlink()
+    run, output = cli(tmp_path, '--dry-run', source=staged_source)
+    assert run.returncode == 0, run.stderr
+    assert json.loads(run.stdout)['mode'] == 'cpu-toy'
+    assert not output.exists()
+    assert not list(staged_source.rglob('__pycache__'))
 
 
 @pytest.mark.parametrize('options, reason', [
