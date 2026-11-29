@@ -119,9 +119,10 @@ python3 -m unittest discover -s results/ab-three-seed -p test_verify_records.py
 python3 results/ab-three-seed/verify_records.py | diff -u results/ab-three-seed/independent-audit.json -
 ```
 
-The verifier uses the Python standard library. It reads the sealed archive without extracting
-paths, checks all 1,281 updates and 693 validation evaluations, and recalculates the analytic
-charges for each active recipe. It matches the production summary against independent
-timing, allocation, and seed-pair arithmetic. The tests cover known arithmetic, invalid
-archive members, missing or corrupt files, and a mixed checkpoint receipt whose inventory
-checksum was recomputed.
+The verifier uses the Python standard library. It checks the SHA-256 of the shipped
+`SHA256SUMS` before checking the 21 raw files against it. It reads the sealed archive without
+extracting paths, checks all 1,281 updates and 693 validation evaluations, and recalculates the
+analytic charges for each active recipe. It matches the production summary against independent
+timing, allocation, and seed-pair arithmetic. The tests cover known arithmetic, invalid archive
+members, missing or corrupt files, and substitutions of checkpoint receipts, Slurm accounting,
+or the audit log with refreshed inventory entries.

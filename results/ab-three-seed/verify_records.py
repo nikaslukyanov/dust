@@ -9,6 +9,7 @@ import statistics
 import tarfile
 
 COMMIT = 'f145cd2c1ff6a127932bb56a5b3b230b73902581'
+INVENTORY_SHA256 = '1094a11fbe16953bcb637e4c5168e46f1711b6828ec91fe73eaff370a83e859d'
 ARCHIVE_SHA256 = 'f5f0ce3003a1b35433f2acc40fba647e3b7534891174845aa32c0ac6ef0e6747'
 CHECKPOINT_AUDIT_SHA256 = '6bc877aabb29b62996bd5a9a8b51a42dc75ae5e4b551f3a25d8f43d0638ab5f9'
 SEEDS = (42, 43, 44)
@@ -55,9 +56,12 @@ def digest(value):
     return isinstance(value, str) and re.fullmatch(r'[0-9a-f]{64}', value) is not None
 
 
-def verify_inventory(directory, path, expected):
+def verify_inventory(directory, path, expected, *, expected_sha256=None):
+    contents = path.read_bytes()
+    if expected_sha256 is not None:
+        require(sha256(contents) == expected_sha256, f'{path.name}: inventory checksum differs from the saved campaign')
     entries = {}
-    for row in path.read_text().splitlines():
+    for row in contents.decode().splitlines():
         checksum, name = row.split('  ', 1)
         require(digest(checksum) and name not in entries, f'invalid checksum inventory entry {name}')
         entries[name] = checksum
@@ -90,7 +94,7 @@ def read_archive(path, expected):
 
 
 def read_inputs(directory):
-    verify_inventory(directory, directory / 'SHA256SUMS', RAW_FILES)
+    verify_inventory(directory, directory / 'SHA256SUMS', RAW_FILES, expected_sha256=INVENTORY_SHA256)
     verify_inventory(directory, directory / 'inputs.sha256', {'audit.py', 'audit.sbatch'})
     verify_inventory(directory / 'recovery', directory / 'recovery/preflight-inputs.sha256',
                      {'preflight.py', 'preflight.sbatch'})
@@ -179,16 +183,18 @@ def update_cost(recipe):
     population = sum(direct_by_block) + recipe['embedding']
     head = 2 * tokens * width * 4096
     projection_and_mlp = 2 * tokens * width**2 * (4 + 8)
-    # SSSL repeats twice. Count causal/window keys for the needed convention.
     short_pairs = sum(min(index + 1, 1025) for index in range(length))
     long_pairs = length * (length + 1) // 2
+    window_pattern_pairs = [short_pairs, short_pairs, short_pairs, long_pairs] * 2
+    clean_capture_count, scalar_forward_count = 1, 16
+    head_slab_cost = head // 16
     totals = []
-    for pairs in ([short_pairs, short_pairs, short_pairs, long_pairs] * 2, [length**2] * 8):
+    for pairs in (window_pattern_pairs, [length**2] * 8):
         attention = [4 * batch * width * count for count in pairs]
         blocks = [projection_and_mlp + cost for cost in attention]
         clean = sum(blocks) + head
-        # One clean capture, 16 scalar forwards, and a 256-column slab per head draw.
-        totals.append((17 + recipe['embedding']) * clean + recipe['head'] * (head // 16)
+        totals.append((clean_capture_count + scalar_forward_count + recipe['embedding']) * clean
+                      + recipe['head'] * head_slab_cost
                       + sum(count * (sum(blocks[index:]) + head) for index, count in enumerate(direct_by_block))
                       + sum(count * cost for count, cost in zip(local_by_block, attention)))
         if len(totals) == 1:
