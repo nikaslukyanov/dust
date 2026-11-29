@@ -42,7 +42,7 @@ Done on branch `run-pipeline-fixes` (2026-11-18):
       record; executed matches PyTorch's own count exactly on full and sliding windows.
 
 Still to build:
-- [ ] Campaign plots and Track D. Smaller model configs remain out of scope.
+- [ ] Campaign plots and GPU evaluation for Track D. Smaller model configs remain out of scope.
 
 ### 2. Out of scope (decided 2026-11-18)
 
@@ -500,13 +500,19 @@ separate out each group's individual effect afterward.
 - Not done: a learning-rate retune for C (Hadamard estimates are not shrunk by the (1 − 1/nrep)
   centering factor, so the same lr is a bigger step); `roofline.py` does not model the shared passes.
 
-## Track D — combine B and C — todo
+## Track D adaptive multiplexing
 
-- [ ] Make adaptive allocation and multiplexing agree on sizes (draw counts vs code lengths), integrate
-      them, and attribute the speedup to each piece against baselines A, B, and C.
-      `dust.train` refuses `allocation` together with `multiplex` until this exists. What it needs:
-      multiplexed writers + hidden draw from one count per block (one allocation unit, in multiples of
-      the code length 4), and the split-half measurement taken over whole code sequences.
+- [x] **CPU implementation.** Each block's writers and hidden layer share one allocation count.
+  Split measurement uses whole sequences for both code kinds. CPU checks cover exact draw budgets,
+  FLOP caps with legal rounding slack, and one-rank resume after reallocation.
+  [Run the matched toy commands](../README.md#adaptive-multiplexing-on-cpu).
+- [ ] **(GPU) Frozen-estimator pilot.** Check bf16 coded noise, alignment to FP32 reference gradients,
+  and measured cost on the real model. Use disjoint seeds for allocation calibration and evaluation.
+- [ ] **(GPU) Training comparison.** Use the frozen-estimator pilot to select bounded settings for
+  short matched A/B/C/D runs. Compare D with C to measure allocation and D with B to measure coding.
+  Evaluate held-out loss and timed work before extending any campaign.
+- [ ] **(GPU) Distributed recovery.** Verify live collectives and rejection of incompatible
+  checkpoint sets before rank 0 changes run artifacts.
 
 ## Model sizes — todo
 

@@ -76,6 +76,33 @@ processes the same batch and contributes different perturbations.
 Both token budgets use an 8-layer, 512-wide transformer, sequence length 2,048,
 and batch size 8. Add `--steps 2` for a short check using the selected dataset.
 
+## Adaptive multiplexing on CPU
+
+Method C shares four-row code sequences between each block's writers and hidden layer. Method D adds
+`--adaptive` and allocates one count to each pair. Use `--toy-scale 4` for a matched starting
+population of 136 direct-loss draws. Use empty output paths for the first three commands.
+
+```bash
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+python dust.py --toy --toy-scale 4 --device cpu --multiplex hadamard --steps 3 --output runs/toy-c
+python dust.py --toy --toy-scale 4 --device cpu --multiplex hadamard --adaptive \
+  --allocation-interval 0 --steps 3 --output runs/toy-d-measure
+python dust.py --toy --toy-scale 4 --device cpu --multiplex hadamard --adaptive \
+  --allocation-policy variance --allocation-objective gradient --allocation-interval 1 \
+  --steps 2 --checkpoint-interval 2 --output runs/toy-d
+python dust.py --toy --toy-scale 4 --device cpu --multiplex hadamard --adaptive \
+  --allocation-policy variance --allocation-objective gradient --allocation-interval 1 \
+  --steps 3 --checkpoint-interval 2 --resume --output runs/toy-d
+```
+
+`--allocation-interval 0` measures the split halves and freezes the starting recipe. Both
+`hadamard` and `rademacher` support this control. The default draw budget charges both groups in
+each pair and keeps their total with the other reallocated draws exact. `--allocation-budget flops`
+caps the analytic `flops` metric and charges one suffix per coded row. Rounding can leave less than
+the cost of the cheapest legal increment.
+A choice made after one update takes effect on the next update. See the
+[Track D checklist](tasks/TODO.md#track-d-adaptive-multiplexing) for the pending GPU experiments.
+
 ## Backpropagation baseline
 
 Run SGD backpropagation on one GPU:
