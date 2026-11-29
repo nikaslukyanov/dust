@@ -13,14 +13,14 @@ error v_i / K_i. Minimizing the total error sum_i v_i / K_i under a budget sum_i
 A unit's importance needs no separate weight: a large gradient already shows up as a large sigma_i.
 v_i comes from the halves' disagreement, E|a - b|^2 = 4 v_i / K_i.
 
-``agreement`` (gradient agreement; the norm test). Equalize every unit's relative error
-v_i / (K_i |g_i|^2), i.e. bring every unit to the same half-to-half cosine:
+``agreement`` (gradient agreement; the norm test). Target equal relative error v_i / (K_i |g_i|^2)
+across units, which corresponds to a shared moment-based proxy for the half-to-half cosine:
 
     K_i  proportional to  v_i / |g_i|^2
 
-|g_i|^2 comes from the halves' inner product, E[a . b] = |g_i|^2. The expected cosine between the
-halves is rho / (rho + 1) with rho = |g_i|^2 K_i / (2 v_i), so this is the cosine signal in a form
-that can be averaged over steps. It is scale-free, where ``variance`` favours large gradients.
+|g_i|^2 comes from the halves' inner product, E[a . b] = |g_i|^2. Using the mean inner product
+and mean squared norms gives the cosine proxy rho / (rho + 1), with rho = |g_i|^2 K_i / (2 v_i).
+The policy averages the moments over steps and is scale-free.
 
 Both v_i and |g_i|^2 arrive already per draw (DUST.split_statistics), so units with different K_i are
 comparable; comparing the variances of the K_i-averaged estimates would be wrong by a factor K_i each.
@@ -238,7 +238,6 @@ class Allocator:
             floor = step * ((floor + step - 1) // step)
             if costs is not None and any(group not in costs for group in groups):
                 raise ValueError('costs must name every reallocated group')
-            # Same-block coded members share one suffix, whose cost equals that of either member.
             charge = len(groups) if costs is None else costs[groups[0]]
             self.units[unit] = AllocationUnit(groups, step, floor, charge)
         self.member_unit = {member: unit for unit, spec in self.units.items() for member in spec.members}
@@ -250,7 +249,7 @@ class Allocator:
                 raise ValueError(f'{unit} draws must be integer multiples of {spec.quantum}')
 
         self.budget = sum(self.costs[unit] * count for unit, count in counts.items())
-        self.ceiling = 1000 * sum(physical.values())  # relative noise of a unit whose signal is lost in noise
+        self.ceiling = 1000 * sum(physical.values())
         if code_order is None:
             self.quantum, self.minimum = quantum, 2 * quantum if minimum is None else minimum
             if min(counts.values()) < self.minimum:
@@ -314,7 +313,7 @@ class Allocator:
         return ratios
 
     def agreement(self):
-        """Expected cosine between a unit's two half estimates at its current draws: rho / (rho + 1)."""
+        """Moment-based cosine proxy for a unit's two half estimates at its current draw count."""
         return {unit: 1 / (1 + 2 * ratio / self.counts[unit])
                 for unit, ratio in self.relative_noise().items() if unit in self.counts}
 
