@@ -463,6 +463,15 @@ more draws to the groups whose estimate is least reliable.
       Insomnia. The pilot compares 128 and 256 direct draws and allocation intervals 1, 4, and 8.
       [Pilot commands](../README.md#budget-and-allocation-interval-pilot).
 
+- [x] **Validation-only optimizer search implementation.** `b-optimizer` gives fixed B128 tilted
+      and adaptive variance interval 4 the same four learning-rate/momentum candidates on tuning
+      seeds 91/92. CPU verification covers all 16 cases, interruption/resume, completed-case skips,
+      and reproducible selection bound to verified inputs. Selection reports paired seed results
+      and an observed-checkpoint FLOP-cap comparison. [Commands](../README.md#validation-only-optimizer-search).
+- [ ] **(GPU) Optimizer tuning and final evaluation.** Run and audit the 16-case L40S tuning
+      campaign, freeze its selection receipt, and evaluate selected settings on separate final
+      seeds. Equal draws do not imply equal compute. No tuned quality or speed claim yet.
+
 ## Track 3 — perturb several groups at once and untangle them (C) — built and CPU-tested; first result is negative
 
 Instead of testing one group per forward pass, perturb several at once using coded patterns, then
