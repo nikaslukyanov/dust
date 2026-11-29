@@ -412,10 +412,7 @@ def check_frozen_tensor(record, path, dtype, shape, *, compared=False):
     assert isinstance(record, dict) and record.keys() == fields, f'{path}: incomplete tensor record'
     dimensions, digest = record['shape'], record['sha256']
     assert isinstance(dimensions, list) and all(type(n) is int and n > 0 for n in dimensions), path
-    if shape is None:
-        assert len(dimensions) == 1, f'{path}: expected a one-dimensional RNG tensor'
-    else:
-        assert dimensions == shape, f'{path}: expected shape {shape}, got {dimensions}'
+    assert dimensions == shape, f'{path}: expected shape {shape}, got {dimensions}'
     assert record['dtype'] == str(dtype), f'{path}: unexpected dtype {record["dtype"]}'
     assert isinstance(digest, str) and re.fullmatch('[0-9a-f]{64}', digest), f'{path}: invalid SHA-256'
     if compared:
@@ -444,7 +441,8 @@ def frozen_result(path, spec, config, settings):
     cpu_rng_shape = list(torch.get_rng_state().shape)
     rng_shapes = {'cpu': cpu_rng_shape, 'perturbation': cpu_rng_shape}
     if spec.device == 'cuda':
-        rng_shapes.update({'cuda[0]': None, 'perturbation': None})
+        cuda_rng_shape = [16]
+        rng_shapes.update({'cuda[0]': cuda_rng_shape, 'perturbation': cuda_rng_shape})
     paired = split_counts(settings)
     forwards = {str(i): (writers + hubs) // settings.nrep
                 for i, (writers, hubs) in enumerate(zip(settings.writers, settings.hubs))}
