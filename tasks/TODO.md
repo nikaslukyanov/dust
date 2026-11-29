@@ -440,7 +440,12 @@ more draws to the groups whose estimate is least reliable.
       with deterministic CUDA. Default CUDA showed small embedding-momentum differences between
       matched controls. [Verification and limitations](../results/ab-runner-verification/README.md).
 - [ ] **(GPU)** Run the 1M-token A/B campaign and report the measured quality, compute, and overhead.
-- [ ] Evaluate smaller draw budgets and vary the recompute interval.
+- [x] **B pilot runner and CPU verification.** Ran all 30 validation-only toy cases and recovered
+      seed 81 after a checkpoint with a changed allocation. Verified the paired summary and Slurm
+      dry run. [Verification](../runs/budget-development/b-pilot-lifecycle.md).
+- [ ] **(GPU) Smaller draw budgets and allocation intervals.** Run and summarize `b-pilot` on
+      Insomnia. The pilot compares 128 and 256 direct draws and allocation intervals 1, 4, and 8.
+      [Pilot commands](../README.md#budget-and-allocation-interval-pilot).
 
 ## Track 3 — perturb several groups at once and untangle them (C) — built and CPU-tested; first result is negative
 
