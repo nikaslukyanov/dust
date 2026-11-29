@@ -586,9 +586,10 @@ these are the refinements the lectures call for, grouped by file.
       and the remaining limits of the analytic estimate. Native SDPA, real interruption/resume,
       rejected checkpoint preservation, and historical summaries passed. No new GPU campaign is required for this
       arithmetic correction. The population experiments remain separate.
-- [x] **Offline Kineto trace reduction.** Summarize GPU activity unions, observed idle gaps, and
-      issuing phases. Per-window status records incomplete kernel evidence and invalid ownership.
-      See the [verification record](../results/profile-calibration-verification/README.md).
+- [x] **Offline GPU trace reduction.** Summarize GPU activity unions, observed idle gaps, and
+      issuing phases from Kineto and Nsight Systems SQLite schema `3.4.0`. Per-window status records
+      incomplete kernel evidence and invalid ownership. See the [command reference](../README.md#offline-profile-analysis)
+      and [Kineto verification record](../results/profile-calibration-verification/README.md).
 - [ ] **(GPU) Launch-overhead investigation.** Add production NVTX ranges and a Nsight Systems
       timeline. Use the timeline to investigate the causes of idle gaps. Use Nsight Compute
       where a confirmed GPU bottleneck warrants it and the tool is available. Compiled-region
