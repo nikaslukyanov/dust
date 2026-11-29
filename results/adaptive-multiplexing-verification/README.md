@@ -40,3 +40,34 @@ must remain unchanged during source-identity-sensitive campaign tests.
 
 No adaptive quality or speed improvement is claimed. A bounded real-model CUDA pilot must pass
 before training comparisons, and actual distributed collectives remain a separate gate.
+
+## Functional CUDA verifier
+
+The verifier compares split measurement on and off, fixed C with interval-zero D, and interrupted
+runs with uninterrupted runs. It terminates the training child after the real checkpoint writer
+saves a changed allocation. It then starts a new child with the same three-step horizon and
+checks exact recovery.
+
+Use a clean checkout and a fresh output directory for the CPU rehearsal.
+
+```bash
+OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python -IB \
+  results/adaptive-multiplexing-verification/verify_functional.py verify \
+  --device cpu --output /tmp/dust-d-cpu-proof
+```
+
+For CUDA, run the script from the extracted source archive on one L40S in the pinned PyTorch
+2.10.0+cu128 environment. Supply the archive, its SHA-256, and the FineWeb directory containing
+`manifest.json`, `train_1M.pt`, `val.pt`, and `test.pt`.
+
+```bash
+python -IB "$source/results/adaptive-multiplexing-verification/verify_functional.py" verify \
+  --device cuda --data-dir "$data" --source-archive "$archive" --source-sha256 "$sha256" \
+  --output "$proof" --work-dir "$scratch/cases"
+```
+
+The CUDA profile uses the full 488-row training permutation and eight rows per held-out split.
+The two changing-allocation cases use `rate=1.0` to exercise a decision in the short run.
+`specification.json` records these settings, the exact recipe, and source and data hashes.
+`proof.json`, `frozen.json`, and the child logs record the checks. Keep the raw case files on
+scratch with `--work-dir`. The verifier excludes timing and peak memory from exact comparisons.

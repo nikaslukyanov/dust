@@ -44,3 +44,14 @@ def test_a_checkpoint_marker_and_termination_are_both_required(tmp_path):
     with pytest.raises(subprocess.TimeoutExpired):
         expect_exit([sys.executable, '-c', 'import time; time.sleep(2)'],
                     tmp_path / 'hung.log', timeout=0.2)
+
+
+@pytest.mark.parametrize('missing', ['file', 'rademacher'])
+def test_incomplete_frozen_evidence_cannot_pass(tmp_path, missing):
+    from verify_functional import frozen_result
+
+    path = tmp_path / 'frozen.json'
+    if missing == 'rademacher':
+        path.write_text('{"codes": {"hadamard": {}}}')
+    with pytest.raises(AssertionError, match='frozen'):
+        frozen_result(path)
