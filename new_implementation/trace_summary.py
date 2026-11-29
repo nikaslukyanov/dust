@@ -373,8 +373,9 @@ def reduce_trace(activities, apis, annotations):
     """Produce per-device occupancy and issuing-phase evidence from parsed, half-open intervals.
 
     Counts and duration sums use full source records. Occupancy uses intervals clipped to each
-    explicit window. Total idle requires positive kernel occupancy on the device and every
-    linked issuer in the window to be contained in the estimate annotation for its process.
+    explicit window. Total idle requires positive kernel occupancy on the device. Every linked
+    issuer of overlapping activity must belong to the window's process and be contained in the
+    window. All positive-duration activity linked to those contained issuers must overlap the window.
     """
     windows = sorted((r for r in annotations if r.name == 'estimate'), key=lambda r: r.start)
     for window in windows:
@@ -385,6 +386,11 @@ def reduce_trace(activities, apis, annotations):
 
     phases = _api_phases(apis, annotations)
     links, problems = _link_activities(activities, apis, annotations)
+    activities_by_api = defaultdict(list)
+    for activity in activities:
+        api = links.get(activity.row)
+        if api is not None:
+            activities_by_api[api.row].append(activity)
     attribution = Counter(problems.values())
     if links:
         attribution['linked'] = len(links)
@@ -424,9 +430,16 @@ def reduce_trace(activities, apis, annotations):
             window_links = {links[a.row].row for a in rows if a.row in links}
             contained_apis = [api for api in apis if api.process == window.process and _contains(window, api)]
             result['host_apis'] = _host_apis(contained_apis, phases, window_links, 'calls_contained_in_estimate_window')
-            if not window_links <= {api.row for api in contained_apis}:
+            issuer_outside = not window_links <= {api.row for api in contained_apis}
+            issued_activity_outside = any(
+                activity.start < activity.end and (activity.start >= window.end or activity.end <= window.start)
+                for api in contained_apis for activity in activities_by_api.get(api.row, ())
+            )
+            if issuer_outside:
                 window_reasons.append('issuer_outside_estimate_window')
-            else:
+            if issued_activity_outside:
+                window_reasons.append('issued_activity_outside_estimate_window')
+            if not (issuer_outside or issued_activity_outside):
                 for device in devices:
                     if device['work']['kernel']['union_ns']:
                         device['idle']['total_ns'] = result['duration_ns'] - device['busy_ns']
@@ -450,6 +463,6 @@ def reduce_trace(activities, apis, annotations):
         reasons=list(dict.fromkeys(reasons)), duration_unit='ns', activity_count=len(activities),
         attribution=dict(attribution),
         indistinguishable_activity_rows=indistinguishable, outside_estimate_activity_count=outside,
-        host_apis=_host_apis(apis, phases, {api.row for api in links.values()}, 'capture'),
+        host_apis=_host_apis(apis, phases, activities_by_api, 'capture'),
         windows=summaries,
     )
