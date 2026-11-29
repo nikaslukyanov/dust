@@ -81,8 +81,8 @@ covers the first two items below in one go.
       checkpoint follow-up remain pending.
 - [ ] **(GPU) Track 2 (B):** run the fixed, adaptive, and matched measurement-overhead cases at
       equal draw budgets. Smaller budgets and the interval sweep remain separate.
-- [ ] **Track 3 (C) on GPU:** `multiplex_experiment.py`, real model, bf16, σ sweep. *For:* decides if C
-      is worth training (it loses on CPU).
+- [ ] **Track 3 (C) on GPU:** run the [two-group diagnostic](../README.md#two-group-multiplexing-diagnostics)
+      on the real model with bf16 and a σ sweep. *For:* decides if C is worth training.
 - A five-step L40S smoke exercised both adaptive policies; the full A/B campaign remains unrun.
   Never run on GPU yet: `--multiplex`, multi-GPU, 10M tokens.
 
@@ -503,9 +503,9 @@ separate out each group's individual effect afterward.
     tolerates a larger σ. CPU runs are fp32 and cannot show this.
   - Toy training, 20 steps, one seed, untuned — plumbing check: C reaches 2.28 (Hadamard) / 2.14
     (Rademacher) best val against 1.98 for A, at 27% fewer forward-equivalents.
-- [ ] **(GPU) Experiment, GPU half** — rerun `multiplex_experiment.py` on the real model under bf16,
-      per block, with a σ sweep (the bias is second order in σ, the readout noise falls with σ), and
-      time it. This decides whether C is worth a training campaign.
+- [ ] **(GPU) Experiment, GPU half.** Run the [two-group diagnostic](../README.md#two-group-multiplexing-diagnostics)
+      on one L40S with the initialized and 1M-trained model states. Compare quality at matched suffix
+      work for blocks 0, 3, and 6 across the pilot σ sweep.
 - [ ] **Higher code rate** — untested variants that test more directions per pass: 3 groups on all of
       H4's columns (rate 3/4, cross-curvature aliasing back); adding the block's hub as a third group;
       groups from the adjacent block.

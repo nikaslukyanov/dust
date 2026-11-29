@@ -153,13 +153,13 @@ def diagnostic_plan(args):
     )
 
 
-def source_identity():
+def source_identity(*, extra_files=()):
     commit = source_commit()
     launch = ROOT.parent / 'launch.json'
     staged = commit is None and ROOT.name == 'source' and launch.is_file()
     if staged:
         commit = json.loads(launch.read_text())['commit']
-    return dict(commit=commit, files={name: sha256(ROOT / name) for name in SOURCE_FILES},
+    return dict(commit=commit, files={name: sha256(ROOT / name) for name in (*SOURCE_FILES, *extra_files)},
                 launch_sha256=sha256(launch) if staged else None)
 
 
@@ -176,9 +176,13 @@ def frozen_rows(args, plan):
     return rows, dict(**identity, tensor_sha256=data_hash(rows), shape=list(rows.shape), dtype=str(rows.dtype))
 
 
-def model_state_hash(model):
+def model_state_hash(model, *, include_nonpersistent_buffers=False):
     digest = hashlib.sha256()
-    for name, tensor in sorted(model.state_dict().items()):
+    state = model.state_dict()
+    if include_nonpersistent_buffers:
+        for name, buffer in model.named_buffers():
+            state.setdefault(name, buffer)
+    for name, tensor in sorted(state.items()):
         digest.update(json.dumps([name, str(tensor.dtype), list(tensor.shape)]).encode())
         digest.update(tensor.detach().cpu().contiguous().reshape(-1).view(torch.uint8).numpy())
     return digest.hexdigest()

@@ -290,6 +290,57 @@ separate work.
 See the [verification record](results/gpu-diagnostics-verification/README.md) for completed CPU
 and L40S checks, the reporting fixes, and the remaining scientific experiments.
 
+## Two-group multiplexing diagnostics
+
+Compare a block's attention and MLP output projections against its MLP input projection on a
+frozen model and batch. The comparison uses each selected matrix's gradient from strict FP32
+backprop. Start with a CPU check of the command and its output.
+
+```bash
+OMP_NUM_THREADS=1 python3 scripts/multiplex_diagnostics.py --toy --layers 0 3 --passes 8 --output runs/multiplex-toy
+```
+
+Preview the initialized and trained comparisons on Insomnia. The checkpoint is the validation-selected
+1M backprop model used in the [gradient quality ladder](results/gradient-quality-verification/README.md).
+
+```bash
+.venv/baseline-cu128/bin/python scripts/multiplex_diagnostics.py \
+  --data-dir data --include-initialized \
+  --checkpoint runs/baseline-gpu-20261118-172822/seed-42/backprop/best.pt \
+  --layers 0 3 6 --sigmas 0.1 0.2 0.4 --nrep 2 8 --passes 16 \
+  --seeds $(seq 100 115) --reference-chunk 1 --warmup 3 \
+  --output runs/multiplex-pilot --dry-run
+```
+
+Remove `--dry-run` inside a one-L40S allocation to run the comparison. CUDA mode uses PyTorch
+2.10.0 with CUDA 12.8 and bf16 autocast for the estimates. It uses the first eight verified
+FineWeb training sequences at context 2,048 and accepts blocks 0 through 7. The seed controls
+initialization and the toy batch. Use `--seeds` for perturbations and repeat `--checkpoint` to
+include more models. Models and batches remain frozen, so the perturbation seeds are repetitions
+on one model and batch per state.
+
+Each new output directory contains `manifest.json` and `result.json`. The manifest records the
+source, runtime, data, and planned cells. The result records checkpoint, parameter, buffer, and
+batch hashes plus raw observations and summaries. A failure preserves finished cells and marks
+the run failed. Use a new directory to retry. The original `new_implementation/multiplex_experiment.py`
+command still prints the historical toy table.
+
+The runner computes one FP32 reference and one clean cached forward per model state. It times
+each estimate after at least three warm-ups and saves at least five paired seed observations.
+Method order rotates across seeds. Timing covers reseeding, error estimation, reassembly, and
+normalization. Each timing summary includes p10, median, p90, and range. Compare timing spreads
+alongside the separate clean capture cost.
+
+Each cell reports signed per-matrix cosines, equal-matrix means within the block and each group,
+and the historical concatenated group cosine for comparison. A cosine with a zero-norm operand
+is null. Empirical bias compares the finite-seed mean with the reference. The matrix statistics
+include sample variance per coordinate and the norm of the standard error.
+
+The work ledger charges shared suffix rows once. Its FLOPs cover the block and head matmuls with
+needed and dense-executed attention counts. Decode and reassembly time are included in estimate
+timing. The ledger records applied rows, independent Gaussian directions, and code sequences per
+group. Rademacher's centering factor is the theoretical expectation under ideal independent signs.
+
 ## Offline profile analysis
 
 Summarize an existing Kineto JSON or gzip export from the repository root. Use a new output path
