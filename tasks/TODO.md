@@ -550,9 +550,9 @@ these are the refinements the lectures call for, grouped by file.
       issuing phases. Per-window status records incomplete kernel evidence and invalid ownership.
       See the [verification record](../results/profile-calibration-verification/README.md).
 - [ ] **(GPU) Launch-overhead investigation.** Add production NVTX ranges and a Nsight Systems
-      timeline. Use the timeline to investigate the causes of idle gaps. Add a graph-break or
-      compiled-region counter for the compiled path. Use Nsight Compute where a confirmed
-      GPU bottleneck warrants it and the tool is available.
+      timeline. Use the timeline to investigate the causes of idle gaps. Use Nsight Compute
+      where a confirmed GPU bottleneck warrants it and the tool is available. Compiled-region
+      counters remain excluded with compilation.
 - [ ] **gradient_check — fair reference + a cost axis.** Reference under normal-grad FP32, DUST estimate
       under `inference_mode` (not the same memory profile — note it); fold a cost axis into the
       quality-vs-population curve; judge variants by steps/s **and** time-to-target, not step time alone.

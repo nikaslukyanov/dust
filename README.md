@@ -243,8 +243,8 @@ Read the capture and window `status` and `reasons` together with each device's `
 A window is `complete` when no issues are recorded, `degraded` when issues accompany observed
 activity, or `unavailable` when no device rows are present. A device needs positive kernel time
 for total idle. Total idle is unavailable across a window if overlapping GPU work was issued
-outside it or a contained issuer's positive-duration work runs wholly outside it. A legacy trace without a `dust/estimate` window can show activity unions
-and gaps inside the observed envelope. Leading, trailing, and total idle are unavailable.
+outside it or a contained issuer's positive-duration work runs wholly outside it. A legacy trace
+without a `dust/estimate` window can show activity unions and gaps inside the observed envelope. Leading, trailing, and total idle are unavailable.
 These gaps show when the trace records no GPU work. Their cause requires further evidence.
 
 Use the [detailed roofline Python API](new_implementation/README.md#model-estimate-costs) to
