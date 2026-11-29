@@ -23,6 +23,7 @@ disturbing training: it saves and restores the perturbation generator, so a prob
 like an unprobed one.
 """
 import json
+from math import isclose
 import sys
 import time
 from contextlib import contextmanager
@@ -38,6 +39,17 @@ HISTORY_TOTALS = ('flops', 'flops_executed', 'forward_equivalents', 'draws', 'tr
 
 def nonnegative(value):
     return type(value) in (int, float) and 0 <= value <= sys.float_info.max
+
+
+def duration_fits(duration, available):
+    # Allow rounding from monotonic timestamp subtraction and cumulative sums.
+    return duration <= available or isclose(duration, available, rel_tol=1e-12, abs_tol=1e-7)
+
+
+def timing_totals_fit(totals, elapsed):
+    scopes = ('train_seconds', 'eval_seconds', 'probe_seconds', 'checkpoint_seconds')
+    timed = sum((totals[key] for key in scopes), 0.0)
+    return duration_fits(timed, elapsed) and duration_fits(totals['allocation_seconds'], totals['train_seconds'])
 
 
 def allocation(settings):
@@ -193,19 +205,25 @@ def validate_completed_result(result, extra, *, world, test_enabled):
             or any(type(timing[key]) is not type(value) or timing[key] != value
                    for key, value in expected.items())
             or not nonnegative(expected['peak_memory_gib']) or not nonnegative(elapsed)
-            or elapsed < max(history[-1]['elapsed_seconds'], expected['wall_seconds'])):
+            or not duration_fits(max(history[-1]['elapsed_seconds'], expected['wall_seconds']), elapsed)):
         raise ValueError('Completed result timing disagrees with its history')
 
     totals, saved_totals = timing['totals'], log['totals']
     if (not isinstance(totals, dict) or totals.keys() != saved_totals.keys()
             or any(not nonnegative(value) for value in totals.values())
-            or any(value > elapsed for key, value in totals.items() if key.endswith('_seconds'))
+            or not timing_totals_fit(totals, elapsed)
             or any(totals[key] != history[-1][key] for key in HISTORY_TOTALS)):
         raise ValueError('Completed result totals disagree with its history')
-    if len(history) == len(saved_history) and (
+    if len(history) < len(saved_history):
+        return
+
+    # The last row precedes evaluation and the final save. The saved log is sampled during that save.
+    final_checkpoint = totals['checkpoint_seconds'] - saved_totals['checkpoint_seconds']
+    if (
         any(totals[key] != value for key, value in saved_totals.items() if key != 'checkpoint_seconds')
-        or totals['checkpoint_seconds'] < saved_totals['checkpoint_seconds']
-        or elapsed < log['elapsed']
+        or final_checkpoint < 0
+        or not duration_fits(final_checkpoint, elapsed - history[-1]['elapsed_seconds'])
+        or not duration_fits(log['elapsed'], elapsed)
     ):
         raise ValueError('Completed result timing disagrees with its checkpoint')
 
