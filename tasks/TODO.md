@@ -387,9 +387,9 @@ more draws to the groups whose estimate is least reliable.
       of the way, and each allocation used from the step after the one that measured it.
   - **`variance`** (Neyman): draws ∝ per-draw noise. Units: each block's `writers`, each block's
     `hidden`, and `embedding`.
-  - **`agreement`** (gradient agreement / the norm test): draws ∝ noise² ÷ signal², which brings every
-    unit to the same cosine between its two half-population estimates. Scale-free, so it also
-    reallocates the `hubs`.
+  - **`agreement`** (gradient agreement / the norm test): draws ∝ noise² ÷ signal², which targets a
+    shared moment-based proxy for cosine between half-population estimates. The ratio is scale-free,
+    so the policy also reallocates the `hubs`.
 - [x] **Split measurement hook.** `DUST.direct_errors(split=True)` sums the draw chunks it already
       runs into two halves. `split_statistics()` reports per-draw variance, squared gradient norm,
       and half-to-half cosine. The hook adds no forward pass and leaves the gradient estimate

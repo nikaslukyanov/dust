@@ -39,7 +39,7 @@ from accounting import ACCOUNTING_VERSION, validate_checkpoint_accounting  # noq
 from allocation import Allocator, draw_costs  # noqa: E402
 from checkpoint import checkpoint_path, load_state, save_state  # noqa: E402
 from tracking import WandbLogger  # noqa: E402
-from groups import layer_of  # noqa: E402
+from groups import LOCAL_GROUPS, layer_of  # noqa: E402
 from multiplexing import KINDS, centered, code_length, codebook  # noqa: E402
 from run_metrics import TrainingLog, dust_update_cost, gradient_probe  # noqa: E402
 
@@ -731,6 +731,11 @@ def make_allocator(model, optimizer, config, settings, *, world=1, batch_size=8,
     if multiplex is not None:
         if any(len(counts) != config.n_layer for counts in (settings.writers, settings.hidden, settings.hubs)):
             raise ValueError('Need a writer, hidden and hub draw count for every block')
+        local_groups = settings.local.keys()
+        if local_groups != LOCAL_GROUPS:
+            missing = sorted(LOCAL_GROUPS - local_groups)
+            unexpected = sorted(local_groups - LOCAL_GROUPS, key=repr)
+            raise ValueError(f'Invalid local draw groups (missing {missing}, unexpected {unexpected})')
         if any(type(count) is not int or count < 1 for count in [*settings.hubs, settings.head, *settings.local.values()]):
             raise ValueError('Hub, head and local draw counts must be positive integers')
         order = code_length(2)
@@ -772,7 +777,8 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
     ``training`` rows are consumed in order, ``batch_size`` per step; every rank sees the same batch and
     only the perturbation population is split across ranks. Files written (rank 0 unless noted):
 
-    - config.json: ``metadata`` (written once, on a fresh run);
+    - config.json: ``metadata`` (written once, on a fresh run). For method D, the trainer also
+      records the adaptive multiplexing settings and the coded and uncoded direct reward centering.
     - metrics.jsonl: step 0's val loss, then one run_metrics record per step (cost, time, val loss on
       eval steps, the gradient probe on probe steps, and ``phase_seconds``: the estimate's wall time
       per phase -- clean, direct, embedding, hubs, head, local, scalars);
@@ -793,7 +799,8 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
     step's noise is measured from its own draws, and the allocation it yields is used from the next
     step on. metrics.jsonl gets ``allocation`` on the first step run with a new allocation, and
     ``allocation_noise`` and ``allocation_agreement`` on the step that decided it. Noise comes from
-    draws already used. Agreement is the expected half-to-half cosine at the chosen counts.
+    draws already used. Agreement is a moment-based proxy for the half-to-half cosine at the
+    chosen counts.
     The measurement and the decision are inside the timed step, so their overhead is in ``train_seconds``; the decision alone is also totalled as
     ``allocation_seconds`` in result.json's timing.
 
@@ -819,14 +826,22 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
                      suffix=suffix, multiplex=multiplex)
     estimator.measure_split = allocator is not None
     if adaptive_multiplexing:
-        metadata = {**(metadata or {}), 'adaptive_multiplexing': dict(
-            **allocator.layout(), code_kind=multiplex, requested_recipe=asdict(settings),
-            effective_recipe=asdict(estimator.settings), policy=allocator.policy, interval=allocator.interval,
-            ema=allocator.ema, rate=allocator.rate, objective=allocation.get('objective', 'update'),
-            measurement=dict(coded_halves='equal numbers of complete code sequences',
-                             variance='row-equivalent', signal='squared norm of the mean',
-                             normalization='raw token sums before valid-token division'),
-        )}
+        metadata = dict(
+            metadata or {},
+            reward_centering=dict(
+                coded='code-column mean over the full code sequence',
+                uncoded_direct='per-token local draw-chunk mean, skipped at nrep=1',
+                rescaling=False,
+            ),
+            adaptive_multiplexing=dict(
+                **allocator.layout(), code_kind=multiplex, requested_recipe=asdict(settings),
+                effective_recipe=asdict(estimator.settings), policy=allocator.policy, interval=allocator.interval,
+                ema=allocator.ema, rate=allocator.rate, objective=allocation.get('objective', 'update'),
+                measurement=dict(coded_halves='equal numbers of complete code sequences',
+                                 variance='row-equivalent', signal='squared norm of the mean',
+                                 normalization='raw token sums before valid-token division'),
+            ),
+        )
     cost = partial(dust_update_cost, config=config, world=world, batch=batch_size, suffix=suffix,
                    multiplex=multiplex is not None)
     run_log = TrainingLog(cost, world=world)
@@ -1004,7 +1019,7 @@ def main():
                              'random signs, the comparison. Needs writer draws that are multiples of 4.')
     parser.add_argument('--allocation-policy', choices=('variance', 'agreement'), default='variance',
                         help='With --adaptive: draws in proportion to per-draw noise (variance), or to equalize '
-                             'the cosine between half-population estimates (agreement; also moves the hubs).')
+                             'a moment-based proxy for half-population cosine (agreement, also moves the hubs).')
     parser.add_argument('--allocation-interval', type=int, default=4,
                         help='With --adaptive: recompute the allocation every N steps (0: measure only).')
     parser.add_argument('--allocation-budget', choices=('draws', 'flops'), default='draws',

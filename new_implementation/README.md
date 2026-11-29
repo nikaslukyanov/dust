@@ -77,8 +77,9 @@ Two consequences drive everything in this folder:
 - **`allocation.py`** — **adaptive allocation (method B)**: re-decides during training how many draws
   each part of the model gets, on a fixed budget (draws or FLOPs), from a measurement that costs no
   extra forward pass (`DUST.direct_errors(split=True)` compares two halves of the draws already run).
-  Two policies: `variance` (draws in proportion to per-draw noise) and `agreement` (equalize the
-  cosine between half-population estimates). `python dust.py --adaptive [--allocation-policy ...]`.
+  Two policies: `variance` (draws in proportion to per-draw noise) and `agreement` (target a shared
+  moment-based proxy for cosine between half-population estimates).
+  `python dust.py --adaptive [--allocation-policy ...]`.
   No torch dependency.
 - **`multiplexing.py`** — **structured multiplexing (method C)**: the sign codes (Hadamard columns
   chosen so that the baseline, each group's own curvature and every second-order cross term cancel;
@@ -93,7 +94,9 @@ Two consequences drive everything in this folder:
   Counts span all ranks. With `world` ranks and chunk size `nrep`, coded counts use a quantum of
   `world * lcm(nrep, code_order)` and need at least two sequences per rank. Embedding and reallocated
   hubs need at least two chunks per rank. The starting recipe must already meet these floors and
-  divisibility constraints. `config.json` records them under `adaptive_multiplexing`.
+  divisibility constraints. `config.json` records them under `adaptive_multiplexing`. Its
+  `reward_centering` field records centering across the full code sequence for coded draws and
+  across the local chunk for uncoded direct draws.
   [Run the matched CPU example](../README.md#adaptive-multiplexing-on-cpu).
 - **`multiplex_experiment.py`** — method C's comparison on one block: separate vs joint vs Hadamard vs
   Rademacher, scored against backprop over seeds. Runs on CPU in seconds.
