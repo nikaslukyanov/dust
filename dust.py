@@ -35,6 +35,7 @@ from model import GPT, GPTConfig, attention, apply_rotary_emb, has_ve, norm
 
 # Training-time logging and checkpointing live in new_implementation/ (the team's additions).
 sys.path.append(str(Path(__file__).resolve().parent / 'new_implementation'))
+from accounting import ACCOUNTING_VERSION, validate_checkpoint_accounting  # noqa: E402
 from allocation import Allocator, draw_costs  # noqa: E402
 from checkpoint import checkpoint_path, load_state, save_state  # noqa: E402
 from tracking import WandbLogger  # noqa: E402
@@ -735,8 +736,8 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
     - best.pt: weights at the best validation loss; result.json: best val, test at best val, history,
       timing summary;
     - state.pt (every rank, every ``checkpoint_interval`` steps and at the end): resumable full state.
-      ``resume=True`` continues from it, refusing a different model, recipe, seed, world size or data,
-      and rewinds metrics.jsonl to the checkpoint so a crashed tail is not duplicated.
+      ``resume=True`` checks the accounting version, model, recipe, seed, world size and data before
+      rewinding metrics.jsonl to the checkpoint.
 
     ``probe_interval`` > 0 scores the estimate against backprop on the first ``batch_size`` validation
     rows every that many steps (run_metrics.gradient_probe); it does not change the training run.
@@ -788,6 +789,13 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
         output.mkdir(parents=True, exist_ok=True)
     if world > 1:
         torch.distributed.barrier()
+    if resume:
+        start, allocator_state, extra = load_state(state_file, model=model, optimizer=optimizer,
+                                                   estimator=estimator, rank=rank, world=world)
+        validate_checkpoint_accounting(extra)
+        changed = sorted(k for k in fingerprint if extra['fingerprint'].get(k) != fingerprint[k])
+        if changed:
+            raise ValueError(f'Cannot resume {output}: the run differs from the checkpoint in {changed}')
     tracker = WandbLogger(output, metadata, resume=resume, **wandb) if wandb and rank == 0 else None
 
     def save_best():
@@ -803,11 +811,6 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
                 tracker.log(record)
 
     if resume:
-        start, allocator_state, extra = load_state(state_file, model=model, optimizer=optimizer,
-                                                   estimator=estimator, rank=rank, world=world)
-        changed = sorted(k for k in fingerprint if extra['fingerprint'].get(k) != fingerprint[k])
-        if changed:
-            raise ValueError(f'Cannot resume {output}: the run differs from the checkpoint in {changed}')
         if allocator is not None:
             allocator.load_state_dict(allocator_state)
             estimator.settings = allocator.recipe(settings)
@@ -869,7 +872,8 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
                     state_file, model=model, optimizer=optimizer, estimator=estimator, step=step,
                     settings=asdict(estimator.settings), rank=rank, world=world,
                     allocator_state=allocator.state_dict() if allocator else None,
-                    extra=dict(fingerprint=fingerprint, best=best, best_step=best_step, best_state=best_state,
+                    extra=dict(accounting_version=ACCOUNTING_VERSION, fingerprint=fingerprint,
+                               best=best, best_step=best_step, best_state=best_state,
                                history=history, log=run_log.state_dict()),
                 )
 

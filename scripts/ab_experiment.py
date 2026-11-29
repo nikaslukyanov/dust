@@ -20,6 +20,7 @@ sys.path.insert(0, str(ROOT))
 from dust import (  # noqa: E402
     DEFAULT_CONFIGS, GPTConfig, Recipe, atomic_write_text, data_hash, load_sequences, recipe, train,
 )
+from accounting import validate_checkpoint_accounting  # noqa: E402
 from allocation import Allocator  # noqa: E402
 from toy import TOY_BATCH, TOY_CONFIG, TOY_EVAL_INTERVAL, TOY_STEPS, toy_data, toy_recipe  # noqa: E402
 from ab_results import check_history, check_records, read_records, summarize_campaign, validate_result  # noqa: E402
@@ -241,6 +242,8 @@ def rewind_checkpoint(folder, metadata, training, validation):
         state = torch.load(folder / 'state.pt', map_location='cpu', weights_only=True, mmap=True)
     except (pickle.UnpicklingError, EOFError, RuntimeError) as error:
         raise ValueError('unreadable checkpoint') from error
+    extra = state.get('extra')
+    validate_checkpoint_accounting(extra)
     case, settings = metadata['case'], metadata['settings']
     step = state['step']
     interval = settings['checkpoint_interval']
@@ -250,11 +253,11 @@ def rewind_checkpoint(folder, metadata, training, validation):
     expected = dict(model=settings['model'], recipe=case['requested_recipe'], seed=metadata['seed'], world=1,
                     suffix=True, batch_size=settings['batch_size'], data_sha256=data_hash(training, validation),
                     allocation=case['allocation'], multiplex=None)
-    if state['extra']['fingerprint'] != expected:
+    if extra['fingerprint'] != expected:
         raise ValueError('checkpoint configuration or data differs')
     records = read_records(folder, step)
     check_records(records, case, settings, step)
-    check_history(state['extra']['history'], records)
+    check_history(extra['history'], records)
     atomic_write_text(folder / 'metrics.jsonl', ''.join(json.dumps(row) + '\n' for row in records))
 
 
