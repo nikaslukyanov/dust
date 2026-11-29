@@ -214,6 +214,49 @@ After both GPU jobs complete, run the summary on an allocated Insomnia CPU node.
 .venv/baseline-cu128/bin/python runs/b-pilot-gpu/source/scripts/ab_experiment.py summary --output runs/b-pilot-gpu
 ```
 
+### Validation-only optimizer search
+
+The `b-optimizer` matrix compares fixed B128 tilted allocation and adaptive variance allocation
+at interval 4. Each method gets the same four learning-rate/momentum pairs: learning rates
+0.175 and 0.25 crossed with momentum 0.90 and 0.95. Seeds 91 and 92 are tuning seeds.
+Each GPU case runs 16 updates at 1,488 draws per update; the toy runs five updates. The model,
+data, special parameter-group rates, and training settings follow the B pilot. Test loss is
+not evaluated. Native GPU verification and the tuning results are pending.
+
+Run the 16-case CPU campaign, verify its summary, and save its selection receipt:
+
+```bash
+OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 scripts/ab_experiment.py run --toy --matrix b-optimizer --output runs/b-optimizer-toy
+python3 scripts/ab_experiment.py summary --output runs/b-optimizer-toy
+python3 scripts/ab_experiment.py select --output runs/b-optimizer-toy
+```
+
+Repeating the run resumes compatible checkpoints and skips verified completed cases. Selection
+requires a complete verified campaign and its matching saved summary. Repeating `select` checks
+the existing receipt; conflicting receipts or altered inputs are rejected.
+
+Prepare and submit two L40S seed jobs using the existing environment and prepared 1M data:
+
+```bash
+.venv/baseline-cu128/bin/python scripts/launch_ab.py --dry-run --matrix b-optimizer --output runs/b-optimizer-gpu
+python3 scripts/launch_ab.py --matrix b-optimizer --output runs/b-optimizer-gpu
+```
+
+After both jobs complete, run these commands on an allocated CPU node:
+
+```bash
+.venv/baseline-cu128/bin/python runs/b-optimizer-gpu/source/scripts/ab_experiment.py summary --output runs/b-optimizer-gpu
+.venv/baseline-cu128/bin/python runs/b-optimizer-gpu/source/scripts/ab_experiment.py select --output runs/b-optimizer-gpu
+```
+
+`selection.json` selects optimizer settings independently for each method by mean validation loss
+across tuning seeds, using each run's first minimum checkpoint. Exact ties follow the declared
+learning-rate then momentum order. It includes all candidates and comparisons computed within
+each seed. A secondary table uses the selected settings and each run's best observed checkpoint
+within the fixed method's modeled dense-executed FLOP cap. It records actual work and unused
+budget; it is an at-most-compute comparison, not an exact equal-compute experiment. Neither
+table establishes a final winner. Final seeds 42, 43, and 44 remain separate from tuning.
+
 ## Upstream update check
 
 The optional checker compares the original fused `DUST.step` at `b20f7c0` with the current
