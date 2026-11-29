@@ -17,6 +17,7 @@ Multi-GPU: each rank owns its own perturbation generator, so each rank writes an
 (``checkpoint_path`` adds a rank suffix). Weights and optimizer state are identical across ranks, so
 every rank's file carries them; no broadcast needed on resume.
 """
+from dataclasses import asdict
 from pathlib import Path
 
 import torch
@@ -55,11 +56,12 @@ def save_state(base, *, model, optimizer, estimator, step, settings=None,
     return path
 
 
-def load_state(base, *, model, optimizer, estimator, rank=0, world=1, map_location='cpu'):
+def load_state(base, *, model, optimizer, estimator, rank=0, world=1, map_location='cpu', allocator=None):
     """Restore model, optimizer and every RNG in place; return (step, allocator_state, extra).
 
     The data loader should resume at the returned step (its order is fixed by the seed). Raises if the
     checkpoint's world size differs from the current one, since the per-rank RNG streams would not line up.
+    With a coded allocator, validate its state and restore the estimator's saved next-step recipe.
     """
     path = checkpoint_path(base, rank, world)
     state = torch.load(path, map_location=map_location, weights_only=False)
@@ -67,6 +69,14 @@ def load_state(base, *, model, optimizer, estimator, rank=0, world=1, map_locati
         raise ValueError(
             f'Checkpoint was written with world={state.get("world")}, cannot resume with world={world}'
         )
+    if allocator is not None:
+        if state.get('rank') != rank:
+            raise ValueError(f'Checkpoint was written for rank {state.get("rank")}, cannot resume with rank {rank}')
+        allocator.load_state_dict(state.get('allocator_state'))
+        settings = allocator.recipe(estimator.settings)
+        if asdict(settings) != state.get('settings'):
+            raise ValueError('The checkpoint settings disagree with the allocation for the next step')
+        estimator.settings = settings
     model.load_state_dict(state['model'])
     optimizer.load_state_dict(state['optimizer'])
     # Generator.set_state takes a CPU ByteTensor even for a CUDA generator (its get_state returns one).

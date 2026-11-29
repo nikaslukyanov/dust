@@ -137,6 +137,7 @@ def proportional(shares, budget, minimum, costs):
             remaining -= costs[unit] * floors[unit]
     return {unit: float(floors[unit]) for unit in shares}
 
+
 def neyman(sigmas, budget, minimum, costs):
     """Draws minimizing sum sigma_i^2 / K_i on the budget: K_i proportional to sigma_i / sqrt(c_i)."""
     shares = {unit: sigma / math.sqrt(costs[unit]) for unit, sigma in sigmas.items()}

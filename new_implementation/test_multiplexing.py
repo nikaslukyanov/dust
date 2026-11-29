@@ -10,7 +10,9 @@ Run: python -m pytest new_implementation/test_multiplexing.py
 import json
 import re
 import sys
+from dataclasses import asdict, replace
 from pathlib import Path
+from shutil import copytree
 from unittest.mock import patch
 
 import pytest
@@ -404,9 +406,10 @@ def test_accounting_matches_the_flops_a_multiplexed_estimate_runs(monkeypatch, s
     assert separate.direct_forwards == separate.population_K
 
 
-def run(output, steps=4, **kwargs):
+def run(output, steps=4, settings=None, **kwargs):
     training, validation, testing = DATA
-    return dust.train(TOY_CONFIG, toy_recipe(scale=2), training, validation, testing, output, steps=steps,
+    settings = toy_recipe(scale=2) if settings is None else settings
+    return dust.train(TOY_CONFIG, settings, training, validation, testing, output, steps=steps,
                       eval_interval=2, seed=42, device=CPU, echo=lambda _: None, **kwargs)
 
 
@@ -441,5 +444,141 @@ def test_multiplexed_training_run(tmp_path):
 
     with pytest.raises(ValueError, match='multiplex'):
         run(tmp_path / 'coded', steps=6, resume=True)  # a separate-evaluation run cannot continue it
-    with pytest.raises(ValueError, match='variant D'):
-        run(tmp_path / 'both', multiplex='hadamard', allocation={})
+
+
+def load_run(output):
+    return torch.load(output / 'state.pt', weights_only=False)
+
+
+def untimed(output):
+    timing = {'phase_seconds', 'step_host_ms', 'train_seconds', 'gpu_hours', 'elapsed_seconds'}
+    return [{key: value for key, value in row.items() if key not in timing} for row in records(output)]
+
+
+def assert_same_training_state(actual, expected):
+    for key in ('model', 'optimizer', 'generator', 'torch_rng', 'settings', 'step'):
+        torch.testing.assert_close(actual[key], expected[key], rtol=0, atol=0)
+
+
+@pytest.mark.parametrize('kind', ['hadamard', 'rademacher'])
+def test_coded_measure_only_keeps_the_estimate_and_training_run(tmp_path, kind):
+    settings = toy_recipe(scale=4)
+    model = dust.make_model(TOY_CONFIG, CPU, 42)
+    estimates = []
+    for split in (False, True):
+        estimator = dust.DUST(model, settings, 42, multiplex=kind)
+        estimator.measure_split = split
+        try:
+            estimates.append(estimator.estimate(*held_out_batch()))
+            assert bool(estimator.split_statistics()) is split
+        finally:
+            estimator.close()
+    torch.testing.assert_close(*estimates, rtol=0, atol=0)
+
+    fixed, measured = tmp_path / 'fixed', tmp_path / 'measured'
+    run(fixed, steps=2, settings=settings, multiplex=kind, checkpoint_interval=1)
+    run(measured, steps=2, settings=settings, multiplex=kind, checkpoint_interval=1, allocation=dict(interval=0))
+    actual, expected = load_run(measured), load_run(fixed)
+    assert_same_training_state(actual, expected)
+    assert untimed(measured) == untimed(fixed)
+    assert 'coded.0' in actual['allocator_state']['variance']
+    metadata = json.loads((measured / 'config.json').read_text())['adaptive_multiplexing']
+    assert metadata['requested_recipe'] == metadata['effective_recipe'] == asdict(settings)
+    assert metadata['code_kind'] == kind and metadata['code_order'] == 4
+    assert metadata['budget_kind'] == 'draws' and metadata['budget'] == 104
+    assert metadata['units']['coded.0'] == dict(members=['writers.0', 'hidden.0'], quantum=4, minimum=8, cost=2)
+    assert metadata['measurement']['variance'] == 'row-equivalent'
+
+
+@pytest.mark.parametrize('change,match', [
+    (dict(writers=[4, 4, 4, 4], hidden=[4, 4, 4, 4]), 'minimum'),
+    (dict(hidden=[12, 16, 8, 8]), 'equal'),
+    (dict(hubs=[8, 8, 8, 7]), 'chunk size'),
+    (dict(head=66), 'slab'),
+    (dict(head=0), 'positive'),
+    (dict(local=dict(q=3, v=2, gate=2, k=2, ve=2)), 'chunk size'),
+])
+def test_coded_adaptive_rejects_bad_recipes_before_output(tmp_path, change, match):
+    settings = replace(toy_recipe(scale=4), **change)
+    output = tmp_path / 'rejected'
+    with pytest.raises(ValueError, match=match):
+        run(output, steps=1, settings=settings, multiplex='hadamard', allocation=dict(interval=0))
+    assert not output.exists()
+
+
+@pytest.mark.parametrize('policy,budget', [('variance', 'draws'), ('agreement', 'flops')])
+def test_coded_adaptive_resume_uses_the_saved_next_step_recipe(tmp_path, policy, budget):
+    settings = toy_recipe(scale=4)
+    options = dict(settings=settings, multiplex='hadamard', checkpoint_interval=1,
+                   allocation=dict(policy=policy, budget=budget, interval=1, objective='gradient', rate=1.0))
+    straight, interrupted = tmp_path / 'straight', tmp_path / 'interrupted'
+    run(straight, steps=3, **options)
+    run(interrupted, steps=1, **options)
+    first_state = load_run(interrupted)
+    assert first_state['settings'] != asdict(settings)
+    with (interrupted / 'metrics.jsonl').open('a') as stream:
+        stream.write(json.dumps(dict(step=2, stale=True)) + '\n')
+    torch.save({}, interrupted / 'best.pt')
+
+    run(interrupted, steps=3, resume=True, **options)
+    final_state, expected = load_run(interrupted), load_run(straight)
+    assert_same_training_state(final_state, expected)
+    assert final_state['allocator_state'] == expected['allocator_state']
+    assert final_state['extra']['best_step'] == expected['extra']['best_step']
+    best = torch.load(interrupted / 'best.pt', weights_only=True)
+    best_expected = torch.load(straight / 'best.pt', weights_only=True)
+    torch.testing.assert_close(best, best_expected, rtol=0, atol=0)
+    rows = untimed(interrupted)
+    assert rows == untimed(straight)
+    assert [row['step'] for row in rows if 'val_loss' in row] == [0, 1, 2, 3]
+    assert rows[1]['allocation']['writers'] == settings.writers
+    assert rows[2]['allocation']['writers'] == first_state['settings']['writers']
+    assert [row['step'] for row in rows if 'allocation' in row] == (
+        [1] + [row['step'] + 1 for row in rows[1:-1] if 'allocation_noise' in row]
+    )
+
+    used, cumulative_draws, cumulative_flops = settings, 0, 0
+    for row in rows[1:]:
+        if 'allocation' in row:
+            used = replace(settings, **row['allocation'])
+        cost = dust_update_cost(used, TOY_CONFIG, multiplex=True)
+        cumulative_draws += cost['draws']
+        cumulative_flops += cost['flops']
+        assert row['draws'] == cumulative_draws and row['flops'] == cumulative_flops
+        assert row['direct_forwards'] == sum(used.writers + used.hubs) + used.embedding
+        assert used.writers == used.hidden
+        if budget == 'draws':
+            assert row['population'] == 136
+        else:
+            assert cost['flops'] <= dust_update_cost(settings, TOY_CONFIG, multiplex=True)['flops']
+
+
+@pytest.fixture(scope='module')
+def coded_checkpoint(tmp_path_factory):
+    output = tmp_path_factory.mktemp('coded-state') / 'run'
+    options = dict(settings=toy_recipe(scale=4), multiplex='hadamard', checkpoint_interval=1,
+                   allocation=dict(interval=1, objective='gradient'))
+    run(output, steps=1, **options)
+    return output, options
+
+
+@pytest.mark.parametrize('mutate,match', [
+    (lambda state: state.update(allocator_state=None), 'layout'),
+    (lambda state: state['allocator_state']['counts'].update({'coded.0': 6}), 'quantum'),
+    (lambda state: state['allocator_state']['signal'].update({'coded.0': float('inf')}), 'measurements'),
+    (lambda state: state['settings'].update(head=32), 'settings'),
+    (lambda state: state.update(rank=3), 'rank'),
+])
+def test_coded_resume_rejects_malformed_state_without_changing_artifacts(tmp_path, coded_checkpoint, mutate, match):
+    source, options = coded_checkpoint
+    output = tmp_path / 'corrupt'
+    copytree(source, output)
+    state = load_run(output)
+    mutate(state)
+    torch.save(state, output / 'state.pt')
+    with (output / 'metrics.jsonl').open('a') as stream:
+        stream.write(json.dumps(dict(step=2, stale=True)) + '\n')
+    hashes = {file.name: dust.file_hash(file) for file in output.iterdir()}
+    with pytest.raises(ValueError, match=match):
+        run(output, steps=3, resume=True, **options)
+    assert {file.name: dust.file_hash(file) for file in output.iterdir()} == hashes
