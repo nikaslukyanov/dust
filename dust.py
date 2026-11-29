@@ -579,11 +579,11 @@ class DUST:
                     ([prefix + 'attn.c_proj', prefix + 'mlp.c_proj'], r.writers[layer]),
                     ([prefix + 'mlp.c_fc'], r.hidden[layer]),
                 ]
-                if self.multiplex:  # method C: both groups ride the same coded passes
-                    if r.writers[layer] != r.hidden[layer] or split:
-                        raise ValueError('Multiplexing needs equal writer and hidden draws, and no split measurement')
+                if self.multiplex:
+                    if r.writers[layer] != r.hidden[layer]:
+                        raise ValueError('Multiplexing needs equal writer and hidden draws')
                     coded = [(sites, 0.2) for sites, _ in groups]
-                    found = self.multiplexed_errors(coded, r.writers[layer] // world, layer, self.multiplex)
+                    found = self.multiplexed_errors(coded, r.writers[layer] // world, layer, self.multiplex, split=split)
                     for site, error in found.items():
                         gradients[site + '.weight'] = self.reassemble(site, error)
                     continue
@@ -709,11 +709,12 @@ def make_optimizer(model, settings):
 
 
 def make_allocator(model, optimizer, config, settings, *, world=1, batch_size=8, suffix=True,
-                   budget='draws', objective='update', **options):
+                   budget='draws', objective='update', multiplex=None, **options):
     """The adaptive allocator for a run (new_implementation/allocation.py, Track 2).
 
     budget: 'draws' keeps the number of reallocated draws fixed; 'flops' keeps their analytic cost
     fixed instead, so an expensive shallow draw has to earn more than a cheap deep one.
+    multiplex: the code kind, which ties each block's writer and hidden draws.
     objective: 'update' weighs each parameter's noise by its learning rate, i.e. the noise the SGD
     step actually injects (the token embedding's rate is 1000, the blocks' about 0.25); 'gradient'
     weighs the raw gradient noise equally. It matters to the 'variance' policy only; 'agreement' is
@@ -726,7 +727,14 @@ def make_allocator(model, optimizer, config, settings, *, world=1, batch_size=8,
         rates = {id(p): group['lr'] for group in optimizer.param_groups for p in group['params']}
         weights = {name: rates[id(p)] for name, p in model.named_parameters()}
     costs = draw_costs(config, batch_size, suffix) if budget == 'flops' else None
-    return Allocator(settings, world=world, weights=weights, costs=costs, **options)
+    order = None
+    if multiplex is not None:
+        if any(len(counts) != config.n_layer for counts in (settings.writers, settings.hidden, settings.hubs)):
+            raise ValueError('Need a writer, hidden and hub draw count for every block')
+        if any(type(count) is not int or count < 1 for count in [*settings.hubs, settings.head, *settings.local.values()]):
+            raise ValueError('Hub, head and local draw counts must be positive integers')
+        order = code_length(2)
+    return Allocator(settings, world=world, weights=weights, costs=costs, code_order=order, **options)
 
 
 def file_hash(path):
@@ -784,18 +792,17 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
     allocation (method B): ``settings`` is then only the starting allocation and the budget. Each
     step's noise is measured from its own draws, and the allocation it yields is used from the next
     step on. metrics.jsonl gets ``allocation`` on the first step run with a new allocation, and
-    ``allocation_noise`` (per-unit per-draw noise) and ``allocation_agreement`` (per-unit expected
-    half-to-half cosine) on the step that decided it. The measurement and the decision are inside the
-    timed step, so their overhead is in ``train_seconds``; the decision alone is also totalled as
+    ``allocation_noise`` and ``allocation_agreement`` on the step that decided it. Noise comes from
+    draws already used. Agreement is the expected half-to-half cosine at the chosen counts.
+    The measurement and the decision are inside the timed step, so their overhead is in ``train_seconds``; the decision alone is also totalled as
     ``allocation_seconds`` in result.json's timing.
 
     ``multiplex`` ('hadamard' or 'rademacher') turns on method C: each block's writers and hidden layer
     are estimated from shared sign-coded passes (DUST.multiplexed_errors). The logged cost charges the
-    shared passes once and still counts both groups' draws. It cannot be combined with ``allocation``
-    yet (that is variant D).
+    shared passes once and still counts both groups' draws. Combining ``multiplex`` with ``allocation``
+    selects method D, which ties the writer and hidden counts and measures whole code sequences.
     """
-    if allocation is not None and multiplex is not None:
-        raise ValueError('Adaptive allocation with multiplexing (variant D) is not built yet')
+    adaptive_multiplexing = allocation is not None and multiplex is not None
     output = Path(output)
     state_file, metrics_file = output / 'state.pt', output / 'metrics.jsonl'
     fingerprint = dict(model=asdict(config), recipe=asdict(settings), seed=seed, world=world,
@@ -807,10 +814,19 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
     allocator = None
     if allocation is not None:
         allocator = make_allocator(model, optimizer, config, settings, world=world, batch_size=batch_size,
-                                   suffix=suffix, **allocation)
+                                   suffix=suffix, multiplex=multiplex, **allocation)
     estimator = DUST(model, allocator.recipe(settings) if allocator else settings, seed, rank, world,
                      suffix=suffix, multiplex=multiplex)
     estimator.measure_split = allocator is not None
+    if adaptive_multiplexing:
+        metadata = {**(metadata or {}), 'adaptive_multiplexing': dict(
+            **allocator.layout(), code_kind=multiplex, requested_recipe=asdict(settings),
+            effective_recipe=asdict(estimator.settings), policy=allocator.policy, interval=allocator.interval,
+            ema=allocator.ema, rate=allocator.rate, objective=allocation.get('objective', 'update'),
+            measurement=dict(coded_halves='equal numbers of complete code sequences',
+                             variance='row-equivalent', signal='squared norm of the mean',
+                             normalization='raw token sums before valid-token division'),
+        )}
     cost = partial(dust_update_cost, config=config, world=world, batch=batch_size, suffix=suffix,
                    multiplex=multiplex is not None)
     run_log = TrainingLog(cost, world=world)
@@ -826,7 +842,8 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
         torch.distributed.barrier()
     if resume:
         start, allocator_state, extra = load_state(state_file, model=model, optimizer=optimizer,
-                                                   estimator=estimator, rank=rank, world=world)
+                                                   estimator=estimator, rank=rank, world=world,
+                                                   allocator=allocator if adaptive_multiplexing else None)
         validate_checkpoint_accounting(extra)
         changed = sorted(k for k in fingerprint if extra['fingerprint'].get(k) != fingerprint[k])
         if changed:
@@ -846,7 +863,7 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
                 tracker.log(record)
 
     if resume:
-        if allocator is not None:
+        if allocator is not None and not adaptive_multiplexing:
             allocator.load_state_dict(allocator_state)
             estimator.settings = allocator.recipe(settings)
         best, best_step, best_state, history = extra['best'], extra['best_step'], extra['best_state'], extra['history']
@@ -965,6 +982,8 @@ def main():
         help='Tiny model, recipe and synthetic data (new_implementation/toy.py): a CPU smoke run in seconds. '
              'Ignores --tokens, --population and --data-dir.',
     )
+    parser.add_argument('--toy-scale', type=int,
+                        help='With --toy, multiply the direct-loss draw counts. Use 4 for adaptive multiplexing.')
     parser.add_argument('--device', help='cuda (default), cpu or mps. Only --toy runs are practical off CUDA.')
     parser.add_argument('--checkpoint-interval', type=int, default=0,
                         help='Save resumable state to OUTPUT/state.pt every N steps and at the end (0: never).')
@@ -977,8 +996,8 @@ def main():
     parser.add_argument('--probe-seeds', type=int, default=1,
                         help='Estimates per probe; 2 or more also log estimator variance and bias.')
     parser.add_argument('--adaptive', action='store_true',
-                        help='Adaptive allocation (method B): move the writer, hidden and embedding draws to '
-                             'where the estimate is noisiest. The recipe is the starting point and the budget.')
+                        help='Adapt the draw allocation (method B, or D with --multiplex). '
+                             'The recipe is the starting point and sets the budget.')
     parser.add_argument('--multiplex', choices=KINDS,
                         help='Structured multiplexing (method C): estimate each block\'s writers and hidden layer '
                              'from shared sign-coded passes. hadamard: exactly orthogonal codes; rademacher: '
@@ -993,6 +1012,8 @@ def main():
     parser.add_argument('--allocation-objective', choices=('update', 'gradient'), default='update',
                         help='With --adaptive: weigh noise by learning rate (update) or not (gradient).')
     args = parser.parse_args()
+    if args.toy_scale is not None and (not args.toy or args.toy_scale < 1):
+        parser.error('--toy-scale needs --toy and a positive integer')
 
     rank, world = int(os.environ.get('RANK', 0)), int(os.environ.get('WORLD_SIZE', 1))
     if args.device is None:
@@ -1013,8 +1034,6 @@ def main():
         parser.error('--checkpoint-interval and --probe-interval must be >= 0, --probe-seeds >= 1')
     if args.allocation_interval < 0:
         parser.error('--allocation-interval must be >= 0')
-    if args.adaptive and args.multiplex:
-        parser.error('--adaptive with --multiplex (variant D) is not built yet')
     allocation = None
     if args.adaptive:
         allocation = dict(policy=args.allocation_policy, interval=args.allocation_interval,
@@ -1023,9 +1042,8 @@ def main():
 
     if args.toy:
         from toy import TOY_BATCH, TOY_CONFIG, TOY_EVAL_INTERVAL, TOY_STEPS, toy_data, toy_recipe
-        # The toy recipe has too few draws to keep two chunks per unit (adaptive) or to fill a code
-        # sequence of 4 passes (multiplexing); doubled, it has enough.
-        settings = toy_recipe(scale=2 if args.adaptive or args.multiplex else 1)
+        scale = args.toy_scale or (2 if args.adaptive or args.multiplex else 1)
+        settings = toy_recipe(scale=scale)
         config, steps, interval = TOY_CONFIG, TOY_STEPS, TOY_EVAL_INTERVAL
         training, validation, testing = toy_data(TOY_STEPS, TOY_BATCH)
         data = dict(source='toy (new_implementation/toy.py)')
