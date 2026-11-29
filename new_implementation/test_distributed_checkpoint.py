@@ -166,6 +166,31 @@ def test_completed_resume_rejects_corrupt_result(tmp_path, completed_run, sectio
     assert footprint(output) == before
 
 
+@pytest.mark.parametrize(('field', 'invalid'), [
+    ('elapsed_seconds', -1.0),
+    ('train_seconds', 'garbled'),
+    ('train_seconds', 1_000_000.0),
+    ('gpu_hours', float('nan')),
+    ('peak_memory_gib', float('inf')),
+])
+def test_completed_resume_rejects_corrupt_rank_local_timing(tmp_path, completed_run, field, invalid):
+    output = tmp_path / 'training'
+    shutil.copytree(completed_run, output)
+    descriptor = output / 'state.pt.distributed.json'
+    record = json.loads(descriptor.read_text())
+    entry = record['files'][1]
+    payload = output / entry['name']
+    state = torch.load(payload, weights_only=True)
+    state['extra']['history'][1][field] = invalid
+    torch.save(state, payload)
+    entry['sha256'] = sha256(payload.read_bytes()).hexdigest()
+    descriptor.write_text(json.dumps(record))
+
+    before = footprint(output)
+    run_ranks(tmp_path, 'reject-local-timing')
+    assert footprint(output) == before
+
+
 def test_resume_finalizes_a_committed_extension(tmp_path):
     run_ranks(tmp_path, 'train-short')
     result = tmp_path / 'training' / 'result.json'
@@ -200,6 +225,7 @@ def training(directory, rank, action):
                        generator='RNG', history='history', shared='disagree', missing='FileNotFoundError',
                        descriptor='JSONDecodeError', world='world=4', legacy='Legacy rank files',
                        metrics='history differs from metrics.jsonl', result='Completed result',
+                       **{'local-timing': 'history timing'},
                        **dict.fromkeys(('phase-shape', 'phase-name', 'phase-value'), 'phase_seconds'))[section]
         with pytest.raises(ValueError, match=message):
             fit(resume=True)
@@ -292,7 +318,7 @@ def public_restore(directory, rank, section):
     if allocator:
         unit = next(iter(allocator.counts))
         allocator.variance, allocator.signal = {unit: 1.0}, {unit: 2.0}
-        estimator.settings = replace(estimator.settings, head=estimator.settings.head + 4)
+        estimator.settings = replace(estimator.settings, embedding=estimator.settings.embedding + 4)
     allocator_before = allocator.state_dict() if allocator else None
     settings_before = getattr(estimator, 'settings', None)
     error = None
@@ -320,7 +346,7 @@ def public_restore(directory, rank, section):
     assert torch.equal(torch.get_rng_state(), saved_cpu_rng)
     if allocator:
         assert allocator.state_dict() == valid['allocator_state']
-        assert estimator.settings.head != settings_before.head
+        assert estimator.settings.embedding == valid['settings']['embedding']
 
 
 def generations(directory, rank, action):
