@@ -179,7 +179,7 @@ def measure_estimate(settings, *, split=False, multiplex=None, world=1, suffix=T
     phase = None
 
     @contextmanager
-    def mark_phase(name):
+    def mark_phase(name, *, timed=True):
         nonlocal phase
         phase = name
         try:
