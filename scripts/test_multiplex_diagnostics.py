@@ -153,11 +153,8 @@ def test_cli_rejects_unbound_staging(tmp_path, staged_source, change, reason):
     assert [cell['status'] for cell in result['cells']] == ['pending']
 
 
-def test_cli_ignores_stale_timestamp_bytecode(tmp_path, staged_source):
-    before, before_output = small_comparison(tmp_path, source=staged_source, name='plain')
-    assert before.returncode == 0, before.stderr
-
-    toy = staged_source / 'new_implementation/toy.py'
+def write_stale_toy_bytecode(source):
+    toy = source / 'new_implementation/toy.py'
     original = toy.read_bytes()
     times = toy.stat()
     altered = original.replace(b' + 3) % ALPHABET', b' + 4) % ALPHABET')
@@ -168,10 +165,33 @@ def test_cli_ignores_stale_timestamp_bytecode(tmp_path, staged_source):
     toy.write_bytes(original)
     os.utime(toy, ns=(times.st_atime_ns, times.st_mtime_ns))
 
+
+def test_cli_ignores_stale_timestamp_bytecode(tmp_path, staged_source):
+    before, before_output = small_comparison(tmp_path, source=staged_source, name='plain')
+    assert before.returncode == 0, before.stderr
+
+    write_stale_toy_bytecode(staged_source)
     after, after_output = small_comparison(tmp_path, source=staged_source, name='stale-bytecode')
     assert after.returncode == 0, after.stderr
     assert read(before_output / 'manifest.json')['data'] == read(after_output / 'manifest.json')['data']
     assert untimed_evidence(before_output) == untimed_evidence(after_output)
+
+
+def test_cli_rejects_startup_loaded_stale_bytecode(tmp_path, staged_source, monkeypatch):
+    write_stale_toy_bytecode(staged_source)
+    module_dir = staged_source / 'new_implementation'
+    (tmp_path / 'sitecustomize.py').write_text(
+        f'import sys\nsys.path.insert(0, {str(module_dir)!r})\nimport toy\n'
+    )
+    monkeypatch.setenv('PYTHONPATH', str(tmp_path))
+
+    run, output = small_comparison(tmp_path, source=staged_source)
+    assert run.returncode == 1, run.stderr
+    assert 'Project modules loaded before the diagnostic CLI started' in run.stderr
+    assert 'toy' in run.stderr
+    result = read(output / 'result.json')
+    assert result['status'] == 'failed'
+    assert [cell['status'] for cell in result['cells']] == ['pending']
 
 
 def test_staged_dry_run_needs_no_source_seal_and_writes_no_bytecode(tmp_path, staged_source):
