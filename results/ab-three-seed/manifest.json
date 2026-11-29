@@ -1,0 +1,841 @@
+{
+  "version": 1,
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "settings": {
+    "model": {
+      "sequence_len": 2048,
+      "vocab_size": 4096,
+      "n_layer": 8,
+      "n_head": 8,
+      "n_kv_head": 8,
+      "n_embd": 512,
+      "window_pattern": "SSSL"
+    },
+    "steps": 61,
+    "batch_size": 8,
+    "train_sequences": 488,
+    "training_tokens": 999424,
+    "evaluation_interval": 2,
+    "validation_sequences": 544,
+    "test_sequences": 544,
+    "checkpoint_interval": 10,
+    "warmup_steps": 3,
+    "execution": "cached-suffix",
+    "world": 1,
+    "probe_interval": 0,
+    "mode": "l40s",
+    "matmul_precision": "high"
+  },
+  "cases": [
+    {
+      "name": "fixed",
+      "requested_recipe": {
+        "writers": [
+          38,
+          32,
+          16,
+          10,
+          6,
+          4,
+          2,
+          2
+        ],
+        "hidden": [
+          38,
+          32,
+          16,
+          10,
+          6,
+          4,
+          2,
+          2
+        ],
+        "hubs": [
+          6,
+          6,
+          4,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_recipe": {
+        "writers": [
+          38,
+          32,
+          16,
+          10,
+          6,
+          4,
+          2,
+          2
+        ],
+        "hidden": [
+          38,
+          32,
+          16,
+          10,
+          6,
+          4,
+          2,
+          2
+        ],
+        "hubs": [
+          6,
+          6,
+          4,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "allocation": null,
+      "control": null
+    },
+    {
+      "name": "adaptive-variance",
+      "requested_recipe": {
+        "writers": [
+          38,
+          32,
+          16,
+          10,
+          6,
+          4,
+          2,
+          2
+        ],
+        "hidden": [
+          38,
+          32,
+          16,
+          10,
+          6,
+          4,
+          2,
+          2
+        ],
+        "hubs": [
+          6,
+          6,
+          4,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_recipe": {
+        "writers": [
+          36,
+          30,
+          16,
+          10,
+          6,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          36,
+          30,
+          16,
+          10,
+          6,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          6,
+          6,
+          4,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "allocation": {
+        "policy": "variance",
+        "interval": 4,
+        "ema": 0.7,
+        "rate": 0.5,
+        "minimum": 4,
+        "budget": "draws",
+        "objective": "update"
+      },
+      "control": "fixed"
+    },
+    {
+      "name": "adaptive-agreement",
+      "requested_recipe": {
+        "writers": [
+          38,
+          32,
+          16,
+          10,
+          6,
+          4,
+          2,
+          2
+        ],
+        "hidden": [
+          38,
+          32,
+          16,
+          10,
+          6,
+          4,
+          2,
+          2
+        ],
+        "hubs": [
+          6,
+          6,
+          4,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_recipe": {
+        "writers": [
+          34,
+          30,
+          14,
+          10,
+          6,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          34,
+          30,
+          14,
+          10,
+          6,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          6,
+          6,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 8,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "allocation": {
+        "policy": "agreement",
+        "interval": 4,
+        "ema": 0.7,
+        "rate": 0.5,
+        "minimum": 4,
+        "budget": "draws",
+        "objective": "update"
+      },
+      "control": "fixed"
+    },
+    {
+      "name": "fixed-variance",
+      "requested_recipe": {
+        "writers": [
+          36,
+          30,
+          16,
+          10,
+          6,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          36,
+          30,
+          16,
+          10,
+          6,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          6,
+          6,
+          4,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_recipe": {
+        "writers": [
+          36,
+          30,
+          16,
+          10,
+          6,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          36,
+          30,
+          16,
+          10,
+          6,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          6,
+          6,
+          4,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "allocation": null,
+      "control": null
+    },
+    {
+      "name": "measure-variance",
+      "requested_recipe": {
+        "writers": [
+          38,
+          32,
+          16,
+          10,
+          6,
+          4,
+          2,
+          2
+        ],
+        "hidden": [
+          38,
+          32,
+          16,
+          10,
+          6,
+          4,
+          2,
+          2
+        ],
+        "hubs": [
+          6,
+          6,
+          4,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_recipe": {
+        "writers": [
+          36,
+          30,
+          16,
+          10,
+          6,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          36,
+          30,
+          16,
+          10,
+          6,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          6,
+          6,
+          4,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "allocation": {
+        "policy": "variance",
+        "interval": 0,
+        "ema": 0.7,
+        "rate": 0.5,
+        "minimum": 4,
+        "budget": "draws",
+        "objective": "update"
+      },
+      "control": "fixed-variance"
+    },
+    {
+      "name": "fixed-agreement",
+      "requested_recipe": {
+        "writers": [
+          34,
+          30,
+          14,
+          10,
+          6,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          34,
+          30,
+          14,
+          10,
+          6,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          6,
+          6,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 8,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_recipe": {
+        "writers": [
+          34,
+          30,
+          14,
+          10,
+          6,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          34,
+          30,
+          14,
+          10,
+          6,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          6,
+          6,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 8,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "allocation": null,
+      "control": null
+    },
+    {
+      "name": "measure-agreement",
+      "requested_recipe": {
+        "writers": [
+          38,
+          32,
+          16,
+          10,
+          6,
+          4,
+          2,
+          2
+        ],
+        "hidden": [
+          38,
+          32,
+          16,
+          10,
+          6,
+          4,
+          2,
+          2
+        ],
+        "hubs": [
+          6,
+          6,
+          4,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_recipe": {
+        "writers": [
+          34,
+          30,
+          14,
+          10,
+          6,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          34,
+          30,
+          14,
+          10,
+          6,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          6,
+          6,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 8,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "allocation": {
+        "policy": "agreement",
+        "interval": 0,
+        "ema": 0.7,
+        "rate": 0.5,
+        "minimum": 4,
+        "budget": "draws",
+        "objective": "update"
+      },
+      "control": "fixed-agreement"
+    }
+  ],
+  "runs": [
+    {
+      "seed": 42,
+      "path": "seed-42",
+      "order": [
+        "fixed",
+        "adaptive-variance",
+        "adaptive-agreement",
+        "fixed-variance",
+        "measure-variance",
+        "fixed-agreement",
+        "measure-agreement"
+      ],
+      "paths": {
+        "fixed": "seed-42/fixed",
+        "adaptive-variance": "seed-42/adaptive-variance",
+        "adaptive-agreement": "seed-42/adaptive-agreement",
+        "fixed-variance": "seed-42/fixed-variance",
+        "measure-variance": "seed-42/measure-variance",
+        "fixed-agreement": "seed-42/fixed-agreement",
+        "measure-agreement": "seed-42/measure-agreement"
+      }
+    },
+    {
+      "seed": 43,
+      "path": "seed-43",
+      "order": [
+        "adaptive-variance",
+        "adaptive-agreement",
+        "fixed-variance",
+        "measure-variance",
+        "fixed-agreement",
+        "measure-agreement",
+        "fixed"
+      ],
+      "paths": {
+        "fixed": "seed-43/fixed",
+        "adaptive-variance": "seed-43/adaptive-variance",
+        "adaptive-agreement": "seed-43/adaptive-agreement",
+        "fixed-variance": "seed-43/fixed-variance",
+        "measure-variance": "seed-43/measure-variance",
+        "fixed-agreement": "seed-43/fixed-agreement",
+        "measure-agreement": "seed-43/measure-agreement"
+      }
+    },
+    {
+      "seed": 44,
+      "path": "seed-44",
+      "order": [
+        "adaptive-agreement",
+        "fixed-variance",
+        "measure-variance",
+        "fixed-agreement",
+        "measure-agreement",
+        "fixed",
+        "adaptive-variance"
+      ],
+      "paths": {
+        "fixed": "seed-44/fixed",
+        "adaptive-variance": "seed-44/adaptive-variance",
+        "adaptive-agreement": "seed-44/adaptive-agreement",
+        "fixed-variance": "seed-44/fixed-variance",
+        "measure-variance": "seed-44/measure-variance",
+        "fixed-agreement": "seed-44/fixed-agreement",
+        "measure-agreement": "seed-44/measure-agreement"
+      }
+    }
+  ],
+  "summary_path": "summary.json",
+  "source": {
+    "commit": "f145cd2c1ff6a127932bb56a5b3b230b73902581",
+    "files": {
+      "dust.py": "02c7efbe2dc48fda10d47b6e03535faa1bd96f11a78f2e43a49b8e55fe054c1d",
+      "model.py": "96c83b63457035db87dd9bedba7935c0a15a0a0ed987a899e09d4a566ec35212",
+      "requirements.txt": "1dbe24f35ad8d47aeeff3b482d0fe2d5115cd1c879a153caf53caffb14830f98",
+      "scripts/ab_experiment.py": "46686915dca570015b4005c7d644eabc9d4d353bede3d4a1430698583bfc8e40",
+      "scripts/ab_results.py": "8d2bda427ca4cabce5c0a09597f01f7f28b4f91c4f7f35ab0edc7862f7fd929b",
+      "scripts/check_baseline_results.py": "db5e58edeaa3e7ead1d9556640d540081100f0ba5f0f2001e8779a4ebb665dca",
+      "scripts/verify_data.py": "802d428d88cb763ecc99c34f67590b90ff85b4887b1fdac2d73bd28582e4b246",
+      "scripts/launch_ab.py": "2cc9e00bfac5bae9a8b23dca558c8279732690607a2807825acd8c5ab990abfb",
+      "scripts/ab_gpu.sbatch": "445199b21f0c92ff39546d5554d51f6c052e41fed9200279c92f54103249d308",
+      "scripts/setup_baseline_gpu.sbatch": "f5769c2ea984c21d49c1abff024db73e3e43c1d97b4feee8af0ac4e850a32ea3",
+      "new_implementation/accounting.py": "66b5acbb26719f70f9eb02bb19c228bf985e7b74d05a6099768db4f9f47acdbc",
+      "new_implementation/allocation.py": "dd62c526b2dbb8f795944776191a8986b7578ad4f6c07863e61dc8a15f20a02b",
+      "new_implementation/checkpoint.py": "8490b4ab2aeb1fa0841d62d7ea41efe38b68562f9fd10c03f2625b1a28b53e2e",
+      "new_implementation/groups.py": "f57dc40e507e7262cc40f592b7f5884cba9f18b5bc4e963c5ae03cc61f4bec61",
+      "new_implementation/multiplexing.py": "65c859122452850609672e7189b8045502cd68d4efa5f1f621ff8aa38df71140",
+      "new_implementation/run_metrics.py": "127b4f7bacbb4b6d797be7f12156435ac81782d68f67e05d3748dc091efb782f",
+      "new_implementation/toy.py": "972db49bcc40fa48b40c432957b270dd02acc72b5eb3316da7a686a179aa4395",
+      "new_implementation/tracking.py": "be370755cb3f5bc60df294b370685c63d1ad8b9666bdf9c179177603b8e9875d"
+    }
+  },
+  "data": {
+    "manifest_sha256": "72ef758235245db94b56c3958dca85d1f3b81cdc623b3ed17c82199bdda2d215",
+    "tokenizer_sha256": "a15168ae52f4a1b1c80b270a5e18a2ce3e038b5e3772a1ad3982044602da0ae7",
+    "files": {
+      "train_1M.pt": "f9996e06a0a617c5acf25e3454ccfbbe550db89f1ab0d587fe7d48b7d38efd7d",
+      "val.pt": "8d123afe426b7789a47e7959a17f912ee58436941fa02e32bf4662373cf1e52c",
+      "test.pt": "cf7185682b3cae85d35024890f94fe6dd8192cad9122815a43fcccb6e61b9483"
+    }
+  },
+  "runtime_requirements": {
+    "device": "cuda:0",
+    "gpu": "NVIDIA L40S",
+    "gpus": 1,
+    "precision": "bfloat16 autocast",
+    "torch": "2.10.0",
+    "cuda": "12.8"
+  }
+}

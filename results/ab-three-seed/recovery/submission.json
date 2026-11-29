@@ -1,0 +1,30 @@
+{
+  "preflight": 14165622,
+  "resubmissions": [
+    {
+      "seed": 42,
+      "job": 14165624,
+      "command": "sbatch --parsable --dependency=afterok:14165622 --output=/insomnia001/home/pts2125/hpml/runs/ab-three-seed-f145cd2-20261129/seed-42/job-%j.log /insomnia001/home/pts2125/hpml/runs/ab-three-seed-f145cd2-20261129/source/scripts/ab_gpu.sbatch /insomnia001/home/pts2125/hpml/dust /insomnia001/home/pts2125/hpml/runs/ab-three-seed-f145cd2-20261129 42"
+    },
+    {
+      "seed": 43,
+      "job": 14165626,
+      "command": "sbatch --parsable --dependency=afterok:14165622 --output=/insomnia001/home/pts2125/hpml/runs/ab-three-seed-f145cd2-20261129/seed-43/job-%j.log /insomnia001/home/pts2125/hpml/runs/ab-three-seed-f145cd2-20261129/source/scripts/ab_gpu.sbatch /insomnia001/home/pts2125/hpml/dust /insomnia001/home/pts2125/hpml/runs/ab-three-seed-f145cd2-20261129 43"
+    },
+    {
+      "seed": 44,
+      "job": 14165628,
+      "command": "sbatch --parsable --dependency=afterok:14165622 --output=/insomnia001/home/pts2125/hpml/runs/ab-three-seed-f145cd2-20261129/seed-44/job-%j.log /insomnia001/home/pts2125/hpml/runs/ab-three-seed-f145cd2-20261129/source/scripts/ab_gpu.sbatch /insomnia001/home/pts2125/hpml/dust /insomnia001/home/pts2125/hpml/runs/ab-three-seed-f145cd2-20261129 44"
+    }
+  ],
+  "copy_verification": "copy-verification.json",
+  "source_commit": "f145cd2c1ff6a127932bb56a5b3b230b73902581",
+  "original_jobs": [
+    14163885,
+    14163886,
+    14163887
+  ],
+  "failure": "GPFS 50 GiB home quota; checkpoint writes failed",
+  "actual_output": "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/ab-three-seed-f145cd2-20261129",
+  "original_path_preserved_as_symlink": true
+}

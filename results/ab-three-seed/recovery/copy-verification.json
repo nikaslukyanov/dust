@@ -1,0 +1,2056 @@
+{
+  "source": "/insomnia001/home/pts2125/hpml/runs/ab-three-seed-f145cd2-20261129",
+  "destination": "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/ab-three-seed-f145cd2-20261129",
+  "status": "all files identical",
+  "file_count": 409,
+  "bytes": 6816578082,
+  "files": [
+    {
+      "path": "cpu-tests/test_backprop_learns_and_logs_0/bp/best.pt",
+      "bytes": 4990033,
+      "sha256": "c0eb9fb863e370fca0a0fa51d4b0a8ca35ca721c99a0361a665fafb798a1ca81"
+    },
+    {
+      "path": "cpu-tests/test_backprop_learns_and_logs_0/bp/metrics.jsonl",
+      "bytes": 3331,
+      "sha256": "c8e4130e7fef33bd8afdbfc077eac6e03a50c92e990e381a57ecf6e9192b5194"
+    },
+    {
+      "path": "cpu-tests/test_backprop_learns_and_logs_0/bp/result.json",
+      "bytes": 4933,
+      "sha256": "e91adada0aa814359f6c856ee87c4317c04b547a406772be388bed779ff3d82b"
+    },
+    {
+      "path": "cpu-tests/test_command_lines0/bp/best.pt",
+      "bytes": 4990033,
+      "sha256": "597aace9ea03578bad1e0138d7e0055afc1ea8bee0b090821524635c3bdffe4c"
+    },
+    {
+      "path": "cpu-tests/test_command_lines0/bp/config.json",
+      "bytes": 961,
+      "sha256": "b874cd0645d118b4547ce6bcbd790340c1122216c664ed04285b6c400d52df2b"
+    },
+    {
+      "path": "cpu-tests/test_command_lines0/bp/metrics.jsonl",
+      "bytes": 837,
+      "sha256": "026809c29ee315b725bca9c89c9b70a71d08b13fa0eb38732e9c01979a68296c"
+    },
+    {
+      "path": "cpu-tests/test_command_lines0/bp/result.json",
+      "bytes": 1817,
+      "sha256": "d326487e331f45d0b336eef91866da9c56fa62ba705baed149e59e36b885b5e4"
+    },
+    {
+      "path": "cpu-tests/test_command_lines0/dust/best.pt",
+      "bytes": 4990033,
+      "sha256": "1317dcfb5b2d8bcd2239d507053343c0c7fe35076b0c8469c6522b86105c0850"
+    },
+    {
+      "path": "cpu-tests/test_command_lines0/dust/config.json",
+      "bytes": 1255,
+      "sha256": "16c800ce820f6db732c597b3baf7993f522a16876018aed63e105d6d1eec4853"
+    },
+    {
+      "path": "cpu-tests/test_command_lines0/dust/metrics.jsonl",
+      "bytes": 2171,
+      "sha256": "53c9bde1aec10def41882f3904d38e6e5f331c07aca00385cc40b377bf22ce44"
+    },
+    {
+      "path": "cpu-tests/test_command_lines0/dust/result.json",
+      "bytes": 3768,
+      "sha256": "27bba57e59d0e62a8342c24c219a5ca93f04e055ef3c3169d76b5414f528ed34"
+    },
+    {
+      "path": "cpu-tests/test_command_lines0/dust/state.pt",
+      "bytes": 14989029,
+      "sha256": "60dbca8dd7352b85dd214ce1b0edfbc2eeded6660625a7145d3d8c0c503f238c"
+    },
+    {
+      "path": "cpu-tests/test_dust_learns_the_toy_task0/run/best.pt",
+      "bytes": 4990033,
+      "sha256": "44095fd723c3f238cdb65596d1ea34af43227fbd23436f9800b25474d7d7f271"
+    },
+    {
+      "path": "cpu-tests/test_dust_learns_the_toy_task0/run/metrics.jsonl",
+      "bytes": 12132,
+      "sha256": "ea75f6ca9b4ea5f692205432301a8b28e611c21be3fc9f50fc79686184c5c5d4"
+    },
+    {
+      "path": "cpu-tests/test_dust_learns_the_toy_task0/run/result.json",
+      "bytes": 16332,
+      "sha256": "fa9a90399fb701f68c9a06860da5c74d2e667b5b589fe1da70546d5605dea574"
+    },
+    {
+      "path": "cpu-tests/test_logged_cost_and_time_add_0/run/best.pt",
+      "bytes": 4990033,
+      "sha256": "7b52c02a39cbef616eae53f3742877b3faa293d837a630bc87389704577555b9"
+    },
+    {
+      "path": "cpu-tests/test_logged_cost_and_time_add_0/run/metrics.jsonl",
+      "bytes": 2750,
+      "sha256": "42c940cbf91f51de087262182b3056137342d94c079015c0f9214bacc3c5f470"
+    },
+    {
+      "path": "cpu-tests/test_logged_cost_and_time_add_0/run/result.json",
+      "bytes": 4485,
+      "sha256": "23e11da7801e23326cc68994b13266bfbeabd369d5acc6d2faae222478e56d0a"
+    },
+    {
+      "path": "cpu-tests/test_per_rank_files_and_world_0/state.pt.rank0",
+      "bytes": 5004181,
+      "sha256": "5c623b909d51bebe737f1775f75ef7717a25a38da8c887797bd3076a94ec9178"
+    },
+    {
+      "path": "cpu-tests/test_per_rank_files_and_world_0/state.pt.rank1",
+      "bytes": 5004181,
+      "sha256": "715d1a318ad3e6661ded4beb4489ef785c381d50d395e980efe2fdb4c25645a2"
+    },
+    {
+      "path": "cpu-tests/test_probe_reports_cosines_and0/plain/best.pt",
+      "bytes": 4990033,
+      "sha256": "7b52c02a39cbef616eae53f3742877b3faa293d837a630bc87389704577555b9"
+    },
+    {
+      "path": "cpu-tests/test_probe_reports_cosines_and0/plain/metrics.jsonl",
+      "bytes": 2748,
+      "sha256": "a12490b87c069e450d0da7fd0c6b11152aa7b98966d58f662a1badbf636f23cc"
+    },
+    {
+      "path": "cpu-tests/test_probe_reports_cosines_and0/plain/result.json",
+      "bytes": 4496,
+      "sha256": "3dd14d0307bbef614a002d71d63b1614475daec68117308cad614843bef3bbdf"
+    },
+    {
+      "path": "cpu-tests/test_probe_reports_cosines_and0/plain/state.pt",
+      "bytes": 14988901,
+      "sha256": "1eb45493bafae35e385e00a51830e1ef7106bf9337cacb833ca577cbf95d8822"
+    },
+    {
+      "path": "cpu-tests/test_probe_reports_cosines_and0/probed/best.pt",
+      "bytes": 4990033,
+      "sha256": "7b52c02a39cbef616eae53f3742877b3faa293d837a630bc87389704577555b9"
+    },
+    {
+      "path": "cpu-tests/test_probe_reports_cosines_and0/probed/metrics.jsonl",
+      "bytes": 6851,
+      "sha256": "c9911ab3fb5908764dd858da491f557f2fd28963d568d1c80f088e9ff84a7cee"
+    },
+    {
+      "path": "cpu-tests/test_probe_reports_cosines_and0/probed/result.json",
+      "bytes": 10368,
+      "sha256": "730015a114ee8bf46f05decefc8ed433c0c14bc50eb64d83ef06ad3ba056b4ea"
+    },
+    {
+      "path": "cpu-tests/test_probe_reports_cosines_and0/probed/state.pt",
+      "bytes": 14990821,
+      "sha256": "db297a3fa82b12a807f8b1954309b0a6b2ab2167ff4617abe5b8b8d7c27985d9"
+    },
+    {
+      "path": "cpu-tests/test_resume_after_a_crash_matc0/crashed/best.pt",
+      "bytes": 4990033,
+      "sha256": "0c1e6e49c6f9cf8dcd23fb4749615aa8eb705fa4a4621f92ec30f2d8f80aa0e0"
+    },
+    {
+      "path": "cpu-tests/test_resume_after_a_crash_matc0/crashed/metrics.jsonl",
+      "bytes": 3938,
+      "sha256": "36baff6c3e59a81654bf95c129be750654b139b002fba0d3aa4eca4b6c599477"
+    },
+    {
+      "path": "cpu-tests/test_resume_after_a_crash_matc0/crashed/result.json",
+      "bytes": 5999,
+      "sha256": "0e2b4b844978a999a3ed9463704c7872379848429db54a906a4121791f498319"
+    },
+    {
+      "path": "cpu-tests/test_resume_after_a_crash_matc0/crashed/state.pt",
+      "bytes": 14989861,
+      "sha256": "084233635a481e7a74889e77818b49f5d1f609e324edba7c400d1ae0c436f604"
+    },
+    {
+      "path": "cpu-tests/test_resume_after_a_crash_matc0/straight/best.pt",
+      "bytes": 4990033,
+      "sha256": "0c1e6e49c6f9cf8dcd23fb4749615aa8eb705fa4a4621f92ec30f2d8f80aa0e0"
+    },
+    {
+      "path": "cpu-tests/test_resume_after_a_crash_matc0/straight/metrics.jsonl",
+      "bytes": 3946,
+      "sha256": "b462f2336f5cc89683e2f4779e1a9402c3f32dcd14b02c36ec1e50f2e882a5ea"
+    },
+    {
+      "path": "cpu-tests/test_resume_after_a_crash_matc0/straight/result.json",
+      "bytes": 6009,
+      "sha256": "23765e4b70a8dc6db67e695b2953aeeab2dd66c56b25b2b515b3daa53359bb1a"
+    },
+    {
+      "path": "cpu-tests/test_resume_after_a_crash_matc0/straight/state.pt",
+      "bytes": 14989477,
+      "sha256": "b54f288f19f889cd9ab905f65dcb5493239c1e60ac9771de5111a9d3b119b658"
+    },
+    {
+      "path": "cpu-tests/test_resume_is_bit_for_bit0/state.pt",
+      "bytes": 9994725,
+      "sha256": "15627b9dc847b4c8c6b3e12b3461499f41b98cc012d7ee088e312a172ceffc3d"
+    },
+    {
+      "path": "cpu-tests/test_resume_refuses_a_differen0/run/best.pt",
+      "bytes": 4990033,
+      "sha256": "6ff7437e74e3659a91a5d3e23f4899de1009d180294589367d321d37aa4b7f43"
+    },
+    {
+      "path": "cpu-tests/test_resume_refuses_a_differen0/run/metrics.jsonl",
+      "bytes": 1560,
+      "sha256": "537d2e9a43c4c4ea86e9756145d2695ac58e6457e025e5a11533413c1843d103"
+    },
+    {
+      "path": "cpu-tests/test_resume_refuses_a_differen0/run/result.json",
+      "bytes": 3000,
+      "sha256": "9f4210ae182f4c2928e5b082260c4fd2ba17769cce064917b730598b1be87e63"
+    },
+    {
+      "path": "cpu-tests/test_resume_refuses_a_differen0/run/state.pt",
+      "bytes": 14988325,
+      "sha256": "1da3c38f98f5a0fa67787136ae88b5f1adf32ec4889f3801b3087940e94c5f2a"
+    },
+    {
+      "path": "cpu-tests/test_resume_refuses_incompatib0/run/best.pt",
+      "bytes": 4990033,
+      "sha256": "6ff7437e74e3659a91a5d3e23f4899de1009d180294589367d321d37aa4b7f43"
+    },
+    {
+      "path": "cpu-tests/test_resume_refuses_incompatib0/run/config.json",
+      "bytes": 25,
+      "sha256": "292bd64e6740eb729c0eb152e02ec0f16ce839ac6be0a4ef88c4c50e931536a1"
+    },
+    {
+      "path": "cpu-tests/test_resume_refuses_incompatib0/run/metrics.jsonl",
+      "bytes": 1572,
+      "sha256": "a070629c101aa68244256f1cd7d6e4c4c83b1ab1d295cdb7c023ca19f926c5b4"
+    },
+    {
+      "path": "cpu-tests/test_resume_refuses_incompatib0/run/result.json",
+      "bytes": 3002,
+      "sha256": "115900d5db384a55554ff034789cbf133529a4047af5846b74497f6efa45d407"
+    },
+    {
+      "path": "cpu-tests/test_resume_refuses_incompatib0/run/state.pt",
+      "bytes": 14982061,
+      "sha256": "e56b5a3049291585a0ec58cba13047302cb06b3277d51bae58670b5fcdf1596f"
+    },
+    {
+      "path": "cpu-tests/test_resume_refuses_incompatib1/run/best.pt",
+      "bytes": 4990033,
+      "sha256": "6ff7437e74e3659a91a5d3e23f4899de1009d180294589367d321d37aa4b7f43"
+    },
+    {
+      "path": "cpu-tests/test_resume_refuses_incompatib1/run/config.json",
+      "bytes": 25,
+      "sha256": "292bd64e6740eb729c0eb152e02ec0f16ce839ac6be0a4ef88c4c50e931536a1"
+    },
+    {
+      "path": "cpu-tests/test_resume_refuses_incompatib1/run/metrics.jsonl",
+      "bytes": 1575,
+      "sha256": "95d28e57c9793d58ddc67d339e3f6ae2c087875bdf2ba8ec14341bcb06b528e1"
+    },
+    {
+      "path": "cpu-tests/test_resume_refuses_incompatib1/run/result.json",
+      "bytes": 3004,
+      "sha256": "d50a2f76a5bb1dbae650dc74d5aaf66f0e16cb7decb09e55dfca6ca45f7ba12c"
+    },
+    {
+      "path": "cpu-tests/test_resume_refuses_incompatib1/run/state.pt",
+      "bytes": 14982125,
+      "sha256": "81a55cad131324661a26b6b9df9b96533f72b1a0d3e5f85350b10fba2283f06f"
+    },
+    {
+      "path": "cpu-tests/test_resume_without_a_piece_of0/state.pt",
+      "bytes": 9994725,
+      "sha256": "15627b9dc847b4c8c6b3e12b3461499f41b98cc012d7ee088e312a172ceffc3d"
+    },
+    {
+      "path": "cpu-tests/test_resume_without_a_piece_of1/state.pt",
+      "bytes": 9994725,
+      "sha256": "15627b9dc847b4c8c6b3e12b3461499f41b98cc012d7ee088e312a172ceffc3d"
+    },
+    {
+      "path": "cpu-tests/test_round_trip_keeps_dtypes_l0/state.pt",
+      "bytes": 9470501,
+      "sha256": "2e0650d8021698af01882c951345883a6e5c712d93d5f820ee0570b6db0de733"
+    },
+    {
+      "path": "cpu-tests/test_train_is_the_plain_step_l0/run/best.pt",
+      "bytes": 4990033,
+      "sha256": "7b52c02a39cbef616eae53f3742877b3faa293d837a630bc87389704577555b9"
+    },
+    {
+      "path": "cpu-tests/test_train_is_the_plain_step_l0/run/metrics.jsonl",
+      "bytes": 2748,
+      "sha256": "76dca382bdf8ee83ab8bb39b78e852c1a55108bea2045b7d5898726dba5db309"
+    },
+    {
+      "path": "cpu-tests/test_train_is_the_plain_step_l0/run/result.json",
+      "bytes": 4499,
+      "sha256": "25a5097e67fe6cbfdda00da61756348205eedb17c9a46be9e88b582dd49dbec2"
+    },
+    {
+      "path": "cpu-tests/test_train_is_the_plain_step_l0/run/state.pt",
+      "bytes": 14988901,
+      "sha256": "6dca10e54790a75d4fe32ea2620a07fad46d11d39eb9bfd81fa73534590da5af"
+    },
+    {
+      "path": "environment.ready",
+      "bytes": 26,
+      "sha256": "7f46342e29216767544f1e917ad92d1fb7be3f46eb41019dc8d4c7d37ed98692"
+    },
+    {
+      "path": "environment.txt",
+      "bytes": 5517,
+      "sha256": "e5a5cc9678851e6233dc869ccc77d059ed3c6243aa8d032bee758d5bd69666e7"
+    },
+    {
+      "path": "launch.json",
+      "bytes": 100,
+      "sha256": "081492f10e673caf989e3b1de2abb54da2914b4a446adf5306e53f20810ae955"
+    },
+    {
+      "path": "manifest.json",
+      "bytes": 16553,
+      "sha256": "1ed9c3179ec1c2165e5d043ca54bd8ffaf0ccdc371b5e97f813261caade02389"
+    },
+    {
+      "path": "seed-42/.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "seed-42/adaptive-agreement/best.pt",
+      "bytes": 130042793,
+      "sha256": "79e0ceb3cad98ffa3d65c8dc082bea99abd35ea1c9f241f7d85a2fc9551e7850"
+    },
+    {
+      "path": "seed-42/adaptive-agreement/complete.json",
+      "bytes": 423,
+      "sha256": "4086e3ae5d3b4b6e6424710623630afc34c6098de69405dfb3716e8e3d1186fc"
+    },
+    {
+      "path": "seed-42/adaptive-agreement/config.json",
+      "bytes": 2479,
+      "sha256": "731199664d168aecbc8175f05a05f3bffc753fd26970a024e32e27a19db8ff7e"
+    },
+    {
+      "path": "seed-42/adaptive-agreement/metrics.jsonl",
+      "bytes": 66106,
+      "sha256": "3e9703e5358222bddbd735b41f5a075899fbc3f015b97648584c365380c31ab7"
+    },
+    {
+      "path": "seed-42/adaptive-agreement/result.json",
+      "bytes": 88527,
+      "sha256": "0671f45fd68c64b5a531a532c54b0fd6ca267ff882c92b6ca496227df4eeadfc"
+    },
+    {
+      "path": "seed-42/adaptive-agreement/state.pt",
+      "bytes": 390179470,
+      "sha256": "7217d934608ee1640c3c423b9b247530185cd5c3eb8ae5b8d65f3f17c0f735c8"
+    },
+    {
+      "path": "seed-42/adaptive-variance/best.pt",
+      "bytes": 130042793,
+      "sha256": "acca3d457c1bcd62273ef01eb85835789c578de9e0911924356f959d4188a0dd"
+    },
+    {
+      "path": "seed-42/adaptive-variance/complete.json",
+      "bytes": 423,
+      "sha256": "6d12227ef833342592c74905eb4981afdda5530e5bf2a19bb79f08c5ee91e73d"
+    },
+    {
+      "path": "seed-42/adaptive-variance/config.json",
+      "bytes": 2478,
+      "sha256": "64c53932f0ae83e09ae0c2367d84dfee18246b18f81ea97d239d63696dc5e210"
+    },
+    {
+      "path": "seed-42/adaptive-variance/metrics.jsonl",
+      "bytes": 51251,
+      "sha256": "7d02145fab89ed08fabc15ba0463fbfc4f6acd84d5b1e0d902488d90fb449b69"
+    },
+    {
+      "path": "seed-42/adaptive-variance/result.json",
+      "bytes": 67808,
+      "sha256": "041a1bfc0af767b4f7cc0f8f6f9406f8bb5cc8007b7863ce90cd95fee3b8bbfc"
+    },
+    {
+      "path": "seed-42/adaptive-variance/state.pt",
+      "bytes": 390172174,
+      "sha256": "374d9bceb5ce302de8b43d08d7fb4dff6563ea2f732f3c7b2551008c323c553f"
+    },
+    {
+      "path": "seed-42/fixed-variance/best.pt",
+      "bytes": 130042793,
+      "sha256": "e48d1cffc6bb559693d5f287b7798c75448acb6cd69ec242082c1d1b84f30a2d"
+    },
+    {
+      "path": "seed-42/fixed-variance/config.json",
+      "bytes": 2310,
+      "sha256": "33fa9cf3b53e877b5b56f7026c3e5986270242bfd4b3660dfda3cc936d1a5ee5"
+    },
+    {
+      "path": "seed-42/fixed-variance/metrics.jsonl",
+      "bytes": 13860,
+      "sha256": "1123171dec067da48cb35ce27e8cdb96790ff2951a274d24381afe54e24d7b69"
+    },
+    {
+      "path": "seed-42/fixed-variance/state.pt",
+      "bytes": 390150414,
+      "sha256": "fa70e8569288b5d06bb765fa550b281bf39c068199cf4389429eb9ee6bc36c5e"
+    },
+    {
+      "path": "seed-42/fixed-variance/state.pt.tmp",
+      "bytes": 16777216,
+      "sha256": "42723cc08faeeab32e95709b9d3d35887140ed78907d8cd707e3b0c4bf2d5e7e"
+    },
+    {
+      "path": "seed-42/fixed/best.pt",
+      "bytes": 130042793,
+      "sha256": "b3d2060076abf123607d64af80135b7323c353418a530e559fc22f913278a5d2"
+    },
+    {
+      "path": "seed-42/fixed/complete.json",
+      "bytes": 423,
+      "sha256": "6bdf28c48423ddd7b4dcaf3c99f43dab31824c09d919ce92a5f92e023202d735"
+    },
+    {
+      "path": "seed-42/fixed/config.json",
+      "bytes": 2301,
+      "sha256": "cbea02d02dc6ce38b085224f73a7401e4c7559659f67c36c848c3c0a3da4a66a"
+    },
+    {
+      "path": "seed-42/fixed/metrics.jsonl",
+      "bytes": 41639,
+      "sha256": "ffb62692c29a5c813a663ec6296b5fcd3c5f56609bb9d6da4d4d79eeaddbc3a9"
+    },
+    {
+      "path": "seed-42/fixed/result.json",
+      "bytes": 53277,
+      "sha256": "bb9c3048f9e2e25985d1c2d6b90524fe1f2d4b5d76a5d1a62754cdb147e82c79"
+    },
+    {
+      "path": "seed-42/fixed/state.pt",
+      "bytes": 390166542,
+      "sha256": "c42f35451296264d93b6dd9679118f13db65a578b2458bcece07631e24bce050"
+    },
+    {
+      "path": "seed-42/job-14163885.log",
+      "bytes": 173646,
+      "sha256": "ac5e670af2514a2676226f0b9f403b4707a5a1b71c579efc462a8a279d1bb5c7"
+    },
+    {
+      "path": "seed-42/nvidia-smi-14163885.txt",
+      "bytes": 1778,
+      "sha256": "5195ec2277770a5e349e095e7fd6cf3fb8be7450b9f6341082ffb8a9f90698b2"
+    },
+    {
+      "path": "seed-42/runtime.json",
+      "bytes": 266,
+      "sha256": "c63f6f84bf28a98a78180ef3dcbbb8e7b6cf1f8debf2d768d594935e35d49f61"
+    },
+    {
+      "path": "seed-43/.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "seed-43/adaptive-agreement/best.pt",
+      "bytes": 130042793,
+      "sha256": "025add7e866a63fec49e9e3a0b430a2f4ece5d614cc1b9f87752ab6bed29d5c4"
+    },
+    {
+      "path": "seed-43/adaptive-agreement/complete.json",
+      "bytes": 423,
+      "sha256": "16098d2c4183c24bbf89ac090ce5b50fe03af9e9001a68c4c4c187275e9b90f8"
+    },
+    {
+      "path": "seed-43/adaptive-agreement/config.json",
+      "bytes": 2479,
+      "sha256": "8c181874732d6047256be705f6318f4cc1a41b079cca359468cd3037ef7c2647"
+    },
+    {
+      "path": "seed-43/adaptive-agreement/metrics.jsonl",
+      "bytes": 66085,
+      "sha256": "76645975e73dc223a2a7b3b2770233beaee18c644b83255d14d16def1242ae03"
+    },
+    {
+      "path": "seed-43/adaptive-agreement/result.json",
+      "bytes": 88503,
+      "sha256": "d8dd006a731885022055be4630c703818daa43e2c19eb774c22e8c44b17142b0"
+    },
+    {
+      "path": "seed-43/adaptive-agreement/state.pt",
+      "bytes": 390179470,
+      "sha256": "03168bcb26f2c3e926bc827e2cfaf2a3c252722663e68555e6744a2c04548593"
+    },
+    {
+      "path": "seed-43/adaptive-variance/best.pt",
+      "bytes": 130042793,
+      "sha256": "e468a23399677ebe16017cc9c5fe07bac22e97c5fae1197643052ff8a0ffe378"
+    },
+    {
+      "path": "seed-43/adaptive-variance/complete.json",
+      "bytes": 423,
+      "sha256": "9ebab4a0d9f44d649fb2e9ab5d1cc5a20aab2b7cf322598b242ba16d9c4cd1fa"
+    },
+    {
+      "path": "seed-43/adaptive-variance/config.json",
+      "bytes": 2478,
+      "sha256": "794ddf36731b820437a919fcd1f17db5ff978c33895dabeac6c15edca16579c6"
+    },
+    {
+      "path": "seed-43/adaptive-variance/metrics.jsonl",
+      "bytes": 51267,
+      "sha256": "ee7c39d082a8305166db9725824578b7d9bb1a379d3aca9fac800da37d402d08"
+    },
+    {
+      "path": "seed-43/adaptive-variance/result.json",
+      "bytes": 67826,
+      "sha256": "994873dc07898311cdde8a0dfb1421db8ba5515d51cfe7e926a645a0d324d3ed"
+    },
+    {
+      "path": "seed-43/adaptive-variance/state.pt",
+      "bytes": 390172174,
+      "sha256": "8feacbd2bfb7195381fc7365f55b0d0bb8c9ff1eddcb815eb986831a5785c4bf"
+    },
+    {
+      "path": "seed-43/fixed-variance/best.pt",
+      "bytes": 130042793,
+      "sha256": "8d5d2ae024c77213032be181aec9141fdb7c5e651a62cd1bfb083ee0e2c9c254"
+    },
+    {
+      "path": "seed-43/fixed-variance/complete.json",
+      "bytes": 423,
+      "sha256": "a53df10680ac68b20620f17e8c91673e663227879a62c88faaded84d58236c98"
+    },
+    {
+      "path": "seed-43/fixed-variance/config.json",
+      "bytes": 2310,
+      "sha256": "63aefe201ec44820468edd85ef9adea9f8dfb7f84ac0d60b718c01d958071fa0"
+    },
+    {
+      "path": "seed-43/fixed-variance/metrics.jsonl",
+      "bytes": 41598,
+      "sha256": "c8526d4a467096ec3d4869e5ec1f120261a4a5a4319f2393a4b361e29b92a3d6"
+    },
+    {
+      "path": "seed-43/fixed-variance/result.json",
+      "bytes": 53237,
+      "sha256": "38fb09961e0766f6ee5d33644687a9f9e4b0a803528dc66b48988357c98b0c49"
+    },
+    {
+      "path": "seed-43/fixed-variance/state.pt",
+      "bytes": 390166542,
+      "sha256": "03cff95fbcc4f0058524ab8f0a0c42f6d67223e7a0709c95b80e94c3eb4e6d2d"
+    },
+    {
+      "path": "seed-43/job-14163886.log",
+      "bytes": 173618,
+      "sha256": "883f30ce9b182d84fba1a9eaeb38b753ad8d40673a8078ce9303fa085140b9e5"
+    },
+    {
+      "path": "seed-43/measure-variance/best.pt",
+      "bytes": 130042793,
+      "sha256": "1c90ebe47f043ffe12205c5cf47fc0a0e407c5877566ee2f723626d3f0e8f5d3"
+    },
+    {
+      "path": "seed-43/measure-variance/config.json",
+      "bytes": 2486,
+      "sha256": "6bcb37a8f5194966a35ff1efbdefc122f79f5d7055aca94d2db3d0f635cd1bc3"
+    },
+    {
+      "path": "seed-43/measure-variance/metrics.jsonl",
+      "bytes": 13865,
+      "sha256": "65da4b41401c6575d0471d01516caf125c50208891c577e48eff43518565d5a6"
+    },
+    {
+      "path": "seed-43/measure-variance/state.pt",
+      "bytes": 390151694,
+      "sha256": "6d479ecf4e9b537a547a620d7e8b02f8180f7d69c3a9a8606b939094aab5dec5"
+    },
+    {
+      "path": "seed-43/measure-variance/state.pt.tmp",
+      "bytes": 16777216,
+      "sha256": "28727f204621fa42cb9bb0a439864e8429e6d628b5b0cf5728d3a521ffbe8cdd"
+    },
+    {
+      "path": "seed-43/nvidia-smi-14163886.txt",
+      "bytes": 1778,
+      "sha256": "c14e71222b1298e020f599fdd4bc6b06068657b516de699db70877b145a3a517"
+    },
+    {
+      "path": "seed-43/runtime.json",
+      "bytes": 266,
+      "sha256": "c63f6f84bf28a98a78180ef3dcbbb8e7b6cf1f8debf2d768d594935e35d49f61"
+    },
+    {
+      "path": "seed-44/.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "seed-44/adaptive-agreement/best.pt",
+      "bytes": 130042793,
+      "sha256": "ee8968f238df5f78e201973fe6f0279df04922829a7ee6e473a091a7569be524"
+    },
+    {
+      "path": "seed-44/adaptive-agreement/complete.json",
+      "bytes": 423,
+      "sha256": "2f6cfb5ee834be9bab2588c23c6377623ed108780c4cac0adcc74c3066397abc"
+    },
+    {
+      "path": "seed-44/adaptive-agreement/config.json",
+      "bytes": 2479,
+      "sha256": "8f2a78fdc08a6c0a8a0cd25ba3efd9d929e6e7e875f2beae4a30deb30eb64c37"
+    },
+    {
+      "path": "seed-44/adaptive-agreement/metrics.jsonl",
+      "bytes": 68091,
+      "sha256": "22850ea2347962f4ea86e319a852acdd6c883233fee358aabb7e89e372bebd40"
+    },
+    {
+      "path": "seed-44/adaptive-agreement/result.json",
+      "bytes": 91342,
+      "sha256": "4020c51d1550b35cd59baf7bd21ea076812bf7fa13389bc33c5f48b91497bee2"
+    },
+    {
+      "path": "seed-44/adaptive-agreement/state.pt",
+      "bytes": 390180366,
+      "sha256": "3d719225523e81fdbc3d5482688b6d1517c09f14059f38b8e324a116f57d16bd"
+    },
+    {
+      "path": "seed-44/fixed-agreement/best.pt",
+      "bytes": 130042793,
+      "sha256": "807bb85bdf2a97957e5b8bac05b6206b1a9f660893dbc667728e6a134b69e8ab"
+    },
+    {
+      "path": "seed-44/fixed-agreement/config.json",
+      "bytes": 2309,
+      "sha256": "e28c8303e5cabb50dc47d5b5543044f12169ebed6bfc1c7e1de26b2a1cf388f7"
+    },
+    {
+      "path": "seed-44/fixed-agreement/metrics.jsonl",
+      "bytes": 13858,
+      "sha256": "de6511a2c737a9439a5554661c6b1b2336069fc1ab6baf27b88ec05ab945418b"
+    },
+    {
+      "path": "seed-44/fixed-agreement/state.pt",
+      "bytes": 390150414,
+      "sha256": "2377869cb70e080a204d3d89b6aa8962bd7c1572e4f990cd73bf84c3b0c6726a"
+    },
+    {
+      "path": "seed-44/fixed-agreement/state.pt.tmp",
+      "bytes": 285212672,
+      "sha256": "0d41a5a7cbbca7cf8402fb1a1ac1b5e1757c0d61808f03d2797d82a5452816d7"
+    },
+    {
+      "path": "seed-44/fixed-variance/best.pt",
+      "bytes": 130042793,
+      "sha256": "4fe32eba02b4525f9d14041ddd0a566b83df8898ef14e51f859058939f2eeaa3"
+    },
+    {
+      "path": "seed-44/fixed-variance/complete.json",
+      "bytes": 423,
+      "sha256": "083fa58bdbdfc02ba68b4f72287c64817a78582729ca81472ca30661692c7278"
+    },
+    {
+      "path": "seed-44/fixed-variance/config.json",
+      "bytes": 2310,
+      "sha256": "12f8b99d6b428ad74f4530dc3a386904f1dd709b9c0a70270a389cdaae99ac5d"
+    },
+    {
+      "path": "seed-44/fixed-variance/metrics.jsonl",
+      "bytes": 41634,
+      "sha256": "9caebf8d5949e0f9dc54edcbb24e58c97b8b77ccaff542c6b4f96b205a9c8790"
+    },
+    {
+      "path": "seed-44/fixed-variance/result.json",
+      "bytes": 53268,
+      "sha256": "7f7060f7b5253d6c252aee68565a65615b6f4c8e954d4012d74feb01eec5da3a"
+    },
+    {
+      "path": "seed-44/fixed-variance/state.pt",
+      "bytes": 390166542,
+      "sha256": "f22bc29f4ac19695fa315123894eede78be8a9f23b81f10c82661accd18b8e65"
+    },
+    {
+      "path": "seed-44/job-14163887.log",
+      "bytes": 165980,
+      "sha256": "935b353adc6d1b4aa82bf3b4a779729dc059a1cc80167e391531275c0b2e6206"
+    },
+    {
+      "path": "seed-44/measure-variance/best.pt",
+      "bytes": 130042793,
+      "sha256": "4fe32eba02b4525f9d14041ddd0a566b83df8898ef14e51f859058939f2eeaa3"
+    },
+    {
+      "path": "seed-44/measure-variance/complete.json",
+      "bytes": 423,
+      "sha256": "17c016056d893acdba1b196e33355045655bf7cefe5b2f44e0b14cc2488d1d13"
+    },
+    {
+      "path": "seed-44/measure-variance/config.json",
+      "bytes": 2486,
+      "sha256": "d0305560c92d74c4365298a54a51e1d28b99165a0357e4470b8af6c8ae338206"
+    },
+    {
+      "path": "seed-44/measure-variance/metrics.jsonl",
+      "bytes": 41595,
+      "sha256": "f963f4a7e6d96e6df7a1213a50dc44e7073118e87e779f1f9216ab833869171f"
+    },
+    {
+      "path": "seed-44/measure-variance/result.json",
+      "bytes": 53251,
+      "sha256": "e798faab468b7da1483c38720bdf8bb6affbb481fad6634a3d9c275f8451d274"
+    },
+    {
+      "path": "seed-44/measure-variance/state.pt",
+      "bytes": 390167822,
+      "sha256": "326f4f8b0fe37ba3688696893de2c554532bf92ecb4666e8ef6a5f776d0b0e93"
+    },
+    {
+      "path": "seed-44/nvidia-smi-14163887.txt",
+      "bytes": 1778,
+      "sha256": "442c1ad5225a535970a1c2d4e0127ac3e03e5f9625d4a87cd3c942b6925da2db"
+    },
+    {
+      "path": "seed-44/runtime.json",
+      "bytes": 266,
+      "sha256": "c63f6f84bf28a98a78180ef3dcbbb8e7b6cf1f8debf2d768d594935e35d49f61"
+    },
+    {
+      "path": "setup-14163884.log",
+      "bytes": 26549,
+      "sha256": "18b1d2055c59c6b9e8684e8bcce1acf5a3f3e6816fd841f4d4949e980c7ba8de"
+    },
+    {
+      "path": "source/.gitignore",
+      "bytes": 281,
+      "sha256": "b6f3bd3b55f352da0eb4650df980922320a2e326f0c3770c0c21359bbca9012a"
+    },
+    {
+      "path": "source/LICENSE",
+      "bytes": 1073,
+      "sha256": "67d79f85900c4cdc96017fd80bf4caeb8226520503cb03c5eef8c8e6ca926b1b"
+    },
+    {
+      "path": "source/README.md",
+      "bytes": 9807,
+      "sha256": "f6d0b7387006bd238707b0ca9699df0cc88862114eae65b0fbf2c12c6f1162a7"
+    },
+    {
+      "path": "source/__pycache__/dust.cpython-311.pyc",
+      "bytes": 93920,
+      "sha256": "b02c620767ee6121d161fc23e41d6d8396d0aa5629226a655a6ec5e36e9c8bfa"
+    },
+    {
+      "path": "source/__pycache__/model.cpython-311.pyc",
+      "bytes": 18438,
+      "sha256": "2da7112b176ee44df5169f81e6e70b93c9b82f4acf994e0b44ae9fba5d3f5bdf"
+    },
+    {
+      "path": "source/baselines/__pycache__/backprop.cpython-311.pyc",
+      "bytes": 18388,
+      "sha256": "e5243fd40ec0e8950755608bbc47b544eb07c31835fd76d5fdae20fc32273f41"
+    },
+    {
+      "path": "source/baselines/backprop.py",
+      "bytes": 9366,
+      "sha256": "8390c886a5df1d80df59d113584b55ea5333654b7a80856992a267a3b4440533"
+    },
+    {
+      "path": "source/dust.py",
+      "bytes": 56463,
+      "sha256": "02c7efbe2dc48fda10d47b6e03535faa1bd96f11a78f2e43a49b8e55fe054c1d"
+    },
+    {
+      "path": "source/literature/adaptive-allocation/bibliography.md",
+      "bytes": 17731,
+      "sha256": "ddf3292aae6afbf6205839a3a06cdb8bb7d28474c1e4df7fd8903430b6f0b17f"
+    },
+    {
+      "path": "source/literature/general/bibliography.md",
+      "bytes": 10226,
+      "sha256": "41732d000a96a92226d47a0bb2c2781770d0bb98c570279565c6376fc493e19e"
+    },
+    {
+      "path": "source/literature/general/dust_qlabs_webpage.html",
+      "bytes": 208230,
+      "sha256": "ce2911ff87b44e8d9b8deb3e9d77bb59ff17a4f4db41408915d22a6d462f26a1"
+    },
+    {
+      "path": "source/literature/multiplexing/bibliography.md",
+      "bytes": 14215,
+      "sha256": "43932daf3950ce4f538e8015a1a84ed9d466fa5c39fb0e4dc3a6ab4fa8375717"
+    },
+    {
+      "path": "source/model.py",
+      "bytes": 9479,
+      "sha256": "96c83b63457035db87dd9bedba7935c0a15a0a0ed987a899e09d4a566ec35212"
+    },
+    {
+      "path": "source/new_implementation/README.md",
+      "bytes": 13385,
+      "sha256": "fa7f58d265a2894b5fa24b071d3763dbad8ef8c2ad6b82ee722cbde8c0324459"
+    },
+    {
+      "path": "source/new_implementation/__pycache__/accounting.cpython-311.pyc",
+      "bytes": 25016,
+      "sha256": "5d3deabe77a71d8ceeaca9ecebd1e282690c93739be04f9f5aca6313c4c8173e"
+    },
+    {
+      "path": "source/new_implementation/__pycache__/allocation.cpython-311.pyc",
+      "bytes": 24967,
+      "sha256": "0a6a2f850a7be181eeda4bd6ab9596a8cfbfef48f17d807f2ebde51eeb0bde06"
+    },
+    {
+      "path": "source/new_implementation/__pycache__/checkpoint.cpython-311.pyc",
+      "bytes": 5628,
+      "sha256": "89761164aff90cfd2806b61cdb5a1afb500422b26136c21ea0d7f3c2f627d7a0"
+    },
+    {
+      "path": "source/new_implementation/__pycache__/gradient_check.cpython-311.pyc",
+      "bytes": 22691,
+      "sha256": "30f9ad546a7d774dd3549b428a0955d0365b44f405132c50a1cbf23fa7b2a464"
+    },
+    {
+      "path": "source/new_implementation/__pycache__/groups.cpython-311.pyc",
+      "bytes": 7906,
+      "sha256": "b84dbe80793c888b238130a2c234f61a845fabe1cca8a3b86c45f376929a970d"
+    },
+    {
+      "path": "source/new_implementation/__pycache__/multiplexing.cpython-311.pyc",
+      "bytes": 6990,
+      "sha256": "293223813f3be3b8d9c26df461e3be0dfe8334bc2a971fb06ffa129b09a3acc0"
+    },
+    {
+      "path": "source/new_implementation/__pycache__/run_metrics.cpython-311.pyc",
+      "bytes": 15687,
+      "sha256": "db23b5335e42a807fca57f933908a907a904fa8fcc87e7e5fb4bd64462d4c9f8"
+    },
+    {
+      "path": "source/new_implementation/__pycache__/test_checkpoint.cpython-311-pytest-9.2.0.pyc",
+      "bytes": 22974,
+      "sha256": "30b72f2e6cd20f60a4a1baf7c511f6a25d029896dcef68add8ca1758d063cc75"
+    },
+    {
+      "path": "source/new_implementation/__pycache__/test_gradient_check.cpython-311-pytest-9.2.0.pyc",
+      "bytes": 68554,
+      "sha256": "d7d5e420c5792570d69fc29893e01b00df87fa2b25732fd1b003e4a185c2721a"
+    },
+    {
+      "path": "source/new_implementation/__pycache__/test_suffix.cpython-311-pytest-9.2.0.pyc",
+      "bytes": 18547,
+      "sha256": "688a01d792f83bf693e69462e10fc0c26088f564bba2a2115ef4242944acc030"
+    },
+    {
+      "path": "source/new_implementation/__pycache__/test_training.cpython-311-pytest-9.2.0.pyc",
+      "bytes": 57924,
+      "sha256": "b8e6d8b1d9bae72d2d5d8b51615746cddcca21c356e05985f5718c4e9d33bd72"
+    },
+    {
+      "path": "source/new_implementation/__pycache__/toy.cpython-311.pyc",
+      "bytes": 4614,
+      "sha256": "ef6c04eebb2f3179dfd6e2d0a305c6c76b9c6ba86e2064b3c1426c9ea333ece7"
+    },
+    {
+      "path": "source/new_implementation/__pycache__/tracking.cpython-311.pyc",
+      "bytes": 4870,
+      "sha256": "b446e8773e57fa597025a5c1a68a8b296329d7d12a4b5e0a1d102cafd5a85212"
+    },
+    {
+      "path": "source/new_implementation/accounting.py",
+      "bytes": 19859,
+      "sha256": "66b5acbb26719f70f9eb02bb19c228bf985e7b74d05a6099768db4f9f47acdbc"
+    },
+    {
+      "path": "source/new_implementation/allocation.py",
+      "bytes": 14311,
+      "sha256": "dd62c526b2dbb8f795944776191a8986b7578ad4f6c07863e61dc8a15f20a02b"
+    },
+    {
+      "path": "source/new_implementation/checkpoint.py",
+      "bytes": 3815,
+      "sha256": "8490b4ab2aeb1fa0841d62d7ea41efe38b68562f9fd10c03f2625b1a28b53e2e"
+    },
+    {
+      "path": "source/new_implementation/compare_runs.py",
+      "bytes": 4067,
+      "sha256": "1d163d97284554c275285121608b671ff7de50d5dc53491cfc054065757596ee"
+    },
+    {
+      "path": "source/new_implementation/gpu_preflight.py",
+      "bytes": 17237,
+      "sha256": "28ae01c9ea803240d15c6aa86f9f46092246ec2ca3473a18d628f9e897a7a145"
+    },
+    {
+      "path": "source/new_implementation/gradient_check.py",
+      "bytes": 13455,
+      "sha256": "4c38c5680072d26cdb463f88c14ae063ff3927138eba1c8ab554e2a528a70a08"
+    },
+    {
+      "path": "source/new_implementation/groups.py",
+      "bytes": 6090,
+      "sha256": "f57dc40e507e7262cc40f592b7f5884cba9f18b5bc4e963c5ae03cc61f4bec61"
+    },
+    {
+      "path": "source/new_implementation/multiplex_experiment.py",
+      "bytes": 7350,
+      "sha256": "f84b27f3f0a16a7184bcb37d0a0d2293c79f9af45828725b354a4aac877c9a9d"
+    },
+    {
+      "path": "source/new_implementation/multiplexing.py",
+      "bytes": 4875,
+      "sha256": "65c859122452850609672e7189b8045502cd68d4efa5f1f621ff8aa38df71140"
+    },
+    {
+      "path": "source/new_implementation/profiling.py",
+      "bytes": 6003,
+      "sha256": "0098ad8becfd8517f1c2fe81b6db66f5f48d0424ad02e5b0fc49269b62c62bb7"
+    },
+    {
+      "path": "source/new_implementation/roofline.py",
+      "bytes": 30225,
+      "sha256": "98a23f965126aeb9087201f3fc7988a4c8b5aff8ccba1a073a7e1787179948a2"
+    },
+    {
+      "path": "source/new_implementation/run_metrics.py",
+      "bytes": 10075,
+      "sha256": "127b4f7bacbb4b6d797be7f12156435ac81782d68f67e05d3748dc091efb782f"
+    },
+    {
+      "path": "source/new_implementation/test_accounting.py",
+      "bytes": 14866,
+      "sha256": "bd51354ce608b12954cf8e4f4e9a6cf3a596d1cebc2cbea4f523b7ab68b20028"
+    },
+    {
+      "path": "source/new_implementation/test_allocation.py",
+      "bytes": 19942,
+      "sha256": "38b39377af2bc321e5d873ef1358a0bb8740cfc3fedd0e7fb1db5ae5c266b63e"
+    },
+    {
+      "path": "source/new_implementation/test_checkpoint.py",
+      "bytes": 5965,
+      "sha256": "b32aae38f8268247aaa1633cfe901842b7a0b9c66cda7ccfd0711c317e65e82f"
+    },
+    {
+      "path": "source/new_implementation/test_gradient_check.py",
+      "bytes": 11842,
+      "sha256": "fb377fc7059c56ff8afd560732a96253accf4161499fad72fda7b4ce9991935e"
+    },
+    {
+      "path": "source/new_implementation/test_groups.py",
+      "bytes": 5332,
+      "sha256": "2ca0aa160528c0824d7238ee98634ad5f97861bb55ae40f795c8eceba81e007f"
+    },
+    {
+      "path": "source/new_implementation/test_multiplexing.py",
+      "bytes": 15915,
+      "sha256": "4df0c9a7b02748c8ce14c2d26d40dbdb3b0f97e4d38ea4a00cb80bce44b8ee90"
+    },
+    {
+      "path": "source/new_implementation/test_profiling.py",
+      "bytes": 3542,
+      "sha256": "5e1f718834cedf482db185c0d341e9ad19f959261448be8646e4cb65792293ab"
+    },
+    {
+      "path": "source/new_implementation/test_roofline.py",
+      "bytes": 8204,
+      "sha256": "0d253fc176582004f9b52544be6f06d0715e693e2ddf7dd940ed260ce4617f4b"
+    },
+    {
+      "path": "source/new_implementation/test_suffix.py",
+      "bytes": 4505,
+      "sha256": "c33de45a2e287518b6a83a34e8e7a30d9b015b0fe2675835ceccf2400ec700d1"
+    },
+    {
+      "path": "source/new_implementation/test_tracking.py",
+      "bytes": 7275,
+      "sha256": "52054fc61ed5d18d6e58247c26bd0e1fddad53784478caec8261fe019dbf49f9"
+    },
+    {
+      "path": "source/new_implementation/test_training.py",
+      "bytes": 12116,
+      "sha256": "f550ec5ae73524ef1072258425a0287271258a00df3de45f3f908875cb4fb2f3"
+    },
+    {
+      "path": "source/new_implementation/test_upstream.py",
+      "bytes": 3352,
+      "sha256": "ab0d2b77494e0aa9090271bc5c96c8fcc673be8b32000f9ec2cef1d719465342"
+    },
+    {
+      "path": "source/new_implementation/toy.py",
+      "bytes": 2951,
+      "sha256": "972db49bcc40fa48b40c432957b270dd02acc72b5eb3316da7a686a179aa4395"
+    },
+    {
+      "path": "source/new_implementation/tracking.py",
+      "bytes": 2985,
+      "sha256": "be370755cb3f5bc60df294b370685c63d1ad8b9666bdf9c179177603b8e9875d"
+    },
+    {
+      "path": "source/prepare_data.py",
+      "bytes": 3907,
+      "sha256": "858b1687f5b0705261ce0d066a6a19e38ea5084bd1c8e9e1e81994cf94febf24"
+    },
+    {
+      "path": "source/requirements.txt",
+      "bytes": 93,
+      "sha256": "1dbe24f35ad8d47aeeff3b482d0fe2d5115cd1c879a153caf53caffb14830f98"
+    },
+    {
+      "path": "source/results/ab-runner-verification/README.md",
+      "bytes": 3992,
+      "sha256": "0e49b284811d6835dfdf6e4c152e6306834aaf7ddf50667bbfe8973157e0cb24"
+    },
+    {
+      "path": "source/results/ab-runner-verification/control-state-differences.json",
+      "bytes": 3546,
+      "sha256": "d9a090b2bf49085fb2b42e3758f1de1edf1485bc71e0419e13a88868c14b0515"
+    },
+    {
+      "path": "source/results/ab-runner-verification/deterministic-resume-accounting.txt",
+      "bytes": 645,
+      "sha256": "f685f6bb7a25a638433b445db3ca6c7b69baa5e27824b4230c6f0d32e56587f8"
+    },
+    {
+      "path": "source/results/ab-runner-verification/deterministic-resume.json",
+      "bytes": 797,
+      "sha256": "55dc2c298031159056d9a65da0dbcb37072efb36d3435f467760e327a3fdcc45"
+    },
+    {
+      "path": "source/results/ab-runner-verification/evidence-audit.json",
+      "bytes": 559,
+      "sha256": "a36e14922b2f8e4ccc1010ad71f90820470a55fe09516a51587859d968ac8691"
+    },
+    {
+      "path": "source/results/ab-runner-verification/stock-smoke-accounting.txt",
+      "bytes": 639,
+      "sha256": "19c8e33e72cbeb28c38926ebb323a5d25d9b7503de1a751acf516e4d20c08a13"
+    },
+    {
+      "path": "source/results/baseline-test/README.md",
+      "bytes": 11633,
+      "sha256": "ac893722e711e752c073f6a125eb66bbe82961ac1037a56c9ea550cd4d287708"
+    },
+    {
+      "path": "source/results/baseline-test/cached-suffix.log",
+      "bytes": 45099,
+      "sha256": "e1b50dfea2917d9eb4ca4b29df6f3e1d32a429382b37a40ac8c071b372a5a2d7"
+    },
+    {
+      "path": "source/results/baseline-test/cached-suffix/config.json",
+      "bytes": 1608,
+      "sha256": "955c55af340aa939dcd63d414e091bbf5250dad4312dd451e7ceb7a69bb52a4d"
+    },
+    {
+      "path": "source/results/baseline-test/cached-suffix/metrics.jsonl",
+      "bytes": 44999,
+      "sha256": "aff21251c461c77caab9bf8f143fdd87e0f66ec261b8c48843589af319118861"
+    },
+    {
+      "path": "source/results/baseline-test/cached-suffix/result.json",
+      "bytes": 59820,
+      "sha256": "aab3f817c5257b5470cadf88481495d6b1668d0254323bd875b65c44c5fd9736"
+    },
+    {
+      "path": "source/results/baseline-test/comparison.txt",
+      "bytes": 1624,
+      "sha256": "2e0a7caa2eec08cd6107e8f850c0c48f46d628bb7e042de43331cc7794f740c1"
+    },
+    {
+      "path": "source/results/baseline-test/environment.txt",
+      "bytes": 5517,
+      "sha256": "e5a5cc9678851e6233dc869ccc77d059ed3c6243aa8d032bee758d5bd69666e7"
+    },
+    {
+      "path": "source/results/baseline-test/full-replay.log",
+      "bytes": 44993,
+      "sha256": "bcc081826db96d6216058a42633bc8e7ceed6e7f8cfd939f4ba79f9e7fcf1d8a"
+    },
+    {
+      "path": "source/results/baseline-test/full-replay/config.json",
+      "bytes": 1606,
+      "sha256": "471e6a9ba6059cd0eb44348f73914492b3c99a99033bdaddf4dac283bc7a2697"
+    },
+    {
+      "path": "source/results/baseline-test/full-replay/metrics.jsonl",
+      "bytes": 44893,
+      "sha256": "1825d5c4a3fcda6487a67a154e3b331e6dd6d521817fc4cd1a878396c01a8b73"
+    },
+    {
+      "path": "source/results/baseline-test/full-replay/result.json",
+      "bytes": 59699,
+      "sha256": "2aca510c2ef0f2486210834b17f45c32018b2802e55722407fcfd4c7538742ee"
+    },
+    {
+      "path": "source/results/baseline-test/gpu-environment.json",
+      "bytes": 173,
+      "sha256": "321b605d7fd66566f733b04785fb80b993fe56247d54aadd8907d9f8d391183f"
+    },
+    {
+      "path": "source/results/baseline-test/job-13891039.log",
+      "bytes": 97588,
+      "sha256": "4a593789bd72aa1e8b53793ed04dd4055d860a937d68be9457ac01d9142f0aa9"
+    },
+    {
+      "path": "source/results/baseline-test/nvidia-smi.txt",
+      "bytes": 1778,
+      "sha256": "cc28a234ea1142eb0d7c8dd8a8a907254d32a0bd5032c0fa4971c3a4d5dfeb87"
+    },
+    {
+      "path": "source/results/baseline-test/preflight-device-index.patch",
+      "bytes": 525,
+      "sha256": "f96339b48aefb0a663920723a7097a9763d4378cd3d7be06b73b3cbecc925ec0"
+    },
+    {
+      "path": "source/results/baseline-test/preflight.log",
+      "bytes": 4875,
+      "sha256": "08619026353ecb5eaaaf343757abc4932afbca082f46fe1e0904db665aa90bd4"
+    },
+    {
+      "path": "source/results/baseline-test/preflight/preflight.json",
+      "bytes": 9371,
+      "sha256": "f8c9d2dd642469156441bb5187cb54602f45dd4f8afa7e0653e322923a599240"
+    },
+    {
+      "path": "source/results/baseline-test/run_metadata.json",
+      "bytes": 8299,
+      "sha256": "a62579c4e9a5d060e1c64081317686fca1c9d818570f00b88d11cd02b95b478a"
+    },
+    {
+      "path": "source/results/baseline-test/setup-13890838.log",
+      "bytes": 55941,
+      "sha256": "b71fb6d98e1ea24da6e79c4fc675674242d63672488cfc2d74ebe9ad3b7ffaed"
+    },
+    {
+      "path": "source/results/baseline-test/slurm-accounting.txt",
+      "bytes": 560,
+      "sha256": "5c1f0164fd1784945b180b5272fdeaebee963ef09c0c254c8588473ca9c17af8"
+    },
+    {
+      "path": "source/results/baseline-test/status.txt",
+      "bytes": 79,
+      "sha256": "8ccfd8174e0d0c33ced8f120351db3494b733f55a8bce1977c94d65b42c87ec2"
+    },
+    {
+      "path": "source/results/baseline-test/summary.json",
+      "bytes": 730,
+      "sha256": "5237c2b0688ec72a66540cba0ebecdab69fb8f4512510691e277011989724683"
+    },
+    {
+      "path": "source/results/baseline-three-seed/.gitattributes",
+      "bytes": 248,
+      "sha256": "1a97d459dba42f8911856759168796056db796f66155684c9ff22e069b65ea1f"
+    },
+    {
+      "path": "source/results/baseline-three-seed/README.md",
+      "bytes": 6928,
+      "sha256": "5adde8241b1030ada71e178d95137388501e16c957e888e733ee65a520ccff8e"
+    },
+    {
+      "path": "source/results/baseline-three-seed/audit-tests-13992283.log",
+      "bytes": 745,
+      "sha256": "dc48fd823ecdf685351d38141f61d334a282b70329f311e0e11c5abdd1a356cd"
+    },
+    {
+      "path": "source/results/baseline-three-seed/audit-tests.sbatch",
+      "bytes": 648,
+      "sha256": "ba450a7558486acc227c6d6d01f770ef887676146bd4af48b4cdf57a26f64416"
+    },
+    {
+      "path": "source/results/baseline-three-seed/audit.json",
+      "bytes": 5548,
+      "sha256": "61c42a46b3b8cae63a23d45193a2e2ab5e4755af1a5cbcdf391b2acdb87391de"
+    },
+    {
+      "path": "source/results/baseline-three-seed/data-manifest.json",
+      "bytes": 881,
+      "sha256": "72ef758235245db94b56c3958dca85d1f3b81cdc623b3ed17c82199bdda2d215"
+    },
+    {
+      "path": "source/results/baseline-three-seed/environment.txt",
+      "bytes": 5517,
+      "sha256": "e5a5cc9678851e6233dc869ccc77d059ed3c6243aa8d032bee758d5bd69666e7"
+    },
+    {
+      "path": "source/results/baseline-three-seed/launch.json",
+      "bytes": 268,
+      "sha256": "289b4a96e976f3d0471e06bd51696e390bf698b8546cbae22dc3196b636368fe"
+    },
+    {
+      "path": "source/results/baseline-three-seed/run_metadata.json",
+      "bytes": 10805,
+      "sha256": "c4b39dac8c6f755acb83f2b608078ad2ec63fe4c0ac5b4d9cf9e75fe1ca02d2f"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-42/backprop.log",
+      "bytes": 27550,
+      "sha256": "c6b5598e67e1608308eaaa91bccdac169ae9474c1412a3cf82b7c8d4ce60e335"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-42/backprop/config.json",
+      "bytes": 1193,
+      "sha256": "b9476af0bdbce873e27cf152a132056a43a87c2ff1db6261ba87d784aac532af"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-42/backprop/metrics.jsonl",
+      "bytes": 24753,
+      "sha256": "d86a218212b7751882c247255bca4be5903f378cc9ff46d0689cab00084bf966"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-42/backprop/result.json",
+      "bytes": 31321,
+      "sha256": "8e54a43776824d8a5ba2c826c8bda8c5cd1e2860ec215ee9354fb28846d62781"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-42/backprop/wandb_id.txt",
+      "bytes": 9,
+      "sha256": "34179601addf69795a9fe4127e8ba333167cc7fe123cb5289503299942332df9"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-42/cached-suffix.log",
+      "bytes": 49365,
+      "sha256": "756506d4ce701bff0ad2b8de2dab09f58a3cad63e9fe7ef7cea1cce0339dbb51"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-42/cached-suffix/config.json",
+      "bytes": 1608,
+      "sha256": "883c2e1be77c3ef9ccfc852b20f905b8a396af2c83aafcbb3d2dd8a2e929b237"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-42/cached-suffix/metrics.jsonl",
+      "bytes": 47742,
+      "sha256": "a7c6b9119a67f80d866d22bf90368d5a275c2ef931712da6ffd4549e75e15cfe"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-42/cached-suffix/result.json",
+      "bytes": 63008,
+      "sha256": "2a61342361d16b8440a8fd623052103d7661b2f1087104cbe1cdba86c841f3b4"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-42/cached-suffix/wandb_id.txt",
+      "bytes": 9,
+      "sha256": "9a30db67c396bb4e907d65c16b171fb3140be2d428a8c6bba6872f96502230b9"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-42/comparison.txt",
+      "bytes": 1703,
+      "sha256": "fdca2db4b96cac5686a612333262af9cd3119ff65ddcea4652b631e82ae506f7"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-42/full-replay.log",
+      "bytes": 49200,
+      "sha256": "4fbc8600097a97a4ee01b0d4105fff6d857ec2cc79dc55e55aba1cb30e7be535"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-42/full-replay/config.json",
+      "bytes": 1606,
+      "sha256": "d8a87e4552b6066b12141d1ec3ddcf6a19a1b043bebb794d9ac05038dcc067f1"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-42/full-replay/metrics.jsonl",
+      "bytes": 47583,
+      "sha256": "27cdfe01bb10f2d5464843ade718f2d6ab4a74fe370be865d5458b301b930241"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-42/full-replay/result.json",
+      "bytes": 62844,
+      "sha256": "a32c8842b62e864dfbfd9993e70416c9ff609153d4e3d11da23440c03536485c"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-42/full-replay/wandb_id.txt",
+      "bytes": 9,
+      "sha256": "7d81fe844dfb7087adbabf886562116c3ec6d56a55f9d05eed08e1be2e0c9787"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-42/gpu-environment.json",
+      "bytes": 173,
+      "sha256": "321b605d7fd66566f733b04785fb80b993fe56247d54aadd8907d9f8d391183f"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-42/job-13991787.log",
+      "bytes": 133751,
+      "sha256": "39bdaabefb838116b58c07fef31a5156d0ed6d858ed2d03d7c125a993ae8d951"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-42/nvidia-smi.txt",
+      "bytes": 1778,
+      "sha256": "73d3d606033389d7a8e7ed6d2473fc89518fcb17712bd0e8d553bed63a98b0ac"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-42/preflight.log",
+      "bytes": 4935,
+      "sha256": "a313b94a5a6850c709a7416a4274261bb0d16cd798586b65321294b40357aea6"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-42/preflight/preflight.json",
+      "bytes": 9498,
+      "sha256": "f433d0d00b77015a1b27187448089ccd1e20f33d62ad07104aa83ece0ca1c799"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-42/status.txt",
+      "bytes": 79,
+      "sha256": "95f8afcff400ba77e521b7027f739d9d1092a4dc57681186ecd871d51075a0d8"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-42/summary.json",
+      "bytes": 731,
+      "sha256": "6daed733cf556adbb07f796e835468248b7d78a041ec6b92cfd325414ede58ec"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-43/backprop.log",
+      "bytes": 27532,
+      "sha256": "c8bc1530c55851bb454e9d9e56fe6b32945295a527698f6b7ec27ad1eed5b6ef"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-43/backprop/config.json",
+      "bytes": 1193,
+      "sha256": "8195b7267f32166a6df50c5db2c6cee569330a1ca6593d809f938b285135e163"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-43/backprop/metrics.jsonl",
+      "bytes": 24735,
+      "sha256": "8ba1bea065014943f7c84209dd385548306ad61541025692a287c3df6caa5505"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-43/backprop/result.json",
+      "bytes": 31304,
+      "sha256": "95f185ba1e4d37f13cb742a0c8f32ad63cddeac3c39cb040c5129be8a324cdf5"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-43/backprop/wandb_id.txt",
+      "bytes": 9,
+      "sha256": "9112bfc92f8d1cc436fb86300b9b70e93082e89d44f6afe49c75dd59f849c09a"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-43/cached-suffix.log",
+      "bytes": 49394,
+      "sha256": "34cdb1acbc816be1f41bb59a1d63fd2b1fe01c9dab41d6c5b95ffa82446b5206"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-43/cached-suffix/config.json",
+      "bytes": 1608,
+      "sha256": "a57b456e18c95014b068943efaa6cf2d17e0ba2b64bb97033f5b2dc5a2590609"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-43/cached-suffix/metrics.jsonl",
+      "bytes": 47771,
+      "sha256": "23fb7af963950d01c4f15bbe41ffdf9f945f347cf851eae07007dc1180b612bf"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-43/cached-suffix/result.json",
+      "bytes": 63038,
+      "sha256": "d41fefd78dafad5dc88854f157dda86fc27a96bcdfac8185fec1e8c0141a5cc2"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-43/cached-suffix/wandb_id.txt",
+      "bytes": 9,
+      "sha256": "d3c6201246a5a526d046bd1c5f47bef81df59133cd717a60d554f5c1f77e1d29"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-43/comparison.txt",
+      "bytes": 1702,
+      "sha256": "1f5653b145fd4ce732389d8201f45498815fffd41562795a6b87fad186f85137"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-43/full-replay.log",
+      "bytes": 49225,
+      "sha256": "0685b3ad5c705ed45ac4bd43971365bba99b6f200d2418750fbb3cb3c765e537"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-43/full-replay/config.json",
+      "bytes": 1606,
+      "sha256": "fe35b5a9e2304f38ab395be09d8ba47c011775dd53f331bba775cac32f9f669f"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-43/full-replay/metrics.jsonl",
+      "bytes": 47608,
+      "sha256": "5fff6de341048ea7d516e563deb525757350c64b67f6395cfeba3b3e421e180a"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-43/full-replay/result.json",
+      "bytes": 62868,
+      "sha256": "48d15ba01f0f191570acbae1b308bf9dfec84c396a069ae7092607426d0769d7"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-43/full-replay/wandb_id.txt",
+      "bytes": 9,
+      "sha256": "c1041bffb66e113f5c4f29a7a7babef900ee4c7b36efb3389e7762ace94a4f60"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-43/gpu-environment.json",
+      "bytes": 173,
+      "sha256": "321b605d7fd66566f733b04785fb80b993fe56247d54aadd8907d9f8d391183f"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-43/job-13991788.log",
+      "bytes": 133790,
+      "sha256": "80bc530c14595e778db27edd5ddc12ef72f152b62b05b0afd4c6015c1cdc3482"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-43/nvidia-smi.txt",
+      "bytes": 1778,
+      "sha256": "4f3119b05212d6239bb61c57c7b6b70b81d968708c99873c4c03c3f1ca8e43b4"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-43/preflight.log",
+      "bytes": 4938,
+      "sha256": "5a30b3c141648ad3341ecf6d2773895bcadf5a43efb2cb01c2ad02eccaf2fb91"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-43/preflight/preflight.json",
+      "bytes": 9506,
+      "sha256": "9364d1e8e54f4061b1b6bb4320308c68b4956b13e2ba6db012baf5b7ff748440"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-43/status.txt",
+      "bytes": 79,
+      "sha256": "d03f42604c80a714d7d1386728ca12b3dd4561b3b862a4d56ac1a17db29d356d"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-43/summary.json",
+      "bytes": 732,
+      "sha256": "68596a1b9d5ed6c284339fb5a07183c7fbed4c60d1531f48495b316562074098"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-44/backprop.log",
+      "bytes": 27522,
+      "sha256": "a865cb8d922859c857b81631a2f411bbb68329c1b156f5670426a5b09b0a9bc4"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-44/backprop/config.json",
+      "bytes": 1193,
+      "sha256": "1bcf74afa07e4e7556c7c89158f556aeeda1a3e8e7109e66fcc9b8be0482c387"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-44/backprop/metrics.jsonl",
+      "bytes": 24724,
+      "sha256": "faa3ac205944d1ff9cb4f940949b8076fd1e731dc4be628e9354726d7bad2c13"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-44/backprop/result.json",
+      "bytes": 31292,
+      "sha256": "1370451a0eb53b5c68bd96e8d0a003e88051dfc7e70b3f0add067a051c395351"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-44/backprop/wandb_id.txt",
+      "bytes": 9,
+      "sha256": "9fb455be1dd6cb75557e18d375f97c81ee98e1bc15e8d61db06551e7287be2e8"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-44/cached-suffix.log",
+      "bytes": 49383,
+      "sha256": "525b3c6f9eda99902e0059611348e52ee018be059520a89deb57680e6ba4a5d8"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-44/cached-suffix/config.json",
+      "bytes": 1608,
+      "sha256": "b94a8dd665f9cb3679baf714967b13355d9912974526e4073111a97541618054"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-44/cached-suffix/metrics.jsonl",
+      "bytes": 47760,
+      "sha256": "2e8b1f8c0e43f0f4dc2e078e3555ad947048ac134e88755022f256641bfe0eac"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-44/cached-suffix/result.json",
+      "bytes": 63027,
+      "sha256": "6132418123290f4fceabdfa62e99fd460a02e7e1862bb6898c9224f912123d14"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-44/cached-suffix/wandb_id.txt",
+      "bytes": 9,
+      "sha256": "3b0a0ffcf091fca8bfee186d149954c48614414471d700b3d6bf7dffbec023b9"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-44/comparison.txt",
+      "bytes": 1702,
+      "sha256": "3a81859319a7cf76821afac2f6a9aa8569c9f3b049fbe1a50ab5e6d421a22705"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-44/full-replay.log",
+      "bytes": 49251,
+      "sha256": "2978901a82b38b5f91455bb19e790b25152aa736dd8090eac82faed558da920e"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-44/full-replay/config.json",
+      "bytes": 1606,
+      "sha256": "6a359f68c0be23c97dacac999ea4a2e39aa30ce5c4e63d2d50de65597219b300"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-44/full-replay/metrics.jsonl",
+      "bytes": 47634,
+      "sha256": "dcb2a7a2586a29d86240d2e0abd923126c41d20ce0deed6fdc3b083ad0bba80a"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-44/full-replay/result.json",
+      "bytes": 62895,
+      "sha256": "bb4acd418e0647c701ef679f65d95545d19189d64f6ec24e1905687cfd556b89"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-44/full-replay/wandb_id.txt",
+      "bytes": 9,
+      "sha256": "b95d90e2ee3ca52c70c4d365b3277bd82a0241ac9efdbe42f72ce6b5c829cb64"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-44/gpu-environment.json",
+      "bytes": 173,
+      "sha256": "321b605d7fd66566f733b04785fb80b993fe56247d54aadd8907d9f8d391183f"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-44/job-13991789.log",
+      "bytes": 133789,
+      "sha256": "c5ff457c20d68e81e0dee12c0f967b93e89b269294da902e35b2449d9c00f816"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-44/nvidia-smi.txt",
+      "bytes": 1778,
+      "sha256": "bd681e42aba8f27dd61bc236560b691fcc1aa4dc98761dc2ed23cfdf2b9e0d06"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-44/preflight.log",
+      "bytes": 4935,
+      "sha256": "c024bdb378f43bc0d6afa478f1c31d5ead3f50079e6e3b104e01eb3dc91335a5"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-44/preflight/preflight.json",
+      "bytes": 9497,
+      "sha256": "e291cf98369046ed37aca27b2af62ce7a52684a976794a7b4663b0b2e15a3a18"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-44/status.txt",
+      "bytes": 79,
+      "sha256": "5be8b9875120b4432a86cb69a2aabb589f7ea3911084a6ec490985bdb7e8896c"
+    },
+    {
+      "path": "source/results/baseline-three-seed/seed-44/summary.json",
+      "bytes": 729,
+      "sha256": "3bdc6e8cfb6f6f0890e89679013e78f6535a4c40746121490e644b6d6ab4e4bd"
+    },
+    {
+      "path": "source/results/baseline-three-seed/setup-13991786.log",
+      "bytes": 26785,
+      "sha256": "decb570acbf11bff900cc3e9cd0ad802e49bfcdd04724ad43bec46a90c50a3a1"
+    },
+    {
+      "path": "source/results/baseline-three-seed/slurm-accounting.txt",
+      "bytes": 771,
+      "sha256": "a21f4759390def5946a35d51d9c497418af904181b7c1ebc65d90f99883b9821"
+    },
+    {
+      "path": "source/results/baseline-three-seed/submission.json",
+      "bytes": 385,
+      "sha256": "87ee9ea775e6b5ece4962816a0d58bea07b57690ad60dcbabf40acf6f41a7909"
+    },
+    {
+      "path": "source/results/baseline-three-seed/summary.json",
+      "bytes": 7158,
+      "sha256": "cd5e402441262ee527006793ed5829732cd9086fdc96c68796be3d7813822934"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/README.md",
+      "bytes": 10899,
+      "sha256": "1b47ae83b7ca181325721bbd7019e3024e667ceaa0095562602b50af6fd869e8"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/cpu/ab.json",
+      "bytes": 3395,
+      "sha256": "5c4e59deeba97a1d1939325cd620c0e8125cf1c8b40260f6f7e657727bc301ef"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/cpu/alias.json",
+      "bytes": 1319,
+      "sha256": "093c86fe97014718aac3d2aab55572c51081554c1f83e63271b0ec492865456e"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/cpu/nonfinite-result.json",
+      "bytes": 1592,
+      "sha256": "21ab821c26c8a3f0de132964ef6c7267b07633feeaf47204b62556be2107870a"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/cpu/phase-span-audit.json",
+      "bytes": 3296,
+      "sha256": "1e736b2e26d40a536ff7e87a7d92fd3627a5933d44f0e0380f73eaf0603e6d58"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/cpu/phase.json",
+      "bytes": 292,
+      "sha256": "1d5920edb3ca920ac5e2d3950239280b9fc741bcd59c9bf1ed40958759c87105"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/cpu/profile-manifest.json",
+      "bytes": 6186,
+      "sha256": "cb32cd86629e41b591edbc5532755fb977eba674c672ba887307fbc7fdc1bdea"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/cpu/profile-result.json",
+      "bytes": 3196,
+      "sha256": "1e115b87dead11f82a5a90f2cc5804c89bab3fc1c9dbffafb6f00cd1d9a7ae12"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/cpu/race-archive.json",
+      "bytes": 2065,
+      "sha256": "f1d24cdca24bc44585e2e7df770718e149a6c02aaf82085f1ec262e0be8352d4"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/cpu/race-rev-parse.json",
+      "bytes": 1989,
+      "sha256": "d94b5f6b6fd6de4b269d9a2c541b1b46e300184a47e5959e65ee3cdd6a71a0f4"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/cpu/schema2-audit.json",
+      "bytes": 3294,
+      "sha256": "7cb93d884bfc1243a3534878f2e18cc54f539b3f210894e939df471a0eac7e20"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/cpu/schema2-manifest.json",
+      "bytes": 6121,
+      "sha256": "f9b2326efa4cb9964180b0a79221167ed6650d71497fbf809a2fba45fafe6def"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/cpu/schema2-result.json",
+      "bytes": 3393,
+      "sha256": "0cfeef31d686aa5bc35833fde47c21c772de26ad31e9a4d43404bd79ce610623"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/cpu/trace.json",
+      "bytes": 1859,
+      "sha256": "1d0d59be9037475f503eb4ada542943049d54c41502d1d4bf09c53abe2088259"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/final/artifact-audit.json",
+      "bytes": 8578,
+      "sha256": "3df2f6a6d7b95bb5edd3d1759b29bbb9b5de5f95ee967ff5695bcbd5235ee57b"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/final/independent-review.md",
+      "bytes": 5742,
+      "sha256": "ebf2fb0357bc0b5d9862b2613759fb744329a7e2bc2a2e068468c4bbcbe0601d"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/final/insomnia-after.txt",
+      "bytes": 91,
+      "sha256": "955de4e7bbf4cd92482e1d7dce763315dbc84f1e9152923b979b0baee027b03d"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/final/profile/environment.txt",
+      "bytes": 122,
+      "sha256": "453730f4903fe17e48fd64066df1ee7e4bbf07a4533c9db4074cfcdd44cb7e72"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/final/profile/inner-command.txt",
+      "bytes": 275,
+      "sha256": "0302ad4166f0ea6a9cec6d760fdb4de9e90ed5ff78081da867b17c69fa032f49"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/final/profile/launch.json",
+      "bytes": 1161,
+      "sha256": "8159af18630151b285d909bd9a80c14ce7832a9d6c77cc23c3a7bd7aa38cf284"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/final/profile/manifest.json",
+      "bytes": 7183,
+      "sha256": "a9fa746ec26469b8629c57fb9f1717e9e9ba6f940921404449701b14241e26c4"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/final/profile/nvidia-smi.txt",
+      "bytes": 1778,
+      "sha256": "e93b2d92fbf6f28a24f0fbcd34dba241f9913de6b3111f9966ba346b2028dbc5"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/final/profile/profile.txt",
+      "bytes": 5800,
+      "sha256": "5380e6af3932e142d6d83078b2907230f21a4bfc85eefdb726b033683b5bf878"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/final/profile/result.json",
+      "bytes": 4036,
+      "sha256": "4617d2fb6af13f0b2c0b50bf12a8ffb70db7f71df03d2acfed432b1592e5d82d"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/final/profile/submit-command.txt",
+      "bytes": 762,
+      "sha256": "7d10a9722a61d818558f0bce013483b1d33bea19a57a64c5a893749c39d6c213"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/final/quality/environment.txt",
+      "bytes": 122,
+      "sha256": "892190b67621f1f8cf8a03f82b9e868faf7d62ab1957b6f2fda502cc34244248"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/final/quality/inner-command.txt",
+      "bytes": 291,
+      "sha256": "8c6a418a49abf6fec17453d93c0454c724e7c3a345b6497179b5b3683cc58fae"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/final/quality/launch.json",
+      "bytes": 1193,
+      "sha256": "80e239645aed1b9536ce8dc343b777c4cfa55268b485e156529c8e32f34dcc3f"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/final/quality/manifest.json",
+      "bytes": 7379,
+      "sha256": "a913b3e593c78a884540ed539e6d15a45afba0aa0ff65e91ff17073c96d5afb8"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/final/quality/nvidia-smi.txt",
+      "bytes": 1778,
+      "sha256": "5cf9e867e8bcd4aed517f91269c3cd25c2ba84416c1f2f203eea2a886d9030c9"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/final/quality/result.json",
+      "bytes": 14349,
+      "sha256": "2ee89f3c44a115c8d80436199cefb0156bad04ea9df32495061123a1362a83a7"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/final/quality/submit-command.txt",
+      "bytes": 778,
+      "sha256": "7eeb968842d061e3b591d27ed4418da079e11e186d2f07fcdb476174bc60bc88"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/final/slurm.txt",
+      "bytes": 1660,
+      "sha256": "74296e072697d71e72ce418f4f0f44f4be24504ae49540043524355bee8c2785"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/final/source-commit.txt",
+      "bytes": 41,
+      "sha256": "7f97592578f317058284e020ab94de29e49f4ef2a437fe08970b988d12924892"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/final/trace-audit.json",
+      "bytes": 2260,
+      "sha256": "7825f83362d4e47c024f308f241992850b9e8d8a9e98849dfbbfa8c448243c4a"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/initial/artifact-audit.json",
+      "bytes": 9375,
+      "sha256": "8edd8f989cf67aef729620681362f8c7d9438c44e65a43cb79cf138e11d833d5"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/initial/profile/manifest.json",
+      "bytes": 6942,
+      "sha256": "a666c14b669b0593497d20a0e0b62b33563fc5897dfcb3cfa61a7aaf60428471"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/initial/profile/profile.txt",
+      "bytes": 5800,
+      "sha256": "c83bf1035fd3dabda097a93476ebe464d543aeb61dd5b2fd5d5ac0b6033ad9c5"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/initial/profile/result.json",
+      "bytes": 3691,
+      "sha256": "2d49c979689c81a5649fd78f7ebc3163c83388ffe39dfe3119e8672d284eb80c"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/initial/quality/manifest.json",
+      "bytes": 7138,
+      "sha256": "9ac472f85e1fa47fef49107b1e8080771012efeb7768685ef8f9322070d5d376"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/initial/quality/result.json",
+      "bytes": 14350,
+      "sha256": "48aae1746e89017efd2ce2a8a929d3ba12ffdc084a3a18f03eff9c59e2a3a25e"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/initial/slurm-resource-policy.txt",
+      "bytes": 3684,
+      "sha256": "87887e3dac29605724d858134e6ee8787d04f4f6f295ee0ff25ec1b5c388c05e"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/initial/slurm.txt",
+      "bytes": 2405,
+      "sha256": "832f68affe40b2f57ebfa9f7e292ed0ef3932aecf55cacc24068b7a25d2c0e9c"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/initial/trace-audit.json",
+      "bytes": 1939,
+      "sha256": "28d2170064dd77ff2bf507ad6e639b62b4bd3c5c9e3e9b9509af08de14defad7"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/pending-gpu.json",
+      "bytes": 701,
+      "sha256": "73a217bd2246bf0b19aa707dc7b3b584b399dc9ce880a919a8143b980b20c70e"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/phase-total-failure/attribution.json",
+      "bytes": 4164,
+      "sha256": "83d4e1e97e03241c0014d36d2b9b0cd84408b81651c5dddd2236ab1a9afdeabf"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/phase-total-failure/audit-failure.log",
+      "bytes": 815,
+      "sha256": "f87da5266ba1eec0aa989344c32f64e23e109c9d175a9f331cf500ed93fc446a"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/phase-total-failure/profile-manifest.json",
+      "bytes": 7183,
+      "sha256": "c84685051b23b40acf94d7172395cec183e7c01996470911b5f24353f49d4460"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/phase-total-failure/profile-result.json",
+      "bytes": 3866,
+      "sha256": "fdd7558aa7c432e002afc71dbcdf91cf89d6baacf672febcad69473455903ac6"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/phase-total-failure/quality-audit.json",
+      "bytes": 1477,
+      "sha256": "a1fd9d4644944bc62f4e830f206263443e1841b15bc7cd46d940c757a90c9b41"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/phase-total-failure/trace-audit.json",
+      "bytes": 2267,
+      "sha256": "07658b3a9e007959926af94a0078fc6096fdeeafccda559d4fbd2e23e6c50325"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/probe-replay.json",
+      "bytes": 1654,
+      "sha256": "292a0906e87168050e6ce2d486ecf6d0a42ee762ef18a546dbe64b44544fc481"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/review-findings.md",
+      "bytes": 3727,
+      "sha256": "b280458c756020077f076655d2c73407e6daf76113a52abc62d36f8dc7bb5023"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/tests/existing-regressions.log",
+      "bytes": 1229,
+      "sha256": "639bf6561a7be4aa17e6f92e94d45eacea2b905c40b8a042c08451090ff29bfe"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/tests/green-focused.log",
+      "bytes": 639,
+      "sha256": "72b0135d50dfa439962f1ad5b7ce3cb84ffd041caa4eb82eada83799c39a77e9"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/tests/phase-spans-final-focused-green.log",
+      "bytes": 98,
+      "sha256": "ef552d9d23067875da72d1a743ed57b925e2424c87b0da581e0947d95402d9db"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/tests/phase-spans-green.log",
+      "bytes": 639,
+      "sha256": "44c535938d14f37857924fb598b0768fa0cba0955db4ea3a1df27fd33b68523a"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/tests/phase-spans-red-torch-2.10.log",
+      "bytes": 5656,
+      "sha256": "5f493a85671ffda0819d97b66fb9364289eed437d9bab3cc2f2711d122550493"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/tests/red.log",
+      "bytes": 8181,
+      "sha256": "ff19568817f62009a16cd74a5a0eae5d18cd9252f443309c1d8157303ca1ecf2"
+    },
+    {
+      "path": "source/results/gpu-diagnostics-verification/tests/statistics-mutation.log",
+      "bytes": 2050,
+      "sha256": "e92fcb6615759c259c751764bca76c5a5be2e54b718c8d5a5a6fc6a15c7790d0"
+    },
+    {
+      "path": "source/results/local-attention-accounting-verification/README.md",
+      "bytes": 7500,
+      "sha256": "55627dbc7c99098242b82ba07be5142021f5ea8dfde001d2f7ece79c523989b3"
+    },
+    {
+      "path": "source/results/local-attention-accounting-verification/broad-initial.log",
+      "bytes": 4672,
+      "sha256": "8bf31c1df1cd70c3af394d8c58af2708b60504098cbb08c908a6b5f31c091226"
+    },
+    {
+      "path": "source/results/local-attention-accounting-verification/focused-green.log",
+      "bytes": 115,
+      "sha256": "57bb682de6a8c4c58795508faf3f9129ac7bc75ff4e05958e7bf7f5ebc3b84c9"
+    },
+    {
+      "path": "source/results/local-attention-accounting-verification/independent-native.jsonl",
+      "bytes": 1319,
+      "sha256": "ffd00cd0ae6b10822abdd553cd94653ee33f5cfc5c1d6417f1882360a7c6f0df"
+    },
+    {
+      "path": "source/results/local-attention-accounting-verification/independent-verification.json",
+      "bytes": 17446,
+      "sha256": "d7f13a8d5655555109b84f6cccdf4d14db43d2585e63faffbd5abf00e6031322"
+    },
+    {
+      "path": "source/results/local-attention-accounting-verification/integrated-green.log",
+      "bytes": 756,
+      "sha256": "fe56913c1fff8954beafa42bc84f3f9eaa88dc32c4014f0a40c2b72da9e4c97a"
+    },
+    {
+      "path": "source/results/local-attention-accounting-verification/legacy-resume.json",
+      "bytes": 365,
+      "sha256": "fe1d4d593a9bfdef309314d61c4770c72a9160e2a28038c174ab9ffe952f9883"
+    },
+    {
+      "path": "source/results/local-attention-accounting-verification/native-sdpa.json",
+      "bytes": 640,
+      "sha256": "15430293cfeb99862b312ef52e8bfdd8d5e877b2bbaabfaf3546b0dfad6fa3ba"
+    },
+    {
+      "path": "source/results/local-attention-accounting-verification/red-ab.log",
+      "bytes": 6875,
+      "sha256": "e53b878448e3a9b4942e630ff7755384298cef83492d02e6dafb077dd3b4a1a2"
+    },
+    {
+      "path": "source/results/local-attention-accounting-verification/red.log",
+      "bytes": 29550,
+      "sha256": "77b0d9cf8ccfda0b76f0646084c93713dea48b62379d9916e7794e11872f67c8"
+    },
+    {
+      "path": "source/results/local-attention-accounting-verification/scripts-green.log",
+      "bytes": 111,
+      "sha256": "6a2c5334d84ee9c7b55c2186ebc740c8f2a5e8ffee6cdcb4c92e8c40034178d0"
+    },
+    {
+      "path": "source/scripts/__pycache__/ab_results.cpython-311.pyc",
+      "bytes": 15596,
+      "sha256": "b98c518a40e6b1703ba87984efe1b0584764051915a65d2bf00b8815030363d8"
+    },
+    {
+      "path": "source/scripts/__pycache__/check_baseline_results.cpython-311.pyc",
+      "bytes": 16009,
+      "sha256": "883f68cdd6791f205a2d573d09b023bce839159e347bc428883f70c36893a477"
+    },
+    {
+      "path": "source/scripts/__pycache__/verify_data.cpython-311.pyc",
+      "bytes": 3294,
+      "sha256": "8285354370eb7e03aea34e7d40f56a61d3576e30fa4c9902bee6fcad6a55d468"
+    },
+    {
+      "path": "source/scripts/ab_experiment.py",
+      "bytes": 19320,
+      "sha256": "46686915dca570015b4005c7d644eabc9d4d353bede3d4a1430698583bfc8e40"
+    },
+    {
+      "path": "source/scripts/ab_gpu.sbatch",
+      "bytes": 945,
+      "sha256": "445199b21f0c92ff39546d5554d51f6c052e41fed9200279c92f54103249d308"
+    },
+    {
+      "path": "source/scripts/ab_results.py",
+      "bytes": 8253,
+      "sha256": "8d2bda427ca4cabce5c0a09597f01f7f28b4f91c4f7f35ab0edc7862f7fd929b"
+    },
+    {
+      "path": "source/scripts/baseline_gpu.sbatch",
+      "bytes": 5611,
+      "sha256": "982f0d5b07510749eaab011c5f0492a761c44045c18868236beb8986bd86cbe5"
+    },
+    {
+      "path": "source/scripts/check_baseline_results.py",
+      "bytes": 8061,
+      "sha256": "db5e58edeaa3e7ead1d9556640d540081100f0ba5f0f2001e8779a4ebb665dca"
+    },
+    {
+      "path": "source/scripts/diagnostics_gpu.sbatch",
+      "bytes": 1015,
+      "sha256": "3f499d1e27694beea972d18b1a4cbb39f957e922f021da41328691ef51a22922"
+    },
+    {
+      "path": "source/scripts/gpu_diagnostics.py",
+      "bytes": 21560,
+      "sha256": "d57336593bccaff1f1087d6945e5370af63418336350cc22a703e5e2592e6301"
+    },
+    {
+      "path": "source/scripts/launch_ab.py",
+      "bytes": 3939,
+      "sha256": "2cc9e00bfac5bae9a8b23dca558c8279732690607a2807825acd8c5ab990abfb"
+    },
+    {
+      "path": "source/scripts/launch_baseline.sh",
+      "bytes": 4652,
+      "sha256": "ae1d49b44ab64e9607179fcf77b5256aefee76b81bd72c17c8074d31ac1a7a9d"
+    },
+    {
+      "path": "source/scripts/launch_diagnostics.py",
+      "bytes": 2519,
+      "sha256": "c6138f2411ee0007892008a222f0561c582b65cad0ed4467569b928dd2b5dc5f"
+    },
+    {
+      "path": "source/scripts/setup_baseline_gpu.sbatch",
+      "bytes": 2005,
+      "sha256": "f5769c2ea984c21d49c1abff024db73e3e43c1d97b4feee8af0ac4e850a32ea3"
+    },
+    {
+      "path": "source/scripts/stage_baseline_wheels.py",
+      "bytes": 3259,
+      "sha256": "ddd62443d39257acb01dcda52c7be75fb97722a05e5e0fed7ec11a5b24c42d8a"
+    },
+    {
+      "path": "source/scripts/test_ab_experiment.py",
+      "bytes": 12928,
+      "sha256": "11970172992c2e571ee39e671e03bd84a485abdeb6dabff96b310ba1548e3c92"
+    },
+    {
+      "path": "source/scripts/test_ab_results.py",
+      "bytes": 1932,
+      "sha256": "62c25fdc9f888503ed469bbaf60b9c51bc7bcfa3a75d9d915d7c5857a2490567"
+    },
+    {
+      "path": "source/scripts/test_check_baseline_results.py",
+      "bytes": 4425,
+      "sha256": "a00582ab0530e6c034f00951a9e193a5db23e2439086a6eccfaacd15f04187dc"
+    },
+    {
+      "path": "source/scripts/test_gpu_diagnostics.py",
+      "bytes": 17109,
+      "sha256": "018686e9089d1aa15458a22ca43452e16daacd86f8643e95b9b78cde4f17d0bf"
+    },
+    {
+      "path": "source/scripts/verify_data.py",
+      "bytes": 1534,
+      "sha256": "802d428d88cb763ecc99c34f67590b90ff85b4887b1fdac2d73bd28582e4b246"
+    },
+    {
+      "path": "source/tasks/ANALYSIS.md",
+      "bytes": 9412,
+      "sha256": "e9b8981d2ce5ba8b292ff7dff14bc428e457faec7b9652a64182792fa84fb54d"
+    },
+    {
+      "path": "source/tasks/TODO.md",
+      "bytes": 48688,
+      "sha256": "8ece447689a644934e43317b80ca9f7f3a3f6aa069c6a43ca47db4e12dcfd766"
+    },
+    {
+      "path": "source/tasks/Team 27 Proposal 2.0.pdf",
+      "bytes": 115007,
+      "sha256": "025ce8dc00546885d934ff6bf65a76b8f23b7ea69a95d6ef7288c28f986407a2"
+    },
+    {
+      "path": "source/tasks/lessons/lectures.md",
+      "bytes": 24947,
+      "sha256": "2b0f28821ba1d6a7863cb8c0a85529669d7c81ed8299b0d6f10f2b2a00ef72f2"
+    },
+    {
+      "path": "source/tasks/lessons/literature-findings.md",
+      "bytes": 14929,
+      "sha256": "babd98f7f84eeb8b3cded53bcdbcd9c1de7f7587946947ad59b291dc2a6ddb37"
+    },
+    {
+      "path": "source/tasks/old/PROJECT_PLAN.md",
+      "bytes": 17990,
+      "sha256": "43b0eaf3b1600b5b607a736f9c7d5dc513d7e3b629409491cecce702b7c0d14c"
+    },
+    {
+      "path": "source/tokenizer/README.md",
+      "bytes": 2447,
+      "sha256": "0efeeb8102a7a5a9bd3eafba26ae281bb6bd5ce5301548276b686627e9d8df76"
+    },
+    {
+      "path": "source/tokenizer/tokenizer.json",
+      "bytes": 261673,
+      "sha256": "a15168ae52f4a1b1c80b270a5e18a2ce3e038b5e3772a1ad3982044602da0ae7"
+    },
+    {
+      "path": "source/tokenizer/train.py",
+      "bytes": 2201,
+      "sha256": "1c9477fcad6cc10a5d8da11e10315e48b80c6c7b8b1eb0971ae7b8f6b33ea611"
+    }
+  ],
+  "verified_unix": 1795925286.8725855,
+  "relocation": "Complete; original path is a symlink to verified education-storage copy; redundant home copy removed"
+}

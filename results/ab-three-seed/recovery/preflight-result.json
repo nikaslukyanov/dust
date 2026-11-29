@@ -1,0 +1,63 @@
+{
+  "completed": [
+    [
+      42,
+      "fixed"
+    ],
+    [
+      42,
+      "adaptive-variance"
+    ],
+    [
+      42,
+      "adaptive-agreement"
+    ],
+    [
+      43,
+      "adaptive-variance"
+    ],
+    [
+      43,
+      "adaptive-agreement"
+    ],
+    [
+      43,
+      "fixed-variance"
+    ],
+    [
+      44,
+      "adaptive-agreement"
+    ],
+    [
+      44,
+      "fixed-variance"
+    ],
+    [
+      44,
+      "measure-variance"
+    ]
+  ],
+  "interrupted": [
+    {
+      "seed": 42,
+      "case": "fixed-variance",
+      "saved_step": 10,
+      "metric_tail": 20,
+      "state_bytes": 390150414
+    },
+    {
+      "seed": 43,
+      "case": "measure-variance",
+      "saved_step": 10,
+      "metric_tail": 20,
+      "state_bytes": 390151694
+    },
+    {
+      "seed": 44,
+      "case": "fixed-agreement",
+      "saved_step": 10,
+      "metric_tail": 20,
+      "state_bytes": 390150414
+    }
+  ]
+}
