@@ -174,6 +174,39 @@ enabled and disabled.
 training time. The summary computes each difference per seed, then reports the mean and sample
 standard deviation across seeds. Use toy results to verify the pipeline.
 
+### Budget and allocation-interval pilot
+
+The validation-only B pilot runs 15 cases per seed on seeds 81 and 82. GPU cases compare
+128 and 256 direct draws and try allocation intervals 1, 4, and 8, plus two measurement-only
+controls. Each GPU case runs 16 updates. The CPU toy uses 68 and 136 direct draws and runs five
+updates per case. Both modes permute the full training split before taking the first batch.
+
+Run, resume, and summarize the CPU pilot with PyTorch installed.
+
+```bash
+OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 scripts/ab_experiment.py run --toy --matrix b-pilot --output runs/b-pilot-toy
+python3 scripts/ab_experiment.py summary --output runs/b-pilot-toy
+```
+
+Repeat the run command to resume an interruption. The runner verifies completed cases before
+skipping them. The paired summary reports validation loss, draw and FLOP counts, and timings.
+
+The GPU pilot is pending. To preview its two L40S jobs, use the existing PyTorch environment
+on Insomnia. The dry run prints the plan and Slurm commands.
+
+```bash
+.venv/baseline-cu128/bin/python scripts/launch_ab.py --dry-run --matrix b-pilot --output runs/b-pilot-gpu
+```
+
+To submit on Insomnia, use prepared 1M data and the existing `.venv/baseline-cu128` environment.
+The setup job verifies PyTorch 2.10.0 with CUDA 12.8, tests the CPU path, and checks the prepared
+files and tokenizer before the seed jobs start.
+
+```bash
+python3 scripts/launch_ab.py --matrix b-pilot --output runs/b-pilot-gpu
+.venv/baseline-cu128/bin/python runs/b-pilot-gpu/source/scripts/ab_experiment.py summary --output runs/b-pilot-gpu
+```
+
 ## Upstream update check
 
 The optional checker compares the original fused `DUST.step` at `b20f7c0` with the current

@@ -452,7 +452,12 @@ more draws to the groups whose estimate is least reliable.
       increased selected-checkpoint test loss. Agreement reduced analytic compute and training time.
       The report includes all seven cases, matched measurement comparisons, recovery, and audit
       evidence. [Campaign report](../results/ab-three-seed/README.md).
-- [ ] Evaluate smaller draw budgets and vary the recompute interval.
+- [x] **B pilot runner and CPU verification.** Ran all 30 validation-only toy cases and recovered
+      seed 81 after a checkpoint with a changed allocation. Verified the paired summary and Slurm
+      dry run. [Verification](../runs/budget-development/b-pilot-lifecycle.md).
+- [ ] **(GPU) Smaller draw budgets and allocation intervals.** Run and summarize `b-pilot` on
+      Insomnia. The pilot compares 128 and 256 direct draws and allocation intervals 1, 4, and 8.
+      [Pilot commands](../README.md#budget-and-allocation-interval-pilot).
 
 ## Track 3 — perturb several groups at once and untangle them (C) — built and CPU-tested; first result is negative
 
