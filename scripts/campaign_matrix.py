@@ -8,6 +8,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 DEFAULT_SEEDS = (42, 43, 44)
+B_PILOT_SEEDS = (81, 82)
 WARMUP_STEPS = 3
 
 
@@ -108,7 +109,7 @@ def campaign_plan(matrix, *, toy=False):
     if matrix != 'b-pilot':
         raise ValueError(f'Unknown campaign matrix {matrix!r}')
 
-    plan = experiment_plan(toy, (81, 82))
+    plan = experiment_plan(toy, B_PILOT_SEEDS)
     settings = plan['settings']
     steps = settings['steps'] if toy else 16
     settings.update(steps=steps, training_tokens=steps * settings['batch_size'] * settings['model']['sequence_len'],
