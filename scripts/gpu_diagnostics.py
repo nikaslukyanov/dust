@@ -131,7 +131,7 @@ def diagnostic_plan(args):
         execution['reference'] = dict(precision='fp32', float32_matmul_precision='highest',
                                       chunk=args.reference_chunk)
     return dict(
-        schema_version=1, command=args.command, mode='cpu-toy' if args.toy else 'l40s',
+        schema_version=2, command=args.command, mode='cpu-toy' if args.toy else 'l40s',
         config=dict(**asdict(config), batch_size=batch), seed=args.seed, options=options,
         data_dir=None if args.toy else str((args.data_dir or Path('data')).resolve()),
         checkpoint=str(args.checkpoint.resolve()) if args.checkpoint else None,
@@ -262,18 +262,25 @@ def run_profile(args, model, x, y, workload, result):
         atomic_write_text(table_path, table)
         result['artifacts']['table'] = table_path.name
         averages = prof.key_averages()
+        device_spans = {
+            event.key: event.device_time_total for event in averages
+            if event.device_type == torch.autograd.DeviceType.CUDA and event.key.startswith('dust/')
+        } if is_cuda else {}
         profile['profiler'] = dict(
             active=args.active, record_shapes=False, profile_memory=False,
             phases={
                 event.key.removeprefix('dust/'): dict(
                     count=event.count, cpu_total_us=event.cpu_time_total,
-                    device_total_us=event.device_time_total if is_cuda else None,
+                    device_span_us=device_spans.get(event.key),
                 )
                 for event in averages
                 if event.device_type == torch.autograd.DeviceType.CPU and event.key.startswith('dust/')
             },
-            scope='Inclusive CPU phase durations and sums of associated device kernel times, '
-                  'over instrumented estimates. Profiling adds overhead.',
+            scope='Inclusive CPU annotation durations and elapsed CUDA annotation spans summed over '
+                  'active estimates. CUDA spans include idle gaps and profiler overhead. '
+                  'Kernel busy time counts only periods with kernels executing.',
+            table_caveat='PyTorch 2.10 can count device work more than once in inclusive device '
+                         'totals from the raw table.',
             sdpa=sdpa_evidence(averages, prof.events() if is_cuda else ()),
         )
     finally:
@@ -360,7 +367,7 @@ def run(args, plan, argv):
     reserve_output(args.output, manifest)
     manifest_path = args.output / 'manifest.json'
     result_path = args.output / 'result.json'
-    result = dict(schema_version=1, command=args.command, status='partial',
+    result = dict(schema_version=plan['schema_version'], command=args.command, status='partial',
                   reason='Run is in progress or was interrupted.',
                   artifacts=dict(manifest=manifest_path.name, result=result_path.name))
     write_json(result_path, result)
