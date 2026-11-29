@@ -297,6 +297,10 @@ deliberately broken version of the code must fail it. Run: `python -m pytest new
       val + best weights. Fixed `checkpoint.load_state` for CUDA generators (`set_state` needs a CPU
       tensor) — verified on GPU by the preflight resume check (L40S: weight difference 0.0, generator
       state identical). Backprop baseline has logging but no resume.
+- [ ] **Recover a torn metrics tail.** Direct `dust.train` resume currently parses JSON rows beyond
+      the committed checkpoint before truncating them. A partially written later row can block
+      recovery. Validate the committed prefix and saved next-step state before rewriting artifacts;
+      cover a malformed trailing row in the campaign/recovery verification.
 - [x] **`toy.py` + `--toy` / `--device`** — CPU smoke runs of both trainers (DUST: val 8.32 → ~2.1 in
       40 steps, ~15 s). **`test_training.py`**: train() = bare `DUST.step` loop; both methods learn; logged
       cost = steps × analytic cost (draws checked against `groups`); eval excluded from train time; the
