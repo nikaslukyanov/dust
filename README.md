@@ -177,7 +177,7 @@ Use a new output directory for each diagnostic. Existing outputs are never overw
 An interrupted or partial diagnostic remains available for inspection and must be rerun into
 a new directory. The full population sweep and comparisons with the paper remain separate work.
 See the [verification record](results/gpu-diagnostics-verification/README.md) for completed CPU
-and L40S checks, the reporting fixes, and the pending schema-2 GPU runs.
+and L40S checks, the reporting fixes, and the remaining scientific experiments.
 
 ## Outputs
 

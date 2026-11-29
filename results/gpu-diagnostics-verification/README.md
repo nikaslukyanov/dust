@@ -1,8 +1,9 @@
 # Frozen-model diagnostics verification
 
-The diagnostic commands are implemented and CPU-verified at `87ac6d3`. Real L40S checks at
-`88c5bf0` and `4ef4ac0` exposed two profiler-reporting defects. Schema 2 reports CPU durations
-and explicit CUDA annotation spans. **The full schema-2 GPU CLI runs are pending.**
+The diagnostic commands are implemented and verified on CPU and one L40S at `87ac6d3`.
+Real L40S checks at `88c5bf0` and `4ef4ac0` exposed two profiler-reporting defects. Schema 2
+reports CPU durations and explicit CUDA annotation spans. Both final GPU jobs completed with
+exit `0:0`, and their artifact audits passed.
 
 Use the [reproduction commands](../../README.md#frozen-model-diagnostics) for the CPU toy modes,
 Slurm dry runs, and L40S launches. Each diagnostic uses one frozen model and batch. It does not
@@ -103,14 +104,34 @@ Kernel busy time requires a separate measurement. The raw PyTorch table remains 
 an attribution caveat. The training algorithm, pinned runtime, ordinary timing, and quality
 calculations are unchanged. Independent code and comment review found no blocking issues.
 
-## Pending hardware confirmation and limitations
+## Final L40S verification
 
 Source `87ac6d3` is staged at
 `/insomnia001/home/pts2125/hpml/runs/gpu-diagnostics-87ac6d3-20261129T012652Z`.
-Profile job `14161455` and quality job `14161456` are pending as of 2026-11-28 20:29 EST.
-The scheduler projects starts at 22:30 and 22:50 EST. Smaller resource requests and alternate
-permitted queues offered no earlier slot. Each job has a 15-minute limit. The source and
-job identities are recorded in [pending-gpu.json](pending-gpu.json).
+The [terminal Slurm record](final/slurm.txt) shows profile job `14161455` completed in 2m43s
+and quality job `14161456` in 24s, both on `ins038`. Each had a 15-minute limit.
+The earlier [queue observation](pending-gpu.json) remains as historical evidence.
+
+The [final artifact audit](final/artifact-audit.json) verifies all 19 source-file digests,
+data identities, unchanged model hashes, recipes, raw timings, summary arithmetic, and analytic
+costs. Both commands used the same initialized model and first eight FineWeb rows. Their manifests
+record the actual runtime flags, including the default CUDA nondeterminism.
+
+All seven CPU phase durations and CUDA annotation spans match the
+[raw trace audit](final/trace-audit.json) within 0.01 microseconds. The trace contains 1,160
+memory-efficient SDPA calls and 1,160 linked CUTLASS bf16 attention kernels. The raw
+[PyTorch table](final/profile/profile.txt) remains subject to its documented device-attribution caveat.
+
+The separate unprofiled pass discarded three warm-up estimates and retained five. Median CUDA-event
+time was 8.00552 seconds, range 7.97185 to 8.03794 seconds. These are estimates on one initialized
+model and batch, not independent training runs or a comparative performance result.
+The population-256 [quality check](final/quality/result.json) used perturbation seeds 0 and 1,
+strict FP32 chunked backprop, and bf16 DUST. All 41 summary metrics passed independent recomputation.
+
+The full trace remains at the staged run's `profile/diagnostics/trace.json`. Its SHA-256 is
+`1469ab9ce29110352bbfc02bacaa1859036bb745140ffbcfe89d117cefbcbe87` and its size is 206,983,747 bytes.
+The compact artifacts include the exact [profile](final/profile/submit-command.txt) and
+[quality](final/quality/submit-command.txt) submission commands.
 
 ```bash
 ssh insomnia 'squeue --start -j 14161455,14161456; sacct -X -j 14161455,14161456 -o JobID,State,ExitCode,Elapsed,NodeList'
@@ -119,11 +140,14 @@ bash runs/gpu-diagnostics-development/gpu-verification/collect-final.sh
 
 The collection script remains in the development evidence directory. It refuses to call a
 pending run complete. Its schema-2 audit compares the reported spans with raw GPU annotations.
-The existing cluster checkout remains clean on `patrick-next-steps`.
+The existing cluster checkout remains [clean on `patrick-next-steps`](final/insomnia-after.txt)
+at `8a99feed`. The A/B branch and completed results are preserved.
+
+## Remaining scientific work
 
 The cost formulas report approximately `2.67762e14` needed and `3.53562e14` dense-executed
 FLOPs per estimate. Dividing those by the ordinary median and the L40S's dense bf16 peak gives
-modeled MFU of 9.20% and 12.14% for the initial profile at `88c5bf0`. These are analytic estimates,
+modeled MFU of 9.24% and 12.20% for the final profile at `87ac6d3`. These are analytic estimates,
 not complete hardware-counter measurements. In particular, the trace exposed 32 local attention baseline recomputes omitted
 by the existing formulas. A separate [accounting task](../../tasks/TODO.md) records that gap.
 

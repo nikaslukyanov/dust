@@ -104,3 +104,22 @@ and Slurm provenance: [`results/baseline-three-seed/`](../results/baseline-three
 - W&B logging works offline under `dust-hpml`; a team login and sync remain necessary for an online
   dashboard. The actual SDPA kernel still needs profiling. Hardware/model/population scaling and
   broader training conclusions remain outside this three-seed, 1M-token comparison.
+
+## Frozen-model diagnostics — verified 2026-11-28
+
+Final profile job `14161455` and quality job `14161456` completed on one L40S at source `87ac6d3`.
+The [verification record](../results/gpu-diagnostics-verification/README.md) includes source and data
+hashes, raw summaries, the profiler table, and the trace location. This run used an initialized
+model, seed 42, batch 8 by context 2,048, and the stock population-256 recipe.
+
+The trace identifies memory-efficient SDPA and 1,160 linked CUTLASS bf16 attention kernels for
+this run. It does not establish the backend of the earlier baseline jobs. Five unprofiled estimates
+after three warm-ups had median CUDA-event time 8.00552 seconds, range 7.97185 to 8.03794 seconds.
+Profiler timings are separate. Schema 2 reports CPU phase durations and CUDA annotation spans
+because PyTorch 2.10's inclusive device totals can duplicate kernel charges on host overhead.
+
+The quality check passed independent recomputation of 41 summary metrics across perturbation
+seeds 0 and 1 against a strict FP32 chunked reference. It verifies the command, not the population
+scaling claim. The full population sweep, trained-checkpoint comparison, and A/B campaign remain
+scientific work. The trace also identified local attention baseline recomputes omitted from the
+analytic cost model; that accounting audit is the next implementation task in `TODO.md`.

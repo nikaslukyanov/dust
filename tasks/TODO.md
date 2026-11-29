@@ -61,11 +61,12 @@ covers the first two items below in one go.
       percentage points (sample SD). W&B logs are offline under project `dust-hpml`.
 - [ ] **W&B dashboard:** configure the shared team login, sync the nine offline artifacts from
       `runs/baseline-gpu-20261118-172822/`, and record the accessible dashboard URL.
-- [~] **Profiler pass** (`profiling.py`): the diagnostic CLI now records a per-phase table, trace,
+- [x] **Profiler pass** (`profiling.py`): the diagnostic CLI now records a per-phase table, trace,
       observed SDPA operators, and analytic MFU from separate unprofiled timing.
       L40S evidence identified memory-efficient SDPA and two phase-reporting defects, now fixed.
       Schema 2 reports CPU durations and GPU annotation spans; the raw PyTorch 2.10 table can
-      duplicate device charges on host overhead. Final CLI jobs `14161455/14161456` are queued. See the
+      duplicate device charges on host overhead. Final CLI jobs `14161455/14161456` completed with
+      exit `0:0`; source/data identities, quality summaries, and all phase spans passed audit. See the
       [verification record](../results/gpu-diagnostics-verification/README.md).
       *For:* the report's profiling section.
 - [ ] **Quality vs population** (`gradient_check.py`) against the paper. *For:* final gate for A.
