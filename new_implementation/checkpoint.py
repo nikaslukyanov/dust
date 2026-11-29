@@ -54,6 +54,8 @@ def validate_training_state(state, model, optimizer):
             for name, value in saved.items()
         ):
             raise ValueError(f'invalid checkpoint {label} tensors')
+        if any(not value.isfinite().all() for value in saved.values()):
+            raise ValueError(f'checkpoint {label} tensors contain non-finite values')
 
     parameters = model.state_dict()
     check_tensors(state['model'], parameters, 'model')

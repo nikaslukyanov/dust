@@ -17,6 +17,11 @@ model, optimizer, RNG states, allocator, next recipe, and untimed records match 
 The recovery tests also check a torn ASCII record and rejection of malformed checkpoints
 with every pre-existing case file unchanged.
 
+The pilot retry validates model weights, saved best weights, and SGD momentum before
+rewriting case files. Recovery and summary check elapsed time and allocation measurements
+on every committed update. The manifest bind compares the JSON types as well as the values
+in the version 2 manifest.
+
 ## Campaign and launcher
 
 The frozen runs at `7915a35` passed 42 pilot, planner, and recovery checks and 218 regressions.
@@ -44,10 +49,10 @@ python3 -B -m pytest -q -p no:cacheprovider \
 
 The launcher printed one `ab-b-pilot` setup command and two seed commands for 81 and 82.
 Both seed commands used `--dependency=afterok:DRYRUN`. Shell parsing recovered the exact
-paths and job arguments, and the output directory stayed absent.
+paths and job arguments. The output directory and Python bytecode caches stayed absent.
 
 ```bash
-python3 -B scripts/launch_ab.py --dry-run --matrix b-pilot --output "/tmp/dust B pilot 'dry run'"
+env -u PYTHONDONTWRITEBYTECODE python3 scripts/launch_ab.py --dry-run --matrix b-pilot --output "/tmp/dust B pilot 'dry run'"
 ```
 
 The setup script passed `bash -n`. A local probe used a recording interpreter to verify that
