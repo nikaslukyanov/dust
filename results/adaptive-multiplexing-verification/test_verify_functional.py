@@ -51,14 +51,14 @@ def test_a_checkpoint_marker_and_termination_are_both_required(tmp_path):
 
 
 @pytest.mark.parametrize('missing', ['file', 'rademacher'])
-def test_incomplete_frozen_evidence_cannot_pass(tmp_path, missing):
+def test_incomplete_frozen_evidence_cannot_pass(tmp_path, frozen_inputs, missing):
     from verify_functional import frozen_result
 
     path = tmp_path / 'frozen.json'
     if missing == 'rademacher':
         path.write_text('{"codes": {"hadamard": {}}}')
     with pytest.raises(AssertionError, match='frozen'):
-        frozen_result(path)
+        frozen_result(path, *frozen_inputs[:3])
 
 
 
@@ -106,7 +106,7 @@ def frozen_evidence(frozen_inputs):
     (('codes', 'hadamard', 'loss'), float('inf')),
     (('codes', 'hadamard', 'valid_tokens'), 1),
 ])
-def test_malformed_frozen_evidence_cannot_pass(tmp_path, frozen_evidence, path, invalid):
+def test_malformed_frozen_evidence_cannot_pass(tmp_path, frozen_inputs, frozen_evidence, path, invalid):
     filename = tmp_path / 'frozen.json'
     evidence = deepcopy(frozen_evidence)
     record = evidence
@@ -115,7 +115,7 @@ def test_malformed_frozen_evidence_cannot_pass(tmp_path, frozen_evidence, path, 
     record[path[-1]] = invalid
     filename.write_text(json.dumps(evidence))
     with pytest.raises(AssertionError, match='frozen'):
-        verifier.frozen_result(filename)
+        verifier.frozen_result(filename, *frozen_inputs[:3])
 
 
 def test_missing_cases_cannot_pass(tmp_path, monkeypatch, frozen_evidence):
@@ -163,7 +163,7 @@ def test_runtime_records_effective_torch_threads_separately(monkeypatch):
     monkeypatch.setenv('OMP_NUM_THREADS', '1')
     monkeypatch.setenv('MKL_NUM_THREADS', '2')
     _, runtime = verifier.runtime(verifier.Spec('cpu', None))
-    assert runtime['threads'] == {'OMP_NUM_THREADS': '1', 'MKL_NUM_THREADS': '2'}
+    assert runtime['thread_environment'] == {'OMP_NUM_THREADS': '1', 'MKL_NUM_THREADS': '2'}
     assert runtime.get('torch_threads') == {
         'intra_op': torch.get_num_threads(),
         'inter_op': torch.get_num_interop_threads(),

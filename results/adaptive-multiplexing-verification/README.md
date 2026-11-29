@@ -69,5 +69,9 @@ python -IB "$source/results/adaptive-multiplexing-verification/verify_functional
 The CUDA profile uses the full 488-row training permutation and eight rows per held-out split.
 The two changing-allocation cases use `rate=1.0` to exercise a decision in the short run.
 `specification.json` records these settings, the exact recipe, and source and data hashes.
-`proof.json`, `frozen.json`, and the child logs record the checks. Keep the raw case files on
-scratch with `--work-dir`. The verifier excludes timing and peak memory from exact comparisons.
+`proof.json` requires all seven checks and 15 child attempts with their expected exit codes.
+`frozen.json` records model and buffer hashes, per-code tensor comparisons, loss, token and
+forward counts, and split statistics. The child logs record Torch's effective intra-op and
+inter-op thread counts alongside the OMP and MKL environment variables. Keep the raw case
+files on scratch with `--work-dir`. The verifier excludes timing and peak memory from exact
+comparisons.
