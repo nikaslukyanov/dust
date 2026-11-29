@@ -273,15 +273,19 @@ class DUST:
                 if chunk < paired:
                     halves[site][chunk % 2] += contribution
 
+        if halves:
+            self._record_split(halves, paired * n)
+        return {s: error / draws for s, error in errors.items()}
+
+    def _record_split(self, halves, paired_rows):
         for site, (a, b) in halves.items():
             name = site
             if not site.startswith('o@'):
                 a, b, name = self.reassemble(site, a), self.reassemble(site, b), site + '.weight'
             sums = torch.stack([(a - b).square().sum(), (a * b).sum(), a.square().sum(), b.square().sum()])
-            self.split[name] = sums, paired * n
-        return {s: error / draws for s, error in errors.items()}
+            self.split[name] = sums, paired_rows
 
-    def multiplexed_errors(self, groups, passes, start, kind='hadamard'):
+    def multiplexed_errors(self, groups, passes, start, kind='hadamard', *, split=False):
         """Estimate several groups' output errors from shared, sign-coded forward passes (method C).
 
         groups: [(sites, sigma), ...], all in block ``start`` or the one after it -- only groups that
@@ -296,6 +300,10 @@ class DUST:
         correlated with the per-token loss drops, times a: the same estimator as direct_errors with
         the reward decoded across the sequence. The correlation uses the centered column, which is
         DUST's reward centering with the code sequence as the centering group.
+
+        With split=True, each half sums the same number of whole sequences in replay order.
+        An unpaired final sequence still contributes to the full estimate. The draw count is the
+        number of paired rows. A group with fewer than two sequences adds no split entry.
         """
         n, order = self.settings.nrep, code_length(len(groups))
         if passes % order or passes % n or (order % n and n % order):
@@ -310,11 +318,23 @@ class DUST:
         placed = {site: (g, sigma) for g, (sites, sigma) in enumerate(groups) for site in sites}
         width = lambda s: self.model.config.n_embd if s.startswith('o@') else self.outputs[s].shape[-1]
         errors = {s: torch.zeros(self.batch, self.length, width(s), device=self.device) for s in placed}
+        half_rows = passes // (2 * order) * order if split else 0
+        halves = {}
+        if half_rows:
+            halves = {s: [torch.zeros_like(error), torch.zeros_like(error)] for s, error in errors.items()}
         fixed = codebook(len(groups), kind).to(self.device) if kind == 'hadamard' else None
         fields, codes = {}, {}  # per running code sequence: every site's noise field, and the code
+        half_slices = []
 
         for forward in range(passes // n):
             index = range(forward * n, forward * n + n)
+            if half_rows:
+                half_slices.clear()
+                for half, first in enumerate((0, half_rows)):
+                    left = max(0, first - index.start)
+                    right = min(n, first + half_rows - index.start)
+                    if left < right:
+                        half_slices.append((half, slice(left, right)))
             for sequence in dict.fromkeys(p // order for p in index):
                 if sequence not in fields:
                     fields[sequence] = {s: self.noise(self.batch, self.length, width(s)) for s in placed}
@@ -333,24 +353,36 @@ class DUST:
 
             reward = self.clean_loss.unsqueeze(0) - perturbed_loss
             for s, (g, sigma) in placed.items():
-                errors[s] -= torch.einsum(
-                    'nbt,nbtd->btd', (reward * weights[:, g].view(n, 1, 1)).to(self.dtype), noise[s],
-                ).float() / sigma
+                weighted_reward = (reward * weights[:, g].view(n, 1, 1)).to(self.dtype)
+                contribution = torch.einsum('nbt,nbtd->btd', weighted_reward, noise[s]).float() / sigma
+                errors[s] -= contribution
+                for half, rows in half_slices:
+                    if rows.start == 0 and rows.stop == n:
+                        halves[s][half] += contribution
+                    else:
+                        halves[s][half] += torch.einsum(
+                            'nbt,nbtd->btd', weighted_reward[rows], noise[s][rows],
+                        ).float() / sigma
+                del weighted_reward, contribution
             for sequence in [q for q in fields if (q + 1) * order <= (forward + 1) * n]:
                 del fields[sequence], codes[sequence]
 
+        if halves:
+            self._record_split(halves, 2 * half_rows)
         return {s: error / passes for s, error in errors.items()}
 
     def split_statistics(self):
         """The last estimate's split-half measurement, per parameter (or o@ hub site). Empty unless
-        measure_split is on. One host sync; nothing is read back inside the draw loops.
+        the estimate recorded split halves. One host sync; nothing is read back inside the draw loops.
 
         With the estimate g = S / K (S the sum over K draws) and halves A, B of p draws in total:
         - ``variance``: per-draw variance v, where Var(g) = v / K. From E|A - B|^2 = p v.
         - ``signal``: |E g|^2, the squared norm of what is being estimated. From E[a . b], a = A / (p/2).
         - ``cosine``: cosine between the two halves (the proposal's gradient agreement).
         - ``draws``: p, summed over GPUs.
-        Both are in the estimate's raw units (summed over tokens, before the division by valid tokens).
+        For coded estimates the independent samples are sequences. K and p count rows, so the
+        per-draw variance is the variance of a sequence estimate times the code length.
+        Variance and signal are in raw units (summed over tokens, before division by valid tokens).
         Across GPUs the sums are added, so every rank sees the same numbers; the cosine is then of the
         per-GPU halves, pooled.
         """
