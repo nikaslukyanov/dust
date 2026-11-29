@@ -1,0 +1,134 @@
+{
+  "status": "PASS",
+  "upstream": {
+    "commit": "b20f7c03eac630b6441ba6f254128c1761dc45ad",
+    "sha256": {
+      "dust.py": "0a745dbe41c41f5b92f01ed5a51692086c168817ebc3975e1c64eb3e6c182569",
+      "model.py": "80515433dcf4850a317b0a57fadf6db28071b0790c9a24719d51d0fbe6c88377"
+    }
+  },
+  "candidate": {
+    "commit": "db6a248947be40ffbeddffec43601796acc14965",
+    "sha256": {
+      "dust.py": "02c7efbe2dc48fda10d47b6e03535faa1bd96f11a78f2e43a49b8e55fe054c1d",
+      "model.py": "96c83b63457035db87dd9bedba7935c0a15a0a0ed987a899e09d4a566ec35212"
+    }
+  },
+  "device": "cuda",
+  "seed": 42,
+  "slurm_job_id": "14164375",
+  "data_file": "/tmp/dust-upstream-14164375-uas77a/train_1M.pt",
+  "tokens": "1M",
+  "population": 256,
+  "batch_shape": [
+    8,
+    2048
+  ],
+  "batch_sha256": [
+    "e797916a6ed23d40ec23fc63b0658961035154839906d274bd71af9d4e681909",
+    "78e179591e75b4b38aa9df47f401a457ff26c7ab9df3c678f44fc94aa72cd3b4"
+  ],
+  "data_sha256": "f8e6d7380e3ff7a5f90518ad330a724067beacbc32b77a77de8924ac8152c234",
+  "runs": {
+    "upstream": {
+      "implementation": "DUST.step",
+      "runtime": {
+        "device": "cuda:0",
+        "python": "3.11.5",
+        "torch": "2.10.0+cu128",
+        "deterministic": true,
+        "warn_only": false,
+        "matmul_precision": "high",
+        "cublas_workspace_config": ":4096:8",
+        "gpu": "NVIDIA L40S",
+        "cuda": "12.8",
+        "dtype": "torch.bfloat16"
+      },
+      "losses": [
+        8.318514823913574,
+        8.142861366271973
+      ]
+    },
+    "split": {
+      "implementation": "DUST.estimate + DUST.apply",
+      "runtime": {
+        "device": "cuda:0",
+        "python": "3.11.5",
+        "torch": "2.10.0+cu128",
+        "deterministic": true,
+        "warn_only": false,
+        "matmul_precision": "high",
+        "cublas_workspace_config": ":4096:8",
+        "gpu": "NVIDIA L40S",
+        "cuda": "12.8",
+        "dtype": "torch.bfloat16"
+      },
+      "losses": [
+        8.318514823913574,
+        8.142861366271973
+      ]
+    }
+  },
+  "model": {
+    "sequence_len": 2048,
+    "vocab_size": 4096,
+    "n_layer": 8,
+    "n_head": 8,
+    "n_kv_head": 8,
+    "n_embd": 512,
+    "window_pattern": "SSSL"
+  },
+  "recipe": {
+    "writers": [
+      38,
+      32,
+      16,
+      10,
+      6,
+      4,
+      2,
+      2
+    ],
+    "hidden": [
+      38,
+      32,
+      16,
+      10,
+      6,
+      4,
+      2,
+      2
+    ],
+    "hubs": [
+      6,
+      6,
+      4,
+      2,
+      2,
+      2,
+      2,
+      2
+    ],
+    "embedding": 10,
+    "head": 1024,
+    "local": {
+      "q": 2,
+      "v": 20,
+      "gate": 6,
+      "k": 12,
+      "ve": 8
+    },
+    "nrep": 2,
+    "lr": 0.25,
+    "momentum": 0.95,
+    "gamma": 0.98
+  },
+  "local_order": [
+    "q",
+    "v",
+    "gate",
+    "k",
+    "ve"
+  ],
+  "first_difference": null
+}

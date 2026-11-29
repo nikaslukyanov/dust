@@ -172,8 +172,9 @@ file hashes before execution and records candidate file and consumed-batch hashe
 archive and full data-manifest identity with the job. Each output directory must be new. A mismatch
 exits nonzero and identifies the first differing field; child logs and tensor digests remain available.
 Some setup failures can exit before a result JSON is written, so require both a zero process exit
-and a `PASS` result. The default baseline and A/B preflight remain unchanged. CPU verification passed;
-the real L40S check is pending.
+and a `PASS` result. CPU verification passed. The two-update FineWeb check matched exactly on one
+L40S at `db6a248` with the 1M-token recipe and population 256. See the
+[run evidence and pinned Slurm commands](results/upstream-equivalence-verification/README.md).
 
 ## Frozen-model diagnostics
 
