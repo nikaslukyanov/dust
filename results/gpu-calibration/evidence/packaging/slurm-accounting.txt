@@ -1,0 +1,6 @@
+14167477|dust-calibration|COMPLETED|0:0|637|12|64G|billing=12,cpu=12,gres/gpu:l40s=1,gres/gpu=1,mem=64G,node=1|ins039|2026-11-29T00:47:12|2026-11-29T00:57:49
+14167477.batch|batch|COMPLETED|0:0|637|12||cpu=12,gres/gpu:l40s=1,gres/gpu=1,mem=64G,node=1|ins039|2026-11-29T00:47:12|2026-11-29T00:57:49
+14167477.extern|extern|COMPLETED|0:0|637|12||billing=12,cpu=12,gres/gpu:l40s=1,gres/gpu=1,mem=64G,node=1|ins039|2026-11-29T00:47:12|2026-11-29T00:57:49
+14167981|dust-cal-archive|COMPLETED|0:0|38|2|4G|billing=2,cpu=2,mem=4G,node=1|ins075|2026-11-29T01:00:08|2026-11-29T01:00:46
+14167981.batch|batch|COMPLETED|0:0|38|2||cpu=2,mem=4G,node=1|ins075|2026-11-29T01:00:08|2026-11-29T01:00:46
+14167981.extern|extern|COMPLETED|0:0|38|2||billing=2,cpu=2,mem=4G,node=1|ins075|2026-11-29T01:00:08|2026-11-29T01:00:46

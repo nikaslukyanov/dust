@@ -1,0 +1,159 @@
+{
+  "files": {
+    "calibrate.sbatch": {
+      "bytes": 1191,
+      "sha256": "832ee27895c9fa836eb8a6deec72358b07d57a94895b11853429f77ab01740d8"
+    },
+    "source.tar": {
+      "bytes": 4259840,
+      "sha256": "f888eb752fbdfa29cbe08c25c44254805d8964597659dd2f1b9fee8f6ffc95ab"
+    },
+    "launch.json": {
+      "bytes": 3748,
+      "sha256": "120cd602db2fdb07f8786c80f89a62d7ffa2c29d3ae5a90be90e9d71802f3310"
+    },
+    "inputs.sha256": {
+      "bytes": 238,
+      "sha256": "645326cf6a731e6dafa2c688dc5117c4e9cd3cf2335d331d4f7ad54b03e98e70"
+    },
+    "nvidia-smi.txt": {
+      "bytes": 1778,
+      "sha256": "279d9aa91e653a268942da326d1c2bb90731531ec5873e6f4925f76b83a0ac3c"
+    },
+    "environment.txt": {
+      "bytes": 122,
+      "sha256": "11641613b5914d5711245cf4999f2af3deca2a329a7b86cfe9cab87c4099f455"
+    },
+    "job-14167477.log": {
+      "bytes": 1577,
+      "sha256": "a52353a424152268dd1e1add20696c8edfd538ba03d67f503b0037cb5d6e391f"
+    },
+    "stock/manifest.json": {
+      "bytes": 30928,
+      "sha256": "cc6d29ce73df4ea2001919671d3962fc5b71cfb7684134b1c99173b3b82f1990"
+    },
+    "stock/result.json": {
+      "bytes": 3692,
+      "sha256": "31761ebcc37ec63ddacd53b0d5acbec7ee61d4052719f796e9ee43145cb2312c"
+    },
+    "stock/comparison.json": {
+      "bytes": 19154,
+      "sha256": "c1de6d54a288b4da2244bb13c3188030f6ea0dd16988b839f1c6b05ce1530b0c"
+    },
+    "stock/trace-summary.json": {
+      "bytes": 19339,
+      "sha256": "67d87bd08e819823578e8f6f8ede25c08b39d011a2c9a557059421afa83ba07f"
+    },
+    "stock/profile.txt": {
+      "bytes": 5800,
+      "sha256": "42d5a17825c57915dc9ac3d0b7184538c1726aae2c15b83f2c4a3c6469cef4e7"
+    },
+    "stock/trace.json": {
+      "bytes": 206999829,
+      "sha256": "9caee4ed260bc5a3c2df1acdd06a757516315aec6ebf488122889a468d76858b"
+    },
+    "matched/manifest.json": {
+      "bytes": 30951,
+      "sha256": "e30cb4e8cd13fec84a9c2a4deada6e5566908a6243b8cfe4eeb5c8b368e3269e"
+    },
+    "matched/result.json": {
+      "bytes": 3704,
+      "sha256": "9c955f971001b15d2be8318753886ed06ca87369373068a867b35c5dc80f1cec"
+    },
+    "matched/comparison.json": {
+      "bytes": 19161,
+      "sha256": "05a0089335fa99fead719e8f5cc3c0e381395e4d51df3f98d7bd3b0f05fb6e95"
+    },
+    "matched/trace-summary.json": {
+      "bytes": 19304,
+      "sha256": "61128c98c367e5037be6a6d5c7a2e32eee01ec269e2f0ed512ab1f7b46502ec8"
+    },
+    "matched/profile.txt": {
+      "bytes": 5800,
+      "sha256": "add813e6166c2609a9da8cef45aabfdfbfa0bbbb239c3cd290981e92572855b9"
+    },
+    "matched/trace.json": {
+      "bytes": 203509902,
+      "sha256": "4c7ca5f741da57e2bb26df41401fb2b0e6e0f866f102cf89a64ef6c2b32f8c37"
+    },
+    "split/manifest.json": {
+      "bytes": 30961,
+      "sha256": "36f0bbfdb9b34d50cbca6c41b3fac163efbe98695f9c31064cadbd65b2695660"
+    },
+    "split/result.json": {
+      "bytes": 3691,
+      "sha256": "80913bb8f081f90f248244ca2a23249dd14c641f246bf04fba96ee6a221c4e4f"
+    },
+    "split/comparison.json": {
+      "bytes": 19169,
+      "sha256": "75cdb846cd57c8091577734884db73a28caa8fa56d2a576012ea67def69610b2"
+    },
+    "split/trace-summary.json": {
+      "bytes": 19335,
+      "sha256": "77e9359aec3f483fc048a366de743fc64a009818836bbc3bc43babcc3f6a8cad"
+    },
+    "split/profile.txt": {
+      "bytes": 5800,
+      "sha256": "bd36966f30e53c6041714b355e03fe704e5dc26ff4691426ed82c9e809114789"
+    },
+    "split/trace.json": {
+      "bytes": 204978232,
+      "sha256": "300b4f8aa27f7e87d3963bd7356eb8d28bde0932ab5a587c8350b5e0e9e0e7e5"
+    },
+    "hadamard/manifest.json": {
+      "bytes": 31657,
+      "sha256": "16c93fc7ac0216244e190ffb2332619b49f678cc64a8ca148dac9c6422f79c12"
+    },
+    "hadamard/result.json": {
+      "bytes": 3696,
+      "sha256": "144d9efc96bfb2807676f74da12c0dca2ac67977405c6170bc2b9a0170b2edec"
+    },
+    "hadamard/comparison.json": {
+      "bytes": 19188,
+      "sha256": "746479f72ee4b8d5d15d1582966f1a90e10de256955c36aaeaaceab1c2446b72"
+    },
+    "hadamard/trace-summary.json": {
+      "bytes": 19417,
+      "sha256": "9be58034d0a343c1a362f57b17e53b9d04844fc39b33ee858a48d73595eadf68"
+    },
+    "hadamard/profile.txt": {
+      "bytes": 5800,
+      "sha256": "57f2a32f2a842d0c7b015c6375ae6f1e22d352b6993abe89a8d09afdd628a745"
+    },
+    "hadamard/trace.json": {
+      "bytes": 156891943,
+      "sha256": "7c286cbc694868d50bed8e869e164f032f3052053e34f1f0a8691633c94a7d62"
+    },
+    "rademacher/manifest.json": {
+      "bytes": 31659,
+      "sha256": "5a7a73df709fdb0eab9d86f7a41c4b6f73ae71a5ef22cba4fb3830da893ab1f3"
+    },
+    "rademacher/result.json": {
+      "bytes": 3687,
+      "sha256": "33d499f75af6a0434d0d56d2bad6ae9ac5ec62d213ab2d54a8e3f6786768ea65"
+    },
+    "rademacher/comparison.json": {
+      "bytes": 19120,
+      "sha256": "96a084fb5a52acb96f59ec8560f810ab0f12dbce3916c0c3c51a442d98d86f0b"
+    },
+    "rademacher/trace-summary.json": {
+      "bytes": 19229,
+      "sha256": "70f438513ed881a174d062d76045ec76bb68ec30f5e51c8681c56445ca9add9a"
+    },
+    "rademacher/profile.txt": {
+      "bytes": 5800,
+      "sha256": "c8b8f73090b85b96a010afdf0d121c5ba5c6d840ab6e3744a7089c22fa439761"
+    },
+    "rademacher/trace.json": {
+      "bytes": 157776095,
+      "sha256": "5f2cea074b6c8219353b1653711dd1559a3ed5fad26b44c821d2288059d9fb9e"
+    }
+  },
+  "archive": {
+    "name": "records.tar.gz",
+    "bytes": 65580030,
+    "sha256": "9ab3bbc44462998d5df3c335bcaa560746da0531513fb9d5e47ae7531b68e649"
+  },
+  "source_commit": "77e0ca3140b7f3b4a3b0c3a5a2a975881d237ba6",
+  "scope": "Complete capture record packaging and byte identity only; independent scientific audit follows"
+}

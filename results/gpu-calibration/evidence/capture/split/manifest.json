@@ -1,0 +1,940 @@
+{
+  "schema_version": 2,
+  "command": "calibrate",
+  "mode": "l40s",
+  "config": {
+    "sequence_len": 2048,
+    "vocab_size": 4096,
+    "n_layer": 8,
+    "n_head": 8,
+    "n_kv_head": 8,
+    "n_embd": 512,
+    "window_pattern": "SSSL",
+    "batch_size": 8
+  },
+  "seed": 42,
+  "options": {
+    "case": "split",
+    "warmup": 3,
+    "repeats": 5
+  },
+  "data_dir": "/tmp/dust-calibration-14167477-2CMW1L",
+  "checkpoint": null,
+  "execution": {
+    "suffix": true,
+    "world": 1,
+    "multiplex": null,
+    "precision": "bf16",
+    "float32_matmul_precision": "high",
+    "perturbation_rng": {
+      "initial_seed": 45,
+      "reseed_before_estimate": false
+    },
+    "split": true,
+    "collector": "kineto",
+    "active": 1,
+    "scope": "estimate"
+  },
+  "recipes": [
+    {
+      "population": 256,
+      "requested_recipe": {
+        "writers": [
+          36,
+          32,
+          16,
+          8,
+          8,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          36,
+          32,
+          16,
+          8,
+          8,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "recipe": {
+        "writers": [
+          36,
+          32,
+          16,
+          8,
+          8,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          36,
+          32,
+          16,
+          8,
+          8,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "analytic_cost": {
+        "needed": {
+          "suffix": true,
+          "world": 1,
+          "batch": 8,
+          "draws": {
+            "writers": 112,
+            "hidden": 112,
+            "hubs": 22,
+            "embedding": 10,
+            "head": 1024,
+            "q": 16,
+            "v": 160,
+            "gate": 24,
+            "k": 96,
+            "ve": 32,
+            "scalars": 8
+          },
+          "total_draws": 1616,
+          "population_K": 256,
+          "flops_total": 261611239505920.0,
+          "flops_per_group": {
+            "writers": 100174642806784.0,
+            "hidden": 100174642806784.0,
+            "hubs": 16512421199872.0,
+            "embedding": 11168760463360,
+            "head": 4398046511104.0,
+            "q": 670568546304.0,
+            "v": 4693979824128.0,
+            "gate": 842400792576.0,
+            "k": 2905797033984.0,
+            "ve": 1083086733312.0,
+            "scalars": 17870016741376
+          },
+          "flops_clean_forward": 1116876046336,
+          "forward_equivalents": 234.23480194078502,
+          "forward_equivalents_per_gpu": 234.23480194078502,
+          "direct_forwards": 256,
+          "count": "needed",
+          "flops_total_executed": 346483601702912.0,
+          "note": "forward_equivalents = update FLOPs / one clean forward. population_K excludes head, attention-internal and scalar draws. Every direct draw pays a full head recompute, which suffix caching does not remove. FLOPs predict wall-clock only when the step is GPU-bound; DUST issues many tiny forwards through Python hooks, so confirm with profiling.launch_bound_test before reading forward_equivalents as time.",
+          "accounting_version": "local-attention-baselines-v1"
+        },
+        "dense_executed": {
+          "suffix": true,
+          "world": 1,
+          "batch": 8,
+          "draws": {
+            "writers": 112,
+            "hidden": 112,
+            "hubs": 22,
+            "embedding": 10,
+            "head": 1024,
+            "q": 16,
+            "v": 160,
+            "gate": 24,
+            "k": 96,
+            "ve": 32,
+            "scalars": 8
+          },
+          "total_draws": 1616,
+          "population_K": 256,
+          "flops_total": 346483601702912.0,
+          "flops_per_group": {
+            "writers": 128642860449792.0,
+            "hidden": 128642860449792.0,
+            "hubs": 21096879357952.0,
+            "embedding": 14431090114560,
+            "head": 4398046511104.0,
+            "q": 1649267441664.0,
+            "v": 11544872091648.0,
+            "gate": 1924145348608.0,
+            "k": 7146825580544.0,
+            "ve": 2473901162496.0,
+            "scalars": 23089744183296
+          },
+          "flops_clean_forward": 1443109011456,
+          "forward_equivalents": 240.0952380952381,
+          "forward_equivalents_per_gpu": 240.0952380952381,
+          "direct_forwards": 256,
+          "count": "executed",
+          "flops_total_executed": 346483601702912.0,
+          "note": "forward_equivalents = update FLOPs / one clean forward. population_K excludes head, attention-internal and scalar draws. Every direct draw pays a full head recompute, which suffix caching does not remove. FLOPs predict wall-clock only when the step is GPU-bound; DUST issues many tiny forwards through Python hooks, so confirm with profiling.launch_bound_test before reading forward_equivalents as time.",
+          "accounting_version": "local-attention-baselines-v1"
+        }
+      },
+      "coded_direct": null,
+      "detailed_roofline_hypotheses": {
+        "efficient": {
+          "hardware": {
+            "name": "L40S-48GB",
+            "bf16_flops": 362050000000000.0,
+            "tf32_flops": 183000000000000.0,
+            "fp32_flops": 91600000000000.0,
+            "launch_s": 5e-06,
+            "dram_bytes_per_s": 864000000000.0
+          },
+          "settings": {
+            "world": 1,
+            "batch": 8,
+            "suffix": true,
+            "attention": "efficient",
+            "nrep": 2,
+            "scope": "estimate",
+            "split": true,
+            "multiplex": null,
+            "excluded": [
+              "communication",
+              "split_statistics host readout",
+              "Python allocator decisions"
+            ],
+            "byte_basis": "analytic logical operand bytes",
+            "kernel_basis": "approximate operation count",
+            "tf32_assumption": "float32_matmul_precision=high"
+          },
+          "phases": {
+            "clean": {
+              "name": "clean",
+              "flops": 1445085053952,
+              "nbytes": 19265495040,
+              "kernels": 444,
+              "syncs": 0,
+              "compute_s": 0.004007237318511701,
+              "memory_s": 0.02229802666666667,
+              "roofline_s": 0.023127618145360324,
+              "launch_s": 0.00222,
+              "predicted_s": 0.023127618145360324,
+              "bandwidth_bound_share": 0.9261376887231162,
+              "regime": "bandwidth",
+              "intensity": 75.00897594126914,
+              "top_ops": [
+                [
+                  "capture input cast",
+                  0.0042671217777777775,
+                  "bandwidth"
+                ],
+                [
+                  "rotary",
+                  0.0027962026666666666,
+                  "bandwidth"
+                ],
+                [
+                  "relu squared",
+                  0.0024855134814814814,
+                  "bandwidth"
+                ]
+              ]
+            },
+            "direct": {
+              "name": "direct",
+              "flops": 259416196216736,
+              "nbytes": 2961154753664,
+              "kernels": 36736,
+              "syncs": 0,
+              "compute_s": 0.7236341587611581,
+              "memory_s": 3.4272624463703703,
+              "roofline_s": 3.581138506309289,
+              "launch_s": 0.18368,
+              "predicted_s": 3.581138506309289,
+              "bandwidth_bound_share": 0.9135011510837018,
+              "regime": "bandwidth",
+              "intensity": 87.60642985502398,
+              "top_ops": [
+                [
+                  "rotary",
+                  0.49213166933333335,
+                  "bandwidth"
+                ],
+                [
+                  "relu squared",
+                  0.4374503727407407,
+                  "bandwidth"
+                ],
+                [
+                  "logit soft cap",
+                  0.41756626488888887,
+                  "bandwidth"
+                ]
+              ]
+            },
+            "embedding": {
+              "name": "embedding",
+              "flops": 14444796220412,
+              "nbytes": 152375107632,
+              "kernels": 2029,
+              "syncs": 0,
+              "compute_s": 0.04000490981955003,
+              "memory_s": 0.17636007827777778,
+              "roofline_s": 0.18506862713878838,
+              "launch_s": 0.010145000000000001,
+              "predicted_s": 0.18506862713878838,
+              "bandwidth_bound_share": 0.9076958987076492,
+              "regime": "bandwidth",
+              "intensity": 94.7976112692732,
+              "top_ops": [
+                [
+                  "rotary",
+                  0.027962026666666667,
+                  "bandwidth"
+                ],
+                [
+                  "relu squared",
+                  0.024855134814814814,
+                  "bandwidth"
+                ],
+                [
+                  "logit soft cap",
+                  0.01864135111111111,
+                  "bandwidth"
+                ]
+              ]
+            },
+            "hubs": {
+              "name": "hubs",
+              "flops": 21118825111284,
+              "nbytes": 242498271376,
+              "kernels": 3008,
+              "syncs": 0,
+              "compute_s": 0.058502954943154606,
+              "memory_s": 0.28066929557407405,
+              "roofline_s": 0.2931767568652803,
+              "launch_s": 0.015040000000000001,
+              "predicted_s": 0.2931767568652803,
+              "bandwidth_bound_share": 0.9119517630712887,
+              "regime": "bandwidth",
+              "intensity": 87.08855940065115,
+              "top_ops": [
+                [
+                  "logit soft cap",
+                  0.041010972444444446,
+                  "bandwidth"
+                ],
+                [
+                  "rotary",
+                  0.039845888,
+                  "bandwidth"
+                ],
+                [
+                  "relu squared",
+                  0.03541856711111111,
+                  "bandwidth"
+                ]
+              ]
+            },
+            "head": {
+              "name": "head",
+              "flops": 99069460480,
+              "nbytes": 361121185792,
+              "kernels": 13321,
+              "syncs": 0,
+              "compute_s": 0.000636797212099019,
+              "memory_s": 0.4179643354074074,
+              "roofline_s": 0.41798061730335395,
+              "launch_s": 0.06660500000000001,
+              "predicted_s": 0.41798061730335395,
+              "bandwidth_bound_share": 0.9991015940673525,
+              "regime": "bandwidth",
+              "intensity": 0.2743385444493484,
+              "top_ops": [
+                [
+                  "head jitter",
+                  0.12924670103703703,
+                  "bandwidth"
+                ],
+                [
+                  "head slab cap",
+                  0.1193046471111111,
+                  "bandwidth"
+                ],
+                [
+                  "head slab partition",
+                  0.05965232355555555,
+                  "bandwidth"
+                ]
+              ]
+            },
+            "local": {
+              "name": "local",
+              "flops": 25145053282304,
+              "nbytes": 298139521024,
+              "kernels": 5596,
+              "syncs": 0,
+              "compute_s": 0.07065282791760603,
+              "memory_s": 0.3450688900740741,
+              "roofline_s": 0.3835342653699683,
+              "launch_s": 0.02798,
+              "predicted_s": 0.3835342653699683,
+              "bandwidth_bound_share": 0.8218402385614575,
+              "regime": "bandwidth",
+              "intensity": 84.33988622487873,
+              "top_ops": [
+                [
+                  "attention (efficient) (local)",
+                  0.06833037322182019,
+                  "compute"
+                ],
+                [
+                  "local rotary+norm",
+                  0.05437060740740741,
+                  "bandwidth"
+                ],
+                [
+                  "local jitter",
+                  0.040389594074074074,
+                  "bandwidth"
+                ]
+              ]
+            },
+            "scalars": {
+              "name": "scalars",
+              "flops": 23111529545984,
+              "nbytes": 249261328384,
+              "kernels": 6336,
+              "syncs": 8,
+              "compute_s": 0.06400846830527018,
+              "memory_s": 0.28849690785185184,
+              "roofline_s": 0.3017703715109503,
+              "launch_s": 0.03168,
+              "predicted_s": 0.3017703715109503,
+              "bandwidth_bound_share": 0.9094273266395326,
+              "regime": "bandwidth",
+              "intensity": 92.72007694021228,
+              "top_ops": [
+                [
+                  "rotary",
+                  0.044739242666666665,
+                  "bandwidth"
+                ],
+                [
+                  "relu squared",
+                  0.0397682157037037,
+                  "bandwidth"
+                ],
+                [
+                  "logit soft cap",
+                  0.029826161777777777,
+                  "bandwidth"
+                ]
+              ]
+            },
+            "readout": {
+              "name": "readout",
+              "flops": 16384,
+              "nbytes": 131072,
+              "kernels": 3,
+              "syncs": 2,
+              "compute_s": 1.788646288209607e-10,
+              "memory_s": 1.517037037037037e-07,
+              "roofline_s": 1.517037037037037e-07,
+              "launch_s": 1.5000000000000002e-05,
+              "predicted_s": 1.5000000000000002e-05,
+              "bandwidth_bound_share": 1.0,
+              "regime": "launch",
+              "intensity": 0.125,
+              "top_ops": [
+                [
+                  "train-loss readout",
+                  1.517037037037037e-07,
+                  "bandwidth"
+                ]
+              ]
+            }
+          },
+          "total": {
+            "name": "total",
+            "flops": 344780554907536,
+            "nbytes": 4283815793984,
+            "kernels": 67473,
+            "syncs": 10,
+            "compute_s": 0.9614473544562149,
+            "memory_s": 4.958120131925926,
+            "roofline_s": 5.185796914346695,
+            "launch_s": 0.337365,
+            "predicted_s": 5.185796914346695,
+            "bandwidth_bound_share": 0.9131460498727118,
+            "regime": "bandwidth",
+            "intensity": 80.48444925940336,
+            "top_ops": [
+              [
+                "rotary",
+                0.49213166933333335,
+                "bandwidth"
+              ],
+              [
+                "relu squared",
+                0.4374503727407407,
+                "bandwidth"
+              ],
+              [
+                "logit soft cap",
+                0.41756626488888887,
+                "bandwidth"
+              ]
+            ]
+          },
+          "weight_byte_share": 0.006072643740781997,
+          "predicted_mfu": 0.18363637345821326
+        },
+        "math": {
+          "hardware": {
+            "name": "L40S-48GB",
+            "bf16_flops": 362050000000000.0,
+            "tf32_flops": 183000000000000.0,
+            "fp32_flops": 91600000000000.0,
+            "launch_s": 5e-06,
+            "dram_bytes_per_s": 864000000000.0
+          },
+          "settings": {
+            "world": 1,
+            "batch": 8,
+            "suffix": true,
+            "attention": "math",
+            "nrep": 2,
+            "scope": "estimate",
+            "split": true,
+            "multiplex": null,
+            "excluded": [
+              "communication",
+              "split_statistics host readout",
+              "Python allocator decisions"
+            ],
+            "byte_basis": "analytic logical operand bytes",
+            "kernel_basis": "approximate operation count",
+            "tf32_assumption": "float32_matmul_precision=high"
+          },
+          "phases": {
+            "clean": {
+              "name": "clean",
+              "flops": 1449346466816,
+              "nbytes": 49162493952,
+              "kernels": 460,
+              "syncs": 0,
+              "compute_s": 0.004053759293009517,
+              "memory_s": 0.05690103466666667,
+              "roofline_s": 0.056911224073764304,
+              "launch_s": 0.0023000000000000004,
+              "predicted_s": 0.056911224073764304,
+              "bandwidth_bound_share": 0.9966648654044619,
+              "regime": "bandwidth",
+              "intensity": 29.480735217197793,
+              "top_ops": [
+                [
+                  "attention mask add",
+                  0.014913080888888888,
+                  "bandwidth"
+                ],
+                [
+                  "attention softmax",
+                  0.009942053925925926,
+                  "bandwidth"
+                ],
+                [
+                  "attention scores",
+                  0.005281716148148148,
+                  "bandwidth"
+                ]
+              ]
+            },
+            "direct": {
+              "name": "direct",
+              "flops": 260169157670816,
+              "nbytes": 8237790512256,
+              "kernels": 38144,
+              "syncs": 0,
+              "compute_s": 0.7318542619716384,
+              "memory_s": 9.534479759555555,
+              "roofline_s": 9.537305892819504,
+              "launch_s": 0.19072000000000003,
+              "predicted_s": 9.537305892819504,
+              "bandwidth_bound_share": 0.9955420663708223,
+              "regime": "bandwidth",
+              "intensity": 31.582395459527913,
+              "top_ops": [
+                [
+                  "attention mask add",
+                  2.6247022364444446,
+                  "bandwidth"
+                ],
+                [
+                  "attention softmax",
+                  1.749801490962963,
+                  "bandwidth"
+                ],
+                [
+                  "attention scores",
+                  0.929582042074074,
+                  "bandwidth"
+                ]
+              ]
+            },
+            "embedding": {
+              "name": "embedding",
+              "flops": 14487578121212,
+              "nbytes": 452183957552,
+              "kernels": 2109,
+              "syncs": 0,
+              "compute_s": 0.04047196113832732,
+              "memory_s": 0.5233610619814815,
+              "roofline_s": 0.5234872286450506,
+              "launch_s": 0.010545,
+              "predicted_s": 0.5234872286450506,
+              "bandwidth_bound_share": 0.9963741886736357,
+              "regime": "bandwidth",
+              "intensity": 32.039124518357035,
+              "top_ops": [
+                [
+                  "attention mask add",
+                  0.14913080888888888,
+                  "bandwidth"
+                ],
+                [
+                  "attention softmax",
+                  0.09942053925925926,
+                  "bandwidth"
+                ],
+                [
+                  "attention scores",
+                  0.05281716148148148,
+                  "bandwidth"
+                ]
+              ]
+            },
+            "hubs": {
+              "name": "hubs",
+              "flops": 21179789319924,
+              "nbytes": 669725882512,
+              "kernels": 3122,
+              "syncs": 0,
+              "compute_s": 0.059168503072412254,
+              "memory_s": 0.7751456973518519,
+              "roofline_s": 0.7754232640117039,
+              "launch_s": 0.01561,
+              "predicted_s": 0.7754232640117039,
+              "bandwidth_bound_share": 0.9946148829626044,
+              "regime": "bandwidth",
+              "intensity": 31.624564426990776,
+              "top_ops": [
+                [
+                  "attention mask add",
+                  0.21251140266666665,
+                  "bandwidth"
+                ],
+                [
+                  "attention softmax",
+                  0.14167426844444445,
+                  "bandwidth"
+                ],
+                [
+                  "attention scores",
+                  0.07526445511111111,
+                  "bandwidth"
+                ]
+              ]
+            },
+            "head": {
+              "name": "head",
+              "flops": 99069460480,
+              "nbytes": 361121185792,
+              "kernels": 13321,
+              "syncs": 0,
+              "compute_s": 0.000636797212099019,
+              "memory_s": 0.4179643354074074,
+              "roofline_s": 0.41798061730335395,
+              "launch_s": 0.06660500000000001,
+              "predicted_s": 0.41798061730335395,
+              "bandwidth_bound_share": 0.9991015940673525,
+              "regime": "bandwidth",
+              "intensity": 0.2743385444493484,
+              "top_ops": [
+                [
+                  "head jitter",
+                  0.12924670103703703,
+                  "bandwidth"
+                ],
+                [
+                  "head slab cap",
+                  0.1193046471111111,
+                  "bandwidth"
+                ],
+                [
+                  "head slab partition",
+                  0.05965232355555555,
+                  "bandwidth"
+                ]
+              ]
+            },
+            "local": {
+              "name": "local",
+              "flops": 25337504727040,
+              "nbytes": 1646943801344,
+              "kernels": 5988,
+              "syncs": 0,
+              "compute_s": 0.07275382622258418,
+              "memory_s": 1.9061849552592594,
+              "roofline_s": 1.9061849552592596,
+              "launch_s": 0.02994,
+              "predicted_s": 1.9061849552592596,
+              "bandwidth_bound_share": 1.0,
+              "regime": "bandwidth",
+              "intensity": 15.384559391986024,
+              "top_ops": [
+                [
+                  "attention mask add (local)",
+                  0.67108864,
+                  "bandwidth"
+                ],
+                [
+                  "attention softmax (local)",
+                  0.4473924266666667,
+                  "bandwidth"
+                ],
+                [
+                  "attention scores (local)",
+                  0.23767722666666666,
+                  "bandwidth"
+                ]
+              ]
+            },
+            "scalars": {
+              "name": "scalars",
+              "flops": 23179712151808,
+              "nbytes": 727613310976,
+              "kernels": 6592,
+              "syncs": 8,
+              "compute_s": 0.06475281989723525,
+              "memory_s": 0.8421450358518519,
+              "roofline_s": 0.842308066365414,
+              "launch_s": 0.03296,
+              "predicted_s": 0.842308066365414,
+              "bandwidth_bound_share": 0.9963945430445303,
+              "regime": "bandwidth",
+              "intensity": 31.857185406236436,
+              "top_ops": [
+                [
+                  "attention mask add",
+                  0.2386092942222222,
+                  "bandwidth"
+                ],
+                [
+                  "attention softmax",
+                  0.1590728628148148,
+                  "bandwidth"
+                ],
+                [
+                  "attention scores",
+                  0.08450745837037037,
+                  "bandwidth"
+                ]
+              ]
+            },
+            "readout": {
+              "name": "readout",
+              "flops": 16384,
+              "nbytes": 131072,
+              "kernels": 3,
+              "syncs": 2,
+              "compute_s": 1.788646288209607e-10,
+              "memory_s": 1.517037037037037e-07,
+              "roofline_s": 1.517037037037037e-07,
+              "launch_s": 1.5000000000000002e-05,
+              "predicted_s": 1.5000000000000002e-05,
+              "bandwidth_bound_share": 1.0,
+              "regime": "launch",
+              "intensity": 0.125,
+              "top_ops": [
+                [
+                  "train-loss readout",
+                  1.517037037037037e-07,
+                  "bandwidth"
+                ]
+              ]
+            }
+          },
+          "total": {
+            "name": "total",
+            "flops": 345902157934480,
+            "nbytes": 12144541275456,
+            "kernels": 69739,
+            "syncs": 10,
+            "compute_s": 0.9736919289861715,
+            "memory_s": 14.056182031777778,
+            "roofline_s": 14.059601400181752,
+            "launch_s": 0.34869500000000003,
+            "predicted_s": 14.059601400181752,
+            "bandwidth_bound_share": 0.9962877527979664,
+            "regime": "bandwidth",
+            "intensity": 28.482109788168362,
+            "top_ops": [
+              [
+                "attention mask add",
+                2.6247022364444446,
+                "bandwidth"
+              ],
+              [
+                "attention softmax",
+                1.749801490962963,
+                "bandwidth"
+              ],
+              [
+                "attention scores",
+                0.929582042074074,
+                "bandwidth"
+              ]
+            ]
+          },
+          "weight_byte_share": 0.0021420395038365277,
+          "predicted_mfu": 0.06795348137268745
+        }
+      }
+    }
+  ],
+  "reproduction_argv": [
+    "/insomnia001/home/pts2125/hpml/dust/.venv/baseline-cu128/bin/python",
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/calibration-77e0ca3-20261129/source/scripts/gpu_diagnostics.py",
+    "calibrate",
+    "--case",
+    "split",
+    "--seed",
+    "42",
+    "--warmup",
+    "3",
+    "--repeats",
+    "5",
+    "--output",
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/calibration-77e0ca3-20261129/split",
+    "--data-dir",
+    "/tmp/dust-calibration-14167477-2CMW1L"
+  ],
+  "cwd": "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/calibration-77e0ca3-20261129/source",
+  "source": {
+    "commit": "77e0ca3140b7f3b4a3b0c3a5a2a975881d237ba6",
+    "files": {
+      "dust.py": "7de4c7c39fa4f6db47728a081215b33c28fd9dad0be967659f131cc9e964890c",
+      "model.py": "96c83b63457035db87dd9bedba7935c0a15a0a0ed987a899e09d4a566ec35212",
+      "requirements.txt": "1dbe24f35ad8d47aeeff3b482d0fe2d5115cd1c879a153caf53caffb14830f98",
+      "scripts/diagnostics_gpu.sbatch": "3f499d1e27694beea972d18b1a4cbb39f957e922f021da41328691ef51a22922",
+      "scripts/ab_experiment.py": "46686915dca570015b4005c7d644eabc9d4d353bede3d4a1430698583bfc8e40",
+      "scripts/ab_results.py": "8d2bda427ca4cabce5c0a09597f01f7f28b4f91c4f7f35ab0edc7862f7fd929b",
+      "scripts/check_baseline_results.py": "db5e58edeaa3e7ead1d9556640d540081100f0ba5f0f2001e8779a4ebb665dca",
+      "scripts/gpu_diagnostics.py": "e569000d7fda40f865d9da728ed2c7489d24c87ac811626ffe2a3495b7f55d31",
+      "scripts/launch_ab.py": "2cc9e00bfac5bae9a8b23dca558c8279732690607a2807825acd8c5ab990abfb",
+      "scripts/launch_diagnostics.py": "c6138f2411ee0007892008a222f0561c582b65cad0ed4467569b928dd2b5dc5f",
+      "scripts/summarize_trace.py": "678c5083a1a538f090265effec4ada15150942b6e3968dbe4703d9bcbb99a79e",
+      "scripts/verify_data.py": "802d428d88cb763ecc99c34f67590b90ff85b4887b1fdac2d73bd28582e4b246",
+      "new_implementation/accounting.py": "66b5acbb26719f70f9eb02bb19c228bf985e7b74d05a6099768db4f9f47acdbc",
+      "new_implementation/allocation.py": "dd62c526b2dbb8f795944776191a8986b7578ad4f6c07863e61dc8a15f20a02b",
+      "new_implementation/calibration.py": "5709da587d820cd78ded318e69093bd58467d00917361da4047f0aa0e237facd",
+      "new_implementation/checkpoint.py": "8490b4ab2aeb1fa0841d62d7ea41efe38b68562f9fd10c03f2625b1a28b53e2e",
+      "new_implementation/gradient_check.py": "120d6987968d7c171aa9b78e50e2c9210b7a2d5d1c757b69fbfb67add53bc24e",
+      "new_implementation/groups.py": "f57dc40e507e7262cc40f592b7f5884cba9f18b5bc4e963c5ae03cc61f4bec61",
+      "new_implementation/multiplexing.py": "65c859122452850609672e7189b8045502cd68d4efa5f1f621ff8aa38df71140",
+      "new_implementation/profiling.py": "161ae399c2d4b3ea64cabc41d550dbd555afacbb6741309b093ab4a29dc86beb",
+      "new_implementation/quality_metrics.py": "db2c47d6ad543b47d3a7e453e7ceac5108d3aaaac3c5dd7c76bddd3d7188325d",
+      "new_implementation/roofline.py": "da8ddb8915fee91cb43d9704cf79082af5f770011a543b49b869b7e75172c8c5",
+      "new_implementation/run_metrics.py": "127b4f7bacbb4b6d797be7f12156435ac81782d68f67e05d3748dc091efb782f",
+      "new_implementation/toy.py": "972db49bcc40fa48b40c432957b270dd02acc72b5eb3316da7a686a179aa4395",
+      "new_implementation/trace_summary.py": "56aee659deed76e91652f92b46e1277efb436027b853accda8a579dbd91a1e2b",
+      "new_implementation/tracking.py": "be370755cb3f5bc60df294b370685c63d1ad8b9666bdf9c179177603b8e9875d"
+    },
+    "launch_sha256": "120cd602db2fdb07f8786c80f89a62d7ffa2c29d3ae5a90be90e9d71802f3310"
+  },
+  "runtime": {
+    "device": "cuda:0",
+    "python": "3.11.5",
+    "torch": "2.10.0+cu128",
+    "system": "Linux",
+    "architecture": "x86_64",
+    "torch_threads": 11,
+    "gpu": "NVIDIA L40S",
+    "gpu_memory_bytes": 47803596800,
+    "compute_capability": [
+      8,
+      9
+    ],
+    "cuda": "12.8",
+    "cuda_visible_devices": "0",
+    "float32_matmul_precision": "high",
+    "deterministic_algorithms": false,
+    "cuda_matmul_allow_tf32": true,
+    "cudnn": {
+      "enabled": true,
+      "deterministic": false,
+      "benchmark": false,
+      "allow_tf32": true
+    }
+  },
+  "data": {
+    "manifest_sha256": "72ef758235245db94b56c3958dca85d1f3b81cdc623b3ed17c82199bdda2d215",
+    "tokenizer_sha256": "a15168ae52f4a1b1c80b270a5e18a2ce3e038b5e3772a1ad3982044602da0ae7",
+    "files": {
+      "train_1M.pt": "f9996e06a0a617c5acf25e3454ccfbbe550db89f1ab0d587fe7d48b7d38efd7d"
+    },
+    "source": "train_1M.pt",
+    "first_row": 0,
+    "row_count": 8,
+    "tensor_sha256": "1e204526b83e3fa1e27e5f0aa50f35129fff84b34bbfb7d2e4993acb6a3e8951",
+    "shape": [
+      8,
+      2049
+    ],
+    "dtype": "torch.int64"
+  },
+  "model_state": {
+    "sha256": "65daa6215b6ef81e805a1a7f4acf5240963639f6fcdd6f6c9396ebde6e6ef026",
+    "initialization": "seeded",
+    "model_seed": 42,
+    "checkpoint": null,
+    "scope": "Model state dict in sorted key order with dtype and shape."
+  }
+}
