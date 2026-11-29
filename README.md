@@ -407,6 +407,11 @@ initialization and the toy batch. Use `--seeds` for perturbations and repeat `--
 include more models. Models and batches remain frozen, so the perturbation seeds are repetitions
 on one model and batch per state.
 
+Run from a Git checkout whose diagnostic source files match HEAD. For a Git-free staging
+directory named `source`, keep the original `git archive --format=tar` as `source.tar` beside it
+with `launch.json` containing the archive's commit and `source_archive_sha256`. The command
+checks the loaded project modules and the source snapshot before and after the comparison.
+
 Each new output directory contains `manifest.json` and `result.json`. The manifest records the
 source, runtime, data, and planned cells. The result records checkpoint, parameter, buffer, and
 batch hashes plus raw observations and summaries. A failure preserves finished cells and marks

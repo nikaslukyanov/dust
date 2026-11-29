@@ -1,12 +1,17 @@
 """Compare two-group DUST estimators on one frozen batch per model state."""
 import argparse
 from dataclasses import asdict
+import hashlib
+from io import BytesIO
 from itertools import groupby, product
 import json
 import math
 import os
 from pathlib import Path
+import re
+import subprocess
 import sys
+import tarfile
 
 if __name__ == '__main__':
     if '--toy' in sys.argv[1:]:
@@ -16,17 +21,77 @@ if __name__ == '__main__':
 
 import torch
 
-from gpu_diagnostics import (
-    ROOT, TRAIN_FILE, error_details, frozen_rows, model_state_hash, source_identity,
-)
-from ab_experiment import actual_runtime, validate_seeds, write_json
-from dust import GPTConfig, data_hash, make_model
-from multiplex_experiment import METHODS, run_frozen_comparison, work_counts
-from multiplexing import KINDS, code_length
-from toy import TOY_BATCH, TOY_CONFIG
-from verify_data import sha256, verify_data
+SCRIPT = Path(__file__).resolve()
+ROOT = SCRIPT.parents[1]
+sys.path[:0] = [str(ROOT), str(ROOT / 'new_implementation'), str(ROOT / 'scripts')]
+cache_prefix, dont_write_bytecode = sys.pycache_prefix, sys.dont_write_bytecode
+# Python's bytecode cache mirror cannot exist beneath a regular file.
+sys.pycache_prefix = str(SCRIPT)
+sys.dont_write_bytecode = True
+try:
+    from gpu_diagnostics import TRAIN_FILE, error_details, frozen_rows, model_state_hash, source_identity
+    from ab_experiment import actual_runtime, validate_seeds, write_json
+    from dust import GPTConfig, data_hash, make_model
+    from multiplex_experiment import METHODS, run_frozen_comparison, work_counts
+    from multiplexing import KINDS, code_length
+    from toy import TOY_BATCH, TOY_CONFIG
+    from verify_data import sha256, verify_data
+finally:
+    sys.pycache_prefix, sys.dont_write_bytecode = cache_prefix, dont_write_bytecode
 
 SOURCE_FILES = ('scripts/multiplex_diagnostics.py', 'new_implementation/multiplex_experiment.py')
+
+
+def checked_archive(source):
+    if source['launch_sha256'] is None:
+        raise RuntimeError('Use a Git checkout or a source directory beside launch.json and source.tar')
+    launch_bytes = (ROOT.parent / 'launch.json').read_bytes()
+    launch = json.loads(launch_bytes)
+    commit = source['commit']
+    if launch.get('commit') != commit or hashlib.sha256(launch_bytes).hexdigest() != source['launch_sha256']:
+        raise RuntimeError('launch.json changed during source verification')
+    archive_bytes = (ROOT.parent / 'source.tar').read_bytes()
+    archive_sha256 = hashlib.sha256(archive_bytes).hexdigest()
+    if archive_sha256 != launch.get('source_archive_sha256'):
+        raise RuntimeError('source.tar does not match launch.json source_archive_sha256')
+    with tarfile.open(fileobj=BytesIO(archive_bytes), mode='r:') as archive:
+        archive_commit = archive.pax_headers.get('comment', '')
+        if not re.fullmatch(r'[0-9a-f]{40}|[0-9a-f]{64}', archive_commit) or archive_commit != commit:
+            raise RuntimeError('source.tar Git commit does not match launch.json commit')
+        for name, digest in source['files'].items():
+            try:
+                member = archive.getmember(name)
+            except KeyError as error:
+                raise RuntimeError(f'source.tar is missing {name}') from error
+            if not member.isfile():
+                raise RuntimeError(f'source.tar must contain a regular file for {name}')
+            with archive.extractfile(member) as content:
+                if hashlib.sha256(content.read()).hexdigest() != digest:
+                    raise RuntimeError(f'Diagnostic source differs from source.tar: {name}')
+    return archive_sha256
+
+
+def checked_source():
+    source = source_identity(extra_files=SOURCE_FILES)
+    for name in source['files']:
+        path = Path(name)
+        module = sys.modules.get(path.stem) if path.suffix == '.py' else None
+        if module is None:
+            continue
+        origin = getattr(getattr(module, '__spec__', None), 'origin', None)
+        if origin is None or Path(origin).resolve() != ROOT / path:
+            raise RuntimeError(f'Loaded {path.stem} from {origin}, expected {ROOT / path}')
+
+    if (ROOT / '.git').exists():
+        commit = source['commit']
+        for name, digest in source['files'].items():
+            blob = subprocess.run(['git', '-C', str(ROOT), 'cat-file', 'blob', f'{commit}:{name}'],
+                                  capture_output=True)
+            if blob.returncode or hashlib.sha256(blob.stdout).hexdigest() != digest:
+                raise RuntimeError(f'Diagnostic source differs from HEAD {commit}: {name}')
+    else:
+        source['source_archive_sha256'] = checked_archive(source)
+    return source
 
 
 def parse_args(argv):
@@ -134,7 +199,7 @@ def run(args, config, plan, argv):
     output = args.output
     output.mkdir(parents=True, exist_ok=False)
     manifest_path, result_path = output / 'manifest.json', output / 'result.json'
-    manifest = dict(**plan, reproduction_argv=[sys.executable, str(Path(__file__).resolve()), *argv],
+    manifest = dict(**plan, reproduction_argv=[sys.executable, str(SCRIPT), *argv],
                     cwd=str(Path.cwd()))
     result = dict(schema_version=1, status='partial', frozen_states=[],
                   cells=[dict(**cell, status='pending', samples=[]) for cell in plan['cells']])
@@ -146,7 +211,7 @@ def run(args, config, plan, argv):
     persist()
     precision = torch.get_float32_matmul_precision()
     try:
-        manifest['source'] = source_identity(extra_files=SOURCE_FILES)
+        manifest['source'] = checked_source()
         manifest['runtime'] = actual_runtime(args.toy)
         torch.set_float32_matmul_precision(plan['estimate_float32_matmul_precision'])
         manifest['runtime'].update(
@@ -175,7 +240,7 @@ def run(args, config, plan, argv):
             if state['inputs_targets_sha256_after'] != manifest['data']['inputs_targets_sha256']:
                 raise RuntimeError('Frozen batch changed')
             persist()
-        result['source_after'] = source_identity(extra_files=SOURCE_FILES)
+        result['source_after'] = checked_source()
         if result['source_after'] != manifest['source']:
             raise RuntimeError('Diagnostic source changed during the run')
         if any(cell['status'] != 'complete' for cell in result['cells']):
