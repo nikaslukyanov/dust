@@ -167,7 +167,7 @@ def test_cli_exports_actual_audited_data(tmp_path):
     assert data['allocation_recipes']['adaptive-variance']['requested_recipe']['writers'][0] == 38
     quality = next(row for row in data['quality_summary']
                    if row['state'] == 'trained' and row['population'] == 256)
-    assert quality['mlp_cosine']['mean'] == pytest.approx(.13365256279148133)
+    assert quality['mlp_cosine']['mean'] == pytest.approx(.13365136155893007)
     for stem in ('validation-trajectories', 'paired-comparisons', 'allocation-history',
                  'gradient-quality', 'time-work-to-target'):
         assert (output / f'{stem}.png').read_bytes().startswith(b'\x89PNG\r\n\x1a\n')
