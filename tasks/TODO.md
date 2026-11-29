@@ -79,21 +79,23 @@ covers the first two items below in one go.
       through 16,384 with three perturbation seeds. [Evidence](../results/gradient-quality-verification/README.md).
       The paper uses other checkpoints and a broader range; its exact comparison and the 10M
       checkpoint follow-up remain pending.
-- [ ] **(GPU) Track 2 (B):** run the fixed, adaptive, and matched measurement-overhead cases at
-      equal draw budgets. Smaller budgets and the interval sweep remain separate.
+- [x] **(GPU) Track 2 (B):** fixed, adaptive, and matched measurement cases completed at equal
+      draw budgets for seeds 42, 43, and 44. [Results and audit](../results/ab-three-seed/README.md).
+      Smaller budgets and the interval sweep remain open.
 - [ ] **Track 3 (C) on GPU:** `multiplex_experiment.py`, real model, bf16, σ sweep. *For:* decides if C
       is worth training (it loses on CPU).
-- A five-step L40S smoke exercised both adaptive policies; the full A/B campaign remains unrun.
-  Never run on GPU yet: `--multiplex`, multi-GPU, 10M tokens.
+- The remaining GPU work is tracked under multiplexing, distributed validation, and the
+  10M-token follow-up in [REMAINING.md](REMAINING.md).
 
 ---
 
 ## Mid-point report — todo (course template; one item per required section)
 
-State on 2026-11-18: the three-seed full-replay/suffix/backprop sweep is complete, with offline W&B
-logs and audited evidence in `results/baseline-three-seed/`. B and C still have CPU evidence only.
-The template requires hardware, dtype/backend, batch/context size, warm-up and repetitions for every
-metric. The new GPU sweep has three seeds and one repetition per seed; the SDPA kernel remains unknown.
+The full-replay/suffix/backprop sweep and the stock A/B campaign each have three seeds and
+audited evidence. The baseline also has offline W&B logs. The report template requires hardware,
+dtype and backend, batch and context size, warm-up, and repetitions for each metric. The training
+sweeps used one repetition per seed. Their logs do not identify the SDPA kernel.
+[Baseline evidence](../results/baseline-three-seed/README.md) · [A/B evidence](../results/ab-three-seed/README.md).
 
 **Title & Team**
 - [x] Title: *Compute-Efficient DUST: Adaptive Population Allocation and Structured Perturbation
@@ -150,19 +152,18 @@ metric. The new GPU sweep has three seeds and one repetition per seed; the SDPA 
       multiplexing table (Hadamard > Rademacher, no win over plain DUST at nrep 8).
 
 **Future Work**
-- [ ] **Remaining work & experiments** — condense from the sections below: Track 2 comparison at equal
-      and smaller budgets, Track 3 GPU σ sweep, Track D, model sizes, and plots.
-- [ ] **Scope adjustments.** The GPU baseline exists, so this is no longer the fallback for having
-      none; it is still the likely narrowing given what is left to code. Draft it:
-      (1) 1M tokens / population 256 / single L40S only; (2) drop or shrink the model-size study;
-      (3) C reported as a gradient-quality diagnostic only unless the bf16 σ sweep shows a win, so D
-      becomes conditional; (4) 10M and multi-GPU runs out of scope.
+- [ ] **Remaining work and experiments.** Summarize smaller budgets, optimizer tuning, the
+      interval sweep, multiplexing, Track D, distributed validation, the 10M-token follow-up, and plots.
+- [ ] **Scope adjustments.** Record the confirmed scope in the course report. Keep the current model
+      size, validate Track D and the distributed path, and retain a bounded 10M-token follow-up.
+      [Scope decisions](REMAINING.md#scope-decisions).
 
 **Blockers & Limitations**
 - [ ] **Write up, with resolution or plan for each:**
-  - GPU validation covers full replay, cached suffix, and backprop at 1M tokens across three L40S
-    seeds, including timing, peak memory, resume, probes and offline W&B logging. Still unrun:
-    multi-GPU `all_reduce`, adaptive allocation, multiplexing, 10M tokens. Online W&B sync remains open.
+  - The baseline and stock A/B campaigns both completed at 1M tokens on L40S. The A/B archive
+    reports measured timing, loss, allocation, and analytic compute. The current multiplexing
+    experiments, distributed validation, and the 10M-token follow-up remain open. The report uses
+    saved metrics and offline artifacts.
   - Bugs found by CPU tests and fixed (NaN variance, complex `c_max`, per-block draw counts, fp32
     cosine > 1, probe dtype crash on CUDA, checkpoint `set_state` on CUDA generators).
   - Multiplexing cannot beat plain DUST where direction count is the limit (Track 3 derivation);
@@ -377,7 +378,9 @@ tail.
 - Note: this is the **only** paper optimization still missing from the public code — the other two
   shortcuts are already in it. It's also the groundwork that multiplexing (Track 3) builds on.
 
-## Track 2 — spend noise draws where they help most (B, our idea) — built; CPU and GPU smoke checked; full GPU comparison open
+## Track 2 — spend noise draws where they help most (B, our idea)
+
+The stock three-seed GPU comparison is complete. [Results and audit](../results/ab-three-seed/README.md).
 
 The paper hand-tunes how many draws each group gets and freezes it. Our idea is to decide it live, giving
 more draws to the groups whose estimate is least reliable.
@@ -445,7 +448,10 @@ more draws to the groups whose estimate is least reliable.
 - [x] **GPU functional checks:** seven five-step L40S cases completed; interrupted recovery passed
       with deterministic CUDA. Default CUDA showed small embedding-momentum differences between
       matched controls. [Verification and limitations](../results/ab-runner-verification/README.md).
-- [ ] **(GPU)** Run the 1M-token A/B campaign and report the measured quality, compute, and overhead.
+- [x] **(GPU)** The 1M-token A/B campaign completed all 21 cases. Both adaptive policies
+      increased selected-checkpoint test loss. Agreement reduced analytic compute and training time.
+      The report includes all seven cases, matched measurement comparisons, recovery, and audit
+      evidence. [Campaign report](../results/ab-three-seed/README.md).
 - [ ] Evaluate smaller draw budgets and vary the recompute interval.
 
 ## Track 3 — perturb several groups at once and untangle them (C) — built and CPU-tested; first result is negative
@@ -611,16 +617,11 @@ these are the refinements the lectures call for, grouped by file.
 
 - [x] **Fixed versus adaptive runner:** seven cases, reproducible seeds, checkpoint resume,
       and paired seed summaries. The CPU toy campaign verifies execution and artifacts.
-- [ ] **(GPU) A/B run:** dry-run the commands, launch on Insomnia, and summarize after all seed jobs
-      complete. Use the [A/B instructions](../README.md#fixed-versus-adaptive-allocation) to stage
-      dependencies and data. Use the existing CUDA environment for the dry run, which imports
-      PyTorch.
-
-      ```bash
-      .venv/baseline-cu128/bin/python scripts/launch_ab.py --dry-run --seeds 42 43 44 --output runs/ab-gpu
-      python3 scripts/launch_ab.py --seeds 42 43 44 --output runs/ab-gpu
-      .venv/baseline-cu128/bin/python runs/ab-gpu/source/scripts/ab_experiment.py summary --output runs/ab-gpu
-      ```
+- [x] **(GPU) A/B run:** completed all seven cases for each of seeds 42, 43, and 44 at
+      `f145cd2`. GPU jobs `14165624/14165626/14165628` and the cluster audit `14166896`
+      exited `0:0`. The [campaign report](../results/ab-three-seed/README.md) has raw records,
+      exact scheduler submissions, the storage recovery, and the independent arithmetic audit.
+      For future launches, use the [A/B instructions](../README.md#fixed-versus-adaptive-allocation).
 - [ ] **Budget sweeps and learning-rate tuning** (plan P4): extend the runner to sweep
       method, budget, and seed with equal-budget learning-rate tuning.
 - [ ] **Matrix:** freeze the comparison set; run all four variants at the small scale, then the best at

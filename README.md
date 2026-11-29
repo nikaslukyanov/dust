@@ -144,10 +144,12 @@ python3 scripts/launch_ab.py --seeds 42 43 44 --output runs/ab-gpu
 
 The launch snapshots a clean commit, verifies the token files and tokenizer, and schedules one L40S
 job per seed. Each seed runs the seven cases sequentially at 1M tokens, population 256, and 61 steps.
-The case order rotates by seed. A five-step L40S check exercised all seven cases, and a separate
-deterministic-CUDA check verified interrupted recovery. The full GPU campaign remains unrun.
-See the [verification report](results/ab-runner-verification/README.md), including the default-CUDA
-optimizer nondeterminism observed in the smoke test.
+The case order rotates by seed. The three-seed campaign at `f145cd2` completed all 21 cases on
+Insomnia. Both adaptive policies had higher held-out loss than stock fixed allocation. Adaptive
+agreement used less analytic compute and less recorded training time. The archive, seed-paired
+results, and checkpoint audit are in the [campaign report](results/ab-three-seed/README.md).
+The earlier [runner checks](results/ab-runner-verification/README.md) document deterministic
+interrupted recovery and the optimizer differences observed under default CUDA settings.
 
 Repeat the same run or launch command to resume. The runner skips verified cases and uses
 `state.pt` to resume an interrupted case. It retains attempts that stop before their first
@@ -166,7 +168,8 @@ recipe. The draw count stays fixed. The FLOP estimates charge each step's live a
 `summary.json` reports validation loss, test loss at the validation-selected checkpoint,
 allocation history, training time, and step-time percentiles after three warm-up steps.
 It reports cumulative draws and analytic needed and dense executed FLOPs. The measurement-only
-comparison uses the matched control's step and training times to estimate measurement overhead.
+comparison reports step and training times at the same effective recipe with split measurement
+enabled and disabled.
 `allocation_seconds` includes allocation statistics aggregation and the allocation update inside
 training time. The summary computes each difference per seed, then reports the mean and sample
 standard deviation across seeds. Use toy results to verify the pipeline.
