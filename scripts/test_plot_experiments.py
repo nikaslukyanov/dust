@@ -174,6 +174,25 @@ def test_cli_exports_actual_audited_data(tmp_path):
         assert (output / f'{stem}.pdf').read_bytes().startswith(b'%PDF')
 
 
+@pytest.mark.parametrize(('threshold', 'step'), [
+    ('8.318351745605469', 0), ('8.318351745605467', 1),
+], ids=['at-step-zero-loss', 'adjacent-lower-threshold'])
+def test_cli_target_pdf_preserves_threshold(tmp_path, threshold, step):
+    pytest.importorskip('matplotlib')
+    pdftotext = shutil.which('pdftotext')
+    if pdftotext is None:
+        pytest.skip('Poppler pdftotext is required to inspect exported PDF titles')
+    output = tmp_path / 'plots'
+    run = run_cli(output, '--target-loss', threshold)
+    assert run.returncode == 0, run.stderr
+    data = json.loads((output / 'plot-data.json').read_text())
+    target = next(row for row in data['targets'] if row['case'] == 'fixed' and row['seed'] == 42)
+    assert (target['target_loss'], target['status'], target['step']) == (float(threshold), 'reached', step)
+    pdf_text = subprocess.check_output([pdftotext, str(output / 'time-work-to-target.pdf'), '-'], text=True)
+    title = next(line for line in pdf_text.splitlines() if line.startswith('First observed validation loss'))
+    assert title == f'First observed validation loss at or below {threshold}'
+
+
 @pytest.mark.parametrize('source', [AB, QUALITY])
 def test_cli_corrupt_inputs_do_not_create_output(tmp_path, source):
     copy = shutil.copytree(source, tmp_path / 'input')
