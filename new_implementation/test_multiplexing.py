@@ -66,8 +66,8 @@ def test_sum_free_codes_cancel_everything_up_to_second_order():
         assert not triple_products(code).any(), 'no second-order cross term reaches any group'
     # Negative control: all three non-constant columns of H4 are orthogonal and balanced, but 1 XOR 2 = 3,
     # so the cross-curvature of groups 0 and 1 reaches group 2 at full strength.
-    aliased = triple_products(codebook(3, columns=[1, 2, 3]))
-    assert aliased[2, 0, 1] == 1 and torch.equal(cross_talk(codebook(3, columns=[1, 2, 3])), torch.eye(3))
+    aliased = triple_products(codebook(3, columns=[1, 2, 3], order=4))
+    assert aliased[2, 0, 1] == 1 and torch.equal(cross_talk(codebook(3, columns=[1, 2, 3], order=4)), torch.eye(3))
 
 
 def test_rademacher_codes_are_orthogonal_only_on_average():
@@ -128,7 +128,7 @@ def test_quadratic_loss_shows_which_second_order_terms_survive():
 
     # Columns 1, 2, 3 of H4 (1 XOR 2 = 3, and likewise for the other two pairs): each group receives
     # the cross-curvature of the other two, at full strength.
-    aliased = codebook(3, columns=[1, 2, 3])
+    aliased = codebook(3, columns=[1, 2, 3], order=4)
     leaked = decode(coded_losses(aliased, fields, loss, sigma), aliased) - first_order
     assert torch.allclose(leaked, torch.stack([cross(1, 2), cross(0, 2), cross(0, 1)]), atol=1e-10)
     assert leaked.abs().min() > 1e-3
