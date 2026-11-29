@@ -1,0 +1,555 @@
+FFFFFFFFFFFF                                                             [100%]
+=================================== FAILURES ===================================
+_ test_executed_local_attention_matches_native_sdpa[1-expected_batches0-config0-True] _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1082c16e0>
+config = GPTConfig(sequence_len=64, vocab_size=4096, n_layer=4, n_head=4, n_kv_head=4, n_embd=64, window_pattern='SSSL')
+suffix = True, world = 1
+expected_batches = {'gate': 10, 'k': 20, 'q': 20, 'v': 36, ...}
+
+    @pytest.mark.parametrize('config,suffix', [(SLIDING, True), (FULL_WINDOWS, False)])
+    @pytest.mark.parametrize('world,expected_batches', [
+        (1, dict(q=20, v=36, gate=10, k=20, ve=10)),
+        (2, dict(q=12, v=20, gate=6, k=12, ve=6)),
+    ])
+    def test_executed_local_attention_matches_native_sdpa(monkeypatch, config, suffix, world, expected_batches):
+        batch = 2
+        settings = Recipe(
+            writers=[4] * 4, hidden=[4] * 4, hubs=[4] * 4, embedding=4, head=64,
+            local=dict(q=4, v=8, gate=4, k=4, ve=4), nrep=2, lr=0.1, momentum=0.9,
+        )
+        model = make_model(config, torch.device('cpu'), seed=0)
+        estimator = DUST(model, settings, world=world, suffix=suffix)
+        counter = FlopCounterMode(display=False)
+        totals = Counter()
+        original_local = estimator.local_errors
+        kind = None
+    
+        def local_errors(group, *args, **kwargs):
+            nonlocal kind
+            kind = group
+            try:
+                return original_local(group, *args, **kwargs)
+            finally:
+                kind = None
+    
+        def counted(native_attention):
+            def attention(*args, **kwargs):
+                before = counter.get_total_flops()
+                result = native_attention(*args, **kwargs)
+                totals[kind] += counter.get_total_flops() - before
+                return result
+            return attention
+    
+        monkeypatch.setattr(estimator, 'local_errors', local_errors)
+        monkeypatch.setattr(model_module, 'attention', counted(model_module.attention))
+        monkeypatch.setattr(dust, 'attention', counted(dust.attention))
+        try:
+            with sdpa_kernel(SDPBackend.MATH), counter:
+                estimator.estimate(*tokens(config, batch=batch))
+        finally:
+            estimator.close()
+    
+        roof = update_ops(settings, config, world=world, batch=batch, suffix=suffix)
+        assert totals.pop(None) == sum(
+            op.flops for phase, ledger in roof.items() if phase != 'local'
+            for op in ledger.ops.values() if op.kind == 'attention'
+        )
+        # Two dense matmuls on a 2-by-64-token batch at width 64 cost 2,097,152 FLOPs.
+        assert totals == {group: batches * 2_097_152 for group, batches in expected_batches.items()}
+        assert sum(totals.values()) == roof['local'].ops['attention (efficient) (local)'].flops
+    
+        cost = acc.analytic_cost(settings, config, world=world, batch=batch, suffix=suffix, count='executed')
+>       assert {group: cost.flops_per_group[group] / world for group in totals} == totals
+E       AssertionError: assert {'gate': 1677...108864.0, ...} == Counter({'v':...e': 20971520})
+E         
+E         Differing items:
+E         {'q': 33554432.0} != {'q': 41943040}
+E         {'gate': 16777216.0} != {'gate': 20971520}
+E         {'v': 67108864.0} != {'v': 75497472}
+E         {'ve': 16777216.0} != {'ve': 20971520}
+E         {'k': 33554432.0} != {'k': 41943040}
+E         Use -v to get more diff
+
+new_implementation/test_accounting.py:158: AssertionError
+_ test_executed_local_attention_matches_native_sdpa[1-expected_batches0-config1-False] _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x1082c2fd0>
+config = GPTConfig(sequence_len=64, vocab_size=4096, n_layer=4, n_head=4, n_kv_head=4, n_embd=64, window_pattern='L')
+suffix = False, world = 1
+expected_batches = {'gate': 10, 'k': 20, 'q': 20, 'v': 36, ...}
+
+    @pytest.mark.parametrize('config,suffix', [(SLIDING, True), (FULL_WINDOWS, False)])
+    @pytest.mark.parametrize('world,expected_batches', [
+        (1, dict(q=20, v=36, gate=10, k=20, ve=10)),
+        (2, dict(q=12, v=20, gate=6, k=12, ve=6)),
+    ])
+    def test_executed_local_attention_matches_native_sdpa(monkeypatch, config, suffix, world, expected_batches):
+        batch = 2
+        settings = Recipe(
+            writers=[4] * 4, hidden=[4] * 4, hubs=[4] * 4, embedding=4, head=64,
+            local=dict(q=4, v=8, gate=4, k=4, ve=4), nrep=2, lr=0.1, momentum=0.9,
+        )
+        model = make_model(config, torch.device('cpu'), seed=0)
+        estimator = DUST(model, settings, world=world, suffix=suffix)
+        counter = FlopCounterMode(display=False)
+        totals = Counter()
+        original_local = estimator.local_errors
+        kind = None
+    
+        def local_errors(group, *args, **kwargs):
+            nonlocal kind
+            kind = group
+            try:
+                return original_local(group, *args, **kwargs)
+            finally:
+                kind = None
+    
+        def counted(native_attention):
+            def attention(*args, **kwargs):
+                before = counter.get_total_flops()
+                result = native_attention(*args, **kwargs)
+                totals[kind] += counter.get_total_flops() - before
+                return result
+            return attention
+    
+        monkeypatch.setattr(estimator, 'local_errors', local_errors)
+        monkeypatch.setattr(model_module, 'attention', counted(model_module.attention))
+        monkeypatch.setattr(dust, 'attention', counted(dust.attention))
+        try:
+            with sdpa_kernel(SDPBackend.MATH), counter:
+                estimator.estimate(*tokens(config, batch=batch))
+        finally:
+            estimator.close()
+    
+        roof = update_ops(settings, config, world=world, batch=batch, suffix=suffix)
+        assert totals.pop(None) == sum(
+            op.flops for phase, ledger in roof.items() if phase != 'local'
+            for op in ledger.ops.values() if op.kind == 'attention'
+        )
+        # Two dense matmuls on a 2-by-64-token batch at width 64 cost 2,097,152 FLOPs.
+        assert totals == {group: batches * 2_097_152 for group, batches in expected_batches.items()}
+        assert sum(totals.values()) == roof['local'].ops['attention (efficient) (local)'].flops
+    
+        cost = acc.analytic_cost(settings, config, world=world, batch=batch, suffix=suffix, count='executed')
+>       assert {group: cost.flops_per_group[group] / world for group in totals} == totals
+E       AssertionError: assert {'gate': 1677...108864.0, ...} == Counter({'v':...e': 20971520})
+E         
+E         Differing items:
+E         {'q': 33554432.0} != {'q': 41943040}
+E         {'gate': 16777216.0} != {'gate': 20971520}
+E         {'v': 67108864.0} != {'v': 75497472}
+E         {'ve': 16777216.0} != {'ve': 20971520}
+E         {'k': 33554432.0} != {'k': 41943040}
+E         Use -v to get more diff
+
+new_implementation/test_accounting.py:158: AssertionError
+_ test_executed_local_attention_matches_native_sdpa[2-expected_batches1-config0-True] _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x109c06450>
+config = GPTConfig(sequence_len=64, vocab_size=4096, n_layer=4, n_head=4, n_kv_head=4, n_embd=64, window_pattern='SSSL')
+suffix = True, world = 2
+expected_batches = {'gate': 6, 'k': 12, 'q': 12, 'v': 20, ...}
+
+    @pytest.mark.parametrize('config,suffix', [(SLIDING, True), (FULL_WINDOWS, False)])
+    @pytest.mark.parametrize('world,expected_batches', [
+        (1, dict(q=20, v=36, gate=10, k=20, ve=10)),
+        (2, dict(q=12, v=20, gate=6, k=12, ve=6)),
+    ])
+    def test_executed_local_attention_matches_native_sdpa(monkeypatch, config, suffix, world, expected_batches):
+        batch = 2
+        settings = Recipe(
+            writers=[4] * 4, hidden=[4] * 4, hubs=[4] * 4, embedding=4, head=64,
+            local=dict(q=4, v=8, gate=4, k=4, ve=4), nrep=2, lr=0.1, momentum=0.9,
+        )
+        model = make_model(config, torch.device('cpu'), seed=0)
+        estimator = DUST(model, settings, world=world, suffix=suffix)
+        counter = FlopCounterMode(display=False)
+        totals = Counter()
+        original_local = estimator.local_errors
+        kind = None
+    
+        def local_errors(group, *args, **kwargs):
+            nonlocal kind
+            kind = group
+            try:
+                return original_local(group, *args, **kwargs)
+            finally:
+                kind = None
+    
+        def counted(native_attention):
+            def attention(*args, **kwargs):
+                before = counter.get_total_flops()
+                result = native_attention(*args, **kwargs)
+                totals[kind] += counter.get_total_flops() - before
+                return result
+            return attention
+    
+        monkeypatch.setattr(estimator, 'local_errors', local_errors)
+        monkeypatch.setattr(model_module, 'attention', counted(model_module.attention))
+        monkeypatch.setattr(dust, 'attention', counted(dust.attention))
+        try:
+            with sdpa_kernel(SDPBackend.MATH), counter:
+                estimator.estimate(*tokens(config, batch=batch))
+        finally:
+            estimator.close()
+    
+        roof = update_ops(settings, config, world=world, batch=batch, suffix=suffix)
+        assert totals.pop(None) == sum(
+            op.flops for phase, ledger in roof.items() if phase != 'local'
+            for op in ledger.ops.values() if op.kind == 'attention'
+        )
+        # Two dense matmuls on a 2-by-64-token batch at width 64 cost 2,097,152 FLOPs.
+        assert totals == {group: batches * 2_097_152 for group, batches in expected_batches.items()}
+        assert sum(totals.values()) == roof['local'].ops['attention (efficient) (local)'].flops
+    
+        cost = acc.analytic_cost(settings, config, world=world, batch=batch, suffix=suffix, count='executed')
+>       assert {group: cost.flops_per_group[group] / world for group in totals} == totals
+E       AssertionError: assert {'gate': 8388...554432.0, ...} == Counter({'v':...e': 12582912})
+E         
+E         Differing items:
+E         {'q': 16777216.0} != {'q': 25165824}
+E         {'gate': 8388608.0} != {'gate': 12582912}
+E         {'v': 33554432.0} != {'v': 41943040}
+E         {'ve': 8388608.0} != {'ve': 12582912}
+E         {'k': 16777216.0} != {'k': 25165824}
+E         Use -v to get more diff
+
+new_implementation/test_accounting.py:158: AssertionError
+_ test_executed_local_attention_matches_native_sdpa[2-expected_batches1-config1-False] _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10f9df020>
+config = GPTConfig(sequence_len=64, vocab_size=4096, n_layer=4, n_head=4, n_kv_head=4, n_embd=64, window_pattern='L')
+suffix = False, world = 2
+expected_batches = {'gate': 6, 'k': 12, 'q': 12, 'v': 20, ...}
+
+    @pytest.mark.parametrize('config,suffix', [(SLIDING, True), (FULL_WINDOWS, False)])
+    @pytest.mark.parametrize('world,expected_batches', [
+        (1, dict(q=20, v=36, gate=10, k=20, ve=10)),
+        (2, dict(q=12, v=20, gate=6, k=12, ve=6)),
+    ])
+    def test_executed_local_attention_matches_native_sdpa(monkeypatch, config, suffix, world, expected_batches):
+        batch = 2
+        settings = Recipe(
+            writers=[4] * 4, hidden=[4] * 4, hubs=[4] * 4, embedding=4, head=64,
+            local=dict(q=4, v=8, gate=4, k=4, ve=4), nrep=2, lr=0.1, momentum=0.9,
+        )
+        model = make_model(config, torch.device('cpu'), seed=0)
+        estimator = DUST(model, settings, world=world, suffix=suffix)
+        counter = FlopCounterMode(display=False)
+        totals = Counter()
+        original_local = estimator.local_errors
+        kind = None
+    
+        def local_errors(group, *args, **kwargs):
+            nonlocal kind
+            kind = group
+            try:
+                return original_local(group, *args, **kwargs)
+            finally:
+                kind = None
+    
+        def counted(native_attention):
+            def attention(*args, **kwargs):
+                before = counter.get_total_flops()
+                result = native_attention(*args, **kwargs)
+                totals[kind] += counter.get_total_flops() - before
+                return result
+            return attention
+    
+        monkeypatch.setattr(estimator, 'local_errors', local_errors)
+        monkeypatch.setattr(model_module, 'attention', counted(model_module.attention))
+        monkeypatch.setattr(dust, 'attention', counted(dust.attention))
+        try:
+            with sdpa_kernel(SDPBackend.MATH), counter:
+                estimator.estimate(*tokens(config, batch=batch))
+        finally:
+            estimator.close()
+    
+        roof = update_ops(settings, config, world=world, batch=batch, suffix=suffix)
+        assert totals.pop(None) == sum(
+            op.flops for phase, ledger in roof.items() if phase != 'local'
+            for op in ledger.ops.values() if op.kind == 'attention'
+        )
+        # Two dense matmuls on a 2-by-64-token batch at width 64 cost 2,097,152 FLOPs.
+        assert totals == {group: batches * 2_097_152 for group, batches in expected_batches.items()}
+        assert sum(totals.values()) == roof['local'].ops['attention (efficient) (local)'].flops
+    
+        cost = acc.analytic_cost(settings, config, world=world, batch=batch, suffix=suffix, count='executed')
+>       assert {group: cost.flops_per_group[group] / world for group in totals} == totals
+E       AssertionError: assert {'gate': 8388...554432.0, ...} == Counter({'v':...e': 12582912})
+E         
+E         Differing items:
+E         {'q': 16777216.0} != {'q': 25165824}
+E         {'gate': 8388608.0} != {'gate': 12582912}
+E         {'v': 33554432.0} != {'v': 41943040}
+E         {'ve': 8388608.0} != {'ve': 12582912}
+E         {'k': 16777216.0} != {'k': 25165824}
+E         Use -v to get more diff
+
+new_implementation/test_accounting.py:158: AssertionError
+________ test_needed_local_attention_counts_allowed_pairs[full-windows] ________
+
+config = GPTConfig(sequence_len=64, vocab_size=4096, n_layer=4, n_head=4, n_kv_head=4, n_embd=64, window_pattern='L')
+
+    @pytest.mark.parametrize('config', [FULL_WINDOWS, SLIDING], ids=['full-windows', 'sliding'])
+    def test_needed_local_attention_counts_allowed_pairs(config):
+        batch = 2
+        settings = tiny_recipe()
+        model = make_model(config, torch.device('cpu'), seed=0)
+        positions = range(config.sequence_len)
+        pairs = [sum(0 <= query - key <= window for query in positions for key in positions)
+                 for window, _ in model.window_sizes]
+        expected = {}
+        for group, draws in settings.local.items():
+            allowed = sum(count for layer, count in enumerate(pairs)
+                          if group not in ('gate', 've') or str(layer) in model.value_embeds)
+            expected[group] = 4 * batch * config.n_embd * allowed * (draws + 1)
+        cost = acc.analytic_cost(settings, config, batch=batch)
+>       assert {group: cost.flops_per_group[group] for group in settings.local} == expected
+E       AssertionError: assert {'gate': 4259...519680.0, ...} == {'gate': 6389...12779520, ...}
+E         
+E         Differing items:
+E         {'q': 8519680.0} != {'q': 12779520}
+E         {'gate': 4259840.0} != {'gate': 6389760}
+E         {'v': 8519680.0} != {'v': 12779520}
+E         {'ve': 4259840.0} != {'ve': 6389760}
+E         {'k': 8519680.0} != {'k': 12779520}
+E         Use -v to get more diff
+
+new_implementation/test_accounting.py:175: AssertionError
+__________ test_needed_local_attention_counts_allowed_pairs[sliding] ___________
+
+config = GPTConfig(sequence_len=64, vocab_size=4096, n_layer=4, n_head=4, n_kv_head=4, n_embd=64, window_pattern='SSSL')
+
+    @pytest.mark.parametrize('config', [FULL_WINDOWS, SLIDING], ids=['full-windows', 'sliding'])
+    def test_needed_local_attention_counts_allowed_pairs(config):
+        batch = 2
+        settings = tiny_recipe()
+        model = make_model(config, torch.device('cpu'), seed=0)
+        positions = range(config.sequence_len)
+        pairs = [sum(0 <= query - key <= window for query in positions for key in positions)
+                 for window, _ in model.window_sizes]
+        expected = {}
+        for group, draws in settings.local.items():
+            allowed = sum(count for layer, count in enumerate(pairs)
+                          if group not in ('gate', 've') or str(layer) in model.value_embeds)
+            expected[group] = 4 * batch * config.n_embd * allowed * (draws + 1)
+        cost = acc.analytic_cost(settings, config, batch=batch)
+>       assert {group: cost.flops_per_group[group] for group in settings.local} == expected
+E       AssertionError: assert {'gate': 3751...995968.0, ...} == {'gate': 5627...10493952, ...}
+E         
+E         Differing items:
+E         {'q': 6995968.0} != {'q': 10493952}
+E         {'gate': 3751936.0} != {'gate': 5627904}
+E         {'v': 6995968.0} != {'v': 10493952}
+E         {'ve': 3751936.0} != {'ve': 5627904}
+E         {'k': 6995968.0} != {'k': 10493952}
+E         Use -v to get more diff
+
+new_implementation/test_accounting.py:175: AssertionError
+___________________ test_suffix_saving_and_draw_bookkeeping ____________________
+
+    def test_suffix_saving_and_draw_bookkeeping():
+        settings = recipe('1M', 256)
+        config = GPTConfig()
+        cached = acc.analytic_cost(settings, config, suffix=True)
+        replay = acc.analytic_cost(settings, config, suffix=False)
+        assert cached.population_K == population(settings) == 256
+        assert cached.draws == replay.draws
+        # Only the block-rerunning groups get cheaper; embedding draws always rerun the whole stack.
+        for group in ('writers', 'hidden', 'hubs'):
+            assert cached.flops_per_group[group] < replay.flops_per_group[group]
+        for group in ('embedding', 'head', 'scalars', 'q', 'k', 'v', 'gate', 've'):
+            assert cached.flops_per_group[group] == replay.flops_per_group[group]
+        saving = acc.suffix_saving(settings, config)
+        assert saving == pytest.approx((replay.flops_total - cached.flops_total) / replay.flops_total)
+        assert 0.1 < saving < 0.25  # TODO.md records 15.5-17.9% across the shipped recipes
+        # The per-GPU figure splits the draws and charges each rank its clean pass and local baselines.
+        four = acc.analytic_cost(recipe('1M', 4096), config, world=4)
+        one = acc.analytic_cost(recipe('1M', 4096), config, world=1)
+        replicated_baselines = 3 * 911_254_487_040
+>       assert four.flops_total - one.flops_total == replicated_baselines
+E       AssertionError: assert (3999391320899584.0 - 3999391320899584.0) == 2733763461120
+E        +  where 3999391320899584.0 = CostRecord(suffix=True, world=4, batch=8, draws={'writers': 1760, 'hidden': 1760, 'hubs': 416, 'embedding': 160, 'head...orwards through Python hooks, so confirm with profiling.launch_bound_test before reading forward_equivalents as time.').flops_total
+E        +  and   3999391320899584.0 = CostRecord(suffix=True, world=1, batch=8, draws={'writers': 1760, 'hidden': 1760, 'hubs': 416, 'embedding': 160, 'head...orwards through Python hooks, so confirm with profiling.launch_bound_test before reading forward_equivalents as time.').flops_total
+
+new_implementation/test_accounting.py:226: AssertionError
+_______________________ test_stock_head_and_local_flops ________________________
+
+    def test_stock_head_and_local_flops():
+        config, settings = GPTConfig(), recipe('1M', 256)
+        cost = acc.analytic_cost(settings, config, batch=8)
+        tokens_ = 8 * config.sequence_len
+        assert cost.flops_per_group['head'] == settings.head * acc.head_flops(tokens_, config) * 256 / 4096
+        baseline_flops = dict(q=223_522_848_768, v=223_522_848_768, gate=120_342_970_368,
+                              k=223_522_848_768, ve=120_342_970_368)
+>       assert {group: cost.flops_per_group[group] for group in settings.local} == {
+            group: (draws + 1) * baseline_flops[group] for group, draws in settings.local.items()
+        }
+E       AssertionError: assert {'gate': 7220...975360.0, ...} == {'gate': 8424...79824128, ...}
+E         
+E         Differing items:
+E         {'q': 447045697536.0} != {'q': 670568546304}
+E         {'gate': 722057822208.0} != {'gate': 842400792576}
+E         {'v': 4470456975360.0} != {'v': 4693979824128}
+E         {'ve': 962743762944.0} != {'ve': 1083086733312}
+E         {'k': 2682274185216.0} != {'k': 2905797033984}
+E         Use -v to get more diff
+
+new_implementation/test_accounting.py:239: AssertionError
+____________ test_resume_after_a_crash_matches_an_uninterrupted_run ____________
+
+tmp_path = PosixPath('/private/var/folders/x3/40vnrw8d4fz2ns5khjmvbp380000gn/T/pytest-of-patrick/pytest-55/test_resume_after_a_crash_matc0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10fd006b0>
+
+    def test_resume_after_a_crash_matches_an_uninterrupted_run(tmp_path, monkeypatch):
+        run(tmp_path / 'straight', steps=6, checkpoint_interval=3)
+    
+        evaluate, calls = dust.evaluate, []
+    
+        def crash_at_step_six(*args, **kwargs):  # evaluations run at steps 0, 1, 2, 4, 6 (interval 2), so the
+            calls.append(1)                       # 5th call is step 6: trained, unrecorded, past the checkpoint
+            if len(calls) == 5:
+                raise KeyboardInterrupt('simulated preemption')
+            return evaluate(*args, **kwargs)
+    
+        monkeypatch.setattr(dust, 'evaluate', crash_at_step_six)
+        with pytest.raises(KeyboardInterrupt):
+            run(tmp_path / 'crashed', steps=6, checkpoint_interval=3)
+        monkeypatch.setattr(dust, 'evaluate', evaluate)
+        assert [r['step'] for r in records(tmp_path / 'crashed')] == [0, 1, 2, 3, 4, 5]  # past the checkpoint
+    
+        result = run(tmp_path / 'crashed', steps=6, checkpoint_interval=3, resume=True)
+        straight = json.loads((tmp_path / 'straight' / 'result.json').read_text())
+    
+        assert untimed(records(tmp_path / 'crashed')) == untimed(records(tmp_path / 'straight'))
+        resumed_state, straight_state = final_state(tmp_path / 'crashed'), final_state(tmp_path / 'straight')
+        assert same_weights(resumed_state['model'], straight_state['model'])
+        assert torch.equal(resumed_state['generator'], straight_state['generator'])
+        accounting_version = straight_state['extra'].get('accounting_version')
+>       assert accounting_version
+E       assert None
+
+new_implementation/test_training.py:188: AssertionError
+_____ test_resume_refuses_incompatible_accounting_without_writes[missing] ______
+
+tmp_path = PosixPath('/private/var/folders/x3/40vnrw8d4fz2ns5khjmvbp380000gn/T/pytest-of-patrick/pytest-55/test_resume_refuses_incompatib0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10f9f6550>
+accounting_version = None
+
+    @pytest.mark.parametrize('accounting_version', [None, 'unknown'], ids=['missing', 'unknown'])
+    def test_resume_refuses_incompatible_accounting_without_writes(tmp_path, monkeypatch, accounting_version):
+        output = tmp_path / 'run'
+        run(output, steps=2, checkpoint_interval=2, metadata={'name': 'original'})
+        state = final_state(output)
+        if accounting_version is None:
+            state['extra'].pop('accounting_version', None)
+        else:
+            state['extra']['accounting_version'] = accounting_version
+        torch.save(state, output / 'state.pt')
+        # Simulate an uncheckpointed step so a premature rewind would change the metric bytes.
+        with (output / 'metrics.jsonl').open('a') as stream:
+            stream.write(json.dumps({'step': 3}) + '\n')
+        original_files = {path.name: path.read_bytes() for path in output.iterdir()}
+        tracker = Mock()
+        monkeypatch.setattr(dust, 'WandbLogger', tracker)
+    
+>       with pytest.raises(ValueError, match='original source snapshot'):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE <class 'ValueError'>
+
+new_implementation/test_training.py:212: Failed
+_____ test_resume_refuses_incompatible_accounting_without_writes[unknown] ______
+
+tmp_path = PosixPath('/private/var/folders/x3/40vnrw8d4fz2ns5khjmvbp380000gn/T/pytest-of-patrick/pytest-55/test_resume_refuses_incompatib1')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10f9f6450>
+accounting_version = 'unknown'
+
+    @pytest.mark.parametrize('accounting_version', [None, 'unknown'], ids=['missing', 'unknown'])
+    def test_resume_refuses_incompatible_accounting_without_writes(tmp_path, monkeypatch, accounting_version):
+        output = tmp_path / 'run'
+        run(output, steps=2, checkpoint_interval=2, metadata={'name': 'original'})
+        state = final_state(output)
+        if accounting_version is None:
+            state['extra'].pop('accounting_version', None)
+        else:
+            state['extra']['accounting_version'] = accounting_version
+        torch.save(state, output / 'state.pt')
+        # Simulate an uncheckpointed step so a premature rewind would change the metric bytes.
+        with (output / 'metrics.jsonl').open('a') as stream:
+            stream.write(json.dumps({'step': 3}) + '\n')
+        original_files = {path.name: path.read_bytes() for path in output.iterdir()}
+        tracker = Mock()
+        monkeypatch.setattr(dust, 'WandbLogger', tracker)
+    
+>       with pytest.raises(ValueError, match='original source snapshot'):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE <class 'ValueError'>
+
+new_implementation/test_training.py:212: Failed
+_____________________ test_resume_refuses_a_different_run ______________________
+
+self = <Mock id='4559409840'>
+
+    def assert_not_called(self):
+        """assert that the mock was never called.
+        """
+        if self.call_count != 0:
+            msg = ("Expected '%s' to not have been called. Called %s times.%s"
+                   % (self._mock_name or 'mock',
+                      self.call_count,
+                      self._calls_repr()))
+>           raise AssertionError(msg)
+E           AssertionError: Expected 'mock' to not have been called. Called 1 times.
+E           Calls: [call(PosixPath('/private/var/folders/x3/40vnrw8d4fz2ns5khjmvbp380000gn/T/pytest-of-patrick/pytest-55/test_resume_refuses_a_differen0/run'), None, resume=True, project='example')].
+
+/Library/Frameworks/Python.framework/Versions/3.13/lib/python3.13/unittest/mock.py:940: AssertionError
+
+During handling of the above exception, another exception occurred:
+
+tmp_path = PosixPath('/private/var/folders/x3/40vnrw8d4fz2ns5khjmvbp380000gn/T/pytest-of-patrick/pytest-55/test_resume_refuses_a_differen0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10fbde4e0>
+
+    def test_resume_refuses_a_different_run(tmp_path, monkeypatch):
+        run(tmp_path / 'run', steps=2, checkpoint_interval=2)
+        training, validation, testing = DATA
+        tracker = Mock()
+        monkeypatch.setattr(dust, 'WandbLogger', tracker)
+        with pytest.raises(ValueError, match='seed'):
+            dust.train(TOY_CONFIG, toy_recipe(), training, validation, testing, tmp_path / 'run', steps=4,
+                       eval_interval=2, seed=7, device=CPU, resume=True, echo=lambda _: None,
+                       wandb={'project': 'example'})
+>       tracker.assert_not_called()
+E       AssertionError: Expected 'mock' to not have been called. Called 1 times.
+E       Calls: [call(PosixPath('/private/var/folders/x3/40vnrw8d4fz2ns5khjmvbp380000gn/T/pytest-of-patrick/pytest-55/test_resume_refuses_a_differen0/run'), None, resume=True, project='example')].
+E       
+E       pytest introspection follows:
+E       
+E       Args:
+E       assert (PosixPath('/...0/run'), None) == ()
+E         
+E         Left contains 2 more items, first extra item: PosixPath('/private/var/folders/x3/40vnrw8d4fz2ns5khjmvbp380000gn/T/pytest-of-patrick/pytest-55/test_resume_refuses_a_differen0/run')
+E         Use -v to get more diff
+E       Kwargs:
+E       assert {'project': '...resume': True} == {}
+E         
+E         Left contains 2 more items:
+E         {'project': 'example', 'resume': True}
+E         Use -v to get more diff
+
+new_implementation/test_training.py:228: AssertionError
+=========================== short test summary info ============================
+FAILED new_implementation/test_accounting.py::test_executed_local_attention_matches_native_sdpa[1-expected_batches0-config0-True]
+FAILED new_implementation/test_accounting.py::test_executed_local_attention_matches_native_sdpa[1-expected_batches0-config1-False]
+FAILED new_implementation/test_accounting.py::test_executed_local_attention_matches_native_sdpa[2-expected_batches1-config0-True]
+FAILED new_implementation/test_accounting.py::test_executed_local_attention_matches_native_sdpa[2-expected_batches1-config1-False]
+FAILED new_implementation/test_accounting.py::test_needed_local_attention_counts_allowed_pairs[full-windows]
+FAILED new_implementation/test_accounting.py::test_needed_local_attention_counts_allowed_pairs[sliding]
+FAILED new_implementation/test_accounting.py::test_suffix_saving_and_draw_bookkeeping
+FAILED new_implementation/test_accounting.py::test_stock_head_and_local_flops
+FAILED new_implementation/test_training.py::test_resume_after_a_crash_matches_an_uninterrupted_run
+FAILED new_implementation/test_training.py::test_resume_refuses_incompatible_accounting_without_writes[missing]
+FAILED new_implementation/test_training.py::test_resume_refuses_incompatible_accounting_without_writes[unknown]
+FAILED new_implementation/test_training.py::test_resume_refuses_a_different_run
+12 failed, 32 deselected in 38.41s

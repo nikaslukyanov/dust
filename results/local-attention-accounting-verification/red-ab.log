@@ -1,0 +1,84 @@
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+________ test_rejects_incompatible_accounting_before_rewinding[missing] ________
+
+tmp_path = PosixPath('/private/var/folders/x3/40vnrw8d4fz2ns5khjmvbp380000gn/T/pytest-of-patrick/pytest-56/test_rejects_incompatible_acco0')
+finished_toy = PosixPath('/private/var/folders/x3/40vnrw8d4fz2ns5khjmvbp380000gn/T/pytest-of-patrick/pytest-56/finished-toy0')
+accounting_version = None
+
+    @pytest.mark.parametrize('accounting_version', [None, 'unknown'], ids=['missing', 'unknown'])
+    def test_rejects_incompatible_accounting_before_rewinding(tmp_path, finished_toy, accounting_version):
+        out = tmp_path / 'interrupted'
+        shutil.copytree(finished_toy, out)
+        case = out / 'seed-42/fixed'
+        (case / 'complete.json').unlink()
+        checkpoint = case / 'state.pt'
+        state = torch.load(checkpoint, weights_only=True)
+        if accounting_version is None:
+            state['extra'].pop('accounting_version', None)
+        else:
+            state['extra']['accounting_version'] = accounting_version
+        torch.save(state, checkpoint)
+        with (case / 'metrics.jsonl').open('a') as stream:
+            stream.write('{"step":')
+        before = {path.name: path.read_bytes() for path in case.iterdir()}
+    
+        call = run_toy(out)
+>       assert call.returncode == 2, call.stdout + call.stderr
+E       AssertionError: Running /private/var/folders/x3/40vnrw8d4fz2ns5khjmvbp380000gn/T/pytest-of-patrick/pytest-56/test_rejects_incompatible_acco0/interrupted/seed-42/fixed
+E         Resuming /private/var/folders/x3/40vnrw8d4fz2ns5khjmvbp380000gn/T/pytest-of-patrick/pytest-56/test_rejects_incompatible_acco0/interrupted/seed-42/fixed at step 5 of 5, best val 6.5844
+E         Best validation: 6.5844 (step 5); test: 6.5876
+E         Skipping verified /private/var/folders/x3/40vnrw8d4fz2ns5khjmvbp380000gn/T/pytest-of-patrick/pytest-56/test_rejects_incompatible_acco0/interrupted/seed-42/adaptive-variance
+E         Skipping verified /private/var/folders/x3/40vnrw8d4fz2ns5khjmvbp380000gn/T/pytest-of-patrick/pytest-56/test_rejects_incompatible_acco0/interrupted/seed-42/adaptive-agreement
+E         Skipping verified /private/var/folders/x3/40vnrw8d4fz2ns5khjmvbp380000gn/T/pytest-of-patrick/pytest-56/test_rejects_incompatible_acco0/interrupted/seed-42/fixed-variance
+E         Skipping verified /private/var/folders/x3/40vnrw8d4fz2ns5khjmvbp380000gn/T/pytest-of-patrick/pytest-56/test_rejects_incompatible_acco0/interrupted/seed-42/measure-variance
+E         Skipping verified /private/var/folders/x3/40vnrw8d4fz2ns5khjmvbp380000gn/T/pytest-of-patrick/pytest-56/test_rejects_incompatible_acco0/interrupted/seed-42/fixed-agreement
+E         Skipping verified /private/var/folders/x3/40vnrw8d4fz2ns5khjmvbp380000gn/T/pytest-of-patrick/pytest-56/test_rejects_incompatible_acco0/interrupted/seed-42/measure-agreement
+E         
+E       assert 0 == 2
+E        +  where 0 = CompletedProcess(args=['/private/tmp/dust-ab-verify-venv/bin/python', 'scripts/ab_experiment.py', 'run', '--toy', '--o...00gn/T/pytest-of-patrick/pytest-56/test_rejects_incompatible_acco0/interrupted/seed-42/measure-agreement\n', stderr='').returncode
+
+scripts/test_ab_experiment.py:267: AssertionError
+________ test_rejects_incompatible_accounting_before_rewinding[unknown] ________
+
+tmp_path = PosixPath('/private/var/folders/x3/40vnrw8d4fz2ns5khjmvbp380000gn/T/pytest-of-patrick/pytest-56/test_rejects_incompatible_acco1')
+finished_toy = PosixPath('/private/var/folders/x3/40vnrw8d4fz2ns5khjmvbp380000gn/T/pytest-of-patrick/pytest-56/finished-toy0')
+accounting_version = 'unknown'
+
+    @pytest.mark.parametrize('accounting_version', [None, 'unknown'], ids=['missing', 'unknown'])
+    def test_rejects_incompatible_accounting_before_rewinding(tmp_path, finished_toy, accounting_version):
+        out = tmp_path / 'interrupted'
+        shutil.copytree(finished_toy, out)
+        case = out / 'seed-42/fixed'
+        (case / 'complete.json').unlink()
+        checkpoint = case / 'state.pt'
+        state = torch.load(checkpoint, weights_only=True)
+        if accounting_version is None:
+            state['extra'].pop('accounting_version', None)
+        else:
+            state['extra']['accounting_version'] = accounting_version
+        torch.save(state, checkpoint)
+        with (case / 'metrics.jsonl').open('a') as stream:
+            stream.write('{"step":')
+        before = {path.name: path.read_bytes() for path in case.iterdir()}
+    
+        call = run_toy(out)
+>       assert call.returncode == 2, call.stdout + call.stderr
+E       AssertionError: Running /private/var/folders/x3/40vnrw8d4fz2ns5khjmvbp380000gn/T/pytest-of-patrick/pytest-56/test_rejects_incompatible_acco1/interrupted/seed-42/fixed
+E         Resuming /private/var/folders/x3/40vnrw8d4fz2ns5khjmvbp380000gn/T/pytest-of-patrick/pytest-56/test_rejects_incompatible_acco1/interrupted/seed-42/fixed at step 5 of 5, best val 6.5844
+E         Best validation: 6.5844 (step 5); test: 6.5876
+E         Skipping verified /private/var/folders/x3/40vnrw8d4fz2ns5khjmvbp380000gn/T/pytest-of-patrick/pytest-56/test_rejects_incompatible_acco1/interrupted/seed-42/adaptive-variance
+E         Skipping verified /private/var/folders/x3/40vnrw8d4fz2ns5khjmvbp380000gn/T/pytest-of-patrick/pytest-56/test_rejects_incompatible_acco1/interrupted/seed-42/adaptive-agreement
+E         Skipping verified /private/var/folders/x3/40vnrw8d4fz2ns5khjmvbp380000gn/T/pytest-of-patrick/pytest-56/test_rejects_incompatible_acco1/interrupted/seed-42/fixed-variance
+E         Skipping verified /private/var/folders/x3/40vnrw8d4fz2ns5khjmvbp380000gn/T/pytest-of-patrick/pytest-56/test_rejects_incompatible_acco1/interrupted/seed-42/measure-variance
+E         Skipping verified /private/var/folders/x3/40vnrw8d4fz2ns5khjmvbp380000gn/T/pytest-of-patrick/pytest-56/test_rejects_incompatible_acco1/interrupted/seed-42/fixed-agreement
+E         Skipping verified /private/var/folders/x3/40vnrw8d4fz2ns5khjmvbp380000gn/T/pytest-of-patrick/pytest-56/test_rejects_incompatible_acco1/interrupted/seed-42/measure-agreement
+E         
+E       assert 0 == 2
+E        +  where 0 = CompletedProcess(args=['/private/tmp/dust-ab-verify-venv/bin/python', 'scripts/ab_experiment.py', 'run', '--toy', '--o...00gn/T/pytest-of-patrick/pytest-56/test_rejects_incompatible_acco1/interrupted/seed-42/measure-agreement\n', stderr='').returncode
+
+scripts/test_ab_experiment.py:267: AssertionError
+=========================== short test summary info ============================
+FAILED scripts/test_ab_experiment.py::test_rejects_incompatible_accounting_before_rewinding[missing]
+FAILED scripts/test_ab_experiment.py::test_rejects_incompatible_accounting_before_rewinding[unknown]
+2 failed, 19 deselected in 86.36s (0:01:26)

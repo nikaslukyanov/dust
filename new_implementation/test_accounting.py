@@ -150,7 +150,6 @@ def test_executed_local_attention_matches_native_sdpa(monkeypatch, config, suffi
         op.flops for phase, ledger in roof.items() if phase != 'local'
         for op in ledger.ops.values() if op.kind == 'attention'
     )
-    # Two dense matmuls on a 2-by-64-token batch at width 64 cost 2,097,152 FLOPs.
     assert totals == {group: batches * 2_097_152 for group, batches in expected_batches.items()}
     assert sum(totals.values()) == roof['local'].ops['attention (efficient) (local)'].flops
 
@@ -219,7 +218,6 @@ def test_suffix_saving_and_draw_bookkeeping():
     saving = acc.suffix_saving(settings, config)
     assert saving == pytest.approx((replay.flops_total - cached.flops_total) / replay.flops_total)
     assert 0.1 < saving < 0.25  # TODO.md records 15.5-17.9% across the shipped recipes
-    # The per-GPU figure splits the draws and charges each rank its clean pass and local baselines.
     four = acc.analytic_cost(recipe('1M', 4096), config, world=4)
     one = acc.analytic_cost(recipe('1M', 4096), config, world=1)
     replicated_baselines = 3 * 911_254_487_040

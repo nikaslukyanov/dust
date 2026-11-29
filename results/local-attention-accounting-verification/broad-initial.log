@@ -1,0 +1,78 @@
+..........................FFF........................................... [ 50%]
+........................................................s.............   [100%]
+=================================== FAILURES ===================================
+__________________ test_parameter_bytes_match_the_model[tiny] __________________
+
+config = GPTConfig(sequence_len=64, vocab_size=4096, n_layer=4, n_head=4, n_kv_head=4, n_embd=64, window_pattern='SSSL')
+
+    @pytest.mark.parametrize('config', [SLIDING, GPTConfig(), GPTConfig(n_layer=3, n_embd=128, n_head=2, n_kv_head=2)],
+                             ids=['tiny', 'base', 'odd'])
+    def test_parameter_bytes_match_the_model(config):
+        """Embeddings in bf16 (as init_weights stores them on CUDA), everything else fp32."""
+        with torch.device('meta'):
+            model = model_module.GPT(config)
+        expected = sum(
+            p.numel() * (2 if name == 'transformer.wte.weight' or name.startswith('value_embeds') else 4)
+            for name, p in model.named_parameters()
+        )
+        assert acc._param_bytes(config) == expected
+        assert [acc._has_ve(i, config.n_layer) for i in range(config.n_layer)] == \
+>           [has_ve(i, config.n_layer) for i in range(config.n_layer)]
+             ^^^^^^
+E       NameError: name 'has_ve' is not defined
+
+new_implementation/test_accounting.py:267: NameError
+__________________ test_parameter_bytes_match_the_model[base] __________________
+
+config = GPTConfig(sequence_len=2048, vocab_size=4096, n_layer=8, n_head=8, n_kv_head=8, n_embd=512, window_pattern='SSSL')
+
+    @pytest.mark.parametrize('config', [SLIDING, GPTConfig(), GPTConfig(n_layer=3, n_embd=128, n_head=2, n_kv_head=2)],
+                             ids=['tiny', 'base', 'odd'])
+    def test_parameter_bytes_match_the_model(config):
+        """Embeddings in bf16 (as init_weights stores them on CUDA), everything else fp32."""
+        with torch.device('meta'):
+            model = model_module.GPT(config)
+        expected = sum(
+            p.numel() * (2 if name == 'transformer.wte.weight' or name.startswith('value_embeds') else 4)
+            for name, p in model.named_parameters()
+        )
+        assert acc._param_bytes(config) == expected
+        assert [acc._has_ve(i, config.n_layer) for i in range(config.n_layer)] == \
+>           [has_ve(i, config.n_layer) for i in range(config.n_layer)]
+             ^^^^^^
+E       NameError: name 'has_ve' is not defined
+
+new_implementation/test_accounting.py:267: NameError
+__________________ test_parameter_bytes_match_the_model[odd] ___________________
+
+config = GPTConfig(sequence_len=2048, vocab_size=4096, n_layer=3, n_head=2, n_kv_head=2, n_embd=128, window_pattern='SSSL')
+
+    @pytest.mark.parametrize('config', [SLIDING, GPTConfig(), GPTConfig(n_layer=3, n_embd=128, n_head=2, n_kv_head=2)],
+                             ids=['tiny', 'base', 'odd'])
+    def test_parameter_bytes_match_the_model(config):
+        """Embeddings in bf16 (as init_weights stores them on CUDA), everything else fp32."""
+        with torch.device('meta'):
+            model = model_module.GPT(config)
+        expected = sum(
+            p.numel() * (2 if name == 'transformer.wte.weight' or name.startswith('value_embeds') else 4)
+            for name, p in model.named_parameters()
+        )
+        assert acc._param_bytes(config) == expected
+        assert [acc._has_ve(i, config.n_layer) for i in range(config.n_layer)] == \
+>           [has_ve(i, config.n_layer) for i in range(config.n_layer)]
+             ^^^^^^
+E       NameError: name 'has_ve' is not defined
+
+new_implementation/test_accounting.py:267: NameError
+=============================== warnings summary ===============================
+new_implementation/test_profiling.py::test_profile_estimate_labels_every_phase
+  /private/tmp/dust-ab-verify-venv/lib/python3.13/site-packages/torch/profiler/profiler.py:217: UserWarning: Warning: Profiler clears events at the end of each cycle.Only events from the current cycle will be reported.To keep events across cycles, set acc_events=True.
+    _warn_once(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ============================
+SKIPPED [1] new_implementation/test_tracking.py:156: could not import 'wandb': No module named 'wandb'
+FAILED new_implementation/test_accounting.py::test_parameter_bytes_match_the_model[tiny]
+FAILED new_implementation/test_accounting.py::test_parameter_bytes_match_the_model[base]
+FAILED new_implementation/test_accounting.py::test_parameter_bytes_match_the_model[odd]
+3 failed, 138 passed, 1 skipped, 1 warning in 391.90s (0:06:31)

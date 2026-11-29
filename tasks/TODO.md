@@ -515,10 +515,18 @@ these are the refinements the lectures call for, grouped by file.
 - [ ] **(GPU) roofline calibration.** L40S added (2026-11-18). Check which SDPA kernel runs; calibrate the per-launch latency
       from a trace; compare predicted vs measured per-phase time; split measured step time into kernel
       compute / HBM / launch / other and feed the measured fractions to `amdahl()`.
-- [ ] **Account for local attention baseline recomputes.** The new L40S trace includes 32 baseline
-      attention calls in `DUST.local_errors` that `analytic_cost` omits. Audit these terms with
-      `FlopCounterMode` before changing the shared cost model. The new diagnostics report the
-      existing formulas as estimates; they do not claim a complete count of executed work.
+- [x] **Account for local attention baseline recomputes.** Implemented and verified on CPU.
+      Native math SDPA confirmed the missing baseline work in `DUST.local_errors`; the L40S trace
+      contains 32 such calls. Each eligible group/layer now charges `draws + world` attention forwards.
+      Cost records and DUST checkpoints carry `local-attention-baselines-v1`; direct and A/B resume
+      reject incompatible checkpoints before artifact changes on the verified one-rank path.
+      Distributed ranks check their own files without atomic rejection across mixed checkpoint sets.
+      Training mathematics, draw counts,
+      roofline formulas, and archived results are unchanged. See the
+      [verification record](../results/local-attention-accounting-verification/README.md) for commands
+      and the remaining limits of the analytic estimate. Native SDPA, real interruption/resume,
+      rejected checkpoint preservation, and historical summaries passed. No new GPU campaign is required for this
+      arithmetic correction; GPU roofline calibration and population experiments remain open.
 - [ ] **profiling — actually see the launch overhead.** Read the trace *gaps*, not just the per-op
       table (GPU-idle gap per step, mean-kernel-vs-gap "thin comb" test); add an nsys timeline with NVTX
       region labels; add a graph-break / compiled-region counter for the compiled path; run Nsight

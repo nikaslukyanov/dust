@@ -202,7 +202,6 @@ def test_resume_refuses_incompatible_accounting_without_writes(tmp_path, monkeyp
     else:
         state['extra']['accounting_version'] = accounting_version
     torch.save(state, output / 'state.pt')
-    # Simulate an uncheckpointed step so a premature rewind would change the metric bytes.
     with (output / 'metrics.jsonl').open('a') as stream:
         stream.write(json.dumps({'step': 3}) + '\n')
     original_files = {path.name: path.read_bytes() for path in output.iterdir()}

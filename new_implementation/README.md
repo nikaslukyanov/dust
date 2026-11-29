@@ -33,6 +33,9 @@ Two consequences drive everything in this folder:
   costs), so variants A/B/C/D are comparable on paper before any GPU time, and memory can be sized.
   *Measured:* times real steps the right way (CUDA events, warmup discarded, median/p10/p90) and flags
   launch-bound steps.
+  Local attention costs include the clean baseline on every rank plus the split perturbation draws.
+  Native math SDPA is checked separately from local score, credit, and weight-gradient contractions,
+  which remain outside this analytic estimate. Serialized costs name their `accounting_version`.
 - **`roofline.py`** — the **roofline**: accounting's FLOPs paired with bytes moved, kernel launches and
   host syncs, per op and per phase, placed on an L40S (default; the GPU every run uses), A100 or H100
   roofline to name each phase's regime
@@ -108,9 +111,13 @@ Two consequences drive everything in this folder:
   `main()` into `train(config, settings, training, validation, testing, output, ...)` — same steps in
   the same order (`test_training.py` checks it ends at the weights of a bare `DUST.step` loop). It now
   writes `run_metrics` records, saves `state.pt` every `--checkpoint-interval` steps, continues with
-  `--resume` (refusing a different model/recipe/seed/world/data, and rewinding `metrics.jsonl` to the
-  checkpoint), and probes gradient cosine every `--probe-interval` steps. `--toy` and `--device` allow
-  CPU smoke runs. `elapsed_seconds` used to include evaluation time; `train_seconds` now excludes it.
+  `--resume` (refusing a different accounting version/model/recipe/seed/world/data, and rewinding
+  `metrics.jsonl` to the checkpoint), and probes gradient cosine every `--probe-interval` steps.
+  `--toy` and `--device` allow CPU smoke runs. `elapsed_seconds` used to include evaluation time;
+  `train_seconds` now excludes it.
+  Each rank checks its checkpoint version before its own tracker initialization or log rewrites.
+  The one-GPU A/B runner also checks before recovery. Older DUST checkpoints require their original
+  source snapshot; mixed distributed checkpoint sets have no atomic rejection guarantee.
 - **`../baselines/backprop.py`** — same refactor into `train()` and the same `run_metrics` records (an
   update charged as 3 forwards), plus `--toy` / `--device`. No checkpoint/resume (not needed yet).
 - **`--wandb PROJECT`** (and `--wandb-entity/-group/-name/-tags`) on both trainers → `tracking.py`.
@@ -130,8 +137,13 @@ python new_implementation/compare_runs.py runs/1m-p256-upstream runs/1m-p256-suf
 ```
 
 Run them one after the other on an otherwise idle GPU. A run that dies continues with the same command
-plus `--resume`. Analytic cost per update (forward-equivalents, full replay -> cached suffix):
-population 256: 288 -> 244 (15.5% fewer FLOPs); population 1024: 1102 -> 924 (16.2%).
+plus `--resume`. With accounting version `local-attention-baselines-v1`, needed forward equivalents
+per update on one GPU at batch 8, context 2,048, full replay -> cached suffix are
+286.067 -> 240.558 for population 256 (15.91% fewer needed FLOPs), and
+1,090.819 -> 908.784 for population 1,024 (16.69%). Dense-executed estimates are
+293.190 -> 246.524 and 1,117.190 -> 930.524 respectively. These are analytic estimates;
+the [accounting verification](../results/local-attention-accounting-verification/README.md)
+explains the correction and the boundary with historical results.
 
 For a multi-seed batch launched with `scripts/launch_baseline.sh`, aggregate the completed jobs with:
 

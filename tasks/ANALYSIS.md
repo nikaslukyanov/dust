@@ -122,4 +122,27 @@ The quality check passed independent recomputation of 41 summary metrics across 
 seeds 0 and 1 against a strict FP32 chunked reference. It verifies the command, not the population
 scaling claim. The full population sweep, trained-checkpoint comparison, and A/B campaign remain
 scientific work. The trace also identified local attention baseline recomputes omitted from the
-analytic cost model; that accounting audit is the next implementation task in `TODO.md`.
+analytic cost model; the correction is recorded below.
+
+## Local attention accounting — corrected 2026-11-28
+
+`DUST.local_errors` computes one clean attention baseline per eligible group and layer on every
+rank before processing perturbations. The analytic model counted only perturbation draws. Native
+PyTorch 2.10 math SDPA reproduced the missing work; the roofline already included it. Each local
+group now costs `(draws + world) × attention FLOPs` per eligible layer. Draw budgets and training
+mathematics are unchanged.
+
+For the stock one-GPU 1M-token, population-256 recipe at batch 8 and context 2,048, this adds
+911,254,487,040 needed FLOPs and 2,199,023,255,552 dense-executed FLOPs per update. The revised totals
+are 268,673,424,031,744 and 355,760,731,062,272, increases of 0.3403% and 0.6220%. The 32 clean
+baseline calls plus 164 perturbation calls match the completed L40S trace. These estimates still
+exclude local score, credit, and weight-gradient contractions, along with lower-order elementwise
+operations. They are not full hardware instruction counts.
+
+New costs and DUST checkpoints identify `local-attention-baselines-v1`. Each rank rejects missing or
+different accounting versions before its own log writes or W&B initialization. This does not make
+rejection atomic across a manually mixed set of rank checkpoints. Old A/B campaigns remain
+bound to their source snapshots. The historical FLOP and MFU values above and in archived reports
+remain as recorded; the correction makes no timing or quality claim. See the
+[verification record](../results/local-attention-accounting-verification/README.md) for native SDPA,
+CPU resume, compatibility checks, and exact commands.

@@ -1,0 +1,27 @@
+{
+  "torch": "2.10.0",
+  "backend": "MATH",
+  "checks": [
+    {
+      "world": 1,
+      "suffix": true,
+      "measured_local_sdpa": 201326592,
+      "predicted_local_sdpa_per_rank": 201326592.0,
+      "measured_other_local_matmuls": 19341312
+    },
+    {
+      "world": 2,
+      "suffix": true,
+      "measured_local_sdpa": 117440512,
+      "predicted_local_sdpa_per_rank": 117440512.0,
+      "measured_other_local_matmuls": 15994880
+    },
+    {
+      "world": 1,
+      "suffix": false,
+      "measured_local_sdpa": 201326592,
+      "predicted_local_sdpa_per_rank": 201326592.0,
+      "measured_other_local_matmuls": 19341312
+    }
+  ]
+}

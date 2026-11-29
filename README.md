@@ -185,6 +185,14 @@ Each run saves its configuration, metrics, a validation-selected `best.pt`, and
 `result.json` containing the selected checkpoint's test loss. Use a new output
 directory for each run. Data, checkpoints, and logs are stored locally.
 
+DUST costs include one clean local-attention baseline per eligible group and layer on each GPU,
+in addition to its perturbation draws. Analytic cost records and resumable DUST checkpoints carry
+`accounting_version: local-attention-baselines-v1`. Each rank checks its version before writing logs
+or initializing W&B. Resume older runs with their original source snapshot;
+use a new output directory for this accounting version. Historical results retain their saved
+costs. See the [accounting verification](results/local-attention-accounting-verification/README.md)
+for the measured discrepancy, corrected totals, and CPU resume checks.
+
 ## License
 
 Released under the [MIT License](LICENSE).

@@ -144,6 +144,7 @@ def analytic_cost(recipe, config, world=1, batch=8, suffix=True, multiplex=False
 
     The population-wide total sums group costs across all ranks and adds one clean capture pass.
     ``forward_equivalents_per_gpu`` uses one clean capture plus the group costs divided by ``world``.
+    Local attention baselines run on every rank; perturbation draws are split.
     """
     if count not in COUNTS:
         raise ValueError(f'count must be one of {COUNTS}')
@@ -185,7 +186,6 @@ def analytic_cost(recipe, config, world=1, batch=8, suffix=True, multiplex=False
     draws['head'] = head_draws
     flops_per_group['head'] = head_draws * head_full * slab_fraction
 
-    # Each local group recomputes one baseline from cached q/k/v per eligible block on every rank.
     for group in ('q', 'v', 'gate', 'k', 've'):
         total_draws, total_flops = 0, 0.0
         for layer in group_layers(group, config.n_layer):

@@ -1,0 +1,1 @@
+{"legacy_source_incompatible": true, "legacy_checkpoint_incompatible": "Incompatible checkpoint accounting version. Resume with the original source snapshot.", "checkpoint_step": 6, "preserved_artifacts": ["best.pt", "complete.json", "config.json", "metrics.jsonl", "result.json", "state.pt"], "tracker_initialized": false, "archived_baseline_summary_equal": true}
