@@ -101,6 +101,7 @@ class EvidenceTest(unittest.TestCase):
             (lambda rows, _: rows.pop(5), 'steps'),
             (lambda rows, _: rows.__setitem__(5, deepcopy(rows[4])), 'steps'),
             (lambda rows, _: rows[1].update(test_at_best_val=0.0), 'test'),
+            (lambda rows, _: rows[1].update({'test.pt': 0.0}), 'test'),
             (lambda rows, _: rows[2].update(train_loss=-1), 'train_loss'),
             (lambda rows, _: rows[2].update(step_gpu_ms=float('inf')), 'step_gpu_ms'),
             (lambda rows, _: rows[2].update(elapsed_seconds=float('inf')), 'elapsed_seconds'),
@@ -108,6 +109,8 @@ class EvidenceTest(unittest.TestCase):
             (lambda rows, _: rows[2].update(flops_executed=rows[2]['flops_executed'] + 2), 'flops_executed'),
             (lambda rows, _: rows[3].update(allocation_noise={}, allocation_agreement={}), 'interval'),
             (lambda rows, _: rows[5].pop('allocation'), 'previous decision'),
+            (lambda rows, _: rows[2].update(allocation=None), 'previous decision'),
+            (lambda rows, _: rows[2]['phase_seconds'].update(clean=0.0), 'phase_seconds'),
             (lambda rows, _: rows[5]['allocation']['hubs'].__setitem__(0, 6), 'policy'),
             (lambda rows, _: rows[5]['allocation']['writers'].__setitem__(0, 3), 'minimum or quantum'),
             (lambda _, result: result['timing'].update(gpu_median_ms=0), 'gpu_median_ms'),
@@ -127,7 +130,7 @@ class EvidenceTest(unittest.TestCase):
             (lambda cases: cases[0]['checksums'].update({'state.pt': '0' * 64}), 'completion receipt'),
             (lambda cases: cases[0]['fingerprint'].update(metadata_sha256='0' * 64), 'fingerprint'),
             (lambda cases: cases[0]['optimizer_momentum_indices'].pop(), 'momentum'),
-            (lambda cases: cases[7]['next_recipe'].update(embedding=8), 'next recipe'),
+            (lambda cases: cases[7]['next_recipe'].update(embedding=8), 'policy draw budget'),
         )
         for change, message in mutations:
             with self.subTest(message=message):
@@ -166,6 +169,8 @@ class StandaloneTest(unittest.TestCase):
         report = json.loads(output.stdout)
         self.assertEqual((report['cases'], report['updates'], report['validation_records']), (30, 480, 300))
         self.assertEqual(len(report['comparisons']), 13)
+        self.assertEqual(report['draws_per_update'], dict(head=1024, local=328, scalars=8, B128=1488, B256=1616))
+        self.assertIn('final_val', report['comparisons'][0]['delta'])
 
         output = self.invoke('--official-summary', str(self.directory))
         self.assertEqual(output.returncode, 0, output.stderr)
