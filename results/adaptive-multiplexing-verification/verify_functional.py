@@ -9,6 +9,7 @@ import math
 import os
 from pathlib import Path
 import platform
+import re
 import shlex
 import shutil
 import signal
@@ -25,6 +26,7 @@ SCRIPT = Path(__file__).resolve()
 ROOT = SCRIPT.parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / 'new_implementation'), str(ROOT / 'scripts')]
 import dust
+from groups import group_draw_count
 from run_metrics import ALLOCATION_FIELDS, dust_update_cost
 from toy import toy_data, toy_recipe, TOY_CONFIG
 from verify_data import verify_data
@@ -68,8 +70,21 @@ CASES = (
     Case('variance-draws', 'hadamard', 'variance', 'draws', 1),
     Case('agreement-flops', 'hadamard', 'agreement', 'flops', 1),
 )
+REQUIRED_CHECKS = {
+    'frozen', 'hadamard-d0', 'rademacher-d0', 'variance-draws', 'agreement-flops',
+    'bad-tied-count', 'bad-next-recipe',
+}
+REQUIRED_EXITS = {
+    'frozen': 0, 'hadamard-c': 0, 'hadamard-d0': 0, 'rademacher-c': 0, 'rademacher-d0': 0,
+    'variance-draws-straight': 0, 'variance-draws-interrupted': -signal.SIGTERM,
+    'variance-draws-resumed': 0, 'variance-draws-reopened': 0,
+    'agreement-flops-straight': 0, 'agreement-flops-interrupted': -signal.SIGTERM,
+    'agreement-flops-resumed': 0, 'agreement-flops-reopened': 0,
+    'bad-tied-count': 1, 'bad-next-recipe': 1,
+}
 TIMERS = {'phase_seconds', 'step_host_ms', 'step_gpu_ms', 'train_seconds', 'gpu_hours', 'elapsed_seconds'}
 MEMORY = {'peak_memory_gib'}
+NORMALIZATION = 'raw token sums before valid-token division; variance per paired code row'
 
 
 def tensor_record(tensor):
@@ -130,8 +145,12 @@ def expect_exit(command, log_path, *, marker=None, error=None, timeout=300):
                     if error is None:
                         assert status == 0, f'Child exited {status}. See {log_path}'
                     else:
-                        assert status > 0 and f'ValueError: {error}' in log_path.read_text(), (
-                            f'Child did not raise the expected checkpoint error. See {log_path}')
+                        body = log_path.read_text().removeprefix(invocation + '\n')
+                        _, header, traceback = ('\n' + body).rpartition('\nTraceback (most recent call last):\n')
+                        exceptions = [line for line in traceback.splitlines() if line and not line[0].isspace()]
+                        assert (status == 1 and header and traceback.startswith('  File "')
+                                and exceptions == [f'ValueError: {error}']), (
+                            f'Child exited {status} without the expected checkpoint error. See {log_path}')
             finally:
                 if process.poll() is None:
                     process.kill()
@@ -190,7 +209,8 @@ def runtime(spec):
                   matmul_precision=torch.get_float32_matmul_precision(),
                   cublas_workspace_config=os.environ['CUBLAS_WORKSPACE_CONFIG'],
                   autocast='bfloat16' if device.type == 'cuda' else None,
-                  threads={name: os.environ.get(name) for name in ('OMP_NUM_THREADS', 'MKL_NUM_THREADS')})
+                  thread_environment={name: os.environ.get(name) for name in ('OMP_NUM_THREADS', 'MKL_NUM_THREADS')},
+                  torch_threads=dict(intra_op=torch.get_num_threads(), inter_op=torch.get_num_interop_threads()))
     if device.type == 'cuda':
         assert torch.__version__ == '2.10.0+cu128' and torch.version.cuda == '12.8', result
         assert torch.cuda.device_count() == 1, 'Expected exactly one visible CUDA device'
@@ -213,12 +233,16 @@ def split_counts(settings):
     return paired
 
 
+def model_records(model):
+    tensors = dict(model.named_parameters()) | dict(model.named_buffers())
+    return {name: tensor_record(value) for name, value in tensors.items()}
+
+
 def frozen(spec, config, settings, rows, device):
     batch = rows[:spec.batch_size].to(device)
     x, y = batch[:, :-1].contiguous(), batch[:, 1:].contiguous()
     model = dust.make_model(config, device, spec.seed)
-    original = dict(model.named_parameters()) | dict(model.named_buffers())
-    initial = {name: tensor_record(value) for name, value in original.items()}
+    initial = model_records(model)
     forward = model.forward_from
     reports = {}
     expected_counts = split_counts(settings)
@@ -245,8 +269,7 @@ def frozen(spec, config, settings, rows, device):
                 estimates.append(dict(gradients={name: value.cpu() for name, value in gradients.items()},
                                       valid_tokens=valid_tokens.item(), clean_loss=loss, rng=rng, forwards=dict(counts)))
                 del gradients
-                for name, value in original.items():
-                    compare_exact(initial[name], tensor_record(value), f'{code}.{split}.frozen.{name}')
+                compare_exact(initial, model_records(model), f'{code}.{split}.frozen')
                 assert statistics.keys() == (expected_counts.keys() if split else set()), (
                     f'{code}: unexpected split groups {statistics.keys()}')
                 for name, result in statistics.items():
@@ -263,7 +286,7 @@ def frozen(spec, config, settings, rows, device):
         reports[code] = dict(
             tensors=tensors, forwards=estimates[1]['forwards'], loss=estimates[1]['clean_loss'],
             valid_tokens=estimates[1]['valid_tokens'], statistics=statistics,
-            normalization='raw token sums before valid-token division; variance per paired code row',
+            normalization=NORMALIZATION,
         )
     return dict(model_and_buffers=initial, codes=reports)
 
@@ -382,12 +405,76 @@ def footprint(directory):
             for path in sorted(directory.rglob('*')) if path.is_file()}
 
 
-def frozen_result(path):
+def check_frozen_tensor(record, path, dtype, shape, *, compared=False):
+    fields = {'dtype', 'shape', 'sha256'}
+    if compared:
+        fields.add('max_abs_diff')
+    assert isinstance(record, dict) and record.keys() == fields, f'{path}: incomplete tensor record'
+    dimensions, digest = record['shape'], record['sha256']
+    assert isinstance(dimensions, list) and all(type(n) is int and n > 0 for n in dimensions), path
+    if shape is None:
+        assert len(dimensions) == 1, f'{path}: expected a one-dimensional RNG tensor'
+    else:
+        assert dimensions == shape, f'{path}: expected shape {shape}, got {dimensions}'
+    assert record['dtype'] == str(dtype), f'{path}: unexpected dtype {record["dtype"]}'
+    assert isinstance(digest, str) and re.fullmatch('[0-9a-f]{64}', digest), f'{path}: invalid SHA-256'
+    if compared:
+        compare_exact(0, record['max_abs_diff'], f'{path}.max_abs_diff')
+
+
+def frozen_result(path, spec, config, settings):
     assert path.is_file(), 'Missing frozen proof'
-    codes = json.loads(path.read_text())['codes']
-    assert codes.keys() == set(dust.KINDS) and all(
-        case['tensors'] and case['statistics'] and case['forwards'] for case in codes.values()
-    ), 'Incomplete frozen proof'
+    report = json.loads(path.read_text())
+    assert isinstance(report, dict) and report.keys() == {'model_and_buffers', 'codes'}, 'Incomplete frozen proof'
+    initial = report['model_and_buffers']
+    codes = report['codes']
+    assert isinstance(codes, dict) and codes.keys() == set(dust.KINDS), 'Incomplete frozen code roster'
+
+    with torch.device('meta'):
+        model = dust.GPT(config)
+    if spec.device == 'cuda':
+        model.transformer.wte.to(dtype=torch.bfloat16)
+        model.value_embeds.to(dtype=torch.bfloat16)
+    parameters = dict(model.named_parameters())
+    named_tensors = parameters | dict(model.named_buffers())
+    assert isinstance(initial, dict) and initial.keys() == named_tensors.keys(), 'Incomplete frozen model and buffer roster'
+    for name, tensor in named_tensors.items():
+        check_frozen_tensor(initial[name], f'frozen.model_and_buffers.{name}', tensor.dtype, list(tensor.shape))
+
+    cpu_rng_shape = list(torch.get_rng_state().shape)
+    rng_shapes = {'cpu': cpu_rng_shape, 'perturbation': cpu_rng_shape}
+    if spec.device == 'cuda':
+        rng_shapes.update({'cuda[0]': None, 'perturbation': None})
+    paired = split_counts(settings)
+    forwards = {str(i): (writers + hubs) // settings.nrep
+                for i, (writers, hubs) in enumerate(zip(settings.writers, settings.hubs))}
+    forwards['0'] += 1 + settings.embedding // settings.nrep + 2 * group_draw_count(settings, 'scalars')
+    for code, case in codes.items():
+        prefix = f'frozen.{code}'
+        assert isinstance(case, dict) and case.keys() == {
+            'tensors', 'statistics', 'forwards', 'loss', 'valid_tokens', 'normalization',
+        }, f'{prefix}: incomplete case'
+        compare_exact(forwards, case['forwards'], f'{prefix}.forwards')
+        compare_exact(spec.batch_size * config.sequence_len, case['valid_tokens'], f'{prefix}.valid_tokens')
+        assert type(case['loss']) is float and math.isfinite(case['loss']), f'{prefix}: invalid loss'
+        assert case['normalization'] == NORMALIZATION, f'{prefix}: unexpected normalization'
+
+        expected = {f'{code}.gradients.{name}': (torch.float32, list(parameter.shape))
+                    for name, parameter in parameters.items()}
+        expected.update({f'{code}.rng.{name}': (torch.uint8, shape) for name, shape in rng_shapes.items()})
+        tensors = case['tensors']
+        assert isinstance(tensors, dict) and tensors.keys() == expected.keys(), f'{prefix}: incomplete tensor roster'
+        for name, (dtype, shape) in expected.items():
+            check_frozen_tensor(tensors[name], f'{prefix}.tensors.{name}', dtype, shape, compared=True)
+
+        statistics = case['statistics']
+        assert isinstance(statistics, dict) and statistics.keys() == paired.keys(), f'{prefix}: incomplete split roster'
+        for name, values in statistics.items():
+            label = f'{prefix}.statistics.{name}'
+            assert isinstance(values, dict) and values.keys() == {'draws', 'variance', 'signal', 'cosine'}, label
+            compare_exact(paired[name], values['draws'], f'{label}.draws')
+            for field in ('variance', 'signal', 'cosine'):
+                assert type(values[field]) is float and math.isfinite(values[field]), f'{label}.{field}: invalid value'
     return path.name
 
 
@@ -433,7 +520,7 @@ def verify(args):
 
     try:
         launch('frozen', output / 'frozen.json')
-        proof['checks']['frozen'] = frozen_result(output / 'frozen.json')
+        proof['checks']['frozen'] = frozen_result(output / 'frozen.json', spec, config, settings)
         for fixed, measured in zip(CASES[0:4:2], CASES[1:4:2]):
             pair = []
             for case in (fixed, measured):
@@ -503,6 +590,9 @@ def verify(args):
                 tensors=tensors, metrics=rows, reopened=dict(before=before, after=after),
                 effective=json.loads((resumed / 'config.json').read_text())['adaptive_multiplexing'],
             )
+        compare_exact(REQUIRED_CHECKS, set(proof['checks']), 'verification checks')
+        compare_exact(REQUIRED_EXITS, {name: attempt['exit_code'] for name, attempt in proof['commands'].items()},
+                      'verification commands')
         compare_exact(source, source_record(args.source_archive, args.source_sha256), 'source identity after verification')
     except Exception as error:
         proof['failure'] = str(error)
