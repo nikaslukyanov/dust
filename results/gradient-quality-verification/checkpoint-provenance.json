@@ -1,0 +1,35 @@
+{
+  "checkpoint_path": "/insomnia001/home/pts2125/hpml/dust/runs/baseline-gpu-20261118-172822/seed-42/backprop/best.pt",
+  "checkpoint_sha256": "cb38f3c9d6a05e572968cf263447d382e8206f2b9c82b76b955ca46de3416e1d",
+  "training_source": "0723bbadf2e4e86d3731b862c3aa142b45750d17",
+  "training_job": 13991787,
+  "method": "backprop",
+  "seed": 42,
+  "best_step": 61,
+  "scheduled_steps": 61,
+  "training_prediction_tokens": 999424,
+  "checkpoint_prediction_tokens": 999424,
+  "batch_size": 8,
+  "model": {
+    "sequence_len": 2048,
+    "vocab_size": 4096,
+    "n_layer": 8,
+    "n_head": 8,
+    "n_kv_head": 8,
+    "n_embd": 512,
+    "window_pattern": "SSSL"
+  },
+  "data": {
+    "sha256": {
+      "train": "f9996e06a0a617c5acf25e3454ccfbbe550db89f1ab0d587fe7d48b7d38efd7d",
+      "val": "8d123afe426b7789a47e7959a17f912ee58436941fa02e32bf4662373cf1e52c",
+      "test": "cf7185682b3cae85d35024890f94fe6dd8192cad9122815a43fcccb6e61b9483"
+    }
+  },
+  "evidence_sha256": {
+    "seed-42/backprop/config.json": "b9476af0bdbce873e27cf152a132056a43a87c2ff1db6261ba87d784aac532af",
+    "seed-42/backprop/result.json": "8e54a43776824d8a5ba2c826c8bda8c5cd1e2860ec215ee9354fb28846d62781"
+  },
+  "verification": "Remote checkpoint SHA-256 observed; remote config/result hashes exactly match committed audited baseline evidence.",
+  "diagnostic_scope": "Same first eight training rows for initialized and trained diagnostics; this is an in-training-data gradient diagnostic."
+}
