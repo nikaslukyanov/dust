@@ -86,3 +86,57 @@ def test_preflight_launch_bound_check_passes_only_when_gpu_bound():
     assert gpu_preflight.launch_bound_status('gpu-bound') == 'PASS'
     assert gpu_preflight.launch_bound_status('mixed') == 'WARN'
     assert gpu_preflight.launch_bound_status('launch-bound') == 'WARN'
+
+
+def test_drained_profile_scopes_estimate_and_readout(estimator, tmp_path):
+    trace = tmp_path / 'drained.json'
+    estimator.phase_seconds = {}
+    _, prof = profiling.profile_estimate(
+        estimator, *batch(), warmup=1, active=2, sort_by='self_cpu_time_total',
+        trace_path=trace, drained=True,
+    )
+    assert set(estimator.phase_seconds) == {name.removeprefix('dust/') for name in PHASES}
+    del prof
+    events = json.loads(trace.read_text())['traceEvents']
+    ranges = [event for event in events if event.get('cat') == 'user_annotation'
+              and event.get('ph') == 'X' and event['name'].startswith('dust/')]
+    windows = [event for event in ranges if event['name'] == 'dust/estimate']
+    assert len(windows) == 2
+    names = [*PHASES, 'dust/readout']
+    for window in windows:
+        window_end = window['ts'] + window['dur']
+        inside = [event['name'] for event in ranges if event is not window
+                  and window['ts'] <= event['ts'] and event['ts'] + event['dur'] <= window_end]
+        assert inside == names
+    assert len(ranges) == 2 * (1 + len(names))
+
+
+def test_drained_cuda_capture_synchronizes_outside_and_drains_inside(monkeypatch):
+    from contextlib import contextmanager
+    from types import SimpleNamespace
+
+    calls = []
+
+    @contextmanager
+    def label(name):
+        calls.append(f'begin {name}')
+        yield
+        calls.append(f'end {name}')
+
+    profiler = SimpleNamespace(key_averages=lambda **kwargs: SimpleNamespace(table=lambda **kwargs: 'table'))
+
+    @contextmanager
+    def collector(**kwargs):
+        with label('collector'):
+            yield profiler
+
+    monkeypatch.setattr(torch.profiler, 'profile', collector)
+    monkeypatch.setattr(torch.profiler, 'record_function', label)
+    monkeypatch.setattr(torch.cuda, 'is_available', lambda: True)
+    monkeypatch.setattr(torch.cuda, 'synchronize', lambda *args: calls.append('sync'))
+    estimator = SimpleNamespace(estimate=lambda x, y: calls.append('estimate'))
+    profiling.profile_estimate(estimator, None, None, warmup=1, active=2, drained=True)
+
+    window = ['sync', 'begin dust/estimate', 'estimate',
+              'begin dust/capture_drain', 'sync', 'end dust/capture_drain', 'end dust/estimate']
+    assert calls == ['estimate', 'begin collector', *window, *window, 'end collector']

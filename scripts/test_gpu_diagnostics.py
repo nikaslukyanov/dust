@@ -60,7 +60,7 @@ def test_profile_toy_writes_evidence(tmp_path):
     }
     assert set(profile['synchronized_phase_timing']['seconds']) == phase_names
     phases = profile['profiler']['phases']
-    assert set(phases) == phase_names
+    assert set(phases) == phase_names | {'readout'}
     for phase in phases.values():
         assert phase['count'] == 2
         assert phase['cpu_total_us'] > 0
