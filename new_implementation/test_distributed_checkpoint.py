@@ -20,7 +20,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import dust
 from dust import DUST, average_ranks, make_model, recipe, train
 from allocation import Allocator
-from checkpoint import load_state, read_distributed_state, save_state
+from checkpoint import load_state, read_distributed_state, save_state, validate_distributed_history
+from run_metrics import TrainingLog, validate_completed_result
 from toy import TOY_CONFIG, toy_data, toy_recipe
 
 
@@ -59,6 +60,11 @@ def test_pooled_split_statistics(tmp_path):
 @pytest.mark.parametrize('section', ['file', 'generator', 'model', 'optimizer', 'allocator'])
 def test_public_checkpoint_rejects_before_restoring_either_rank(tmp_path, section):
     run_ranks(tmp_path, f'load-{section}')
+
+
+@pytest.mark.parametrize('mode', ['descriptor', 'supplied'])
+def test_public_checkpoint_rejects_incompatible_optimizer(tmp_path, mode):
+    run_ranks(tmp_path, f'optimizer-{mode}')
 
 
 @pytest.mark.parametrize('population', [256, 1024])
@@ -144,7 +150,8 @@ def completed_run(tmp_path_factory):
     return directory / 'training'
 
 
-@pytest.mark.parametrize('section', ['timing', 'timing-value', 'timing-history', 'test-loss', 'short-result'])
+@pytest.mark.parametrize('section', ['timing', 'timing-value', 'timing-history', 'checkpoint-duration',
+                                    'test-loss', 'short-result'])
 def test_completed_resume_rejects_corrupt_result(tmp_path, completed_run, section):
     output = tmp_path / 'training'
     shutil.copytree(completed_run, output)
@@ -158,11 +165,52 @@ def test_completed_resume_rejects_corrupt_result(tmp_path, completed_run, sectio
         result['timing'] = {}
     elif section == 'timing-value':
         result['timing']['elapsed_seconds'] = float('inf')
+    elif section == 'checkpoint-duration':
+        timing = result['timing']
+        timing['totals']['checkpoint_seconds'] = timing['elapsed_seconds']
     else:
         result['timing']['host_median_ms'] += 1
     path.write_text(json.dumps(result))
     before = footprint(output)
     run_ranks(tmp_path, 'reject-result')
+    assert footprint(output) == before
+
+
+@pytest.mark.parametrize('section', ['elapsed-reversal', 'short-row', 'late-row', 'duration-sum',
+                                    'peak-memory', 'allocation-duration'])
+def test_completed_resume_rejects_inconsistent_timing(tmp_path, completed_run, section):
+    output = tmp_path / 'training'
+    shutil.copytree(completed_run, output)
+    descriptor = output / 'state.pt.distributed.json'
+    record = json.loads(descriptor.read_text())
+    path = output / 'result.json'
+    result = json.loads(path.read_text())
+    for entry in record['files'] if section == 'allocation-duration' else record['files'][1:]:
+        payload = output / entry['name']
+        state = torch.load(payload, weights_only=True)
+        history, log = state['extra']['history'], state['extra']['log']
+        if section == 'elapsed-reversal':
+            history[2]['elapsed_seconds'] = 0.0
+        elif section == 'short-row':
+            history[2]['elapsed_seconds'] = history[1]['elapsed_seconds'] + history[2]['step_host_ms'] / 2000
+        elif section == 'late-row':
+            history[-1]['elapsed_seconds'] = log['elapsed'] + 1.0
+        elif section == 'duration-sum':
+            log['totals']['checkpoint_seconds'] = log['elapsed']
+        elif section == 'peak-memory':
+            log['meters']['peak_memory_bytes'] = 2 ** 20
+        elif section == 'allocation-duration':
+            log['totals']['allocation_seconds'] = result['timing']['elapsed_seconds']
+        torch.save(state, payload)
+        entry['sha256'] = sha256(payload.read_bytes()).hexdigest()
+    descriptor.write_text(json.dumps(record))
+    if section == 'allocation-duration':
+        result['timing']['totals']['allocation_seconds'] = log['totals']['allocation_seconds']
+        path.write_text(json.dumps(result))
+    before = footprint(output)
+    action = ('log-timing' if section in ('duration-sum', 'allocation-duration') else
+              'peak-memory' if section == 'peak-memory' else 'local-timing')
+    run_ranks(tmp_path, f'reject-{action}')
     assert footprint(output) == before
 
 
@@ -198,8 +246,65 @@ def test_resume_finalizes_a_committed_extension(tmp_path):
     assert len(json.loads(earlier)['history']) == 3
     run_ranks(tmp_path, 'extend-interrupted', exits=(77, 77))
     assert result.read_bytes() == earlier
+    invalid = json.loads(earlier)
+    invalid['timing']['totals']['allocation_seconds'] = invalid['timing']['elapsed_seconds']
+    result.write_text(json.dumps(invalid))
+    before = footprint(result.parent)
+    run_ranks(tmp_path, 'reject-result')
+    assert footprint(result.parent) == before
+    result.write_bytes(earlier)
     run_ranks(tmp_path, 'finalize')
     assert len(json.loads(result.read_bytes())['history']) == 4
+
+
+@pytest.fixture
+def gpu_shaped_timing(completed_run):
+    descriptor = json.loads((completed_run / 'state.pt.distributed.json').read_text())
+    state = torch.load(completed_run / descriptor['files'][0]['name'], weights_only=True)
+    extra = state['extra']
+    log, history = extra['log'], extra['history']
+    for step, elapsed in enumerate((0.25 - 1e-8, 1.5, 6.0), start=1):
+        history[step].update(step_host_ms=250.0, step_gpu_ms=125.0, peak_memory_gib=float(step),
+                             elapsed_seconds=elapsed, train_seconds=step / 4, gpu_hours=step / 2 / 3600)
+    log['elapsed'] = 8.5
+    log['totals'].update(train_seconds=0.75, eval_seconds=1.0, probe_seconds=0.25,
+                         checkpoint_seconds=0.5, allocation_seconds=0.75 + 1e-8)
+    log['meters'].update(step_host_ms=[250.0] * 3, step_gpu_ms=[125.0] * 3, peak_memory_bytes=3 * 2 ** 30)
+    clock = TrainingLog(None, world=2)
+    clock.load_state_dict(log)
+    result = json.loads((completed_run / 'result.json').read_text())
+    result.update(history=history, timing=clock.summary())
+    result['timing']['elapsed_seconds'] = 9.0
+    result['timing']['totals']['checkpoint_seconds'] = 1.5
+    return extra, clock, result
+
+
+@pytest.mark.parametrize('fault', ['none', 'mixed-samples', 'missing-peak', 'decreasing-peak', 'peak-meter'])
+def test_checkpoint_gpu_shaped_timing(gpu_shaped_timing, fault):
+    extra, clock, _ = gpu_shaped_timing
+    history, meters = extra['history'], extra['log']['meters']
+    if fault == 'none':
+        validate_distributed_history(extra, 3, clock)
+        return
+    if fault == 'mixed-samples':
+        del history[2]['step_gpu_ms'], history[2]['peak_memory_gib']
+        meters['step_gpu_ms'].pop(1)
+    elif fault == 'missing-peak':
+        del history[2]['peak_memory_gib']
+    elif fault == 'decreasing-peak':
+        history[2]['peak_memory_gib'] = 0.5
+    elif fault == 'peak-meter':
+        meters['peak_memory_bytes'] += 1
+    with pytest.raises(ValueError, match='GPU samples|peak memory'):
+        validate_distributed_history(extra, 3, clock)
+
+
+def test_completed_result_bounds_final_checkpoint_from_last_row(gpu_shaped_timing):
+    extra, _, result = gpu_shaped_timing
+    validate_completed_result(result, extra, world=2, test_enabled=True)
+    result['timing']['totals']['checkpoint_seconds'] = 4.5
+    with pytest.raises(ValueError, match='Completed result timing'):
+        validate_completed_result(result, extra, world=2, test_enabled=True)
 
 
 def footprint(directory):
@@ -225,7 +330,8 @@ def training(directory, rank, action):
                        generator='RNG', history='history', shared='disagree', missing='FileNotFoundError',
                        descriptor='JSONDecodeError', world='world=4', legacy='Legacy rank files',
                        metrics='history differs from metrics.jsonl', result='Completed result',
-                       **{'local-timing': 'history timing'},
+                       **{'local-timing': 'history timing', 'log-timing': 'log timing',
+                          'peak-memory': 'peak memory'},
                        **dict.fromkeys(('phase-shape', 'phase-name', 'phase-value'), 'phase_seconds'))[section]
         with pytest.raises(ValueError, match=message):
             fit(resume=True)
@@ -349,6 +455,44 @@ def public_restore(directory, rank, section):
         assert estimator.settings.embedding == valid['settings']['embedding']
 
 
+def incompatible_optimizer(directory, rank, mode):
+    base = directory / 'state.pt'
+    model = torch.nn.Linear(1, 1, bias=False)
+    model.weight.data.fill_(3)
+    estimator = SimpleNamespace(generator=torch.Generator().manual_seed(64 + rank))
+    optimizer = torch.optim.SGD(model.parameters(), lr=0.27, momentum=0.8)
+    options = dict(model=model, estimator=estimator, rank=rank, world=2)
+    expected_generator, expected_cpu = estimator.generator.get_state(), torch.get_rng_state()
+    save_state(base, optimizer=optimizer, step=3, **options)
+    state = read_distributed_state(base, rank=rank, world=2) if mode == 'supplied' else None
+    optimizer = (torch.optim.Adam(model.parameters(), lr=0.52) if rank == 1
+                 else torch.optim.SGD(model.parameters(), lr=0.52, momentum=0.2))
+    model.weight.data.fill_(9)
+    estimator.generator.manual_seed(80 + rank)
+    torch.manual_seed(132 + rank)
+    generator, cpu_rng = estimator.generator.get_state(), torch.get_rng_state()
+    optimizer_before = optimizer.state_dict()
+    before = footprint(directory)
+    try:
+        with pytest.raises(ValueError, match=r'rank 1:.*optimizer parameter groups'):
+            load_state(base, optimizer=optimizer, state=state, **options)
+    finally:
+        assert model.weight.item() == 9.0
+        assert optimizer.state_dict() == optimizer_before
+        assert torch.equal(estimator.generator.get_state(), generator)
+        assert torch.equal(torch.get_rng_state(), cpu_rng)
+        assert footprint(directory) == before
+
+    optimizer = torch.optim.SGD(model.parameters(), lr=0.52, momentum=0.2)
+    assert load_state(base, optimizer=optimizer, state=state, **options) == (3, None, None)
+    assert model.weight.item() == 3.0
+    assert not optimizer.state
+    assert optimizer.param_groups[0]['lr'] == 0.27
+    assert optimizer.param_groups[0]['momentum'] == 0.8
+    assert torch.equal(estimator.generator.get_state(), expected_generator)
+    assert torch.equal(torch.get_rng_state(), expected_cpu)
+
+
 def generations(directory, rank, action):
     base = directory / 'state.pt'
     model = torch.nn.Linear(1, 1, bias=False)
@@ -414,6 +558,8 @@ if __name__ == '__main__':
             generations(directory, rank, action)
         elif action.startswith('load-'):
             public_restore(directory, rank, action.removeprefix('load-'))
+        elif action.startswith('optimizer-'):
+            incompatible_optimizer(directory, rank, action.removeprefix('optimizer-'))
         else:
             training(directory, rank, action)
     finally:
