@@ -295,7 +295,12 @@ deliberately broken version of the code must fail it. Run: `python -m pytest new
       probe leaves training bit-identical; a crash past the checkpoint + resume = the uninterrupted run;
       resume refuses a changed seed/recipe; the CLIs run and resume. Resume and probe tests verified to
       fail when the rewind or the RNG restore is removed.
-- [x] **Baseline = the original code, proven.** `test_upstream.py` checks upstream `dust.py` + `model.py`
+- [x] **Original fused-update checker implemented.** `new_implementation/upstream_check.py` stages
+      hash-verified `b20f7c0` sources and compares two updates against explicit `estimate` + `apply`.
+      Exact CPU state comparisons and a denominator-mutation negative control passed, including
+      the public command from a Git-free archive. [Usage](../README.md#upstream-update-check).
+      **L40S verification remains pending.** This is separate from suffix/full preflight checks.
+- [x] **Baseline = the original code, proven on CPU.** `test_upstream.py` checks upstream `dust.py` + `model.py`
       out of git history (`b20f7c0`) and trains a tiny model with each: `--full-replay` and cached-suffix
       both end at bit-identical weights and losses. So the upstream baseline is `dust.py --full-replay`,
       with our records attached — no second copy of the code to keep in sync.

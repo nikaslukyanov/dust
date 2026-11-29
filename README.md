@@ -144,6 +144,37 @@ comparison uses the matched control's step and training times to estimate measur
 training time. The summary computes each difference per seed, then reports the mean and sample
 standard deviation across seeds. Use toy results to verify the pipeline.
 
+## Upstream update check
+
+The optional checker compares the original fused `DUST.step` at `b20f7c0` with the current
+full-replay `estimate` and `apply` methods. It runs two different batches in isolated deterministic
+processes and requires exact equality of losses, normalized gradients, weights, momentum, and RNG
+state. It also checks initial parameters, rotary buffers, optimizer settings, and recipe order.
+
+Extract the pinned original files once from a checkout with full Git history:
+
+```bash
+mkdir -p runs/upstream-source
+git show b20f7c03eac630b6441ba6f254128c1761dc45ad:dust.py > runs/upstream-source/dust.py
+git show b20f7c03eac630b6441ba6f254128c1761dc45ad:model.py > runs/upstream-source/model.py
+OMP_NUM_THREADS=1 python new_implementation/upstream_check.py --toy --upstream-source runs/upstream-source --output runs/upstream-cpu
+```
+
+On an allocated L40S, with prepared FineWeb data and the pinned CUDA environment:
+
+```bash
+.venv/baseline-cu128/bin/python scripts/verify_data.py data
+.venv/baseline-cu128/bin/python new_implementation/upstream_check.py --upstream-source runs/upstream-source --data-dir data --candidate-commit "$(git rev-parse HEAD)" --output runs/upstream-l40s
+```
+
+For an exported source tree, pass its archived commit explicitly. The checker verifies the original
+file hashes before execution and records candidate file and consumed-batch hashes. Keep the source
+archive and full data-manifest identity with the job. Each output directory must be new. A mismatch
+exits nonzero and identifies the first differing field; child logs and tensor digests remain available.
+Some setup failures can exit before a result JSON is written, so require both a zero process exit
+and a `PASS` result. The default baseline and A/B preflight remain unchanged. CPU verification passed;
+the real L40S check is pending.
+
 ## Frozen-model diagnostics
 
 Profile cached-suffix DUST or compare its gradients across populations without updating the model.
