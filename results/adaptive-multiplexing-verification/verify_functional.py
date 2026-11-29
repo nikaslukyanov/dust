@@ -186,6 +186,7 @@ def runtime(spec):
     result = dict(device=str(device), node=platform.node(), job=os.environ.get('SLURM_JOB_ID'),
                   python=platform.python_version(), torch=torch.__version__,
                   deterministic=torch.are_deterministic_algorithms_enabled(),
+                  warn_only=torch.is_deterministic_algorithms_warn_only_enabled(),
                   matmul_precision=torch.get_float32_matmul_precision(),
                   cublas_workspace_config=os.environ['CUBLAS_WORKSPACE_CONFIG'],
                   autocast='bfloat16' if device.type == 'cuda' else None,
@@ -381,6 +382,15 @@ def footprint(directory):
             for path in sorted(directory.rglob('*')) if path.is_file()}
 
 
+def frozen_result(path):
+    assert path.is_file(), 'Missing frozen proof'
+    codes = json.loads(path.read_text())['codes']
+    assert codes.keys() == set(dust.KINDS) and all(
+        case['tensors'] and case['statistics'] and case['forwards'] for case in codes.values()
+    ), 'Incomplete frozen proof'
+    return path.name
+
+
 def verify(args):
     spec = Spec(args.device, str(args.data_dir.resolve()) if args.data_dir else None)
     output = args.output.resolve()
@@ -406,7 +416,7 @@ def verify(args):
                          timing_summary='compare work totals; retain reported timers and CUDA peak memory in child logs'),
     ))
     shutil.copyfile(SCRIPT, output / SCRIPT.name)
-    proof = dict(checks={}, commands={}, status='incomplete')
+    proof = dict(checks={}, commands={}, status='incomplete', specification_sha256=dust.file_hash(specification))
     if spec.device == 'cuda':
         proof['nvidia_smi'] = subprocess.check_output(['nvidia-smi'], text=True)
 
@@ -423,7 +433,7 @@ def verify(args):
 
     try:
         launch('frozen', output / 'frozen.json')
-        proof['checks']['frozen'] = 'frozen.json'
+        proof['checks']['frozen'] = frozen_result(output / 'frozen.json')
         for fixed, measured in zip(CASES[0:4:2], CASES[1:4:2]):
             pair = []
             for case in (fixed, measured):
