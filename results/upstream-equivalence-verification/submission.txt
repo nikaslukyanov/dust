@@ -1,0 +1,2 @@
+JobIDRaw|SubmitLine|WorkDir
+14164375|sbatch --parsable --output=/insomnia001/home/pts2125/hpml/runs/upstream-equivalence-db6a248-20261129/job-%j.log upstream.sbatch /insomnia001/home/pts2125/hpml/runs/upstream-equivalence-db6a248-20261129 /insomnia001/home/pts2125/hpml/dust|/insomnia001/home/pts2125/hpml/runs/upstream-equivalence-db6a248-20261129

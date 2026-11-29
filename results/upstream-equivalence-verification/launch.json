@@ -1,0 +1,13 @@
+{
+  "commit": "db6a248947be40ffbeddffec43601796acc14965",
+  "upstream_commit": "b20f7c03eac630b6441ba6f254128c1761dc45ad",
+  "sha256": {
+    "source.tar": "3df90bcb2a1d8be1c358a29fa7772fcc431929043e4441b967e5a51a0a2cc0e7",
+    "upstream.tar": "2bff671d3bb4f643361ebf86ebc0cf1a26530843123b877a02f59b294e5aedcf",
+    "upstream.sbatch": "4dd055e1b5c96d744df52eb902561aeda32a511ff21be6adf23ba51aa028066b"
+  },
+  "purpose": "Two-update original fused versus full-replay split equivalence on one L40S; strict deterministic exact state comparison.",
+  "review_status": "Independent review accepted; only documentation and two requested docstring removals followed. All eight affected tests passed again.",
+  "reviewed_code_commit": "6936a9401f8a459ed01dc6ab4611b6062dcfbb4c",
+  "remote_directory": "/insomnia001/home/pts2125/hpml/runs/upstream-equivalence-db6a248-20261129"
+}

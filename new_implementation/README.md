@@ -96,7 +96,8 @@ Two consequences drive everything in this folder:
 - **`upstream_check.py`** — compares the original fused update with explicit `estimate` and `apply`
   on two batches, including gradients, momentum, weights, and RNG. Verified original source files
   let it run from a Git-free archive. See the [CPU and L40S commands](../README.md#upstream-update-check).
-  CPU verification passed; L40S verification is pending.
+  The [L40S run](../results/upstream-equivalence-verification/README.md) matched the original fused
+  step exactly across two updates with the 1M-token recipe and population 256.
 - **`test_*.py`** — CPU tests (pytest): `python -m pytest new_implementation/` from the repo root.
   Each checks against an independent truth (an uninterrupted run, finite differences, a known
   curve) on a tiny model, so they need no GPU and run in seconds.
@@ -132,9 +133,9 @@ Two consequences drive everything in this folder:
 
 ## Running the baseline (upstream vs cached suffix)
 
-The baseline is the original public code; `--full-replay` reproduces it bit-for-bit (`test_upstream.py`)
-while writing the same records as every other variant. Both runs consume the same noise, so their loss
-curves agree up to bf16 rounding and the comparison is time, memory and FLOPs at equal quality.
+Use `--full-replay` for the upstream reference. The [CPU tests](test_upstream.py) compare it
+with the original code on a toy model. The [L40S run](../results/upstream-equivalence-verification/README.md)
+checks two FineWeb updates. Use the CUDA preflight below to compare full replay and cached suffix.
 
 ```bash
 python prepare_data.py --tokens 1M

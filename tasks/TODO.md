@@ -306,7 +306,8 @@ deliberately broken version of the code must fail it. Run: `python -m pytest new
       hash-verified `b20f7c0` sources and compares two updates against explicit `estimate` + `apply`.
       Exact CPU state comparisons and a denominator-mutation negative control passed, including
       the public command from a Git-free archive. [Usage](../README.md#upstream-update-check).
-      **L40S verification remains pending.** This is separate from suffix/full preflight checks.
+      L40S job `14164375` matched both update trajectories exactly at `db6a248` with the 1M-token
+      recipe and population 256. [L40S run evidence](../results/upstream-equivalence-verification/README.md).
 - [x] **Baseline = the original code, proven on CPU.** `test_upstream.py` checks upstream `dust.py` + `model.py`
       out of git history (`b20f7c0`) and trains a tiny model with each: `--full-replay` and cached-suffix
       both end at bit-identical weights and losses. So the upstream baseline is `dust.py --full-replay`,
