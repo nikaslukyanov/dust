@@ -24,7 +24,7 @@ import dust  # noqa: E402
 import model as model_module  # noqa: E402
 from dust import DUST, Recipe, make_model, recipe  # noqa: E402
 from groups import population  # noqa: E402
-from model import GPTConfig  # noqa: E402
+from model import GPTConfig, has_ve  # noqa: E402
 from roofline import update_ops  # noqa: E402
 
 FULL_WINDOWS = GPTConfig(sequence_len=64, n_layer=4, n_head=4, n_kv_head=4, n_embd=64, window_pattern='L')
