@@ -640,8 +640,11 @@ these are the refinements the lectures call for, grouped by file.
       method, budget, and seed with equal-budget learning-rate tuning.
 - [ ] **Matrix:** freeze the comparison set; run all four variants at the small scale, then the best at
       the larger scale; 3 seeds on the key comparisons; a backprop reference per model size.
-- [ ] **Plots:** gradient quality vs compute, held-out loss vs wall/GPU-hours, how the allocation shifts
-      over training, how far we can multiplex, and the best model at a fixed budget.
+- [x] **Archived A/B and frozen quality plots:** regenerate validation trajectories, paired
+      seed differences, applied allocations, and gradient quality from audited records.
+      See the [figure commands](../README.md#rebuild-the-archived-experiment-figures).
+- [ ] **Remaining plots:** multiplexing limits and the best model at a fixed budget after
+      the comparison runs. The 10M quality ladder and report figures remain open.
 
 ## Literature — done (3 subagents)
 

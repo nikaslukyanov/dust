@@ -328,10 +328,34 @@ samples, and source identities are in the [L40S verification](results/gradient-q
 
 Use a new output directory for each diagnostic. Existing outputs are never overwritten.
 An interrupted or partial diagnostic remains available for inspection and must be rerun into
-a new directory. The 10M checkpoint follow-up, plots and exact comparisons with the paper remain
+a new directory. The 10M checkpoint follow-up and exact comparisons with the paper remain
 separate work.
 See the [verification record](results/gpu-diagnostics-verification/README.md) for completed CPU
 and L40S checks, the reporting fixes, and the remaining scientific experiments.
+
+## Rebuild the archived experiment figures
+
+From a checkout with the recorded Git history, install the separate plotting dependency and
+run the command with a new output path. Figure generation needs neither PyTorch nor a GPU.
+
+```bash
+python -m pip install -r requirements-plots.txt
+python scripts/plot_experiments.py --output runs/experiment-plots
+```
+
+The command reruns the archived A/B and gradient-quality audits. It exports PDF and PNG figures
+for the stock and adaptive validation trajectories, paired seed differences, applied allocations,
+and frozen-model MLP gradient quality. `plot-data.json` contains the plotted values.
+`manifest.json` records input identities, audit results, units, rendering versions, and output hashes.
+The command writes the manifest after all outputs succeed. The optional `--ab-directory` and
+`--quality-directory` flags accept copies of the audited archives.
+
+Pass `--target-loss` with a finite nonnegative loss to add a table and figure for each seed's
+first recorded evaluation at or below that loss. Unmet seeds have null costs. The elapsed axis
+uses the logged clock before validation began. The archive has no step-zero elapsed timestamp
+and no clock for validation completion. Training seconds and GPU-hours exclude validation,
+gradient probes, and checkpoint writes. The frozen gradient-quality plots summarize three
+perturbation seeds on one model and batch per ladder.
 
 ## Matched Kineto calibration
 
