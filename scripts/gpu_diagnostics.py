@@ -9,6 +9,7 @@ import math
 import os
 from pathlib import Path
 from statistics import mean, stdev
+import subprocess
 import sys
 
 if __name__ == '__main__':
@@ -27,9 +28,9 @@ from dust import (  # noqa: E402
     DUST, GPTConfig, Recipe, atomic_write_text, data_hash, load_sequences, make_model, recipe,
 )
 from accounting import RunMeters, analytic_cost, measure  # noqa: E402
-from calibration import CASES, calibration_workload  # noqa: E402
-from multiplexing import KINDS  # noqa: E402
+from calibration import CASES, SDPA_BACKENDS, calibration_workload, compare_capture  # noqa: E402
 from gradient_check import compare, estimate_gradients, reference_gradients  # noqa: E402
+from multiplexing import KINDS  # noqa: E402
 from profiling import profile_estimate  # noqa: E402
 from quality_metrics import (  # noqa: E402
     MatrixStatistics, compare_matrices, fit_quality_curves, summarize_matrix_samples,
@@ -50,13 +51,6 @@ SOURCE_FILES = (
        'multiplexing', 'profiling', 'quality_metrics', 'roofline', 'run_metrics', 'toy',
        'trace_summary', 'tracking')),
 )
-SDPA_BACKENDS = {
-    'aten::_scaled_dot_product_attention_math': 'math',
-    'aten::_scaled_dot_product_cudnn_attention': 'cudnn',
-    'aten::_scaled_dot_product_efficient_attention': 'efficient',
-    'aten::_scaled_dot_product_flash_attention': 'flash',
-    'aten::_scaled_dot_product_flash_attention_for_cpu': 'cpu_flash',
-}
 
 
 def parse_args(argv, *, launcher=False):
@@ -221,7 +215,7 @@ def reserve_output(output, manifest):
         claim.unlink()
 
 
-def sdpa_evidence(averages, events):
+def sdpa_evidence(averages, events, *, include_links=False):
     names = ('scaled_dot_product', '_efficient_attention', '_flash_attention', '_cudnn_attention')
     operators = {
         event.key: event.count for event in averages
@@ -231,8 +225,48 @@ def sdpa_evidence(averages, events):
     kernel_terms = ('attention', 'fmha')
     kernels = Counter(event.key for event in events if event.device_type == torch.autograd.DeviceType.CUDA
                       and any(term in event.key.lower() for term in kernel_terms))
-    return dict(operators=operators, observed_backends=backends or ['unknown'],
-                trace_kernel_name_matches=dict(kernels), trace_kernel_name_filter=kernel_terms)
+    report = dict(operators=operators, observed_backends=backends or ['unknown'],
+                  trace_kernel_name_matches=dict(kernels), trace_kernel_name_filter=kernel_terms)
+    if include_links:
+        device_names = {event.key for event in events if event.device_type == torch.autograd.DeviceType.CUDA
+                        and not event.key.startswith(('Memcpy', 'Memset'))}
+        linked, names = Counter(), {}
+        for event in events:
+            if event.device_type != torch.autograd.DeviceType.CPU or event.key not in SDPA_BACKENDS:
+                continue
+            backend = SDPA_BACKENDS[event.key]
+            pending, found = [event], set()
+            while pending:
+                current = pending.pop()
+                pending.extend(current.cpu_children)
+                found.update(kernel.name for kernel in current.kernels
+                             if kernel.duration > 0 and kernel.name in device_names)
+            if found:
+                linked[backend] += 1
+                names.setdefault(backend, Counter()).update(found)
+        report.update(linked_backend_calls=dict(linked), linked_device_names=names)
+    return report
+
+
+def ordinary_timing(meters, is_cuda):
+    timing = meters.summary()
+    timing.pop('likely_launch_bound')
+    timing.pop('gpu_hours')
+    timing.pop('wall_seconds')
+    peak_memory = timing.pop('peak_memory_gib')
+    timing.update(host_ms=meters.step_host_ms[meters.warmup:],
+                  cuda_event_ms=meters.step_gpu_ms[meters.warmup:],
+                  peak_memory_gib_including_warmup=peak_memory if is_cuda else None,
+                  scope='Estimate only. Host time ends before the final timing synchronization. '
+                        'CUDA event elapsed time can include idle gaps.')
+    return timing
+
+
+def validate_estimate(gradients, clean_loss):
+    if not math.isfinite(clean_loss):
+        raise FloatingPointError('Non-finite clean loss in profile estimate')
+    if not torch.stack([torch.isfinite(gradient).all() for gradient in gradients.values()]).all():
+        raise FloatingPointError('Non-finite gradients in profile estimate')
 
 
 def run_profile(args, model, x, y, workload, result):
@@ -244,16 +278,7 @@ def run_profile(args, model, x, y, workload, result):
         for _ in range(args.warmup + args.repeats):
             with measure(meters):
                 estimator.estimate(x, y)
-        timing = meters.summary()
-        timing.pop('likely_launch_bound')
-        timing.pop('gpu_hours')
-        timing.pop('wall_seconds')
-        peak_memory = timing.pop('peak_memory_gib')
-        timing.update(host_ms=meters.step_host_ms[args.warmup:],
-                      cuda_event_ms=meters.step_gpu_ms[args.warmup:],
-                      peak_memory_gib_including_warmup=peak_memory if is_cuda else None,
-                      scope='Estimate only. Host time ends before the final timing synchronization. '
-                            'CUDA event elapsed time can include idle gaps.')
+        timing = ordinary_timing(meters, is_cuda)
         profile['ordinary_timing'] = timing
         cost = workload['analytic_cost']
         gpu_seconds = timing.get('gpu_median_ms', 0) / 1000
@@ -278,10 +303,7 @@ def run_profile(args, model, x, y, workload, result):
             )
         finally:
             estimator.phase_seconds = None
-        if not math.isfinite(clean_loss):
-            raise FloatingPointError('Non-finite clean loss in profile estimate')
-        if not torch.stack([torch.isfinite(gradient).all() for gradient in gradients.values()]).all():
-            raise FloatingPointError('Non-finite gradients in profile estimate')
+        validate_estimate(gradients, clean_loss)
         del gradients
 
         write_json(args.output / 'result.json', result)
@@ -321,6 +343,89 @@ def run_profile(args, model, x, y, workload, result):
         )
     finally:
         estimator.close()
+
+
+def run_calibration(args, model, x, y, plan, result):
+    workload, = plan['recipes']
+    execution = plan['execution']
+    is_cuda = x.is_cuda
+    calibration = result['calibration'] = dict(collector='kineto', active=1, record_shapes=False, profile_memory=False)
+    estimator = DUST(model, Recipe(**workload['recipe']), seed=args.seed,
+                     suffix=execution['suffix'], multiplex=execution['multiplex'])
+    estimator.measure_split = execution['split']
+    trace_path = args.output / 'trace.json'
+    result_path = args.output / 'result.json'
+    try:
+        meters = RunMeters(warmup=args.warmup)
+        samples = args.warmup + args.repeats
+        for sample in range(samples):
+            with measure(meters):
+                gradients, _, clean_loss = estimator.estimate(x, y)
+            if sample == samples - 1:
+                validate_estimate(gradients, clean_loss)
+            del gradients
+
+        timing = ordinary_timing(meters, is_cuda)
+        for clock in ('host', 'cuda_event'):
+            values = timing[f'{clock}_ms']
+            timing[f'{clock}_range_ms'] = [min(values), max(values)] if values else None
+        calibration['ordinary_timing'] = timing
+        write_json(result_path, result)
+        try:
+            table, prof = profile_estimate(
+                estimator, x, y, warmup=0, active=1, trace_path=trace_path, drained=True,
+                sort_by='self_device_time_total' if is_cuda else 'self_cpu_time_total',
+                record_shapes=False, profile_memory=False,
+            )
+        finally:
+            if trace_path.exists():
+                result['artifacts']['trace'] = trace_path.name
+        table_path = args.output / 'profile.txt'
+        atomic_write_text(table_path, table)
+        result['artifacts']['table'] = table_path.name
+        averages = prof.key_averages()
+        calibration['annotation_cpu_total_us'] = {
+            event.key.removeprefix('dust/'): event.cpu_time_total
+            for event in averages
+            if event.device_type == torch.autograd.DeviceType.CPU and event.key.startswith('dust/')
+        }
+        sdpa = calibration['sdpa'] = sdpa_evidence(averages, prof.events() if is_cuda else (), include_links=True)
+        del averages, prof
+    finally:
+        estimator.close()
+
+    write_json(result_path, result)
+    summary_path = args.output / 'trace-summary.json'
+    reduce_argv = [sys.executable, '-S', str(ROOT / 'scripts/summarize_trace.py'),
+                   '--kineto', str(trace_path), '--output', str(summary_path)]
+    completed = subprocess.run(reduce_argv, check=False, capture_output=True, text=True)
+    calibration['trace_reducer'] = dict(argv=reduce_argv, returncode=completed.returncode,
+                                       stdout=completed.stdout, stderr=completed.stderr)
+    if summary_path.exists():
+        result['artifacts']['trace_summary'] = summary_path.name
+    if completed.returncode:
+        raise RuntimeError(f'Kineto trace reduction failed with exit status {completed.returncode}')
+
+    summary = json.loads(summary_path.read_text())
+    comparison = compare_capture(summary, timing, sdpa, workload, is_cuda=is_cuda)
+    comparison['annotation_cpu_total_us'] = calibration['annotation_cpu_total_us']
+    seconds = timing.get('gpu_median_ms', 0) / 1000 if is_cuda else 0
+    comparison['model_mfu'] = dict(
+        **{count: mfu(cost['flops_total'], seconds) if seconds else None
+           for count, cost in workload['analytic_cost'].items()},
+        dense_bf16_peak_flops_per_second=L40S.bf16_flops,
+        scope='Analytic FLOPs normalized by ordinary CUDA event median and L40S dense BF16 peak.',
+    )
+    comparison['input_sha256'] = {
+        'manifest.json': sha256(args.output / 'manifest.json'),
+        trace_path.name: summary['input']['sha256'],
+        table_path.name: sha256(table_path), summary_path.name: sha256(summary_path),
+    }
+    comparison_path = args.output / 'comparison.json'
+    write_json(comparison_path, comparison)
+    result['artifacts']['comparison'] = comparison_path.name
+    calibration.update(comparison_status=comparison['status'], comparison_reason=comparison['reason'])
+    return not is_cuda or comparison['status'] == 'complete'
 
 
 def summarize_quality(samples):
@@ -485,13 +590,18 @@ def run(args, plan, argv):
         complete = True
         if args.command == 'profile':
             run_profile(args, model, x, y, plan['recipes'][0], result)
+        elif args.command == 'calibrate':
+            complete = run_calibration(args, model, x, y, plan, result)
         else:
             complete = run_quality(args, model, x, y, plan, result)
         result['model_state_sha256_after'] = model_state_hash(model)
         if result['model_state_sha256_after'] != state['sha256']:
             raise RuntimeError('Frozen model state changed')
-        result.update(status='complete' if complete else 'partial',
-                      reason=None if complete else 'At least one requested recipe was unavailable.')
+        reason = None
+        if not complete:
+            reason = (result['calibration']['comparison_reason'] if args.command == 'calibrate'
+                      else 'At least one requested recipe was unavailable.')
+        result.update(status='complete' if complete else 'partial', reason=reason)
     except (Exception, KeyboardInterrupt) as error:
         result.update(status='failed', reason='Diagnostic raised an exception.', error=error_details(error))
         print(f'{type(error).__name__}: {error}', file=sys.stderr)
