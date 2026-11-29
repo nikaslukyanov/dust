@@ -1,4 +1,3 @@
-"""Recipes and comparison arithmetic for frozen-estimate Kineto captures."""
 from dataclasses import asdict, replace
 
 from accounting import analytic_cost
@@ -82,6 +81,7 @@ def compare_capture(summary, timing, sdpa, workload, *, is_cuda):
     work = device['work']
     host_apis = window['host_apis']
     launches = host_apis['linked_launches']
+    drain = window.get('final_device_drain')
     report['measured'] = dict(
         device=device['device'], estimate_window_ns=elapsed_ns, busy_ns=device['busy_ns'], idle_ns=idle_ns,
         kernel_union_ns=work['kernel']['union_ns'], kernel_activity_count=work['kernel']['count'],
@@ -89,14 +89,16 @@ def compare_capture(summary, timing, sdpa, workload, *, is_cuda):
         copies_missing_byte_count=device['copies_missing_byte_count'],
         work_partition_ns=dict(**device['work_partition_ns'], idle=idle_ns),
         phase_partition_ns=dict(**device['phase_partition_ns'], idle=idle_ns),
-        phase_activity=phases, host_apis=host_apis, attribution=device['attribution'],
+        phase_activity=phases, host_apis=host_apis, attribution=device['attribution'], final_device_drain=drain,
         estimate_window_over_ordinary_host_median=elapsed_s * 1000 / host_ms if host_ms else None,
         estimate_window_over_ordinary_cuda_event_median=elapsed_s * 1000 / cuda_ms if cuda_ms else None,
-        timing_scope='The Kineto annotation covers one estimate and its final drain. The ordinary '
-                     'samples time the same estimate recipe without Kineto. The clocks and boundaries '
-                     'differ. Their ratios describe the instrumentation difference.',
+        timing_scope='Kineto timing uses the recorded estimate annotation boundary. The ordinary samples '
+                     'time the same estimate recipe without Kineto. The clocks and boundaries differ. '
+                     'Their ratios describe the instrumentation difference.',
     )
 
+    if not drain or drain['reason']:
+        return dict(report, status='degraded', reason='Incomplete final device drain evidence.')
     hypotheses = workload['detailed_roofline_hypotheses']
     expected_phases = next(iter(hypotheses.values()))['phases']
     missing = [name for name in expected_phases
@@ -110,11 +112,9 @@ def compare_capture(summary, timing, sdpa, workload, *, is_cuda):
 
     backends = sdpa['observed_backends']
     backend = backends[0] if len(backends) == 1 else None
-    operators = sdpa['operators']
-    attention_calls = operators.get('aten::scaled_dot_product_attention', 0)
-    backend_calls = sum(count for name, count in operators.items() if SDPA_BACKENDS.get(name) == backend)
-    linked_calls = sdpa['linked_backend_calls'].get(backend, 0)
-    if backend not in hypotheses or not (attention_calls == backend_calls == linked_calls > 0):
+    coverage = sdpa.get('root_coverage')
+    if (backend not in hypotheses or not coverage or coverage['failures'] or coverage['orphan_backend_calls']
+            or not (coverage['public_calls'] == coverage['by_backend'].get(backend, 0) > 0)):
         return dict(report, reason='SDPA calls lack evidence of one linked, supported backend.')
 
     issue_s = launches['sum'] * 1e-9 / launches['count']

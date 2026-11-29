@@ -271,6 +271,34 @@ def _host_apis(apis, phases, links, scope):
     )
 
 
+def _final_device_drain(window, annotations, apis, rows, issuers):
+    submission_end = max((api.end for api in apis if api.row in issuers
+                          or _api_class(api, None) in ('launch', 'copy')
+                          or api.name.startswith(('cudaMemset', 'cuMemset'))), default=None)
+    activity_end = max((activity.end for activity in rows), default=None)
+    evidence = dict(last_submission_end_ns=submission_end, last_activity_end_ns=activity_end)
+    markers = [marker for marker in annotations if marker.name == 'capture_drain'
+               and _thread(marker) == _thread(window) and marker.start < marker.end and _contains(window, marker)]
+    if not markers:
+        return dict(evidence, reason='missing_positive_same_thread_drain_annotation')
+    candidates = [(marker, api) for marker in markers for api in apis
+                  if api.domain == 'cuda_runtime' and api.name == 'cudaDeviceSynchronize'
+                  and _thread(api) == _thread(marker) and api.start < api.end and _contains(marker, api)]
+    if not candidates:
+        return dict(evidence, reason='missing_positive_device_sync_in_drain_annotation')
+
+    marker, api = max(candidates, key=lambda pair: (pair[1].end, pair[0].start))
+    reason = None
+    if submission_end is not None and marker.start < submission_end:
+        reason = 'drain_precedes_end_of_work_submission'
+    elif activity_end is not None and api.end < activity_end:
+        reason = 'drain_precedes_end_of_device_activity'
+    return dict(evidence, reason=reason, host_process=api.process, host_thread=api.thread,
+                annotation_row=marker.row, annotation_boundary_ns=[marker.start, marker.end],
+                api_row=api.row, api_name=api.name, api_correlation=api.correlation,
+                api_boundary_ns=[api.start, api.end])
+
+
 def _partition(intervals):
     endpoints = defaultdict(Counter)
     for start, end, label in intervals:
@@ -430,6 +458,7 @@ def reduce_trace(activities, apis, annotations):
             window_links = {links[a.row].row for a in rows if a.row in links}
             contained_apis = [api for api in apis if api.process == window.process and _contains(window, api)]
             result['host_apis'] = _host_apis(contained_apis, phases, window_links, 'calls_contained_in_estimate_window')
+            result['final_device_drain'] = _final_device_drain(window, annotations, contained_apis, rows, window_links)
             issuer_outside = not window_links <= {api.row for api in contained_apis}
             issued_activity_outside = any(
                 activity.start < activity.end and (activity.start >= window.end or activity.end <= window.start)

@@ -35,7 +35,7 @@ from profiling import profile_estimate  # noqa: E402
 from quality_metrics import (  # noqa: E402
     MatrixStatistics, compare_matrices, fit_quality_curves, summarize_matrix_samples,
 )
-from roofline import L40S, mfu  # noqa: E402
+from roofline import ATTENTION_KERNELS, L40S, mfu  # noqa: E402
 from toy import TOY_BATCH, TOY_CONFIG, toy_recipe, toy_sequences  # noqa: E402
 from verify_data import sha256, verify_data  # noqa: E402
 
@@ -215,6 +215,14 @@ def reserve_output(output, manifest):
         claim.unlink()
 
 
+def _cpu_subtree(event):
+    pending = [event]
+    while pending:
+        current = pending.pop()
+        yield current
+        pending.extend(current.cpu_children)
+
+
 def sdpa_evidence(averages, events, *, include_links=False):
     names = ('scaled_dot_product', '_efficient_attention', '_flash_attention', '_cudnn_attention')
     operators = {
@@ -230,21 +238,40 @@ def sdpa_evidence(averages, events, *, include_links=False):
     if include_links:
         device_names = {event.key for event in events if event.device_type == torch.autograd.DeviceType.CUDA
                         and not event.key.startswith(('Memcpy', 'Memset'))}
-        linked, names = Counter(), {}
-        for event in events:
-            if event.device_type != torch.autograd.DeviceType.CPU or event.key not in SDPA_BACKENDS:
-                continue
+        cpu_events = [event for event in events if event.device_type == torch.autograd.DeviceType.CPU]
+        backend_events = {id(event): event for event in cpu_events if event.key in SDPA_BACKENDS}
+        linked, linked_names, linked_ids = Counter(), {}, set()
+        for identity, event in backend_events.items():
             backend = SDPA_BACKENDS[event.key]
-            pending, found = [event], set()
-            while pending:
-                current = pending.pop()
-                pending.extend(current.cpu_children)
-                found.update(kernel.name for kernel in current.kernels
-                             if kernel.duration > 0 and kernel.name in device_names)
+            found = {kernel.name for child in _cpu_subtree(event) for kernel in child.kernels
+                     if kernel.duration > 0 and kernel.name in device_names}
             if found:
+                linked_ids.add(identity)
                 linked[backend] += 1
-                names.setdefault(backend, Counter()).update(found)
-        report.update(linked_backend_calls=dict(linked), linked_device_names=names)
+                linked_names.setdefault(backend, Counter()).update(found)
+
+        descendants = [[id(child) for child in _cpu_subtree(event) if id(child) in backend_events]
+                       for event in cpu_events if event.key == 'aten::scaled_dot_product_attention']
+        owners = Counter(identity for matches in descendants for identity in matches)
+        covered, failures = Counter(), Counter()
+        for matches in descendants:
+            if len(matches) != 1:
+                failures['multiple_backend_descendants' if matches else 'missing_backend_descendant'] += 1
+                continue
+            identity, = matches
+            backend = SDPA_BACKENDS[backend_events[identity].key]
+            if owners[identity] != 1:
+                failures['shared_backend_descendant'] += 1
+            elif backend not in ATTENTION_KERNELS:
+                failures['unsupported_backend'] += 1
+            elif identity not in linked_ids:
+                failures['missing_linked_cuda_kernels'] += 1
+            else:
+                covered[backend] += 1
+        report.update(linked_backend_calls=dict(linked), linked_device_names=linked_names,
+                      root_coverage=dict(public_calls=len(descendants), by_backend=dict(covered),
+                                         failures=dict(failures),
+                                         orphan_backend_calls=len(backend_events.keys() - owners.keys())))
     return report
 
 
