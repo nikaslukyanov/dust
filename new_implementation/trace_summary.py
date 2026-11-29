@@ -303,16 +303,16 @@ def _occupancy(rows):
 
 
 def _device_summary(device, rows, window, phases, links, problems):
-    # Full record counts and sums; clipped intervals for occupancy within an explicit window.
     envelope = max(a.end for a in rows) - min(a.start for a in rows)
     start, end = (window.start, window.end) if window else (min(a.start for a in rows), max(a.end for a in rows))
     clipped = [(a, max(a.start, start), min(a.end, end)) for a in rows]
+    work = _occupancy(clipped)
     merged = _merged((a, b) for _, a, b in clipped)
     busy = sum(b - a for a, b in merged)
     gaps = [next_start - prev_end for (_, prev_end), (next_start, _) in zip(merged, merged[1:])]
     idle = dict(leading_ns=None, interior_ns=sum(gaps), trailing_ns=None, total_ns=None)
     if window and merged:
-        idle.update(leading_ns=merged[0][0] - start, trailing_ns=end - merged[-1][1], total_ns=end - start - busy)
+        idle.update(leading_ns=merged[0][0] - start, trailing_ns=end - merged[-1][1])
 
     by_phase, lanes = defaultdict(list), Counter()
     attribution, copy_bytes, lag = Counter(), Counter(), []
@@ -331,11 +331,20 @@ def _device_summary(device, rows, window, phases, links, problems):
                 lag.append(activity.start - api.end)
         by_phase[name].append((activity, a, b))
 
+    boundary_crossings = sum((a.start, a.end) != (s, e) for a, s, e in clipped)
+    reasons = []
+    if not work['kernel']['union_ns']:
+        reasons.append('no_kernel_activity')
+    if attribution['attributed'] != len(rows):
+        reasons.append('unattributed_activity')
+    if boundary_crossings:
+        reasons.append('window_boundary_crossing')
+
     return dict(
         device=device, activity_count=len(rows), activity_envelope_ns=envelope, busy_ns=busy, idle=idle,
-        boundary_crossing_activity_count=sum((a.start, a.end) != (s, e) for a, s, e in clipped),
+        reasons=reasons, boundary_crossing_activity_count=boundary_crossings,
         outside_window_raw_sum_ns=sum((s - a.start) + (a.end - e) for a, s, e in clipped),
-        raw_sum_ns=sum(a.end - a.start for a in rows), work=_occupancy(clipped),
+        raw_sum_ns=sum(a.end - a.start for a in rows), work=work,
         work_partition_ns={'kernel_only': 0, 'memory_only': 0, 'overlap': 0, **_partition(
             (s, e, 'kernel_only' if a.kind == 'kernel' else 'memory_only') for a, s, e in clipped)},
         phase_partition_ns=_partition((s, e, phase) for phase, records in by_phase.items() for _, s, e in records),
@@ -356,8 +365,17 @@ def _device_summary(device, rows, window, phases, links, problems):
     )
 
 
+def _indistinguishable_count(activities):
+    return len(activities) - len({replace(activity, row=0) for activity in activities})
+
+
 def reduce_trace(activities, apis, annotations):
-    """Produce per-device occupancy and issuing-phase evidence from parsed, half-open intervals."""
+    """Produce per-device occupancy and issuing-phase evidence from parsed, half-open intervals.
+
+    Counts and duration sums use full source records. Occupancy uses intervals clipped to each
+    explicit window. Total idle requires positive kernel occupancy on the device and every
+    linked issuer in the window to be contained in the estimate annotation for its process.
+    """
     windows = sorted((r for r in annotations if r.name == 'estimate'), key=lambda r: r.start)
     for window in windows:
         if window.start >= window.end:
@@ -374,13 +392,13 @@ def reduce_trace(activities, apis, annotations):
     reasons = []
     if not activities:
         reasons.append('no_gpu_activity')
-    elif not any(a.kind == 'kernel' for a in activities):
+    elif not any(a.kind == 'kernel' and a.start < a.end for a in activities):
         reasons.append('no_kernel_activity')
     if not windows:
         reasons.append('no_estimate_window')
     if problems or attribution.get('attributed', 0) != len(links):
         reasons.append('unattributed_activity')
-    indistinguishable = len(activities) - len({replace(a, row=0) for a in activities})
+    indistinguishable = _indistinguishable_count(activities)
     if indistinguishable:
         reasons.append('indistinguishable_activity_rows')
 
@@ -399,24 +417,38 @@ def reduce_trace(activities, apis, annotations):
             duration_ns=window.end - window.start if window else None,
             boundary_ns=[window.start, window.end] if window else None, devices=devices,
         )
+        window_reasons = [reason for device in devices for reason in device['reasons']]
         if window:
             result.update(host_process=window.process, host_thread=window.thread, annotation_row=window.row)
-            window_links = {links[a.row].row for rows in by_device.values() for a in rows if a.row in links}
-            result['host_apis'] = _host_apis(
-                [api for api in apis if api.process == window.process and _contains(window, api)],
-                phases, window_links, 'calls_contained_in_estimate_window',
-            )
-            if not by_device and 'empty_estimate_window' not in reasons:
-                reasons.append('empty_estimate_window')
-        if any(device['boundary_crossing_activity_count'] for device in devices) and 'window_boundary_crossing' not in reasons:
-            reasons.append('window_boundary_crossing')
+            rows = [activity for group in by_device.values() for activity in group]
+            window_links = {links[a.row].row for a in rows if a.row in links}
+            contained_apis = [api for api in apis if api.process == window.process and _contains(window, api)]
+            result['host_apis'] = _host_apis(contained_apis, phases, window_links, 'calls_contained_in_estimate_window')
+            if not window_links <= {api.row for api in contained_apis}:
+                window_reasons.append('issuer_outside_estimate_window')
+            else:
+                for device in devices:
+                    if device['work']['kernel']['union_ns']:
+                        device['idle']['total_ns'] = result['duration_ns'] - device['busy_ns']
+            if not rows:
+                window_reasons.append('empty_estimate_window')
+            if indistinguishable and _indistinguishable_count(rows):
+                window_reasons.append('indistinguishable_activity_rows')
+        else:
+            window_reasons.extend(reasons)
+        result.update(
+            status='unavailable' if not devices else 'degraded' if window_reasons else 'complete',
+            reasons=list(dict.fromkeys(window_reasons)),
+        )
+        reasons.extend(result['reasons'])
         summaries.append(result)
     outside = len(activities) - len(selected) if windows else None
     if outside:
         reasons.append('activity_outside_estimate_windows')
     return dict(
         status='unavailable' if not activities else 'degraded' if reasons else 'complete',
-        reasons=reasons, duration_unit='ns', activity_count=len(activities), attribution=dict(attribution),
+        reasons=list(dict.fromkeys(reasons)), duration_unit='ns', activity_count=len(activities),
+        attribution=dict(attribution),
         indistinguishable_activity_rows=indistinguishable, outside_estimate_activity_count=outside,
         host_apis=_host_apis(apis, phases, {api.row for api in links.values()}, 'capture'),
         windows=summaries,

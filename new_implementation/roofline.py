@@ -256,7 +256,6 @@ def _direct_setup(config, tokens, nrep, sites, start):
 
 
 def _error_update(tokens, rows, width):
-    # einsum('nbt,nbtd->btd'), followed by cast, division and subtraction.
     return [
         _matmul('reward-weighted noise', 2 * rows * width,
                 (rows * width + rows + tokens * width) * ACT),
@@ -265,7 +264,6 @@ def _error_update(tokens, rows, width):
 
 
 def _direct(config, tokens, nrep, sites, start, attention):
-    """DUST.direct_errors for one group: once-per-group work and work per chunk."""
     rows = nrep * tokens
     chunk = []
     for _, width in sites:
@@ -284,14 +282,19 @@ def _split_cost(ledger, tokens, paired, sites, gradients, statistics_sizes):
         elements = tokens * width
         ledger.add(Op('split half init', 'elementwise', 0, elements * F32, precision='fp32'), 2)
         ledger.add(_ew('split half accumulation', elements, 3 * F32), paired)
-        # Five pointwise ops, four reductions, and one stack of four scalar results.
-        ledger.add(Op('split statistics', 'elementwise', 9 * size - 4, (16 * size + 12) * F32,
-                      kernels=10, precision='fp32'))
+        binary_ops, unary_ops, reductions = 2, 3, 4
+        pointwise_flops = (binary_ops + unary_ops) * size
+        reduction_flops = reductions * (size - 1)
+        pointwise_traffic = (3 * binary_ops + 2 * unary_ops) * size
+        reduction_traffic = reductions * (size + 1)
+        stack_traffic = 2 * reductions
+        ledger.add(Op('split statistics', 'elementwise', pointwise_flops + reduction_flops,
+                      (pointwise_traffic + reduction_traffic + stack_traffic) * F32,
+                      kernels=binary_ops + unary_ops + reductions + 1, precision='fp32'))
     ledger.add([replace(op, name=f'split {op.name}') for op in gradients], 2)
 
 
 def _coded_direct(ledger, config, tokens, nrep, sites, passes, start, order, kind, attention):
-    """One shared writers/hidden forward per chunk, with fields generated per code sequence."""
     rows, chunks, sequences = nrep * tokens, passes // nrep, passes // order
     groups = 2
     code_elements = order * groups
@@ -342,6 +345,9 @@ def update_ops(recipe, config, world=1, batch=8, suffix=True, attention='efficie
     The estimate includes the train-loss readout. Communication, split_statistics() host readout
     and Python allocator decisions are outside both scopes. Bytes are logical operand traffic and
     kernel counts are approximate. suffix=False models --full-replay.
+
+    At nrep=1, the ledger retains matmul FLOPs for singleton noise contractions in the direct,
+    head and local work. PyTorch can execute these contractions as elementwise multiplies.
     """
     if scope not in ('update', 'estimate'):
         raise ValueError("scope must be 'update' or 'estimate'")
