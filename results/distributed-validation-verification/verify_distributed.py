@@ -4,7 +4,7 @@ from dataclasses import asdict, dataclass, replace
 from datetime import timedelta
 from hashlib import sha256
 import json
-from math import isfinite, lcm
+from math import lcm
 import os
 from pathlib import Path
 import platform
@@ -25,8 +25,8 @@ PREVIOUS_VERIFIER = ROOT / 'results/adaptive-multiplexing-verification'
 sys.path[:0] = [str(ROOT), str(ROOT / 'new_implementation'), str(ROOT / 'scripts'), str(PREVIOUS_VERIFIER)]
 
 import dust
-from checkpoint import descriptor_path, read_descriptor
-from run_metrics import allocation, dust_update_cost
+from checkpoint import descriptor_path, read_descriptor, validate_distributed_history
+from run_metrics import TrainingLog, allocation, dust_update_cost, validate_completed_result
 from toy import TOY_CONFIG, toy_data, toy_recipe
 from verify_data import verify_data
 from verify_functional import compare_exact, footprint, tensor_record, untimed, work_totals
@@ -232,12 +232,14 @@ def read_run(path, step):
     descriptor = read_descriptor(state_file, WORLD)
     assert descriptor['step'] == step
     states = []
+    run_log = TrainingLog(None, world=WORLD)
     for rank, file in enumerate(descriptor['files']):
         payload = path / file['name']
         assert dust.file_hash(payload) == file['sha256']
         state = torch.load(payload, map_location='cpu', weights_only=True)
         assert (state['rank'], state['world'], state['step'], state['generation']) == (
             rank, WORLD, step, descriptor['generation'])
+        validate_distributed_history(state['extra'], step, run_log)
         states.append(state)
     left, right = states
     for key in ('model', 'optimizer', 'allocator_state', 'settings'):
@@ -249,7 +251,8 @@ def read_run(path, step):
     assert left['optimizer']['state'] and right['extra']['best_state'] is None
     metrics = [json.loads(line) for line in (path / 'metrics.jsonl').read_text().splitlines()]
     assert [row['step'] for row in metrics] == list(range(step + 1))
-    compare_exact(left['extra']['history'][1:], metrics[1:], 'committed metrics')
+    compare_exact(left['extra']['history'], [dict(step=0, val_loss=metrics[0]['val_loss']), *metrics[1:]],
+                  'committed metrics')
     best = torch.load(path / 'best.pt', map_location='cpu', weights_only=True)
     compare_exact(left['extra']['best_state'], best, 'committed best file')
     if step == STEPS:
@@ -257,7 +260,7 @@ def read_run(path, step):
         compare_exact(left['extra']['history'], result['history'], 'result history')
         compare_exact(left['extra']['best'], result['best_val'], 'result best loss')
         compare_exact(left['extra']['best_step'], result['best_step'], 'result best step')
-        assert isfinite(result['test_at_best_val'])
+        validate_completed_result(result, left['extra'], world=WORLD, test_enabled=True)
     return states, metrics, descriptor
 
 

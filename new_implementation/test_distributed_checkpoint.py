@@ -250,6 +250,7 @@ def public_restore(directory, rank, section):
         settings = toy_recipe(scale=8)
         estimator.settings = replace(settings, local=dict.fromkeys(settings.local, 4))
         allocator = Allocator(estimator.settings, world=2)
+        estimator.settings = allocator.recipe(estimator.settings)
     kwargs = dict(model=model, optimizer=optimizer, estimator=estimator, rank=rank, world=2)
     saved_generator = estimator.generator.get_state()
     saved_cpu_rng = torch.get_rng_state()
@@ -311,7 +312,9 @@ def public_restore(directory, rank, section):
         return
 
     valid = read_distributed_state(base, rank=rank, world=2)
-    assert load_state(base, **kwargs, state=valid, allocator=allocator)[0] == 3
+    assert load_state(base, **kwargs, state=valid, allocator=allocator) == (3, valid['allocator_state'], None)
+    torch.testing.assert_close(model.weight, torch.full_like(model.weight, 2.8))
+    assert optimizer.state[model.weight]['momentum_buffer'].item() == 1.0
     assert optimizer.param_groups[0]['lr'] == 0.2
     assert torch.equal(estimator.generator.get_state(), saved_generator)
     assert torch.equal(torch.get_rng_state(), saved_cpu_rng)

@@ -21,12 +21,13 @@ from dataclasses import asdict, dataclass, is_dataclass
 import hashlib
 from itertools import islice
 import json
-import math
 from pathlib import Path
 import re
 from uuid import uuid4
 
 import torch
+
+from run_metrics import HISTORY_TOTALS, TRAINING_PHASES, nonnegative
 
 
 @dataclass(frozen=True)
@@ -49,59 +50,91 @@ def read_metrics_prefix(path, step):
     return records, ''.join(line + '\n' for line in lines)
 
 
-def validate_training_state(state, model, optimizer, *, has_best=True):
-    def check_tensors(saved, current, label):
-        if not isinstance(saved, dict) or saved.keys() != current.keys() or any(
-            not isinstance(value, torch.Tensor) or value.shape != current[name].shape
-            or value.dtype != current[name].dtype or value.layout != current[name].layout
-            for name, value in saved.items()
-        ):
-            raise ValueError(f'invalid checkpoint {label} tensors')
-        if any(not value.isfinite().all() for value in saved.values()):
-            raise ValueError(f'checkpoint {label} tensors contain non-finite values')
+def check_tensors(saved, current, label):
+    if not isinstance(saved, dict) or saved.keys() != current.keys() or any(
+        not isinstance(value, torch.Tensor) or value.shape != current[name].shape
+        or value.dtype != current[name].dtype or value.layout != current[name].layout
+        for name, value in saved.items()
+    ):
+        raise ValueError(f'invalid checkpoint {label} tensors')
+    if any(not value.isfinite().all() for value in saved.values()):
+        raise ValueError(f'checkpoint {label} tensors contain non-finite values')
 
+
+def validate_optimizer_state(saved, optimizer, *, training=False):
+    groups = saved['param_groups']
+    if (not isinstance(groups, list) or len(groups) != len(optimizer.param_groups)
+            or any(not isinstance(group['params'], list) or len(group['params']) != len(live['params'])
+                   for group, live in zip(groups, optimizer.param_groups))):
+        raise ValueError('invalid checkpoint optimizer parameter groups')
+    if training and groups != optimizer.state_dict()['param_groups']:
+        raise ValueError('invalid checkpoint optimizer parameter groups')
+    if not isinstance(optimizer, torch.optim.SGD):
+        copy(optimizer).load_state_dict(saved)
+        return
+
+    parameters = [key for group in groups for key in group['params']]
+    if any(type(key) is not int for key in parameters) or len(set(parameters)) != len(parameters):
+        raise ValueError('invalid checkpoint optimizer parameter groups')
+    for group in groups:
+        for key in ('lr', 'momentum', 'weight_decay', 'dampening'):
+            value = group[key]
+            if isinstance(value, torch.Tensor) and value.numel() == 1:
+                value = value.item()
+            if key == 'dampening':
+                value = abs(value) if type(value) in (int, float) else value
+            if not nonnegative(value):
+                raise ValueError(f'invalid checkpoint optimizer {key}')
+        if any(type(group.get(key, False)) is not bool for key in ('nesterov', 'maximize', 'differentiable')):
+            raise ValueError('invalid checkpoint optimizer flags')
+        if any(group.get(key) is not None and type(group[key]) is not bool for key in ('foreach', 'fused')):
+            raise ValueError('invalid checkpoint optimizer flags')
+
+    buffers = saved['state']
+    expected = {
+        key: param for saved_group, live_group in zip(groups, optimizer.param_groups)
+        for key, param in zip(saved_group['params'], live_group['params'])
+        if not training or live_group['momentum']
+    }
+    if (not isinstance(buffers, dict) or not buffers.keys() <= expected.keys()
+            or (training and buffers.keys() != expected.keys())
+            or any(not isinstance(entry, dict) or ((training or entry) and entry.keys() != {'momentum_buffer'})
+                   for entry in buffers.values())):
+        raise ValueError('invalid checkpoint optimizer momentum state')
+    momentum = {key: entry['momentum_buffer'] for key, entry in buffers.items() if entry}
+    check_tensors(momentum, {key: expected[key] for key in momentum}, 'optimizer')
+
+
+def validate_training_state(state, model, optimizer, *, has_best=True):
     parameters = model.state_dict()
     check_tensors(state['model'], parameters, 'model')
+    validate_optimizer_state(state['optimizer'], optimizer, training=True)
     best = state['extra']['best_state']
     if has_best:
         check_tensors(best, parameters, 'best state')
     elif best is not None:
         raise ValueError('Only rank zero may carry checkpoint best weights')
 
-    saved = state['optimizer']
-    groups = optimizer.state_dict()['param_groups']
-    if saved['param_groups'] != groups:
-        raise ValueError('invalid checkpoint optimizer parameter groups')
-    buffers = saved['state']
-    expected = {
-        key: param for saved_group, live_group in zip(groups, optimizer.param_groups)
-        for key, param in zip(saved_group['params'], live_group['params']) if live_group['momentum']
-    }
-    if not isinstance(buffers, dict) or buffers.keys() != expected.keys() or any(
-        not isinstance(entry, dict) or entry.keys() != {'momentum_buffer'} for entry in buffers.values()
-    ):
-        raise ValueError('invalid checkpoint optimizer momentum state')
-    check_tensors({key: entry['momentum_buffer'] for key, entry in buffers.items()}, expected, 'optimizer')
 
-
-def validate_distributed_training(state, model, optimizer, estimator, allocator, run_log, steps):
-    step, extra = state['step'], state['extra']
-    if not 1 <= step <= steps:
-        raise ValueError(f'Invalid checkpoint step {step} for a {steps}-step run')
-    validate_training_state(state, model, optimizer, has_best=state['rank'] == 0)
-
-    saved = state['allocator_state']
-    settings = estimator.settings
-    if allocator is None:
-        if saved is not None:
-            raise ValueError('Fixed training checkpoint has allocation state')
+def validate_restore_state(state, model, optimizer, estimator, allocator, *, training=False):
+    if training:
+        validate_training_state(state, model, optimizer, has_best=state['rank'] == 0)
     else:
-        restored = copy(allocator)
-        restored.validate_state(saved)
-        restored.load_state_dict(saved)
-        settings = restored.recipe(settings)
-    if asdict(settings) != state['settings']:
-        raise ValueError('Checkpoint settings disagree with the next-step recipe')
+        check_tensors(state['model'], model.state_dict(), 'model')
+        validate_optimizer_state(state['optimizer'], optimizer)
+
+    if allocator is not None or training:
+        saved = state['allocator_state']
+        settings = estimator.settings
+        if allocator is None and saved is not None:
+            raise ValueError('Fixed training checkpoint has allocation state')
+        if allocator is not None:
+            restored = copy(allocator)
+            restored.validate_state(saved)
+            restored.load_state_dict(saved)
+            settings = restored.recipe(settings)
+        if asdict(settings) != state['settings']:
+            raise ValueError('Checkpoint settings disagree with the next-step recipe')
 
     def check_rng(device, saved):
         try:
@@ -109,7 +142,7 @@ def validate_distributed_training(state, model, optimizer, estimator, allocator,
         except (TypeError, RuntimeError) as failure:
             raise ValueError(f'Invalid checkpoint RNG state for {device}') from failure
 
-    check_rng(estimator.device, state['generator'])
+    check_rng(estimator.generator.device, state['generator'].cpu())
     check_rng('cpu', state['torch_rng'])
     cuda = state['cuda_rng']
     if torch.cuda.is_available():
@@ -120,13 +153,16 @@ def validate_distributed_training(state, model, optimizer, estimator, allocator,
     elif cuda is not None:
         raise ValueError('Checkpoint contains CUDA RNG state on a CPU host')
 
-    validate_distributed_history(extra, step, run_log)
+
+def validate_distributed_training(state, model, optimizer, estimator, allocator, run_log, steps):
+    step = state['step']
+    if not 1 <= step <= steps:
+        raise ValueError(f'Invalid checkpoint step {step} for a {steps}-step run')
+    validate_restore_state(state, model, optimizer, estimator, allocator, training=True)
+    validate_distributed_history(state['extra'], step, run_log)
 
 
 def validate_distributed_history(extra, step, run_log):
-    def nonnegative(value):
-        return type(value) in (int, float) and math.isfinite(value) and value >= 0
-
     history = extra['history']
     if (not isinstance(history, list) or len(history) != step + 1
             or any(not isinstance(row, dict) or type(row.get('step')) is not int or row['step'] != index
@@ -135,6 +171,11 @@ def validate_distributed_history(extra, step, run_log):
             or any(not nonnegative(row.get('train_loss')) for row in history[1:])
             or any(not nonnegative(row['val_loss']) for row in history if 'val_loss' in row)):
         raise ValueError('Invalid checkpoint history')
+    for row in history[1:]:
+        phases = row.get('phase_seconds')
+        if (not isinstance(phases, dict) or phases.keys() != TRAINING_PHASES
+                or any(not nonnegative(value) for value in phases.values())):
+            raise ValueError('Invalid checkpoint history phase_seconds')
     best = min((row for row in history if 'val_loss' in row), key=lambda row: row['val_loss'])
     if type(extra['best_step']) is not int or (extra['best_step'], extra['best']) != (best['step'], best['val_loss']):
         raise ValueError('Checkpoint best step or loss differs from its history')
@@ -146,8 +187,7 @@ def validate_distributed_history(extra, step, run_log):
             or type(meters['peak_memory_bytes']) is not int or meters['peak_memory_bytes'] < 0
             or meters['eval_seconds'] != []
             or totals.keys() != expected['totals'].keys() or any(not nonnegative(value) for value in totals.values())
-            or any(totals[key] != history[-1][key]
-                   for key in ('flops', 'flops_executed', 'forward_equivalents', 'draws', 'train_seconds'))):
+            or any(totals[key] != history[-1][key] for key in HISTORY_TOTALS)):
         raise ValueError('Invalid checkpoint log totals or meters')
     for key in ('step_host_ms', 'step_gpu_ms'):
         if (meters[key] != [row[key] for row in history[1:] if key in row]
@@ -323,24 +363,30 @@ def read_descriptor(base, world):
     return descriptor
 
 
-def read_distributed_state(base, *, rank, world, map_location='cpu', validate=None):
-    """Read and check a committed rank set before any rank restores live state."""
+def read_distributed_state(base, *, rank, world, map_location='cpu', validate=None, state=None):
+    """Agree on the committed or supplied rank set and complete local validation."""
     require_group(rank, world)
     receipt = error = None
     try:
-        descriptor = read_descriptor(base, world)
-        file = descriptor['files'][rank]
-        path = Path(base).with_name(file['name'])
-        if file_hash(path) != file['sha256']:
-            raise ValueError(f'Checkpoint payload hash differs for {path.name}')
-        state = torch.load(path, map_location=map_location, weights_only=True)
-        if (not isinstance(state, dict) or type(state.get('rank')) is not int or state['rank'] != rank
-                or any(type(state.get(key)) is not type(descriptor[key]) or state[key] != descriptor[key]
-                       for key in ('generation', 'step', 'world'))):
+        descriptor = None
+        if state is None:
+            descriptor = read_descriptor(base, world)
+            file = descriptor['files'][rank]
+            path = Path(base).with_name(file['name'])
+            if file_hash(path) != file['sha256']:
+                raise ValueError(f'Checkpoint payload hash differs for {path.name}')
+            state = torch.load(path, map_location=map_location, weights_only=True)
+        if not isinstance(state, dict):
+            raise ValueError('Invalid distributed checkpoint payload')
+        generation, step, saved_world, saved_rank = (state.get(key) for key in ('generation', 'step', 'world', 'rank'))
+        if (type(saved_rank) is not int or saved_rank != rank or type(saved_world) is not int
+                or saved_world != world or type(step) is not int or step < 0
+                or not isinstance(generation, str) or not re.fullmatch('[0-9a-f]{32}', generation)
+                or (descriptor is not None and (generation, step) != (descriptor['generation'], descriptor['step']))):
             raise ValueError('Checkpoint payload disagrees with its rank or descriptor')
-        receipt = (descriptor, shared_hash(state))
         if validate is not None:
             validate(state)
+        receipt = (descriptor, generation, shared_hash(state))
     except Exception as failure:
         error = f'{type(failure).__name__}: {failure}'
     receipts = checkpoint_receipts(world, 'resume', receipt, error)
@@ -356,13 +402,15 @@ def load_state(base, *, model, optimizer, estimator, rank=0, world=1, map_locati
     checkpoint's world size differs from the current one, since the per-rank RNG streams would not line up.
     With an allocator, validate its state and restore the estimator's saved next-step recipe.
     """
-    if state is None:
-        if world > 1:
-            state = read_distributed_state(base, rank=rank, world=world, map_location=map_location)
-        else:
-            if descriptor_path(base).is_file():
-                raise ValueError('A distributed checkpoint cannot resume with world=1')
-            state = torch.load(base, map_location=map_location, weights_only=False)
+    if world > 1:
+        state = read_distributed_state(
+            base, rank=rank, world=world, map_location=map_location, state=state,
+            validate=lambda candidate: validate_restore_state(candidate, model, optimizer, estimator, allocator),
+        )
+    elif state is None:
+        if descriptor_path(base).is_file():
+            raise ValueError('A distributed checkpoint cannot resume with world=1')
+        state = torch.load(base, map_location=map_location, weights_only=False)
     if state.get('world', world) != world:
         raise ValueError(
             f'Checkpoint was written with world={state.get("world")}, cannot resume with world={world}'
