@@ -57,7 +57,7 @@ def timeline():
 
 def test_known_answer_timeline():
     result = summary(timeline())
-    assert result['status'] == 'degraded'  # one unlinked kernel
+    assert result['status'] == 'degraded'
     window, = result['windows']
     assert window['scope'] == 'estimate_window'
     device, peer = window['devices']
@@ -78,7 +78,7 @@ def test_known_answer_timeline():
     assert peer['device'] == 1 and peer['busy_ns'] == 4_000 and peer['idle']['total_ns'] == 26_000
 
     host = result['host_apis']
-    assert host['linked_launches']['count'] == 3  # runtime launches 3 kernels, driver-only launches 1
+    assert host['linked_launches']['count'] == 3
     assert host['linked_launches']['sum'] == 4_000
     assert host['raw_by_domain']['cuda_driver']['sum'] == 2_700
     assert host['thread_union_by_class_ns'] == dict(launch=4_000, copy=1_000, capture_drain=5_000,
