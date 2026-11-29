@@ -171,11 +171,18 @@ def validate_distributed_history(extra, step, run_log):
             or any(not nonnegative(row.get('train_loss')) for row in history[1:])
             or any(not nonnegative(row['val_loss']) for row in history if 'val_loss' in row)):
         raise ValueError('Invalid checkpoint history')
+    train_seconds = 0.0
     for row in history[1:]:
         phases = row.get('phase_seconds')
         if (not isinstance(phases, dict) or phases.keys() != TRAINING_PHASES
                 or any(not nonnegative(value) for value in phases.values())):
             raise ValueError('Invalid checkpoint history phase_seconds')
+        if (any(not nonnegative(row.get(key)) for key in ('step_host_ms', 'train_seconds', 'elapsed_seconds', 'gpu_hours'))
+                or any(key in row and not nonnegative(row[key]) for key in ('step_gpu_ms', 'peak_memory_gib'))):
+            raise ValueError('Invalid checkpoint history timing')
+        train_seconds += row['step_host_ms'] / 1000
+        if row['train_seconds'] != train_seconds or row['gpu_hours'] != train_seconds * run_log.world / 3600:
+            raise ValueError('Checkpoint history timing disagrees with its host samples')
     best = min((row for row in history if 'val_loss' in row), key=lambda row: row['val_loss'])
     if type(extra['best_step']) is not int or (extra['best_step'], extra['best']) != (best['step'], best['val_loss']):
         raise ValueError('Checkpoint best step or loss differs from its history')
