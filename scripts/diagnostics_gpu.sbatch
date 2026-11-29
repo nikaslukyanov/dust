@@ -32,4 +32,9 @@ nvidia-smi > "$batch/nvidia-smi.txt"
 } > "$batch/environment.txt"
 cp "$data/"{train_1M.pt,manifest.json} "$scratch/"
 cd "$batch/source"
-"$repo/.venv/baseline-cu128/bin/python" scripts/gpu_diagnostics.py "$@" --data-dir "$scratch"
+script=gpu_diagnostics
+if [[ ${1:-} == nsys ]]; then
+    script=nsys_calibration
+    shift
+fi
+"$repo/.venv/baseline-cu128/bin/python" "scripts/$script.py" "$@" --data-dir "$scratch"

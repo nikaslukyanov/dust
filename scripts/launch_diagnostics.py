@@ -9,26 +9,17 @@ if __name__ == '__main__' and '--dry-run' in sys.argv[1:]:
     sys.dont_write_bytecode = True
 
 from ab_experiment import write_json
-from gpu_diagnostics import TRAIN_FILE, diagnostic_plan, parse_args
+from gpu_diagnostics import TRAIN_FILE, diagnostic_arguments, diagnostic_plan, parse_args
 from launch_ab import ROOT, git, snapshot, submission, submit
 
 PYTHON = ROOT / '.venv/baseline-cu128/bin/python'
 
 
-def main(argv=None):
-    args = parse_args(sys.argv[1:] if argv is None else argv, launcher=True)
+def launch(args, plan, script, inner, *, route=()):
     batch = args.output.resolve()
-    plan = diagnostic_plan(args)
     data = Path(plan['data_dir'])
-
-    inner = [args.command, '--output', str(batch / 'diagnostics'), '--seed', str(args.seed)]
-    if plan['checkpoint']:
-        inner.extend(['--checkpoint', plan['checkpoint']])
-    for name, value in plan['options'].items():
-        values = value if isinstance(value, list) else [value]
-        inner.extend([f'--{name.replace("_", "-")}', *map(str, values)])
-    command = submission(batch, 'diagnostics_gpu.sbatch', 'job-%j.log', str(data), *inner)
-    child = [str(PYTHON), 'scripts/gpu_diagnostics.py', *inner, '--data-dir']
+    command = submission(batch, 'diagnostics_gpu.sbatch', 'job-%j.log', str(data), *route, *inner)
+    child = [str(PYTHON), f'scripts/{script}.py', *inner, '--data-dir']
 
     if args.dry_run:
         print(json.dumps(plan, indent=2))
@@ -59,6 +50,13 @@ def main(argv=None):
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         print(f'{type(error).__name__}: {error}', file=sys.stderr)
         return 1
+
+
+def main(argv=None):
+    args = parse_args(sys.argv[1:] if argv is None else argv, launcher=True)
+    plan = diagnostic_plan(args)
+    inner = [args.command, '--output', str(args.output.resolve() / 'diagnostics'), *diagnostic_arguments(plan)]
+    return launch(args, plan, 'gpu_diagnostics', inner)
 
 
 if __name__ == '__main__':

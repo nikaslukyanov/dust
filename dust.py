@@ -155,6 +155,7 @@ class DUST:
         # seconds to it (clean, direct, embedding, hubs, head, local, scalars), with a device sync at
         # each phase boundary so the time is the phase's own GPU work.
         self.phase_seconds = None
+        self.nvtx_phases = False
 
         counts = settings.writers + settings.hidden + settings.hubs + [settings.embedding]
         counts += list(settings.local.values())
@@ -169,6 +170,9 @@ class DUST:
             module = self.modules[f'transformer.h.{layer}.attn.c_proj']
             self.hooks.append(module.register_forward_pre_hook(self.input_hook(f'o@{layer}')))
 
+    def nvtx_range(self, name):
+        return torch.cuda.nvtx.range(f'dust/{name}') if self.nvtx_phases else nullcontext()
+
     @contextmanager
     def phase(self, name, *, timed=True):
         """Label a phase and time it when requested and phase_seconds is set."""
@@ -179,7 +183,7 @@ class DUST:
             start = time.monotonic()
         # record_function names the phase in the profiler table and the Perfetto trace (Lecture 3);
         # it is inert when no profiler is active, so it stays in the hot path.
-        with record_function(f'dust/{name}'):
+        with record_function(f'dust/{name}'), self.nvtx_range(name):
             yield
         if timed:
             if self.device.type == 'cuda':
@@ -395,20 +399,21 @@ class DUST:
         """
         if not self.split:
             return {}
-        names = list(self.split)
-        sums = torch.stack([self.split[name][0] for name in names])
-        if torch.distributed.is_initialized():
-            torch.distributed.all_reduce(sums, op=torch.distributed.ReduceOp.SUM)
-        statistics = {}
-        for name, (difference, dot, norm_a, norm_b) in zip(names, sums.tolist()):
-            paired = self.split[name][1]  # per GPU
-            statistics[name] = dict(
-                variance=difference / (self.world * paired),
-                signal=dot / (self.world * (paired / 2) ** 2),
-                cosine=dot / math.sqrt(norm_a * norm_b) if norm_a * norm_b > 0 else 0.0,
-                draws=self.world * paired,
-            )
-        return statistics
+        with self.nvtx_range('split_readout'):
+            names = list(self.split)
+            sums = torch.stack([self.split[name][0] for name in names])
+            if torch.distributed.is_initialized():
+                torch.distributed.all_reduce(sums, op=torch.distributed.ReduceOp.SUM)
+            statistics = {}
+            for name, (difference, dot, norm_a, norm_b) in zip(names, sums.tolist()):
+                paired = self.split[name][1]  # per GPU
+                statistics[name] = dict(
+                    variance=difference / (self.world * paired),
+                    signal=dot / (self.world * (paired / 2) ** 2),
+                    cosine=dot / math.sqrt(norm_a * norm_b) if norm_a * norm_b > 0 else 0.0,
+                    draws=self.world * paired,
+                )
+            return statistics
 
     def head_error(self, draws, sigma=0.05):
         """Perturb one vocabulary slab at a time; recompute CE from its changed logits.

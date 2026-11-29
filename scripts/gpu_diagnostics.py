@@ -51,18 +51,28 @@ SOURCE_FILES = (
        'multiplexing', 'profiling', 'quality_metrics', 'roofline', 'run_metrics', 'toy',
        'trace_summary', 'tracking')),
 )
+CALIBRATION_COMMANDS = ('calibrate', 'capture-nsys')
+NSYS_SOURCE_FILES = ('new_implementation/nsys_trace.py', 'scripts/nsys_calibration.py', 'scripts/launch_nsys.py')
 
 
-def parse_args(argv, *, launcher=False):
+def parse_args(argv, *, launcher=False, paired=False):
     description = 'Submit a frozen-model diagnostic on one Insomnia L40S.' if launcher else __doc__
+    if paired:
+        description = 'Pair ordinary DUST calibration with an Nsight Systems estimate capture.'
     parser = argparse.ArgumentParser(description=description, allow_abbrev=False)
-    commands = parser.add_subparsers(dest='command', required=True)
-    profile = commands.add_parser('profile', allow_abbrev=False)
-    quality = commands.add_parser('quality', allow_abbrev=False)
-    calibrate = commands.add_parser('calibrate', allow_abbrev=False)
-    for command in (profile, quality, calibrate):
+    if paired:
+        parser.set_defaults(command='calibrate')
+        parser.add_argument('--nsys', type=Path, default=Path('/usr/local/cuda-12.3/bin/nsys'))
+        commands = {'calibrate': parser}
+    else:
+        subparsers = parser.add_subparsers(dest='command', required=True)
+        names = ('profile', 'quality', 'calibrate')
+        if not launcher:
+            names += ('capture-nsys',)
+        commands = {name: subparsers.add_parser(name, allow_abbrev=False) for name in names}
+    for name, command in commands.items():
         command.add_argument('--output', type=Path, required=True)
-        if launcher:
+        if launcher or paired or name == 'capture-nsys':
             command.set_defaults(toy=False)
         else:
             command.add_argument('--toy', action='store_true', help='Run on CPU with synthetic tokens.')
@@ -70,17 +80,20 @@ def parse_args(argv, *, launcher=False):
         command.add_argument('--data-dir', type=Path, help='Prepared data directory (default: data).')
         command.add_argument('--checkpoint', type=Path, help='Load a model state dict, such as best.pt.')
         command.add_argument('--dry-run', action='store_true', help='Print the plan without creating files.')
-    for command in (profile, calibrate):
-        command.add_argument('--warmup', type=int, default=3)
-        command.add_argument('--repeats', type=int, default=5)
-    calibrate.add_argument('--case', choices=CASES, required=True)
-    profile.add_argument('--active', type=int, default=1)
-    quality.add_argument('--populations', type=int, nargs='+', choices=POPULATIONS)
-    quality.add_argument('--scales', type=int, nargs='+', help='Positive toy recipe scales (default: 1 2).')
-    quality.add_argument('--seeds', type=int, nargs='+', default=[0, 1, 2],
-                         help='Distinct unsigned 32-bit perturbation seeds (default: 0 1 2).')
-    quality.add_argument('--reference-chunk', type=int, default=1)
-    quality.add_argument('--warmup', type=int, default=1, help='Discarded estimates per recipe (default: 1).')
+        if name != 'quality':
+            command.add_argument('--warmup', type=int, default=3)
+            command.add_argument('--repeats', type=int, default=5)
+        if name in CALIBRATION_COMMANDS:
+            command.add_argument('--case', choices=CASES, required=True)
+    if 'profile' in commands:
+        commands['profile'].add_argument('--active', type=int, default=1)
+        quality = commands['quality']
+        quality.add_argument('--populations', type=int, nargs='+', choices=POPULATIONS)
+        quality.add_argument('--scales', type=int, nargs='+', help='Positive toy recipe scales (default: 1 2).')
+        quality.add_argument('--seeds', type=int, nargs='+', default=[0, 1, 2],
+                             help='Distinct unsigned 32-bit perturbation seeds (default: 0 1 2).')
+        quality.add_argument('--reference-chunk', type=int, default=1)
+        quality.add_argument('--warmup', type=int, default=1, help='Discarded estimates per recipe (default: 1).')
     args = parser.parse_args(argv)
     try:
         validate_seeds([args.seed])
@@ -89,7 +102,7 @@ def parse_args(argv, *, launcher=False):
         if args.command == 'profile':
             if args.warmup < 0 or args.repeats < 1 or args.active < 1:
                 raise ValueError('--warmup must be non-negative and --repeats and --active must be positive')
-        elif args.command == 'calibrate':
+        elif args.command in CALIBRATION_COMMANDS:
             if args.warmup < 0:
                 raise ValueError('--warmup must be non-negative')
             if args.repeats < 1:
@@ -125,8 +138,8 @@ def parse_args(argv, *, launcher=False):
 def diagnostic_plan(args):
     config, batch = (TOY_CONFIG, TOY_BATCH) if args.toy else (GPTConfig(), 8)
     label = 'scale' if args.toy else 'population'
-    calibrating = args.command == 'calibrate'
-    if args.command in ('profile', 'calibrate'):
+    calibrating = args.command in CALIBRATION_COMMANDS
+    if args.command == 'profile' or calibrating:
         sizes = [2 if calibrating else 1] if args.toy else [256]
         options = dict(case=args.case, warmup=args.warmup, repeats=args.repeats) if calibrating else dict(
             warmup=args.warmup, repeats=args.repeats, active=args.active)
@@ -141,7 +154,8 @@ def diagnostic_plan(args):
                      float32_matmul_precision='high', perturbation_rng=rng)
     if calibrating:
         variant = dict(split=args.case == 'split', multiplex=args.case if args.case in KINDS else None)
-        execution.update(**variant, collector='kineto', active=1, scope='estimate')
+        collector = 'kineto' if args.command == 'calibrate' else 'nsight-systems'
+        execution.update(**variant, collector=collector, active=1, scope='estimate')
     workloads = []
     for size in sizes:
         settings = toy_recipe(scale=size) if args.toy else recipe('1M', size)
@@ -167,6 +181,16 @@ def diagnostic_plan(args):
         checkpoint=str(args.checkpoint.resolve()) if args.checkpoint else None,
         execution=execution, recipes=workloads,
     )
+
+
+def diagnostic_arguments(plan):
+    arguments = ['--seed', str(plan['seed'])]
+    if plan['checkpoint']:
+        arguments.extend(['--checkpoint', plan['checkpoint']])
+    for name, value in plan['options'].items():
+        values = value if isinstance(value, list) else [value]
+        arguments.extend([f'--{name.replace("_", "-")}', *map(str, values)])
+    return arguments
 
 
 def source_identity(*, extra_files=()):
@@ -376,14 +400,50 @@ def run_profile(args, model, x, y, workload, result):
         estimator.close()
 
 
-def run_calibration(args, model, x, y, plan, result):
+def calibration_estimator(args, model, plan):
     workload, = plan['recipes']
     execution = plan['execution']
-    is_cuda = x.is_cuda
-    calibration = result['calibration'] = dict(collector='kineto', active=1, record_shapes=False, profile_memory=False)
     estimator = DUST(model, Recipe(**workload['recipe']), seed=args.seed,
                      suffix=execution['suffix'], multiplex=execution['multiplex'])
     estimator.measure_split = execution['split']
+    return estimator
+
+
+def capture_nsys_estimate(estimator, x, y):
+    torch.cuda.synchronize(estimator.device)
+    torch.cuda.profiler.start()
+    previous = estimator.nvtx_phases
+    estimator.nvtx_phases = True
+    try:
+        with estimator.nvtx_range('estimate'):
+            estimate = estimator.estimate(x, y)
+            with estimator.nvtx_range('capture_drain'):
+                torch.cuda.synchronize(estimator.device)
+        return estimate
+    finally:
+        estimator.nvtx_phases = previous
+        torch.cuda.profiler.stop()
+
+
+def run_nsys_capture(args, model, x, y, plan, result):
+    estimator = calibration_estimator(args, model, plan)
+    capture = result['capture_nsys'] = dict(replayed_estimates=args.warmup + args.repeats)
+    try:
+        for _ in range(capture['replayed_estimates']):
+            estimator.estimate(x, y)
+        capture['pre_capture_rng_sha256'] = data_hash(estimator.generator.get_state())
+        gradients, tokens, clean_loss = capture_nsys_estimate(estimator, x, y)
+        validate_estimate(gradients, clean_loss)
+        capture.update(clean_loss=clean_loss, valid_tokens=int(tokens), estimate_validated=True)
+    finally:
+        estimator.close()
+
+
+def run_calibration(args, model, x, y, plan, result):
+    workload, = plan['recipes']
+    is_cuda = x.is_cuda
+    calibration = result['calibration'] = dict(collector='kineto', active=1, record_shapes=False, profile_memory=False)
+    estimator = calibration_estimator(args, model, plan)
     trace_path = args.output / 'trace.json'
     result_path = args.output / 'result.json'
     try:
@@ -401,6 +461,7 @@ def run_calibration(args, model, x, y, plan, result):
             values = timing[f'{clock}_ms']
             timing[f'{clock}_range_ms'] = [min(values), max(values)] if values else None
         calibration['ordinary_timing'] = timing
+        calibration['pre_capture_rng_sha256'] = data_hash(estimator.generator.get_state())
         write_json(result_path, result)
         try:
             table, prof = profile_estimate(
@@ -590,7 +651,8 @@ def run(args, plan, argv):
     write_json(result_path, result)
     matmul_precision = torch.get_float32_matmul_precision()
     try:
-        manifest['source'] = source_identity()
+        extra = NSYS_SOURCE_FILES if args.command in CALIBRATION_COMMANDS else ()
+        manifest['source'] = source_identity(extra_files=extra)
         manifest['runtime'] = actual_runtime(args.toy)
         torch.set_float32_matmul_precision(plan['execution']['float32_matmul_precision'])
         manifest['runtime'].update(
@@ -623,6 +685,8 @@ def run(args, plan, argv):
             run_profile(args, model, x, y, plan['recipes'][0], result)
         elif args.command == 'calibrate':
             complete = run_calibration(args, model, x, y, plan, result)
+        elif args.command == 'capture-nsys':
+            run_nsys_capture(args, model, x, y, plan, result)
         else:
             complete = run_quality(args, model, x, y, plan, result)
         result['model_state_sha256_after'] = model_state_hash(model)
