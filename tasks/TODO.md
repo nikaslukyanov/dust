@@ -506,6 +506,9 @@ separate out each group's individual effect afterward.
   Split measurement uses whole sequences for both code kinds. CPU checks cover exact draw budgets,
   FLOP caps with legal rounding slack, and one-rank resume after reallocation.
   [Run the matched toy commands](../README.md#adaptive-multiplexing-on-cpu).
+- [x] **Single-L40S functional verification.** Frozen split measurement, fixed C versus
+  interval-zero D, interrupted recovery under both policies, and checkpoint rejection passed.
+  [Job 14167997 archive](../results/adaptive-multiplexing-verification/gpu/README.md)
 - [ ] **(GPU) Frozen-estimator pilot.** Check bf16 coded noise, alignment to FP32 reference gradients,
   and measured cost on the real model. Use disjoint seeds for allocation calibration and evaluation.
 - [ ] **(GPU) Training comparison.** Use the frozen-estimator pilot to select bounded settings for

@@ -1,0 +1,3 @@
+14167997|dust-d-functional|COMPLETED|0:0|249|12|64G|billing=12,cpu=12,gres/gpu:l40s=1,gres/gpu=1,mem=64G,node=1|ins061|2026-11-29T01:05:29|2026-11-29T01:09:38
+14167997.batch|batch|COMPLETED|0:0|249|12||cpu=12,gres/gpu:l40s=1,gres/gpu=1,mem=64G,node=1|ins061|2026-11-29T01:05:29|2026-11-29T01:09:38
+14167997.extern|extern|COMPLETED|0:0|249|12||billing=12,cpu=12,gres/gpu:l40s=1,gres/gpu=1,mem=64G,node=1|ins061|2026-11-29T01:05:29|2026-11-29T01:09:38
