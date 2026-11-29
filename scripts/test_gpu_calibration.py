@@ -153,7 +153,9 @@ def compare(comparison_trace):
         if sdpa is None:
             sdpa = dict(observed_backends=[backend], operators={'aten::scaled_dot_product_attention': root_calls,
                                                                operator: 1},
-                        linked_backend_calls={backend: linked_calls})
+                        linked_backend_calls={backend: linked_calls},
+                        root_coverage=dict(public_calls=root_calls, by_backend={backend: linked_calls},
+                                           failures={}, orphan_backend_calls=0))
         timing = dict(gpu_median_ms=cuda_median, host_median_ms=0.025)
         if summary is None:
             summary = reduce_trace(*read_kineto(comparison_trace))
@@ -182,6 +184,11 @@ def test_comparison_uses_unique_launches_and_disjoint_unions(compare):
     assert measured_apis['linked_launches']['count'] == 2
     assert measured_apis['linked_launches']['sum'] == 12_000
     assert measured_apis['raw_by_class']['capture_drain']['sum'] == 3_000
+    assert measured['final_device_drain'] == dict(
+        reason=None, last_submission_end_ns=56_000, last_activity_end_ns=70_000, host_process=42, host_thread=1,
+        annotation_row=11, annotation_boundary_ns=[90_000, 96_000], api_row=12, api_name='cudaDeviceSynchronize',
+        api_correlation=4, api_boundary_ns=[91_000, 94_000],
+    )
     model = report['modeled_comparison']
     assert model['attention'] == 'math'
     assert model['host_issue_seconds_per_linked_launch'] == pytest.approx(6e-6)
@@ -260,6 +267,27 @@ def test_comparison_requires_final_device_drain(tmp_path, comparison_trace, comp
     assert report['status'] == 'degraded'
     assert 'drain' in report['reason']
     assert report['measured']['busy_ns'] == 48_000
+    drain = summary['windows'][0]['final_device_drain']
+    assert drain['reason'] and drain == report['measured']['final_device_drain']
+    assert report['modeled_comparison'] is None
+
+
+def test_comparison_can_observe_activity_finishing_during_drain(comparison_trace, compare):
+    marker, api = comparison_trace['traceEvents'][-2:]
+    marker.update(ts=60, dur=30)
+    api.update(ts=62, dur=15)
+    assert compare()['status'] == 'complete'
+
+
+def test_comparison_keeps_occupancy_for_legacy_summary(comparison_trace, compare):
+    from new_implementation.trace_summary import read_kineto, reduce_trace
+
+    summary = reduce_trace(*read_kineto(comparison_trace))
+    del summary['windows'][0]['final_device_drain']
+    report = compare(summary=summary)
+    assert report['status'] == 'degraded'
+    assert report['measured']['busy_ns'] == 48_000
+    assert report['measured']['final_device_drain'] is None
     assert report['modeled_comparison'] is None
 
 
@@ -331,11 +359,12 @@ def test_calibration_toy_cli_preserves_artifacts_and_replay_counts(tmp_path, cas
     trace = read_json(output / 'trace.json')['traceEvents']
     direct, = [event for event in trace if event.get('cat') == 'user_annotation'
                and event.get('ph') == 'X' and event['name'] == 'dust/direct']
-    # Each nrep=2 replay runs one attention call per block of the cached suffix.
     sdpa_calls = sum(event.get('cat') == 'cpu_op' and event.get('ph') == 'X'
                      and event['name'] == 'aten::scaled_dot_product_attention'
                      and direct['ts'] <= event['ts'] < direct['ts'] + direct['dur'] for event in trace)
-    assert sdpa_calls == (34 if case in ('hadamard', 'rademacher') else 68)
+    fixed_suffix_attention_calls, coded_suffix_attention_calls = 68, 34
+    assert sdpa_calls == (coded_suffix_attention_calls if case in ('hadamard', 'rademacher')
+                          else fixed_suffix_attention_calls)
 
 
 def test_calibration_continues_rng_and_excludes_split_statistics(tmp_path, monkeypatch):
@@ -414,13 +443,16 @@ def test_sdpa_evidence_uses_operator_links_to_positive_device_kernels():
     efficient = event('aten::_scaled_dot_product_efficient_attention', device.CPU, children=[leaf])
     math = event('aten::_scaled_dot_product_attention_math', device.CPU,
                  kernels=[metadata('Memcpy DtoH', 1), metadata('zero_duration', 0)])
-    root = event('aten::scaled_dot_product_attention', device.CPU, count=2)
-    events = [efficient, math, leaf, *(event(name, device.CUDA)
-                                      for name in ('fmha_foo', 'Memcpy DtoH', 'zero_duration'))]
-    report = sdpa_evidence([root, efficient, math], events, include_links=True)
+    efficient_root = event('aten::scaled_dot_product_attention', device.CPU, children=[efficient], count=2)
+    math_root = event('aten::scaled_dot_product_attention', device.CPU, children=[math])
+    events = [efficient_root, math_root, efficient, math, leaf, *(event(name, device.CUDA)
+                                                                for name in ('fmha_foo', 'Memcpy DtoH', 'zero_duration'))]
+    report = sdpa_evidence([efficient_root, efficient, math], events, include_links=True)
     assert report['observed_backends'] == ['efficient', 'math']
     assert report['linked_backend_calls'] == {'efficient': 1}
     assert report['linked_device_names'] == {'efficient': {'fmha_foo': 1}}
+    assert report['root_coverage'] == dict(public_calls=2, by_backend={'efficient': 1},
+                                          failures={'missing_linked_cuda_kernels': 1}, orphan_backend_calls=0)
 
 
 @pytest.fixture
@@ -447,14 +479,21 @@ def sdpa_tree_evidence():
     return collect
 
 
-@pytest.mark.parametrize('intervals', [
-    [('public', 0, 8), ('math', 10, 18), ('leaf', 11, 16)],
-    [('public', 0, 20), ('math', 2, 8), ('leaf', 3, 7), ('math', 10, 18), ('leaf', 11, 16),
-     ('public', 22, 30)],
-    [('public', 0, 10), ('math', 2, 8), ('leaf', 3, 7), ('public', 12, 16),
-     ('math', 18, 26), ('leaf', 20, 24)],
-], ids=['linked_sibling', 'ambiguous_root', 'incomplete_root'])
-def test_comparison_requires_per_root_sdpa_backend_coverage(compare, sdpa_tree_evidence, intervals):
+@pytest.mark.parametrize('intervals, covered, failures, orphans', [
+    pytest.param([('public', 0, 8), ('math', 10, 18), ('leaf', 11, 16)], {},
+                 {'missing_backend_descendant': 1}, 1, id='linked_sibling'),
+    pytest.param([('public', 0, 20), ('math', 2, 8), ('leaf', 3, 7), ('math', 10, 18), ('leaf', 11, 16),
+                  ('public', 22, 30)], {}, {'multiple_backend_descendants': 1, 'missing_backend_descendant': 1},
+                 0, id='ambiguous_root'),
+    pytest.param([('public', 0, 10), ('math', 2, 8), ('leaf', 3, 7), ('public', 12, 16),
+                  ('math', 18, 26), ('leaf', 20, 24)], {'math': 1}, {'missing_backend_descendant': 1},
+                 1, id='incomplete_root'),
+    pytest.param([('public', 0, 20), ('public', 1, 16), ('math', 2, 14), ('leaf', 3, 12), ('leaf', 17, 19),
+                  ('math', 21, 30), ('leaf', 22, 29)], {}, {'shared_backend_descendant': 2},
+                 1, id='shared_backend'),
+])
+def test_comparison_requires_per_root_sdpa_backend_coverage(compare, sdpa_tree_evidence, intervals,
+                                                            covered, failures, orphans):
     evidence = sdpa_tree_evidence(intervals)
     assert evidence['observed_backends'] == ['math']
     assert evidence['linked_backend_calls'] == {'math': evidence['operators']['aten::scaled_dot_product_attention']}
@@ -462,6 +501,8 @@ def test_comparison_requires_per_root_sdpa_backend_coverage(compare, sdpa_tree_e
     assert report['status'] == 'unavailable'
     assert report['measured']['busy_ns'] == 48_000
     assert report['modeled_comparison'] is None
+    assert evidence['root_coverage'] == dict(public_calls=evidence['operators']['aten::scaled_dot_product_attention'],
+                                            by_backend=covered, failures=failures, orphan_backend_calls=orphans)
 
 
 def test_comparison_uses_deduplicated_public_sdpa_tree(compare, sdpa_tree_evidence):
@@ -469,6 +510,7 @@ def test_comparison_uses_deduplicated_public_sdpa_tree(compare, sdpa_tree_eviden
     evidence = sdpa_tree_evidence(intervals)
     assert evidence['operators']['aten::scaled_dot_product_attention'] == 1
     assert evidence['linked_backend_calls'] == {'math': 1}
+    assert evidence['root_coverage'] == dict(public_calls=1, by_backend={'math': 1}, failures={}, orphan_backend_calls=0)
     assert compare(sdpa=evidence)['status'] == 'complete'
     legacy = sdpa_tree_evidence(intervals, include_links=False)
     assert legacy == dict(operators=evidence['operators'], observed_backends=['math'],
