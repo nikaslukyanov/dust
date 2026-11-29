@@ -442,8 +442,10 @@ more draws to the groups whose estimate is least reliable.
     allocation is not exactly A's there.
   - Defaults (interval 4, EMA 0.7, rate 0.5) are untuned guesses; the 1M run is only 61 steps. No
     dead-band beyond the damping.
-- [ ] **(GPU)** multi-GPU path: the split statistics are summed over ranks with `all_reduce` so every
-      rank picks the same allocation — untested.
+- [x] **Two-rank CPU verification.** Gloo pooled known-answer split statistics. Both B policies
+      reallocated and matched uninterrupted runs after recovery. The fixed and interval-0 runs
+      matched at the same starting recipe. [Verification](../results/distributed-validation-verification/README.md).
+- [ ] **(GPU) Multi-GPU path.** Run the two-rank verifier with NCCL on one allocated node.
 - [x] **A/B runner:** compare both policies against the stock fixed case at equal draw budgets.
       Each interval-0 case has a fixed control with the same adjusted starting recipe.
 - [x] **GPU functional checks:** seven five-step L40S cases completed; interrupted recovery passed
@@ -542,8 +544,10 @@ separate out each group's individual effect afterward.
 - [ ] **(GPU) Training comparison.** Use the frozen-estimator pilot to select bounded settings for
   short matched A/B/C/D runs. Compare D with C to measure allocation and D with B to measure coding.
   Evaluate held-out loss and timed work before extending any campaign.
-- [ ] **(GPU) Distributed recovery.** Verify live collectives and rejection of incompatible
-  checkpoint sets before rank 0 changes run artifacts.
+- [x] **Two-rank CPU recovery.** Real Gloo ranks rejected incompatible checkpoint sets before rank 0
+  changed run artifacts. Both D policies recovered after a real interruption and matched uninterrupted
+  runs. [Verification](../results/distributed-validation-verification/README.md).
+- [ ] **(GPU) Distributed recovery.** Run the same verifier with the full model and two NCCL ranks.
 
 ## Model sizes — todo
 
@@ -582,7 +586,7 @@ these are the refinements the lectures call for, grouped by file.
       contains 32 such calls. Each eligible group/layer now charges `draws + world` attention forwards.
       Cost records and DUST checkpoints carry `local-attention-baselines-v1`; direct and A/B resume
       reject incompatible checkpoints before artifact changes on the verified one-rank path.
-      Distributed ranks check their own files without atomic rejection across mixed checkpoint sets.
+      Distributed recovery validates one committed generation across ranks before artifact changes.
       Training mathematics, draw counts,
       roofline formulas, and archived results are unchanged. See the
       [verification record](../results/local-attention-accounting-verification/README.md) for commands

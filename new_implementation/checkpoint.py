@@ -17,7 +17,7 @@ Each rank writes an immutable payload with its own RNG state. Rank zero publishe
 after all ranks stage matching shared state. Resume opens only the generation in that descriptor.
 """
 from copy import copy
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, is_dataclass
 import hashlib
 from itertools import islice
 import json
@@ -255,9 +255,11 @@ def save_state(base, *, model, optimizer, estimator, step, settings=None,
                allocator_state=None, extra=None, rank=0, world=1):
     """Write a resumable checkpoint for this process. Returns the path written.
 
-    ``settings`` is the Recipe (stored as-is for provenance); ``allocator_state`` is whatever the
-    adaptive allocator hands back; ``extra`` is any extra metadata (best val loss, data hashes, ...).
+    ``settings`` records the recipe. Distributed payloads store it as plain data.
+    ``allocator_state`` carries the adaptive allocator's state and ``extra`` carries run metadata.
     """
+    if world > 1 and is_dataclass(settings):
+        settings = asdict(settings)
     options = dict(model=model, optimizer=optimizer, estimator=estimator, step=step, settings=settings,
                    allocator_state=allocator_state, extra=extra, rank=rank, world=world)
     if world == 1:

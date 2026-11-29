@@ -76,6 +76,11 @@ processes the same batch and contributes different perturbations.
 Both token budgets use an 8-layer, 512-wide transformer, sequence length 2,048,
 and batch size 8. Add `--steps 2` for a short check using the selected dataset.
 
+With `--checkpoint-interval`, a multi-GPU run commits its rank files together in
+`state.pt.distributed.json`. Repeat the command with `--resume` to continue from
+that generation. Keep the descriptor and its listed rank files in the run
+directory. See the [distributed recovery and verification guide](results/distributed-validation-verification/README.md).
+
 ## Adaptive multiplexing on CPU
 
 Method C shares four-row code sequences between each block's writers and hidden layer. Method D adds
