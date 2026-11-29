@@ -1,8 +1,9 @@
-# Adaptive multiplexing CPU verification
+# Adaptive multiplexing verification
 
 Track D ties each block's writer and hidden allocations and measures equal halves of complete
 code sequences. Source `eb278224501933a12c7d822f8f59d5953f5ab5f5` passed implementation and independent
-CPU review. Real-model CUDA and live NCCL verification remain pending.
+CPU review. The [single-L40S functional run](gpu/README.md) passed on source `641104c`.
+Live NCCL verification remains pending.
 
 The [verification record](verification.json) separates red/green commits and test counts. The
 frozen core suite passed 152 tests, with one optional W&B skip; all 23 A/B tests passed. The
@@ -38,8 +39,8 @@ terminates its own child processes after a checkpoint appears. The [user-facing 
 show the matched starting recipe, measurement-only control and resume flags. All source files
 must remain unchanged during source-identity-sensitive campaign tests.
 
-No adaptive quality or speed improvement is claimed. A bounded real-model CUDA pilot must pass
-before training comparisons, and actual distributed collectives remain a separate gate.
+The frozen gradient-quality pilot, matched training comparisons, and live distributed
+collectives remain open.
 
 ## Functional CUDA verifier
 

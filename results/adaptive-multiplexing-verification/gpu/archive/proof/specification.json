@@ -1,0 +1,274 @@
+{
+  "spec": {
+    "device": "cuda",
+    "data_dir": "/insomnia001/home/pts2125/hpml/dust/data",
+    "seed": 42,
+    "steps": 3,
+    "eval_interval": 2,
+    "batch_size": 8,
+    "real_eval_rows": 8
+  },
+  "model": {
+    "sequence_len": 2048,
+    "vocab_size": 4096,
+    "n_layer": 8,
+    "n_head": 8,
+    "n_kv_head": 8,
+    "n_embd": 512,
+    "window_pattern": "SSSL"
+  },
+  "recipe": {
+    "writers": [
+      28,
+      24,
+      12,
+      8,
+      8,
+      8,
+      8,
+      8
+    ],
+    "hidden": [
+      28,
+      24,
+      12,
+      8,
+      8,
+      8,
+      8,
+      8
+    ],
+    "hubs": [
+      6,
+      6,
+      6,
+      4,
+      4,
+      4,
+      4,
+      4
+    ],
+    "embedding": 10,
+    "head": 1024,
+    "local": {
+      "q": 2,
+      "v": 20,
+      "gate": 6,
+      "k": 12,
+      "ve": 8
+    },
+    "nrep": 2,
+    "lr": 0.25,
+    "momentum": 0.95,
+    "gamma": 0.98
+  },
+  "source": {
+    "archive": "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/d-functional-641104c-20261129/source.tar",
+    "sha256": "3c681e60550665351414abdecb527fce1aba8837503c551f04e0300f4a2b0876",
+    "commit": "641104c419ed27e42cb03987d17343f3dcb006df",
+    "files": {
+      "results/adaptive-multiplexing-verification/verify_functional.py": "040852a468a2b27f484ceeac86bfb0b7214d1d18c673edf613df79e8f03fe124",
+      "dust.py": "991361cfb5f5793864a511f8076f5d92ea74062d4584285df472af257f458528",
+      "model.py": "96c83b63457035db87dd9bedba7935c0a15a0a0ed987a899e09d4a566ec35212",
+      "scripts/verify_data.py": "802d428d88cb763ecc99c34f67590b90ff85b4887b1fdac2d73bd28582e4b246",
+      "tokenizer/tokenizer.json": "a15168ae52f4a1b1c80b270a5e18a2ce3e038b5e3772a1ad3982044602da0ae7",
+      "new_implementation/accounting.py": "66b5acbb26719f70f9eb02bb19c228bf985e7b74d05a6099768db4f9f47acdbc",
+      "new_implementation/allocation.py": "325f9d3d79acd45fb2ebf3facd30716f38b5b4946959585fef9bb82a8fb959a5",
+      "new_implementation/checkpoint.py": "49a99e47818aff9b10a3498a76ecc943e96e1a11c9d2a23a1939273078214dc6",
+      "new_implementation/compare_runs.py": "1d163d97284554c275285121608b671ff7de50d5dc53491cfc054065757596ee",
+      "new_implementation/gpu_preflight.py": "28ae01c9ea803240d15c6aa86f9f46092246ec2ca3473a18d628f9e897a7a145",
+      "new_implementation/gradient_check.py": "120d6987968d7c171aa9b78e50e2c9210b7a2d5d1c757b69fbfb67add53bc24e",
+      "new_implementation/groups.py": "7ae9ca2f732edaef49f35b1ef552bb96ec1812a6d5be47c9c084ab7dd210487d",
+      "new_implementation/multiplex_experiment.py": "f84b27f3f0a16a7184bcb37d0a0d2293c79f9af45828725b354a4aac877c9a9d",
+      "new_implementation/multiplexing.py": "65c859122452850609672e7189b8045502cd68d4efa5f1f621ff8aa38df71140",
+      "new_implementation/profiling.py": "0098ad8becfd8517f1c2fe81b6db66f5f48d0424ad02e5b0fc49269b62c62bb7",
+      "new_implementation/quality_metrics.py": "db2c47d6ad543b47d3a7e453e7ceac5108d3aaaac3c5dd7c76bddd3d7188325d",
+      "new_implementation/roofline.py": "98a23f965126aeb9087201f3fc7988a4c8b5aff8ccba1a073a7e1787179948a2",
+      "new_implementation/run_metrics.py": "127b4f7bacbb4b6d797be7f12156435ac81782d68f67e05d3748dc091efb782f",
+      "new_implementation/test_accounting.py": "bd51354ce608b12954cf8e4f4e9a6cf3a596d1cebc2cbea4f523b7ab68b20028",
+      "new_implementation/test_allocation.py": "c3c1be179f6cde82890b238f7de9e475033b47a311c92edb2c4b399df3f64fe1",
+      "new_implementation/test_checkpoint.py": "b32aae38f8268247aaa1633cfe901842b7a0b9c66cda7ccfd0711c317e65e82f",
+      "new_implementation/test_gradient_check.py": "4e2dd4284ad66da3b2dcb700569a2ea8dd6443b7ffbeea45aa652c6601b576a9",
+      "new_implementation/test_groups.py": "2ca0aa160528c0824d7238ee98634ad5f97861bb55ae40f795c8eceba81e007f",
+      "new_implementation/test_multiplexing.py": "fe0d674931a24e6d58bdcf98f60b1a06e4c9df446d059f428595a9f8f6370722",
+      "new_implementation/test_profiling.py": "5e1f718834cedf482db185c0d341e9ad19f959261448be8646e4cb65792293ab",
+      "new_implementation/test_quality_metrics.py": "5afbcf0121017d65c12042d0e7a413842fb8f01947833ffc4b21e3ee10165b6f",
+      "new_implementation/test_roofline.py": "0d253fc176582004f9b52544be6f06d0715e693e2ddf7dd940ed260ce4617f4b",
+      "new_implementation/test_suffix.py": "c33de45a2e287518b6a83a34e8e7a30d9b015b0fe2675835ceccf2400ec700d1",
+      "new_implementation/test_tracking.py": "52054fc61ed5d18d6e58247c26bd0e1fddad53784478caec8261fe019dbf49f9",
+      "new_implementation/test_training.py": "6acfcb4b42dc506f9fcaa07b210f26dbf5e5e400ae2ba69e9ae420ac295fbac6",
+      "new_implementation/test_upstream.py": "20fe2ac1202d604639b9815271c37d730e162c378fd86d1a90342ae02391783e",
+      "new_implementation/toy.py": "52172035502fb7550341def02c0bd88e2c4658f4505af5a89f578f02ec9c0125",
+      "new_implementation/tracking.py": "be370755cb3f5bc60df294b370685c63d1ad8b9666bdf9c179177603b8e9875d",
+      "new_implementation/upstream_check.py": "4d8a077fd9dcf0cd84f8bd8f5161eedce2fbf4b0be0557de04de7d62c7ff8ade"
+    }
+  },
+  "data": {
+    "manifest_sha256": "72ef758235245db94b56c3958dca85d1f3b81cdc623b3ed17c82199bdda2d215",
+    "tokenizer_sha256": "a15168ae52f4a1b1c80b270a5e18a2ce3e038b5e3772a1ad3982044602da0ae7",
+    "files": {
+      "train_1M.pt": "f9996e06a0a617c5acf25e3454ccfbbe550db89f1ab0d587fe7d48b7d38efd7d",
+      "val.pt": "8d123afe426b7789a47e7959a17f912ee58436941fa02e32bf4662373cf1e52c",
+      "test.pt": "cf7185682b3cae85d35024890f94fe6dd8192cad9122815a43fcccb6e61b9483"
+    },
+    "loaded": {
+      "train_unpermuted": {
+        "dtype": "torch.int64",
+        "shape": [
+          488,
+          2049
+        ],
+        "sha256": "c436f0aaa75aabdbf4c3aa432ada0f850d227928ea9474bfe3a1f3a42b0662ca"
+      },
+      "train_order": {
+        "dtype": "torch.int64",
+        "shape": [
+          488
+        ],
+        "sha256": "ff803a4221a0ae0bb572d6239313a35a4e0f6d2afd451baebd789608ab7c004e"
+      },
+      "train": {
+        "dtype": "torch.int64",
+        "shape": [
+          488,
+          2049
+        ],
+        "sha256": "d2f836798b5c62d7515ecbca0b998ac0cd680cebf4d651d6d932b420cd28398d"
+      },
+      "validation": {
+        "dtype": "torch.int64",
+        "shape": [
+          8,
+          2049
+        ],
+        "sha256": "7dfa62c7dcee11b81caeceeb0ddee9306bf5acb975fe942a74399f7af75c8f88"
+      },
+      "test": {
+        "dtype": "torch.int64",
+        "shape": [
+          8,
+          2049
+        ],
+        "sha256": "de90d56d7e878c4c37d892e0ae530125b8e5cfb6a55d4a2a2e3bddc0c5a78c3a"
+      }
+    }
+  },
+  "starting_cost": {
+    "flops": 155766065463296.0,
+    "flops_executed": 210144159858688.0,
+    "forward_equivalents": 139.46584849258687,
+    "draws": 1616,
+    "population": 256,
+    "direct_forwards": 152
+  },
+  "invocation": [
+    "/insomnia001/home/pts2125/hpml/dust/.venv/baseline-cu128/bin/python",
+    "-IB",
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/d-functional-641104c-20261129/source/results/adaptive-multiplexing-verification/verify_functional.py",
+    "verify",
+    "--device",
+    "cuda",
+    "--data-dir",
+    "/insomnia001/home/pts2125/hpml/dust/data",
+    "--output",
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/d-functional-641104c-20261129/proof",
+    "--work-dir",
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/d-functional-641104c-20261129/cases",
+    "--source-archive",
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/d-functional-641104c-20261129/source.tar",
+    "--source-sha256",
+    "3c681e60550665351414abdecb527fce1aba8837503c551f04e0300f4a2b0876"
+  ],
+  "cases": [
+    {
+      "name": "hadamard-c",
+      "code": "hadamard",
+      "policy": null,
+      "budget": "draws",
+      "interval": 0,
+      "allocation": null
+    },
+    {
+      "name": "hadamard-d0",
+      "code": "hadamard",
+      "policy": "variance",
+      "budget": "draws",
+      "interval": 0,
+      "allocation": {
+        "policy": "variance",
+        "budget": "draws",
+        "interval": 0,
+        "objective": "gradient",
+        "rate": 1.0
+      }
+    },
+    {
+      "name": "rademacher-c",
+      "code": "rademacher",
+      "policy": null,
+      "budget": "draws",
+      "interval": 0,
+      "allocation": null
+    },
+    {
+      "name": "rademacher-d0",
+      "code": "rademacher",
+      "policy": "variance",
+      "budget": "draws",
+      "interval": 0,
+      "allocation": {
+        "policy": "variance",
+        "budget": "draws",
+        "interval": 0,
+        "objective": "gradient",
+        "rate": 1.0
+      }
+    },
+    {
+      "name": "variance-draws",
+      "code": "hadamard",
+      "policy": "variance",
+      "budget": "draws",
+      "interval": 1,
+      "allocation": {
+        "policy": "variance",
+        "budget": "draws",
+        "interval": 1,
+        "objective": "gradient",
+        "rate": 1.0
+      }
+    },
+    {
+      "name": "agreement-flops",
+      "code": "hadamard",
+      "policy": "agreement",
+      "budget": "flops",
+      "interval": 1,
+      "allocation": {
+        "policy": "agreement",
+        "budget": "flops",
+        "interval": 1,
+        "objective": "gradient",
+        "rate": 1.0
+      }
+    }
+  ],
+  "mode": "functional verification",
+  "execution": "cached-suffix",
+  "checkpoint_interval": 1,
+  "interruption": "parent SIGTERM after a marker from the real atomic save_state call",
+  "comparisons": {
+    "step_timers": [
+      "elapsed_seconds",
+      "gpu_hours",
+      "phase_seconds",
+      "step_gpu_ms",
+      "step_host_ms",
+      "train_seconds"
+    ],
+    "step_memory": [
+      "peak_memory_gib"
+    ],
+    "timing_summary": "compare work totals; retain reported timers and CUDA peak memory in child logs"
+  }
+}

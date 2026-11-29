@@ -1,0 +1,33 @@
+{
+  "commit": "641104c419ed27e42cb03987d17343f3dcb006df",
+  "output": "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/d-functional-641104c-20261129",
+  "source_archive_sha256": "3c681e60550665351414abdecb527fce1aba8837503c551f04e0300f4a2b0876",
+  "purpose": "Bounded Track D functional proof, not training-quality evidence",
+  "sbatch_argv": [
+    "sbatch",
+    "--parsable",
+    "--output=/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/d-functional-641104c-20261129/job-%j.log",
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/d-functional-641104c-20261129/verify.sbatch",
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/d-functional-641104c-20261129",
+    "/insomnia001/home/pts2125/hpml/dust"
+  ],
+  "command": [
+    "/insomnia001/home/pts2125/hpml/dust/.venv/baseline-cu128/bin/python",
+    "-IB",
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/d-functional-641104c-20261129/source/results/adaptive-multiplexing-verification/verify_functional.py",
+    "verify",
+    "--device",
+    "cuda",
+    "--data-dir",
+    "/insomnia001/home/pts2125/hpml/dust/data",
+    "--output",
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/d-functional-641104c-20261129/proof",
+    "--work-dir",
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/d-functional-641104c-20261129/cases",
+    "--source-archive",
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/d-functional-641104c-20261129/source.tar",
+    "--source-sha256",
+    "3c681e60550665351414abdecb527fce1aba8837503c551f04e0300f4a2b0876"
+  ],
+  "limits": "Three updates; eight held-out rows per split; rate1 functional reallocations; exact comparisons under deterministic settings. No large GPU campaign or quality claim."
+}

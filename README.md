@@ -101,7 +101,8 @@ each pair and keeps their total with the other reallocated draws exact. `--alloc
 caps the analytic `flops` metric and charges one suffix per coded row. Rounding can leave less than
 the cost of the cheapest legal increment.
 A choice made after one update takes effect on the next update. See the
-[Track D checklist](tasks/TODO.md#track-d-adaptive-multiplexing) for the pending GPU experiments.
+[single-L40S functional verification](results/adaptive-multiplexing-verification/gpu/README.md)
+and the [Track D checklist](tasks/TODO.md#track-d-adaptive-multiplexing) for the remaining experiments.
 
 ## Backpropagation baseline
 

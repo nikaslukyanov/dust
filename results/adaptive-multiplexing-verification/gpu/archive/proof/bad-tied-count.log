@@ -1,0 +1,19 @@
+/insomnia001/home/pts2125/hpml/dust/.venv/baseline-cu128/bin/python -IB /insomnia001/depts/edu/users/pts2125/dust-todo-20261129/d-functional-641104c-20261129/source/results/adaptive-multiplexing-verification/verify_functional.py _train /insomnia001/depts/edu/users/pts2125/dust-todo-20261129/d-functional-641104c-20261129/proof/specification.json /insomnia001/depts/edu/users/pts2125/dust-todo-20261129/d-functional-641104c-20261129/cases/bad-tied-count --case variance-draws --resume
+{"device": "cuda:0", "node": "ins061", "job": "14167997", "python": "3.11.5", "torch": "2.10.0+cu128", "deterministic": true, "warn_only": false, "matmul_precision": "high", "cublas_workspace_config": ":4096:8", "autocast": "bfloat16", "thread_environment": {"OMP_NUM_THREADS": "11", "MKL_NUM_THREADS": "11"}, "torch_threads": {"intra_op": 11, "inter_op": 80}, "gpu": "NVIDIA L40S", "cuda": "12.8", "matmul_tf32": true, "cudnn_tf32": true}
+Traceback (most recent call last):
+  File "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/d-functional-641104c-20261129/source/results/adaptive-multiplexing-verification/verify_functional.py", line 638, in <module>
+    main()
+  File "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/d-functional-641104c-20261129/source/results/adaptive-multiplexing-verification/verify_functional.py", line 626, in main
+    worker(args)
+  File "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/d-functional-641104c-20261129/source/results/adaptive-multiplexing-verification/verify_functional.py", line 320, in worker
+    dust.train(config, settings, *data, args.output, steps=spec.steps, eval_interval=spec.eval_interval,
+  File "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/d-functional-641104c-20261129/source/dust.py", line 859, in train
+    start, allocator_state, extra = load_state(state_file, model=model, optimizer=optimizer,
+                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/d-functional-641104c-20261129/source/new_implementation/checkpoint.py", line 75, in load_state
+    allocator.load_state_dict(state.get('allocator_state'))
+  File "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/d-functional-641104c-20261129/source/new_implementation/allocation.py", line 354, in load_state_dict
+    self._validate_coded_state(state)
+  File "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/d-functional-641104c-20261129/source/new_implementation/allocation.py", line 371, in _validate_coded_state
+    raise ValueError(f'The checkpoint count for {unit} violates its minimum or quantum')
+ValueError: The checkpoint count for coded.0 violates its minimum or quantum
