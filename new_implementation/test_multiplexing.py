@@ -11,6 +11,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 import torch
@@ -188,6 +189,147 @@ def test_code_sequences_do_not_depend_on_the_chunk_size():
     for nrep in (1, 4, 8):
         assert close(multiplexed(model, 'hadamard', passes=8, nrep=nrep), reference)
     assert close(multiplexed(model, 'hadamard', passes=8, suffix=False), reference), 'full replay agrees'
+
+
+SPLIT_WEIGHT = 'transformer.h.0.mlp.c_fc'
+SPLIT_HUB = 'o@0'
+
+
+def controlled_split(model, nrep, estimates, *, world=1, rank=0):
+    """A linear two-token loss with prescribed H4 sequence estimates at a weight site and a hub."""
+    settings = experiment.experiment_recipe(nrep * world)
+    settings.nrep = nrep
+    estimator = dust.DUST(model, settings, rank=rank, world=world, suffix=False)
+    estimator.batch, estimator.length = 1, 2
+    estimator.x = estimator.y = torch.zeros(1, 2, dtype=torch.long)
+    estimator.clean_loss = torch.zeros(1, 2)
+    weight = estimator.modules[SPLIT_WEIGHT].weight
+    estimator.outputs[SPLIT_WEIGHT] = torch.zeros(1, 2, weight.shape[0])
+    estimator.inputs[SPLIT_WEIGHT] = torch.zeros(1, 2, weight.shape[1])
+    estimator.inputs[SPLIT_WEIGHT][0, :, 0] = torch.tensor([2.0, 1.0])
+
+    def noise(*shape):
+        field = torch.zeros(shape)
+        field[..., 0] = 1
+        return field
+
+    coefficients = torch.tensor(estimates).repeat_interleave(4).split(nrep)
+    chunks = iter(coefficients)
+
+    def losses(x, y, resume):
+        writer = estimator.jitter[SPLIT_WEIGHT][..., 0] * torch.tensor([1.0, 2.0])
+        hub = estimator.jitter[SPLIT_HUB][..., 0] * torch.tensor([1.0, -1.0])
+        return next(chunks)[:, None] * (writer + hub)
+
+    estimator.noise, estimator.losses = noise, losses
+    try:
+        groups = [([SPLIT_WEIGHT], 0.5), ([SPLIT_HUB], 0.25)]
+        errors = estimator.multiplexed_errors(groups, 4 * len(estimates), 0, split=True)
+        return estimator, errors
+    finally:
+        estimator.close()
+
+
+@pytest.mark.parametrize('nrep,estimates,half_a,half_b', [
+    (1, (6,), 0, 0),
+    (1, (6, 10, 14, 18, 100), 64, 128),
+    (2, (6, 10, 14, 18, 100), 64, 128),
+    (4, (6, 10, 14, 18, 100), 64, 128),
+    (8, (6, 10), 24, 40),
+    (8, (6, 10, 14, 18, 22, 26), 120, 264),
+    (12, (6, 10, 100), 24, 40),
+])
+def test_coded_split_uses_whole_sequences(nrep, estimates, half_a, half_b):
+    model = dust.make_model(TOY_CONFIG, CPU, 0)
+    estimator, errors = controlled_split(model, nrep, estimates)
+    mean = sum(estimates) / len(estimates)
+    for site, tokens in [(SPLIT_WEIGHT, [mean, 2 * mean]), (SPLIT_HUB, [mean, -mean])]:
+        expected = torch.zeros_like(errors[site])
+        expected[0, :, 0] = torch.tensor(tokens)
+        assert torch.equal(errors[site], expected)
+
+    paired = 4 * (len(estimates) // 2 * 2)
+    if not paired:
+        assert estimator.split_statistics() == {}
+        return
+    statistics = estimator.split_statistics()
+    assert set(estimator.split) == statistics.keys() == {SPLIT_WEIGHT + '.weight', SPLIT_HUB}
+    for name, scale in [(SPLIT_WEIGHT + '.weight', 16), (SPLIT_HUB, 2)]:
+        # Reassembly maps each weight half to 4 times its first token. The hub keeps both tokens.
+        sums, draws = estimator.split[name]
+        expected = torch.tensor([(half_a - half_b) ** 2, half_a * half_b, half_a ** 2, half_b ** 2])
+        assert sums.tolist() == (scale * expected).tolist()
+        assert draws == paired
+        assert statistics[name] == dict(
+            variance=scale * (half_a - half_b) ** 2 / paired,
+            signal=scale * half_a * half_b / (paired / 2) ** 2,
+            cosine=1.0,
+            draws=paired,
+        )
+
+
+def test_coded_split_statistics_pool_two_ranks(monkeypatch):
+    model = dust.make_model(TOY_CONFIG, CPU, 0)
+    first, _ = controlled_split(model, 8, (6, 10), world=2)
+    second, _ = controlled_split(model, 8, (14, -2), world=2, rank=1)
+
+    def all_reduce(sums, op):
+        assert op == torch.distributed.ReduceOp.SUM
+        sums.add_(torch.stack([second.split[name][0] for name in first.split]))
+
+    monkeypatch.setattr(torch.distributed, 'is_initialized', lambda: True)
+    monkeypatch.setattr(torch.distributed, 'all_reduce', all_reduce)
+    pooled = first.split_statistics()
+    for name, scale in [(SPLIT_WEIGHT + '.weight', 16), (SPLIT_HUB, 2)]:
+        # A and B are 24 and 40 on the first rank, 56 and -8 on the second rank.
+        assert pooled[name] == pytest.approx(dict(
+            variance=272 * scale, signal=16 * scale, cosine=512 / (3712 * 1664) ** 0.5, draws=16,
+        ))
+
+
+@pytest.mark.parametrize('kind', ['hadamard', 'rademacher'])
+@pytest.mark.parametrize('nrep', [2, 12])
+def test_measuring_coded_split_preserves_gradients_losses_and_draws(kind, nrep):
+    model = dust.make_model(TOY_CONFIG, CPU, 0)
+    groups = coded_groups(1)
+    model_forward = model.forward_from
+
+    def run(split):
+        estimator = dust.DUST(model, experiment.experiment_recipe(nrep), seed=7)
+        replay_losses = []
+
+        def forward(*args, **kwargs):
+            loss = model_forward(*args, **kwargs)
+            replay_losses.append(loss)
+            return loss
+
+        try:
+            estimator.capture(*held_out_batch())
+            with (
+                patch.object(model, 'forward_from', forward),
+                patch.object(estimator, 'noise', wraps=estimator.noise) as noise,
+            ):
+                options = {'split': True} if split else {}
+                errors = estimator.multiplexed_errors(groups, 12, 1, kind, **options)
+            gradients = {site + '.weight': estimator.reassemble(site, error) for site, error in errors.items()}
+            return (gradients, [estimator.clean_loss, *replay_losses], estimator.generator.get_state(),
+                    noise.call_count, estimator.split_statistics())
+        finally:
+            estimator.close()
+
+    baseline = run(False)
+    measured = run(True)
+    plain_gradients, plain_losses, plain_rng, plain_noise, plain_split = baseline
+    gradients, losses, rng, noise, statistics = measured
+    assert gradients.keys() == plain_gradients.keys() == statistics.keys()
+    for name in gradients:
+        assert torch.equal(gradients[name].view(torch.int32), plain_gradients[name].view(torch.int32))
+    assert len(losses) == len(plain_losses) == 1 + 12 // nrep
+    assert all(torch.equal(after, before) for after, before in zip(losses, plain_losses))
+    assert torch.equal(rng, plain_rng)
+    assert noise == plain_noise == (12 if kind == 'rademacher' else 9)
+    assert plain_split == {}
+    assert all(row['draws'] == 8 for row in statistics.values())
 
 
 def test_estimator_refuses_what_cannot_be_multiplexed():
