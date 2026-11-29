@@ -372,8 +372,11 @@ class DUST:
         return {s: error / passes for s, error in errors.items()}
 
     def split_statistics(self):
-        """The last estimate's split-half measurement, per parameter (or o@ hub site). Empty unless
-        the estimate recorded split halves. One host sync; nothing is read back inside the draw loops.
+        """The current estimate's split-half measurements, per parameter or o@ hub site.
+
+        estimate() clears the accumulator before replay. Standalone callers of direct_errors()
+        and multiplexed_errors() must clear self.split before starting a new estimate.
+        This method uses one host sync; the draw loops do not read measurements back.
 
         With the estimate g = S / K (S the sum over K draws) and halves A, B of p draws in total:
         - ``variance``: per-draw variance v, where Var(g) = v / K. From E|A - B|^2 = p v.
