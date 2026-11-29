@@ -108,6 +108,84 @@ def test_pilot_dry_run_leaves_a_fresh_source_tree_untouched(tmp_path):
     assert sorted(tmp_path.rglob('*')) == before
 
 
+@pytest.fixture
+def login_checkout(tmp_path, monkeypatch):
+    source = tmp_path / 'checkout'
+    subprocess.run(['git', 'clone', '--quiet', '--shared', '--single-branch', str(ROOT), str(source)],
+                   check=True)
+    for name in (
+        *(f'data/{name}' for name in (*DATA_FILES, 'manifest.json')),
+        '.venv/wheelhouse-cu128/wheels.ready',
+    ):
+        path = source / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.touch()
+
+    interpreter = source / '.venv/baseline-cu128/bin/python'
+    interpreter.parent.mkdir(parents=True)
+    interpreter.write_text(
+        '#!/bin/sh\n'
+        'touch "$TRAINING_PYTHON_LOG"\n'
+        'echo "training Python was called on the login node" >&2\n'
+        'exit 93\n'
+    )
+    interpreter.chmod(0o755)
+    sbatch = tmp_path / 'sbatch'
+    sbatch.write_text('#!/bin/sh\nprintf "%s\\n" "$@" "" >> "$SBATCH_LOG"\nprintf "12345;cluster\\n"\n')
+    sbatch.chmod(0o755)
+    monkeypatch.setenv('PATH', f'{tmp_path}{os.pathsep}{os.environ["PATH"]}')
+    calls, submissions = tmp_path / 'training-python.log', tmp_path / 'sbatch.log'
+    monkeypatch.setenv('TRAINING_PYTHON_LOG', str(calls))
+    monkeypatch.setenv('SBATCH_LOG', str(submissions))
+    return source, calls, submissions
+
+
+@pytest.mark.parametrize(('args', 'seeds', 'track'), [
+    (('--seeds', 43, 44), [43, 44], 'ab'),
+    (('--matrix', 'b-pilot'), [81, 82], 'ab-b-pilot'),
+    (('--matrix', 'b-pilot', '--seeds', 81, 82), [81, 82], 'ab-b-pilot'),
+])
+def test_slurm_submission_uses_stdlib_python(tmp_path, login_checkout, args, seeds, track):
+    source, calls, submissions = login_checkout
+    out = tmp_path / "pilot space ' quoted"
+    check(cli('-E', '-S', source / 'scripts/launch_ab.py', '--output', out, *args))
+    assert not calls.exists()
+
+    commands = [command.splitlines() for command in submissions.read_text().strip().split('\n\n')]
+    setup, first, second = commands
+    scripts = out / 'source/scripts'
+    assert setup == [
+        '--parsable', f'--output={out}/setup-%j.log',
+        str(scripts / 'setup_baseline_gpu.sbatch'), str(source), str(out), track,
+    ]
+    for seed, command in zip(seeds, (first, second)):
+        assert command == [
+            '--parsable', f'--output={out}/seed-{seed}/job-%j.log', '--dependency=afterok:12345',
+            str(scripts / 'ab_gpu.sbatch'), str(source), str(out), str(seed),
+        ]
+        assert (out / f'seed-{seed}').is_dir()
+
+    commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=source, text=True).strip()
+    launch = dict(commit=commit, seeds=seeds)
+    if track == 'ab-b-pilot':
+        launch['matrix'] = 'b-pilot'
+    assert read_json(out / 'launch.json') == launch
+    for name in ('launch_ab.py', 'campaign_matrix.py', 'setup_baseline_gpu.sbatch', 'ab_gpu.sbatch'):
+        assert (scripts / name).read_bytes() == (source / 'scripts' / name).read_bytes()
+
+
+def test_pilot_submission_rejects_conflicting_seeds(tmp_path, login_checkout):
+    source, calls, submissions = login_checkout
+    out = tmp_path / 'batch'
+    rejected = cli('-E', '-S', source / 'scripts/launch_ab.py', '--matrix', 'b-pilot',
+                   '--seeds', 82, 81, '--output', out)
+    assert rejected.returncode == 2
+    assert 'b-pilot fixes the seeds' in rejected.stderr
+    assert not calls.exists()
+    assert not submissions.exists()
+    assert not out.exists()
+
+
 @pytest.mark.parametrize('args', [
     (RUNNER, 'plan', '--toy', '--steps', 4),
     (RUNNER, 'plan', '--checkpoint-interval', 1),
