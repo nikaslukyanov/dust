@@ -1,4 +1,5 @@
-The A/B experiment runner was verified on CPU and on one NVIDIA L40S. These are functional checks, not an adaptive-allocation performance result. The full 61-step, three-seed GPU campaign remains unrun.
+The A/B experiment runner passed functional checks on CPU and on one NVIDIA L40S.
+The later [three-seed GPU campaign](../ab-three-seed/README.md) reports the 61-update training results.
 
 The tested implementation is `a7733056b5004bdd481ee48e5e3ab43b7b3c2967`. It uses the existing trainer for fixed allocation, both adaptive policies, and each policy's matched fixed/measurement-only controls. The manifest records requested and effective recipes; summaries validate artifacts and compute comparisons within each seed before aggregation.
 

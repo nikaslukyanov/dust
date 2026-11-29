@@ -28,7 +28,7 @@ appropriate red/green evidence, relevant regressions, exact commands, documentat
 | Work | Branch | Dependencies and acceptance | Current state |
 |---|---|---|---|
 | CPU CI | `patrick-cpu-ci` | Push/PR job runs both CPU test directories, full upstream history, pinned CPU Torch, offline W&B. Hosted failure probe fails for the intended assertion; clean job passes all cases. | `812aef0` published; hosted checks explicitly deferred by user. |
-| Stock A/B campaign | `patrick-ab-campaign-results` | Current seven-case matrix, three seeds, one L40S per seed, 61 updates. Validate all 21 cases, source/data/runtime identities, paired summaries, and matched measurement controls. | Original jobs hit the home quota during checkpoint writes. After a hash-verified move to education storage and successful recovery preflight `14165622`, replacement jobs `14165624/26/28` are running from unchanged source `f145cd2`. Logs confirm nine verified cases were skipped and three cases resumed from step 10. |
+| Stock A/B campaign | `patrick-ab-campaign-results` | Current seven-case matrix, three seeds, one L40S per seed, 61 updates. Validate all 21 cases, source/data/runtime identities, paired summaries, and matched measurement controls. | Completed from `f145cd2`. GPU jobs `14165624/14165626/14165628` exited `0:0` after relocation and recovery. CPU job `14166896` audited all 21 full checkpoint sets. The local audit independently verified arithmetic and the archived receipts. [Results](../results/ab-three-seed/README.md). |
 | GPU upstream equivalence | `patrick-gpu-upstream-equivalence` | Compare the actual upstream fused step with the current full-replay split on matched inputs and RNG. Record justified CUDA tolerances or deterministic settings. | Implementation and evidence published at `be69205`. L40S job `14164375` completed with exit `0:0`; both full update trajectories matched at `db6a248`. [Evidence](../results/upstream-equivalence-verification/README.md). |
 | Gradient quality and cost | `patrick-gradient-quality-cost` | Strict FP32 reference, scoped DUST inference mode, independent equivalence checks, per-matrix/layer-type statistics for paper comparison, warmed timing and cost axes. Population ladder at initialization and trained weights; explicit unavailable rows. | `423db76` published after CPU verification and independent review. L40S audit `14165448` passed all six checks. Initialized ladder `14165454` completed with exit `0:0`; artifact audit is pending. Trained ladder `14165455` is running. |
 | Trace and roofline calibration | `patrick-profile-calibration`, `patrick-gpu-profile-capture` | Unique GPU intervals, busy/idle gaps, phase attribution, NVTX/nsys, and separately identified host launch overhead. Add missing B split and C shared-pass costs with independent counters. Use ncu only where justified and available. | Offline reducer and B/C ledger published at `bd2a17b` after independent review. [Evidence](../results/profile-calibration-verification/README.md). Matched capture wiring is in implementation. Nsight capability job `14165514` passed CUDA/NVTX capture and SQLite export on an L40S; production calibration is pending. |
@@ -47,9 +47,9 @@ waits for a job or external setting. The whole goal remains active while require
 
 ## Existing evidence to reuse
 
-The current branch contains the audited three-seed baseline, A/B functional checks, final L40S
-diagnostics, and local-attention accounting correction. Their `results/*/README.md` files remain
-the source of truth. Historical numbers keep their original accounting conventions.
+The audited three-seed baseline, stock A/B campaign, A/B functional checks, final L40S
+diagnostics, and local-attention accounting correction are available to the remaining packages.
+The reports in `results/` retain each campaign’s original accounting conventions.
 
 `gpu-experiment-scripts` at `e567496` contains additional historical results absent from the current
 TODO: a two-group real-model C sigma sweep, single-seed B and retune runs, C training with a half-draw

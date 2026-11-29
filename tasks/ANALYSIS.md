@@ -119,10 +119,10 @@ Profiler timings are separate. Schema 2 reports CPU phase durations and CUDA ann
 because PyTorch 2.10's inclusive device totals can duplicate kernel charges on host overhead.
 
 The quality check passed independent recomputation of 41 summary metrics across perturbation
-seeds 0 and 1 against a strict FP32 chunked reference. It verifies the command, not the population
-scaling claim. The full population sweep, trained-checkpoint comparison, and A/B campaign remain
-scientific work. The trace also identified local attention baseline recomputes omitted from the
-analytic cost model; the correction is recorded below.
+seeds 0 and 1 against a strict FP32 chunked reference. This diagnostic covered population 256.
+The later ladders extend the coverage to four populations at initialized and 1M-trained weights.
+The trace also identified local attention baseline recomputes omitted from the analytic cost model.
+[Population ladder evidence](../results/gradient-quality-verification/README.md).
 
 ## Local attention accounting — corrected 2026-11-28
 
@@ -146,3 +146,28 @@ bound to their source snapshots. The historical FLOP and MFU values above and in
 remain as recorded; the correction makes no timing or quality claim. See the
 [verification record](../results/local-attention-accounting-verification/README.md) for native SDPA,
 CPU resume, compatibility checks, and exact commands.
+
+## Stock fixed versus adaptive allocation on L40S
+
+The three-seed campaign at `f145cd2` completed all 21 cases with cached suffix, 61 updates,
+999,424 FineWeb training tokens, and 256 direct-loss draws per update. All cases used the same
+SGD settings. Stock fixed allocation is the primary control. The two measurement-only cases
+each have a fixed control with the same effective recipe and identical analytic cost histories.
+[Full results and evidence](../results/ab-three-seed/README.md).
+
+Both adaptive policies increased validation and selected-checkpoint test loss in every seed.
+The mean paired test-loss increases were 0.09259 ± 0.01492 for variance and 0.20977 ± 0.05074 for
+agreement. Agreement reduced analytic needed FLOPs by 20.04% ± 1.42 percentage points and
+recorded training time by 17.18% ± 1.57 percentage points. Variance increased them by
+3.99% and 2.66% on average. The deviations are sample standard deviations across three training
+seeds. Measurement-only training took 0.74% more time for variance and 0.83% more for agreement
+on average. These are descriptive timing differences under the tested configuration. Smaller
+budgets, interval changes, optimizer tuning, and a 10M-token follow-up remain open.
+[Seed-level comparisons and allocation history](../results/ab-three-seed/independent-audit.json).
+
+Recovery reused nine finished cases and resumed three at step 10. The retained training update
+timers sum to 2.76026 GPU-hours. Slurm allocated 1.58694 GPU-hours to the failed jobs and 1.81222
+GPU-hours to the replacements, totaling 3.39917 GPU-hours. The cluster CPU audit opened all 21
+full checkpoint sets. The independent local audit verified archived records, receipts, and
+arithmetic. A second test evaluation was outside both audits.
+[Checkpoint audit](../results/ab-three-seed/checkpoints.json) · [Slurm accounting](../results/ab-three-seed/slurm-accounting.txt).
