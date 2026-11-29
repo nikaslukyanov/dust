@@ -375,7 +375,8 @@ The trace-to-ordinary elapsed ratios compare different clocks and boundaries.
 
 CPU tests cover all cases and the comparison arithmetic. CPU runs report CUDA evidence as
 unavailable. A GPU run with missing or degraded evidence exits nonzero and preserves its
-artifacts. Matched L40S captures and measured calibration are pending.
+artifacts. All five L40S cases completed with ordinary timings and one independently audited Kineto
+capture per case. See the [L40S calibration record](results/gpu-calibration/README.md).
 
 ## Offline profile analysis
 
@@ -402,8 +403,8 @@ These gaps show when the trace records no GPU work. Their cause requires further
 
 Use the [detailed roofline Python API](new_implementation/README.md#model-estimate-costs) to
 model fixed, split-measurement, and coded estimates. The offline work has CPU and archival
-verification. Matched GPU captures, production NVTX and Nsight Systems timelines, and measured
-roofline calibration remain pending. See the [verification record](results/profile-calibration-verification/README.md).
+verification and [matched L40S captures](results/gpu-calibration/README.md). Production NVTX and
+Nsight Systems timelines remain pending. See the [offline verification record](results/profile-calibration-verification/README.md).
 
 ## Outputs
 
