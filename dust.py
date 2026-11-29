@@ -37,7 +37,10 @@ from model import GPT, GPTConfig, attention, apply_rotary_emb, has_ve, norm
 sys.path.append(str(Path(__file__).resolve().parent / 'new_implementation'))
 from accounting import ACCOUNTING_VERSION, validate_checkpoint_accounting  # noqa: E402
 from allocation import Allocator, draw_costs  # noqa: E402
-from checkpoint import checkpoint_path, load_state, save_state  # noqa: E402
+from checkpoint import (  # noqa: E402
+    checkpoint_path, load_state, read_metrics_prefix, save_state, validate_training_state,
+    validation_checkpoint_identity,
+)
 from tracking import WandbLogger  # noqa: E402
 from groups import LOCAL_GROUPS, layer_of  # noqa: E402
 from multiplexing import KINDS, centered, code_length, codebook  # noqa: E402
@@ -772,7 +775,7 @@ def atomic_write_text(path, text):
 def train(config, settings, training, validation, testing, output, *, steps, eval_interval, seed=42,
           device=torch.device('cpu'), rank=0, world=1, suffix=True, batch_size=8, checkpoint_interval=0,
           resume=False, probe_interval=0, probe_seeds=(0,), allocation=None, multiplex=None, metadata=None,
-          wandb=None, echo=print):
+          wandb=None, echo=print, resume_payload=None):
     """Train with DUST and write the run to ``output``; returns result.json's contents (rank 0) or None.
 
     ``training`` rows are consumed in order, ``batch_size`` per step; every rank sees the same batch and
@@ -788,6 +791,9 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
     - state.pt (every rank, every ``checkpoint_interval`` steps and at the end): resumable full state.
       ``resume=True`` checks the accounting version, model, recipe, seed, world size and data before
       rewinding metrics.jsonl to the checkpoint.
+
+    Pass ``testing=None`` to report validation metrics only. A campaign may pass a checked
+    ``resume_payload`` containing the checkpoint state and the committed metrics prefix.
 
     ``probe_interval`` > 0 scores the estimate against backprop on the first ``batch_size`` validation
     rows every that many steps (run_metrics.gradient_probe); it does not change the training run.
@@ -816,6 +822,10 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
     fingerprint = dict(model=asdict(config), recipe=asdict(settings), seed=seed, world=world,
                        suffix=suffix, batch_size=batch_size, data_sha256=data_hash(training, validation),
                        allocation=allocation, multiplex=multiplex)
+    if testing is None:
+        fingerprint.update(validation_checkpoint_identity(metadata))
+    if resume_payload is not None and (not resume or testing is not None):
+        raise ValueError('A resume payload requires validation-only resume')
 
     model = make_model(config, device, seed)
     optimizer = make_optimizer(model, settings)
@@ -857,13 +867,28 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
     if world > 1:
         torch.distributed.barrier()
     if resume:
+        state = None if resume_payload is None else resume_payload.state
+        if state is not None:
+            validate_training_state(state, model, optimizer)
+        restored_allocator = allocator if adaptive_multiplexing or state is not None else None
         start, allocator_state, extra = load_state(state_file, model=model, optimizer=optimizer,
                                                    estimator=estimator, rank=rank, world=world,
-                                                   allocator=allocator if adaptive_multiplexing else None)
+                                                   allocator=restored_allocator, state=state)
         validate_checkpoint_accounting(extra)
-        changed = sorted(k for k in fingerprint if extra['fingerprint'].get(k) != fingerprint[k])
+        saved = extra['fingerprint']
+        changed = sorted(k for k in fingerprint if saved.get(k) != fingerprint[k])
+        if 'test_enabled' in saved and 'test_enabled' not in fingerprint:
+            changed.append('test_enabled')
         if changed:
             raise ValueError(f'Cannot resume {output}: the run differs from the checkpoint in {changed}')
+        if allocator is not None and restored_allocator is None:
+            allocator.load_state_dict(allocator_state)
+            estimator.settings = allocator.recipe(settings)
+        best, best_step, best_state, history = extra['best'], extra['best_step'], extra['best_state'], extra['history']
+        run_log.load_state_dict(extra['log'])
+        if rank == 0:
+            prefix = (read_metrics_prefix(metrics_file, start)[1] if resume_payload is None
+                      else resume_payload.metrics_prefix)
     tracker = WandbLogger(output, metadata, resume=resume, **wandb) if wandb and rank == 0 else None
 
     def save_best():
@@ -879,15 +904,9 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
                 tracker.log(record)
 
     if resume:
-        if allocator is not None and not adaptive_multiplexing:
-            allocator.load_state_dict(allocator_state)
-            estimator.settings = allocator.recipe(settings)
-        best, best_step, best_state, history = extra['best'], extra['best_step'], extra['best_state'], extra['history']
-        run_log.load_state_dict(extra['log'])
         if rank == 0:
-            save_best()  # best.pt may hold a better step from after the checkpoint, which is about to rerun
-            kept = [line for line in metrics_file.read_text().splitlines() if json.loads(line)['step'] <= start]
-            atomic_write_text(metrics_file, ''.join(line + '\n' for line in kept))
+            atomic_write_text(metrics_file, prefix)
+            save_best()
         echo(f'Resuming {output} at step {start} of {steps}, best val {best:.4f}')
     else:
         if rank == 0 and metadata is not None:
@@ -948,13 +967,18 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
     estimator.close()
     if rank != 0:
         return None
-    model.load_state_dict(torch.load(output / 'best.pt', map_location=device, weights_only=True))
-    result = dict(best_val=best, best_step=best_step, test_at_best_val=evaluate(model, testing, device),
-                  history=history, timing=run_log.summary())
+    message = f"Best validation: {best:.4f} (step {best_step})"
+    result = dict(best_val=best, best_step=best_step)
+    if testing is not None:
+        model.load_state_dict(torch.load(output / 'best.pt', map_location=device, weights_only=True))
+        test = evaluate(model, testing, device)
+        result['test_at_best_val'] = test
+        message += f"; test: {test:.4f}"
+    result.update(history=history, timing=run_log.summary())
     atomic_write_text(output / 'result.json', json.dumps(result, indent=2) + '\n')
     if tracker is not None:
         tracker.finish(result)
-    echo(f"Best validation: {best:.4f} (step {best_step}); test: {result['test_at_best_val']:.4f}")
+    echo(message)
     return result
 
 

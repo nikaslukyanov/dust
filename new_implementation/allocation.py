@@ -351,16 +351,19 @@ class Allocator:
 
     def load_state_dict(self, state):
         if self.code_order is not None:
-            self._validate_coded_state(state)
+            self.validate_state(state)
         if set(state['counts']) != set(self.counts):
             raise ValueError('The checkpoint allocates different units than this run')
         self.counts = {unit: state['counts'][unit] for unit in self.counts}
         self.variance, self.signal = dict(state['variance']), dict(state['signal'])
 
-    def _validate_coded_state(self, state):
-        if not isinstance(state, dict) or state.get('layout') != self.layout():
-            raise ValueError('The checkpoint has a different coded allocation layout')
-        if state.keys() != {'counts', 'variance', 'signal', 'layout'}:
+    def validate_state(self, state):
+        keys = {'counts', 'variance', 'signal'}
+        if self.code_order is not None:
+            keys.add('layout')
+            if not isinstance(state, dict) or state.get('layout') != self.layout():
+                raise ValueError('The checkpoint has a different coded allocation layout')
+        if not isinstance(state, dict) or state.keys() != keys:
             raise ValueError('The checkpoint has invalid allocation state keys')
         counts, variance, signal = (state[key] for key in ('counts', 'variance', 'signal'))
         if not isinstance(counts, dict) or counts.keys() != self.units.keys():

@@ -17,10 +17,62 @@ Multi-GPU: each rank owns its own perturbation generator, so each rank writes an
 (``checkpoint_path`` adds a rank suffix). Weights and optimizer state are identical across ranks, so
 every rank's file carries them; no broadcast needed on resume.
 """
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
+import hashlib
+from itertools import islice
+import json
 from pathlib import Path
 
 import torch
+
+
+@dataclass(frozen=True)
+class ResumePayload:
+    state: dict
+    metrics_prefix: str
+
+
+def validation_checkpoint_identity(metadata):
+    encoded = json.dumps(metadata, sort_keys=True, allow_nan=False).encode()
+    return dict(test_enabled=False, metadata_sha256=hashlib.sha256(encoded).hexdigest())
+
+
+def read_metrics_prefix(path, step):
+    with path.open('rb') as stream:
+        lines = [line.decode('utf-8').rstrip('\r\n') for line in islice(stream, step + 1)]
+    records = [json.loads(line) for line in lines]
+    if [row['step'] for row in records] != list(range(step + 1)):
+        raise ValueError(f'expected complete metrics through step {step}')
+    return records, ''.join(line + '\n' for line in lines)
+
+
+def validate_training_state(state, model, optimizer):
+    def check_tensors(saved, current, label):
+        if not isinstance(saved, dict) or saved.keys() != current.keys() or any(
+            not isinstance(value, torch.Tensor) or value.shape != current[name].shape
+            or value.dtype != current[name].dtype or value.layout != current[name].layout
+            for name, value in saved.items()
+        ):
+            raise ValueError(f'invalid checkpoint {label} tensors')
+
+    parameters = model.state_dict()
+    check_tensors(state['model'], parameters, 'model')
+    check_tensors(state['extra']['best_state'], parameters, 'best state')
+
+    saved = state['optimizer']
+    groups = optimizer.state_dict()['param_groups']
+    if saved['param_groups'] != groups:
+        raise ValueError('invalid checkpoint optimizer parameter groups')
+    buffers = saved['state']
+    expected = {
+        key: param for saved_group, live_group in zip(groups, optimizer.param_groups)
+        for key, param in zip(saved_group['params'], live_group['params']) if live_group['momentum']
+    }
+    if not isinstance(buffers, dict) or buffers.keys() != expected.keys() or any(
+        not isinstance(entry, dict) or entry.keys() != {'momentum_buffer'} for entry in buffers.values()
+    ):
+        raise ValueError('invalid checkpoint optimizer momentum state')
+    check_tensors({key: entry['momentum_buffer'] for key, entry in buffers.items()}, expected, 'optimizer')
 
 
 def checkpoint_path(base, rank=0, world=1):
@@ -56,15 +108,16 @@ def save_state(base, *, model, optimizer, estimator, step, settings=None,
     return path
 
 
-def load_state(base, *, model, optimizer, estimator, rank=0, world=1, map_location='cpu', allocator=None):
+def load_state(base, *, model, optimizer, estimator, rank=0, world=1, map_location='cpu', allocator=None, state=None):
     """Restore model, optimizer and every RNG in place; return (step, allocator_state, extra).
 
     The data loader should resume at the returned step (its order is fixed by the seed). Raises if the
     checkpoint's world size differs from the current one, since the per-rank RNG streams would not line up.
-    With a coded allocator, validate its state and restore the estimator's saved next-step recipe.
+    With an allocator, validate its state and restore the estimator's saved next-step recipe.
     """
-    path = checkpoint_path(base, rank, world)
-    state = torch.load(path, map_location=map_location, weights_only=False)
+    if state is None:
+        path = checkpoint_path(base, rank, world)
+        state = torch.load(path, map_location=map_location, weights_only=False)
     if state.get('world', world) != world:
         raise ValueError(
             f'Checkpoint was written with world={state.get("world")}, cannot resume with world={world}'
