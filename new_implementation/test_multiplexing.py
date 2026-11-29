@@ -526,8 +526,8 @@ def test_coded_adaptive_resume_uses_the_saved_next_step_recipe(tmp_path, policy,
     run(interrupted, steps=1, **options)
     first_state = load_run(interrupted)
     assert first_state['settings'] != asdict(settings)
-    with (interrupted / 'metrics.jsonl').open('a') as stream:
-        stream.write(json.dumps(dict(step=2, stale=True)) + '\n')
+    with (interrupted / 'metrics.jsonl').open('ab') as stream:
+        stream.write(b'{"step":\xff')
     torch.save({}, interrupted / 'best.pt')
 
     run(interrupted, steps=3, resume=True, **options)
