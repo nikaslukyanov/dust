@@ -7,15 +7,19 @@ cannot be measured on CPU; they are checked by hand on single ops here and by a 
 
 Run: python -m pytest new_implementation/test_roofline.py
 """
+from collections import Counter
+from contextlib import contextmanager
 import inspect
 import json
+from math import prod
 import sys
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 
 import pytest
 import torch
 from torch.utils.flop_counter import FlopCounterMode
+from torch.utils._python_dispatch import TorchDispatchMode
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -24,6 +28,7 @@ import roofline as rl  # noqa: E402  (imports after the sys.path shim above)
 from accounting import attention_flops, block_flops, head_flops, window_sizes  # noqa: E402
 from dust import DUST, Recipe, make_model, recipe  # noqa: E402
 from model import GPTConfig  # noqa: E402
+from new_implementation.toy import toy_recipe, toy_sequences  # noqa: E402
 
 TINY = GPTConfig(sequence_len=64, n_layer=4, n_head=4, n_kv_head=4, n_embd=64)
 FULL = GPTConfig()
@@ -162,3 +167,190 @@ def test_mfu_and_amdahl():
     assert rl.amdahl_limit(0.9) == pytest.approx(10)
     with pytest.raises(ValueError):
         rl.amdahl({'a': 0.5}, {})
+
+
+def measure_estimate(settings, *, split=False, multiplex=None, world=1, suffix=True):
+    """Count native matmuls and selected actual estimator calls in the phases chargeable to B/C."""
+    model = make_model(TINY, torch.device('cpu'), seed=42)
+    estimator = DUST(model, settings, world=world, suffix=suffix, multiplex=multiplex)
+    estimator.measure_split = split
+    tokens = toy_sequences(2, 42)
+    counts = Counter()
+    phase = None
+
+    @contextmanager
+    def mark_phase(name):
+        nonlocal phase
+        phase = name
+        try:
+            yield
+        finally:
+            phase = None
+
+    def count_calls(method, key):
+        original = getattr(estimator, method)
+
+        def counted(*args, **kwargs):
+            counts[phase, method, *key(*args, **kwargs)] += 1
+            return original(*args, **kwargs)
+
+        setattr(estimator, method, counted)
+
+    class TensorCalls(TorchDispatchMode):
+        def __torch_dispatch__(self, func, types, args=(), kwargs=None):
+            name = func._schema.name
+            if phase in ('direct', 'embedding', 'hubs') and name in ('aten::stack', 'aten::mean', 'aten::index_add_'):
+                shape = tuple(args[0][0].shape if name == 'aten::stack' else args[0].shape)
+                counts[phase, name, shape] += 1
+            return func(*args, **(kwargs or {}))
+
+    estimator.phase = mark_phase
+    count_calls('losses', lambda x, y, resume=None, streams=None: (x.shape[0], resume[0] if resume else -1))
+    count_calls('noise', lambda *shape, **kwargs: (shape,))
+    count_calls('reassemble', lambda site, error: ())
+    try:
+        with TensorCalls(), FlopCounterMode(display=False) as counter:
+            estimate = estimator.estimate(tokens[:, :-1].contiguous(), tokens[:, 1:].contiguous())
+        return estimate, counter.get_total_flops(), counts
+    finally:
+        estimator.close()
+
+
+def count_phase(calls, phase, method):
+    return sum(count for key, count in calls.items() if key[:2] == (phase, method))
+
+
+def test_estimate_scope_retains_readout_and_preserves_default_update():
+    settings = toy_recipe(scale=2)
+    update = rl.update_ops(settings, TINY)
+    estimate = rl.update_ops(settings, TINY, scope='estimate')
+    assert tuple(update) == rl.PHASES
+    assert tuple(estimate) == (*rl.PHASES[:-1], 'readout')
+    assert set(estimate['readout'].ops) == {'train-loss readout'}
+    assert estimate['readout'].ops['train-loss readout'] == update['apply'].ops['train-loss readout']
+    assert set(update['apply'].ops) == {'train-loss readout', 'gradient normalize', 'finite check', 'sgd momentum step'}
+    report = rl.roofline(settings, TINY, split=True, scope='estimate')
+    assert report['settings']['scope'] == 'estimate' and report['settings']['split']
+    assert 'split_statistics host readout' in report['settings']['excluded']
+    assert 'Python allocator decisions' in report['settings']['excluded']
+    assert 'apply' not in report['phases']
+    with pytest.raises(ValueError, match='scope'):
+        rl.update_ops(settings, TINY, scope='train')
+
+
+def test_split_native_counts_tensors_and_logical_bytes():
+    settings = toy_recipe(scale=2)
+    baseline, base_flops, base_calls = measure_estimate(settings)
+    split, split_flops, split_calls = measure_estimate(settings, split=True)
+    ops = rl.update_ops(settings, TINY, batch=2, split=True)
+    assert split_flops - base_flops == 75_497_472
+    assert matmul_flops(ops) == split_flops == 9_183_039_488
+    for name in baseline[0]:
+        torch.testing.assert_close(baseline[0][name], split[0][name], rtol=0, atol=0)
+    assert baseline[1:] == split[1:]
+    assert count_phase(base_calls, 'direct', 'losses') == count_phase(split_calls, 'direct', 'losses') == 24
+    assert base_calls['direct', 'reassemble'] == 12 and split_calls['direct', 'reassemble'] == 36
+    assert base_calls['embedding', 'reassemble'] == 1 and split_calls['embedding', 'reassemble'] == 3
+    assert count_phase(split_calls, 'direct', 'aten::stack') == 12
+    assert count_phase(split_calls, 'hubs', 'aten::stack') == 4
+    assert count_phase(split_calls, 'embedding', 'aten::index_add_') == 3
+    direct = ops['direct'].ops
+    assert direct['weight-gradient matmul'].kernels == 12
+    extra = direct['split weight-gradient matmul']
+    assert (extra.flops, extra.nbytes, extra.kernels, extra.precision) == (75_497_472, 4_325_376, 24, 'tf32')
+    assert direct['split half init'].nbytes == 1_572_864
+    assert direct['split half accumulation'].nbytes == 7_077_888
+    assert direct['split statistics'].kernels == 120
+    assert ops['embedding'].ops['split embedding-gradient init'].nbytes == 2_097_152
+    assert ops['embedding'].ops['split embedding-gradient scatter-add'].nbytes == 196_608
+    assert ops['hubs'].ops['split statistics'].kernels == 40
+    assert not any(op.kind == 'matmul' and op.name.startswith('split ') for op in ops['hubs'].ops.values())
+
+
+def test_split_odd_last_chunk_and_one_chunk_sites():
+    settings = tiny_recipe()
+    ops = rl.update_ops(settings, TINY, batch=2, split=True, scope='estimate')
+    _, flops, calls = measure_estimate(settings, split=True)
+    assert matmul_flops(ops) == flops == 6_047_010_816
+    assert count_phase(calls, 'direct', 'losses') == 13
+    assert calls['direct', 'reassemble'] == 24 and calls['embedding', 'reassemble'] == 1
+    assert 'split half init' not in ops['embedding'].ops
+    assert ops['direct'].ops['split half accumulation'].kernels == 12
+    assert ops['hubs'].ops['split half accumulation'].kernels == 2
+
+
+@pytest.mark.parametrize(('nrep', 'kind', 'expected_flops', 'chunks', 'rng_calls', 'noise_elements', 'sign_elements'), [
+    (2, 'hadamard', 6_639_980_544, 12, 18, 294_912, 0),
+    (2, 'rademacher', 6_639_980_544, 12, 18, 294_912, 48),
+    (8, 'hadamard', 9_388_965_888, 4, 24, 393_216, 0),
+    (8, 'rademacher', 9_388_965_888, 4, 24, 393_216, 64),
+])
+def test_coded_passes_match_native_counts(nrep, kind, expected_flops, chunks, rng_calls, noise_elements, sign_elements):
+    settings = toy_recipe(scale=2)
+    if nrep == 8:
+        settings = replace(settings, writers=[8] * 4, hidden=[8] * 4, hubs=[8] * 4, embedding=8,
+                           head=128, local={key: 8 for key in settings.local}, nrep=8)
+    _, flops, calls = measure_estimate(settings, multiplex=kind)
+    ops = rl.update_ops(settings, TINY, batch=2, multiplex=kind, scope='estimate')['direct'].ops
+    assert flops == expected_flops
+    assert count_phase(calls, 'direct', 'losses') == chunks
+    assert sorted({key[3] for key in calls if key[:2] == ('direct', 'losses')}) == [0, 1, 2, 3]
+    assert calls['direct', 'reassemble'] == ops['weight-gradient matmul'].kernels == 12
+    assert count_phase(calls, 'direct', 'aten::stack') == 5 * chunks
+    assert calls['direct', 'aten::mean', (4, 2)] == ops['code center'].kernels // 2 == (24 if nrep == 2 else 32)
+    fields = {key[2]: count for key, count in calls.items()
+              if key[:2] == ('direct', 'noise') and len(key[2]) == 3}
+    assert sum(fields.values()) == ops['noise'].kernels == rng_calls
+    assert sum(prod(shape) * count for shape, count in fields.items()) == ops['noise'].flops == noise_elements
+    assert calls['direct', 'noise', (4, 2)] * 8 == sign_elements
+    if sign_elements:
+        assert ops['Rademacher signs'].flops == sign_elements
+    else:
+        assert ops['Hadamard code copy'].nbytes == 128
+    assert ops['coded field stack'].kernels == 3 * chunks
+    assert ops['coded field stack'].nbytes == (1_179_648 if nrep == 2 else 1_572_864) * 4
+    assert matmul_flops(rl.update_ops(settings, TINY, batch=2, multiplex=kind)) == expected_flops
+    report = rl.roofline(settings, TINY, batch=2, multiplex=kind)
+    assert report['settings']['coded_direct'] == (
+        dict(passes=24, chunks=12, code_sequences=6, group_draws=48,
+             independent_group_directions=12, noise_fields=18) if nrep == 2 else
+        dict(passes=32, chunks=4, code_sequences=8, group_draws=64,
+             independent_group_directions=16, noise_fields=24)
+    )
+    if nrep == 8:
+        assert all(not name.startswith('split ') for ledger in rl.update_ops(settings, TINY, split=True).values()
+                   for name in ledger.ops)
+
+
+@pytest.mark.parametrize(('world', 'suffix', 'separate', 'split', 'coded'), [
+    (1, False, 10_114_961_408, 10_190_458_880, 7_294_816_256),
+    (2, True, 8_165_396_480, 8_240_893_952, 5_697_835_008),
+])
+def test_world_two_and_full_replay_native_matmuls(world, suffix, separate, split, coded):
+    settings = toy_recipe(scale=2)
+    if world == 2:
+        settings = replace(settings, writers=[16, 16, 8, 8], hidden=[16, 16, 8, 8], hubs=[8] * 4,
+                           embedding=8, local={key: 4 for key in settings.local})
+    for expected, variant in [(separate, {}), (split, {'split': True}), (coded, {'multiplex': 'hadamard'})]:
+        _, measured, calls = measure_estimate(settings, world=world, suffix=suffix, **variant)
+        assert matmul_flops(rl.update_ops(settings, TINY, world, batch=2, suffix=suffix, **variant)) == measured == expected
+        if not suffix:
+            assert {key[3] for key in calls if key[:2] == ('direct', 'losses')} == {-1}
+
+
+def test_rejects_invalid_world_and_coding_recipes():
+    settings = toy_recipe(scale=2)
+    with pytest.raises(ValueError, match='GPU count'):
+        rl.update_ops(settings, TINY, world=2, split=True)
+    with pytest.raises(ValueError, match='split'):
+        rl.update_ops(settings, TINY, split=True, multiplex='hadamard')
+    with pytest.raises(ValueError, match='equal'):
+        rl.update_ops(tiny_recipe(), TINY, multiplex='hadamard')
+    with pytest.raises(ValueError, match='code sequences'):
+        rl.update_ops(replace(settings, writers=[6] * 4, hidden=[6] * 4), TINY, multiplex='hadamard')
+    with pytest.raises(ValueError, match='code sequences'):
+        rl.update_ops(replace(settings, nrep=6, writers=[12] * 4, hidden=[12] * 4, hubs=[6] * 4,
+                              embedding=6, head=96, local={key: 6 for key in settings.local}),
+                      TINY, multiplex='hadamard')
+    with pytest.raises(ValueError, match='multiplex'):
+        rl.update_ops(settings, TINY, multiplex='other')
