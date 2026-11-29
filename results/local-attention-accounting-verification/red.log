@@ -24,7 +24,7 @@ expected_batches = {'gate': 10, 'k': 20, 'q': 20, 'v': 36, ...}
         totals = Counter()
         original_local = estimator.local_errors
         kind = None
-    
+
         def local_errors(group, *args, **kwargs):
             nonlocal kind
             kind = group
@@ -32,7 +32,7 @@ expected_batches = {'gate': 10, 'k': 20, 'q': 20, 'v': 36, ...}
                 return original_local(group, *args, **kwargs)
             finally:
                 kind = None
-    
+
         def counted(native_attention):
             def attention(*args, **kwargs):
                 before = counter.get_total_flops()
@@ -40,7 +40,7 @@ expected_batches = {'gate': 10, 'k': 20, 'q': 20, 'v': 36, ...}
                 totals[kind] += counter.get_total_flops() - before
                 return result
             return attention
-    
+
         monkeypatch.setattr(estimator, 'local_errors', local_errors)
         monkeypatch.setattr(model_module, 'attention', counted(model_module.attention))
         monkeypatch.setattr(dust, 'attention', counted(dust.attention))
@@ -49,7 +49,7 @@ expected_batches = {'gate': 10, 'k': 20, 'q': 20, 'v': 36, ...}
                 estimator.estimate(*tokens(config, batch=batch))
         finally:
             estimator.close()
-    
+
         roof = update_ops(settings, config, world=world, batch=batch, suffix=suffix)
         assert totals.pop(None) == sum(
             op.flops for phase, ledger in roof.items() if phase != 'local'
@@ -58,11 +58,11 @@ expected_batches = {'gate': 10, 'k': 20, 'q': 20, 'v': 36, ...}
         # Two dense matmuls on a 2-by-64-token batch at width 64 cost 2,097,152 FLOPs.
         assert totals == {group: batches * 2_097_152 for group, batches in expected_batches.items()}
         assert sum(totals.values()) == roof['local'].ops['attention (efficient) (local)'].flops
-    
+
         cost = acc.analytic_cost(settings, config, world=world, batch=batch, suffix=suffix, count='executed')
 >       assert {group: cost.flops_per_group[group] / world for group in totals} == totals
 E       AssertionError: assert {'gate': 1677...108864.0, ...} == Counter({'v':...e': 20971520})
-E         
+E
 E         Differing items:
 E         {'q': 33554432.0} != {'q': 41943040}
 E         {'gate': 16777216.0} != {'gate': 20971520}
@@ -96,7 +96,7 @@ expected_batches = {'gate': 10, 'k': 20, 'q': 20, 'v': 36, ...}
         totals = Counter()
         original_local = estimator.local_errors
         kind = None
-    
+
         def local_errors(group, *args, **kwargs):
             nonlocal kind
             kind = group
@@ -104,7 +104,7 @@ expected_batches = {'gate': 10, 'k': 20, 'q': 20, 'v': 36, ...}
                 return original_local(group, *args, **kwargs)
             finally:
                 kind = None
-    
+
         def counted(native_attention):
             def attention(*args, **kwargs):
                 before = counter.get_total_flops()
@@ -112,7 +112,7 @@ expected_batches = {'gate': 10, 'k': 20, 'q': 20, 'v': 36, ...}
                 totals[kind] += counter.get_total_flops() - before
                 return result
             return attention
-    
+
         monkeypatch.setattr(estimator, 'local_errors', local_errors)
         monkeypatch.setattr(model_module, 'attention', counted(model_module.attention))
         monkeypatch.setattr(dust, 'attention', counted(dust.attention))
@@ -121,7 +121,7 @@ expected_batches = {'gate': 10, 'k': 20, 'q': 20, 'v': 36, ...}
                 estimator.estimate(*tokens(config, batch=batch))
         finally:
             estimator.close()
-    
+
         roof = update_ops(settings, config, world=world, batch=batch, suffix=suffix)
         assert totals.pop(None) == sum(
             op.flops for phase, ledger in roof.items() if phase != 'local'
@@ -130,11 +130,11 @@ expected_batches = {'gate': 10, 'k': 20, 'q': 20, 'v': 36, ...}
         # Two dense matmuls on a 2-by-64-token batch at width 64 cost 2,097,152 FLOPs.
         assert totals == {group: batches * 2_097_152 for group, batches in expected_batches.items()}
         assert sum(totals.values()) == roof['local'].ops['attention (efficient) (local)'].flops
-    
+
         cost = acc.analytic_cost(settings, config, world=world, batch=batch, suffix=suffix, count='executed')
 >       assert {group: cost.flops_per_group[group] / world for group in totals} == totals
 E       AssertionError: assert {'gate': 1677...108864.0, ...} == Counter({'v':...e': 20971520})
-E         
+E
 E         Differing items:
 E         {'q': 33554432.0} != {'q': 41943040}
 E         {'gate': 16777216.0} != {'gate': 20971520}
@@ -168,7 +168,7 @@ expected_batches = {'gate': 6, 'k': 12, 'q': 12, 'v': 20, ...}
         totals = Counter()
         original_local = estimator.local_errors
         kind = None
-    
+
         def local_errors(group, *args, **kwargs):
             nonlocal kind
             kind = group
@@ -176,7 +176,7 @@ expected_batches = {'gate': 6, 'k': 12, 'q': 12, 'v': 20, ...}
                 return original_local(group, *args, **kwargs)
             finally:
                 kind = None
-    
+
         def counted(native_attention):
             def attention(*args, **kwargs):
                 before = counter.get_total_flops()
@@ -184,7 +184,7 @@ expected_batches = {'gate': 6, 'k': 12, 'q': 12, 'v': 20, ...}
                 totals[kind] += counter.get_total_flops() - before
                 return result
             return attention
-    
+
         monkeypatch.setattr(estimator, 'local_errors', local_errors)
         monkeypatch.setattr(model_module, 'attention', counted(model_module.attention))
         monkeypatch.setattr(dust, 'attention', counted(dust.attention))
@@ -193,7 +193,7 @@ expected_batches = {'gate': 6, 'k': 12, 'q': 12, 'v': 20, ...}
                 estimator.estimate(*tokens(config, batch=batch))
         finally:
             estimator.close()
-    
+
         roof = update_ops(settings, config, world=world, batch=batch, suffix=suffix)
         assert totals.pop(None) == sum(
             op.flops for phase, ledger in roof.items() if phase != 'local'
@@ -202,11 +202,11 @@ expected_batches = {'gate': 6, 'k': 12, 'q': 12, 'v': 20, ...}
         # Two dense matmuls on a 2-by-64-token batch at width 64 cost 2,097,152 FLOPs.
         assert totals == {group: batches * 2_097_152 for group, batches in expected_batches.items()}
         assert sum(totals.values()) == roof['local'].ops['attention (efficient) (local)'].flops
-    
+
         cost = acc.analytic_cost(settings, config, world=world, batch=batch, suffix=suffix, count='executed')
 >       assert {group: cost.flops_per_group[group] / world for group in totals} == totals
 E       AssertionError: assert {'gate': 8388...554432.0, ...} == Counter({'v':...e': 12582912})
-E         
+E
 E         Differing items:
 E         {'q': 16777216.0} != {'q': 25165824}
 E         {'gate': 8388608.0} != {'gate': 12582912}
@@ -240,7 +240,7 @@ expected_batches = {'gate': 6, 'k': 12, 'q': 12, 'v': 20, ...}
         totals = Counter()
         original_local = estimator.local_errors
         kind = None
-    
+
         def local_errors(group, *args, **kwargs):
             nonlocal kind
             kind = group
@@ -248,7 +248,7 @@ expected_batches = {'gate': 6, 'k': 12, 'q': 12, 'v': 20, ...}
                 return original_local(group, *args, **kwargs)
             finally:
                 kind = None
-    
+
         def counted(native_attention):
             def attention(*args, **kwargs):
                 before = counter.get_total_flops()
@@ -256,7 +256,7 @@ expected_batches = {'gate': 6, 'k': 12, 'q': 12, 'v': 20, ...}
                 totals[kind] += counter.get_total_flops() - before
                 return result
             return attention
-    
+
         monkeypatch.setattr(estimator, 'local_errors', local_errors)
         monkeypatch.setattr(model_module, 'attention', counted(model_module.attention))
         monkeypatch.setattr(dust, 'attention', counted(dust.attention))
@@ -265,7 +265,7 @@ expected_batches = {'gate': 6, 'k': 12, 'q': 12, 'v': 20, ...}
                 estimator.estimate(*tokens(config, batch=batch))
         finally:
             estimator.close()
-    
+
         roof = update_ops(settings, config, world=world, batch=batch, suffix=suffix)
         assert totals.pop(None) == sum(
             op.flops for phase, ledger in roof.items() if phase != 'local'
@@ -274,11 +274,11 @@ expected_batches = {'gate': 6, 'k': 12, 'q': 12, 'v': 20, ...}
         # Two dense matmuls on a 2-by-64-token batch at width 64 cost 2,097,152 FLOPs.
         assert totals == {group: batches * 2_097_152 for group, batches in expected_batches.items()}
         assert sum(totals.values()) == roof['local'].ops['attention (efficient) (local)'].flops
-    
+
         cost = acc.analytic_cost(settings, config, world=world, batch=batch, suffix=suffix, count='executed')
 >       assert {group: cost.flops_per_group[group] / world for group in totals} == totals
 E       AssertionError: assert {'gate': 8388...554432.0, ...} == Counter({'v':...e': 12582912})
-E         
+E
 E         Differing items:
 E         {'q': 16777216.0} != {'q': 25165824}
 E         {'gate': 8388608.0} != {'gate': 12582912}
@@ -308,7 +308,7 @@ config = GPTConfig(sequence_len=64, vocab_size=4096, n_layer=4, n_head=4, n_kv_h
         cost = acc.analytic_cost(settings, config, batch=batch)
 >       assert {group: cost.flops_per_group[group] for group in settings.local} == expected
 E       AssertionError: assert {'gate': 4259...519680.0, ...} == {'gate': 6389...12779520, ...}
-E         
+E
 E         Differing items:
 E         {'q': 8519680.0} != {'q': 12779520}
 E         {'gate': 4259840.0} != {'gate': 6389760}
@@ -338,7 +338,7 @@ config = GPTConfig(sequence_len=64, vocab_size=4096, n_layer=4, n_head=4, n_kv_h
         cost = acc.analytic_cost(settings, config, batch=batch)
 >       assert {group: cost.flops_per_group[group] for group in settings.local} == expected
 E       AssertionError: assert {'gate': 3751...995968.0, ...} == {'gate': 5627...10493952, ...}
-E         
+E
 E         Differing items:
 E         {'q': 6995968.0} != {'q': 10493952}
 E         {'gate': 3751936.0} != {'gate': 5627904}
@@ -388,7 +388,7 @@ _______________________ test_stock_head_and_local_flops ________________________
             group: (draws + 1) * baseline_flops[group] for group, draws in settings.local.items()
         }
 E       AssertionError: assert {'gate': 7220...975360.0, ...} == {'gate': 8424...79824128, ...}
-E         
+E
 E         Differing items:
 E         {'q': 447045697536.0} != {'q': 670568546304}
 E         {'gate': 722057822208.0} != {'gate': 842400792576}
@@ -405,24 +405,24 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10fd006b0>
 
     def test_resume_after_a_crash_matches_an_uninterrupted_run(tmp_path, monkeypatch):
         run(tmp_path / 'straight', steps=6, checkpoint_interval=3)
-    
+
         evaluate, calls = dust.evaluate, []
-    
+
         def crash_at_step_six(*args, **kwargs):  # evaluations run at steps 0, 1, 2, 4, 6 (interval 2), so the
             calls.append(1)                       # 5th call is step 6: trained, unrecorded, past the checkpoint
             if len(calls) == 5:
                 raise KeyboardInterrupt('simulated preemption')
             return evaluate(*args, **kwargs)
-    
+
         monkeypatch.setattr(dust, 'evaluate', crash_at_step_six)
         with pytest.raises(KeyboardInterrupt):
             run(tmp_path / 'crashed', steps=6, checkpoint_interval=3)
         monkeypatch.setattr(dust, 'evaluate', evaluate)
         assert [r['step'] for r in records(tmp_path / 'crashed')] == [0, 1, 2, 3, 4, 5]  # past the checkpoint
-    
+
         result = run(tmp_path / 'crashed', steps=6, checkpoint_interval=3, resume=True)
         straight = json.loads((tmp_path / 'straight' / 'result.json').read_text())
-    
+
         assert untimed(records(tmp_path / 'crashed')) == untimed(records(tmp_path / 'straight'))
         resumed_state, straight_state = final_state(tmp_path / 'crashed'), final_state(tmp_path / 'straight')
         assert same_weights(resumed_state['model'], straight_state['model'])
@@ -454,7 +454,7 @@ accounting_version = None
         original_files = {path.name: path.read_bytes() for path in output.iterdir()}
         tracker = Mock()
         monkeypatch.setattr(dust, 'WandbLogger', tracker)
-    
+
 >       with pytest.raises(ValueError, match='original source snapshot'):
              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 E       Failed: DID NOT RAISE <class 'ValueError'>
@@ -482,7 +482,7 @@ accounting_version = 'unknown'
         original_files = {path.name: path.read_bytes() for path in output.iterdir()}
         tracker = Mock()
         monkeypatch.setattr(dust, 'WandbLogger', tracker)
-    
+
 >       with pytest.raises(ValueError, match='original source snapshot'):
              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 E       Failed: DID NOT RAISE <class 'ValueError'>
@@ -523,17 +523,17 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10fbde4e0>
 >       tracker.assert_not_called()
 E       AssertionError: Expected 'mock' to not have been called. Called 1 times.
 E       Calls: [call(PosixPath('/private/var/folders/x3/40vnrw8d4fz2ns5khjmvbp380000gn/T/pytest-of-patrick/pytest-55/test_resume_refuses_a_differen0/run'), None, resume=True, project='example')].
-E       
+E
 E       pytest introspection follows:
-E       
+E
 E       Args:
 E       assert (PosixPath('/...0/run'), None) == ()
-E         
+E
 E         Left contains 2 more items, first extra item: PosixPath('/private/var/folders/x3/40vnrw8d4fz2ns5khjmvbp380000gn/T/pytest-of-patrick/pytest-55/test_resume_refuses_a_differen0/run')
 E         Use -v to get more diff
 E       Kwargs:
 E       assert {'project': '...resume': True} == {}
-E         
+E
 E         Left contains 2 more items:
 E         {'project': 'example', 'resume': True}
 E         Use -v to get more diff

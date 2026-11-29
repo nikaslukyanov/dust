@@ -22,7 +22,7 @@ accounting_version = None
         with (case / 'metrics.jsonl').open('a') as stream:
             stream.write('{"step":')
         before = {path.name: path.read_bytes() for path in case.iterdir()}
-    
+
         call = run_toy(out)
 >       assert call.returncode == 2, call.stdout + call.stderr
 E       AssertionError: Running /private/var/folders/x3/40vnrw8d4fz2ns5khjmvbp380000gn/T/pytest-of-patrick/pytest-56/test_rejects_incompatible_acco0/interrupted/seed-42/fixed
@@ -34,7 +34,7 @@ E         Skipping verified /private/var/folders/x3/40vnrw8d4fz2ns5khjmvbp380000
 E         Skipping verified /private/var/folders/x3/40vnrw8d4fz2ns5khjmvbp380000gn/T/pytest-of-patrick/pytest-56/test_rejects_incompatible_acco0/interrupted/seed-42/measure-variance
 E         Skipping verified /private/var/folders/x3/40vnrw8d4fz2ns5khjmvbp380000gn/T/pytest-of-patrick/pytest-56/test_rejects_incompatible_acco0/interrupted/seed-42/fixed-agreement
 E         Skipping verified /private/var/folders/x3/40vnrw8d4fz2ns5khjmvbp380000gn/T/pytest-of-patrick/pytest-56/test_rejects_incompatible_acco0/interrupted/seed-42/measure-agreement
-E         
+E
 E       assert 0 == 2
 E        +  where 0 = CompletedProcess(args=['/private/tmp/dust-ab-verify-venv/bin/python', 'scripts/ab_experiment.py', 'run', '--toy', '--o...00gn/T/pytest-of-patrick/pytest-56/test_rejects_incompatible_acco0/interrupted/seed-42/measure-agreement\n', stderr='').returncode
 
@@ -61,7 +61,7 @@ accounting_version = 'unknown'
         with (case / 'metrics.jsonl').open('a') as stream:
             stream.write('{"step":')
         before = {path.name: path.read_bytes() for path in case.iterdir()}
-    
+
         call = run_toy(out)
 >       assert call.returncode == 2, call.stdout + call.stderr
 E       AssertionError: Running /private/var/folders/x3/40vnrw8d4fz2ns5khjmvbp380000gn/T/pytest-of-patrick/pytest-56/test_rejects_incompatible_acco1/interrupted/seed-42/fixed
@@ -73,7 +73,7 @@ E         Skipping verified /private/var/folders/x3/40vnrw8d4fz2ns5khjmvbp380000
 E         Skipping verified /private/var/folders/x3/40vnrw8d4fz2ns5khjmvbp380000gn/T/pytest-of-patrick/pytest-56/test_rejects_incompatible_acco1/interrupted/seed-42/measure-variance
 E         Skipping verified /private/var/folders/x3/40vnrw8d4fz2ns5khjmvbp380000gn/T/pytest-of-patrick/pytest-56/test_rejects_incompatible_acco1/interrupted/seed-42/fixed-agreement
 E         Skipping verified /private/var/folders/x3/40vnrw8d4fz2ns5khjmvbp380000gn/T/pytest-of-patrick/pytest-56/test_rejects_incompatible_acco1/interrupted/seed-42/measure-agreement
-E         
+E
 E       assert 0 == 2
 E        +  where 0 = CompletedProcess(args=['/private/tmp/dust-ab-verify-venv/bin/python', 'scripts/ab_experiment.py', 'run', '--toy', '--o...00gn/T/pytest-of-patrick/pytest-56/test_rejects_incompatible_acco1/interrupted/seed-42/measure-agreement\n', stderr='').returncode
 
