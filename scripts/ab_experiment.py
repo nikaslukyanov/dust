@@ -22,8 +22,11 @@ from dust import (  # noqa: E402
 )
 from accounting import validate_checkpoint_accounting  # noqa: E402
 from allocation import Allocator  # noqa: E402
+from checkpoint import ResumePayload, read_metrics_prefix, validation_checkpoint_identity  # noqa: E402
 from toy import TOY_BATCH, TOY_CONFIG, TOY_EVAL_INTERVAL, TOY_STEPS, toy_data, toy_recipe  # noqa: E402
-from ab_results import check_history, check_records, read_records, summarize_campaign, validate_result  # noqa: E402
+from ab_results import (  # noqa: E402
+    check_checkpoint_log, check_history, check_records, summarize_campaign, validate_result,
+)
 from verify_data import sha256, verify_data  # noqa: E402
 
 DEFAULT_SEEDS = (42, 43, 44)
@@ -231,18 +234,21 @@ def completed_case(folder, metadata, *, seal=False):
     if not seal or receipt.exists():
         if read_json(receipt) != result_hashes(folder):
             raise ValueError('completed artifacts differ from their checksums')
-    report = validate_result(folder, metadata['case'], metadata['settings'])
+    report = validate_result(folder, metadata['case'], metadata['settings'],
+                             test_enabled=metadata.get('test_enabled', True))
     if seal and not receipt.exists():
         write_json(receipt, result_hashes(folder))
     return report
 
 
-def rewind_checkpoint(folder, metadata, training, validation):
+def preflight_checkpoint(folder, metadata, training, validation):
     try:
         state = torch.load(folder / 'state.pt', map_location='cpu', weights_only=True, mmap=True)
     except (pickle.UnpicklingError, EOFError, RuntimeError) as error:
         raise ValueError('unreadable checkpoint') from error
-    extra = state.get('extra')
+    if not isinstance(state, dict) or not isinstance(state.get('extra'), dict):
+        raise ValueError('invalid checkpoint metadata')
+    extra = state['extra']
     validate_checkpoint_accounting(extra)
     case, settings = metadata['case'], metadata['settings']
     step = state['step']
@@ -253,12 +259,49 @@ def rewind_checkpoint(folder, metadata, training, validation):
     expected = dict(model=settings['model'], recipe=case['requested_recipe'], seed=metadata['seed'], world=1,
                     suffix=True, batch_size=settings['batch_size'], data_sha256=data_hash(training, validation),
                     allocation=case['allocation'], multiplex=None)
+    validation_only = metadata.get('test_enabled') is False
+    if validation_only:
+        expected.update(validation_checkpoint_identity(metadata))
     if extra['fingerprint'] != expected:
         raise ValueError('checkpoint configuration or data differs')
-    records = read_records(folder, step)
-    check_records(records, case, settings, step)
+    records, prefix = read_metrics_prefix(folder / 'metrics.jsonl', step)
+    changes, totals = check_records(records, case, settings, step)
     check_history(extra['history'], records)
-    atomic_write_text(folder / 'metrics.jsonl', ''.join(json.dumps(row) + '\n' for row in records))
+    if validation_only:
+        if type(state['world']) is not int or type(state['rank']) is not int:
+            raise ValueError('invalid saved checkpoint rank')
+        last_allocation = {key: value for key, value in changes[-1].items() if key != 'step'}
+        check_checkpoint_log(extra, records, last_allocation, totals, case, settings)
+        check_next_recipe(state, case, records[-1], last_allocation)
+    else:
+        prefix = ''.join(json.dumps(row) + '\n' for row in records)
+    return ResumePayload(state, prefix)
+
+
+def check_next_recipe(state, case, last_row, last_allocation):
+    base = Recipe(**case['initial_recipe'])
+    options, saved = case['allocation'], state['allocator_state']
+    decision = 'allocation_noise' in last_row
+    if decision != ('allocation_agreement' in last_row):
+        raise ValueError('checkpoint has an incomplete allocation decision')
+    if options is None:
+        if saved is not None or decision:
+            raise ValueError('fixed checkpoint has allocator state or a decision')
+        expected = base
+    else:
+        allocator = Allocator(base, **{key: value for key, value in options.items()
+                                       if key not in ('budget', 'objective')})
+        allocator.validate_state(saved)
+        allocator.load_state_dict(saved)
+        expected = allocator.recipe(base)
+        if decision and (not allocator.interval or state['step'] % allocator.interval
+                         or last_row['allocation_noise'] != allocator.sigmas()
+                         or last_row['allocation_agreement'] != allocator.agreement()):
+            raise ValueError('checkpoint has an invalid allocation decision')
+
+    previous = {**asdict(base), **last_allocation}
+    if fingerprint(state['settings']) != fingerprint(asdict(expected)) or (asdict(expected) != previous) != decision:
+        raise ValueError('checkpoint has invalid settings for the next step')
 
 
 def run_case(folder, metadata, rows, device):
@@ -270,10 +313,15 @@ def run_case(folder, metadata, rows, device):
         print(f'Skipping verified {folder}', flush=True)
         return
     resume = (folder / 'state.pt').exists()
+    payload = None
     if resume:
         if not config_path.is_file():
             raise ValueError('checkpoint has no case configuration')
-        rewind_checkpoint(folder, metadata, *rows[:2])
+        checked = preflight_checkpoint(folder, metadata, *rows[:2])
+        if metadata.get('test_enabled') is False:
+            payload = checked
+        else:
+            atomic_write_text(folder / 'metrics.jsonl', checked.metrics_prefix)
     elif (folder / 'result.json').exists():
         raise ValueError('result has no checkpoint')
     elif folder.exists() and any(folder.iterdir()):
@@ -290,7 +338,8 @@ def run_case(folder, metadata, rows, device):
     train(GPTConfig(**settings['model']), Recipe(**case['requested_recipe']), *rows, folder,
           steps=settings['steps'], eval_interval=settings['evaluation_interval'], seed=metadata['seed'],
           batch_size=settings['batch_size'], device=device, checkpoint_interval=settings['checkpoint_interval'],
-          resume=resume, allocation=case['allocation'], metadata=metadata, echo=lambda line: print(line, flush=True))
+          resume=resume, resume_payload=payload, allocation=case['allocation'], metadata=metadata,
+          echo=lambda line: print(line, flush=True))
     completed_case(folder, metadata, seal=True)
 
 

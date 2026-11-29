@@ -11,18 +11,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from dust import GPTConfig, Recipe  # noqa: E402
 from accounting import RunMeters  # noqa: E402
 from allocation import unit_counts, with_counts  # noqa: E402
+from checkpoint import read_metrics_prefix  # noqa: E402
 from run_metrics import allocation, dust_update_cost  # noqa: E402
 
 
 def read_records(folder, last_step=None):
     """Read all records, or only the prefix committed in a checkpoint."""
-    with (folder / 'metrics.jsonl').open() as stream:
-        records = []
-        for line in stream:
-            records.append(json.loads(line))
-            if last_step is not None and len(records) == last_step + 1:
-                break
-    return records
+    path = folder / 'metrics.jsonl'
+    if last_step is not None:
+        return read_metrics_prefix(path, last_step)[0]
+    with path.open() as stream:
+        return [json.loads(line) for line in stream]
 
 
 def check_history(history, records):
@@ -99,6 +98,41 @@ def check_records(records, case, settings, last_step):
     return changes, totals
 
 
+def check_best(records, step, value):
+    best = min((row for row in records if 'val_loss' in row), key=lambda row: row['val_loss'])
+    if type(step) is not int or step != best['step'] or value != best['val_loss']:
+        raise ValueError('does not select the first best validation checkpoint')
+
+
+def check_checkpoint_log(extra, records, last_allocation, totals, case, settings):
+    check_best(records, extra['best_step'], number(extra, 'best'))
+    log = extra['log']
+    if log['last_allocation'] != last_allocation:
+        raise ValueError('checkpoint log has the wrong last allocation')
+    saved_totals = log['totals']
+    check_totals(saved_totals, totals)
+    check_totals(saved_totals, dict(probe_seconds=0))
+    for key in ('eval_seconds', 'checkpoint_seconds', 'allocation_seconds'):
+        if not 0 <= number(saved_totals, key) <= number(log, 'elapsed'):
+            raise ValueError(f'checkpoint log has invalid {key}')
+    check_decision_time(saved_totals, totals, case)
+    if number(log, 'elapsed') < records[-1]['elapsed_seconds']:
+        raise ValueError('checkpoint elapsed time precedes the last record')
+    meters = log['meters']
+    if (meters['warmup'] != settings['warmup_steps']
+            or meters['step_host_ms'] != [row['step_host_ms'] for row in records[1:]]
+            or meters['step_gpu_ms'] != [row['step_gpu_ms'] for row in records[1:] if 'step_gpu_ms' in row]
+            or meters['eval_seconds'] != []
+            or type(meters['peak_memory_bytes']) is not int or meters['peak_memory_bytes'] < 0):
+        raise ValueError('checkpoint log meters differ from metrics.jsonl')
+
+
+def check_decision_time(saved_totals, totals, case):
+    decision = number(saved_totals, 'allocation_seconds', positive=case['allocation'] is not None)
+    if decision > totals['train_seconds'] or (case['allocation'] is None and decision != 0):
+        raise ValueError('invalid allocation decision time')
+
+
 def summarize_metrics(records, result, warmup):
     final = records[-1]
     meters = RunMeters(warmup=warmup)
@@ -107,7 +141,8 @@ def summarize_metrics(records, result, warmup):
             meters.record_step(record['step_host_ms'], record.get('step_gpu_ms'))
     timing = meters.summary()
     return dict(
-        best_val=result['best_val'], best_step=result['best_step'], test_at_best_val=result['test_at_best_val'],
+        best_val=result['best_val'], best_step=result['best_step'],
+        **({'test_at_best_val': result['test_at_best_val']} if 'test_at_best_val' in result else {}),
         training_seconds=final['train_seconds'], draws=final['draws'], population=final['population'],
         analytic_needed_flops=final['flops'], analytic_executed_flops=final['flops_executed'],
         allocation_seconds=result['timing']['totals']['allocation_seconds'],
@@ -116,20 +151,19 @@ def summarize_metrics(records, result, warmup):
     )
 
 
-def validate_result(folder, case, settings):
+def validate_result(folder, case, settings, *, test_enabled=True):
     result = json.loads((folder / 'result.json').read_text())
     records = read_records(folder)
     history, totals = check_records(records, case, settings, settings['steps'])
     check_history(result['history'], records)
-    best = min((row for row in records if 'val_loss' in row), key=lambda row: row['val_loss'])
-    if result['best_step'] != best['step'] or number(result, 'best_val') != best['val_loss']:
-        raise ValueError('result does not select the first best validation checkpoint')
-    number(result, 'test_at_best_val')
+    check_best(records, result['best_step'], number(result, 'best_val'))
+    if test_enabled:
+        number(result, 'test_at_best_val')
+    elif 'test_at_best_val' in result:
+        raise ValueError('validation-only result contains test_at_best_val')
     timing = result['timing']
     check_totals(timing['totals'], totals)
-    decision = number(timing['totals'], 'allocation_seconds', positive=case['allocation'] is not None)
-    if decision > totals['train_seconds'] or (case['allocation'] is None and decision != 0):
-        raise ValueError('invalid allocation decision time')
+    check_decision_time(timing['totals'], totals, case)
     elapsed = number(timing, 'elapsed_seconds', positive=True)
     if elapsed < totals['train_seconds']:
         raise ValueError('elapsed time is shorter than training time')
