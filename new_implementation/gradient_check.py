@@ -41,7 +41,7 @@ from dust import average_ranks  # noqa: E402  (import after the sys.path shim ab
 from groups import param_group  # noqa: E402
 
 
-def reference_gradients(model, x, y, precision='fp32', chunk=None):
+def reference_gradients(model, x, y, precision='fp32', chunk=None, *, precision_settings=None):
     """True gradient of the mean cross-entropy w.r.t. every parameter, as a name -> tensor dict.
 
     Temporarily enables autograd on the (otherwise frozen) model, runs forward/backward, reads
@@ -58,43 +58,68 @@ def reference_gradients(model, x, y, precision='fp32', chunk=None):
     On CUDA the token and value embeddings are stored in bf16 (model.init_weights), and without
     autocast a bf16 stream cannot enter an fp32 Linear. The fp32 reference therefore widens those
     weights to fp32 for the pass and narrows them back afterwards; bf16 -> fp32 -> bf16 is exact, so
-    the model is left bit-identical.
+    the model is left bit-identical. Pass a precision_settings dict to capture the active settings
+    and the number of valid targets.
 
     ``chunk``: sequences per backward pass (default: the whole batch). The gradients are accumulated,
     so the result is the same up to rounding, while autograd holds only ``chunk`` sequences'
     activations -- the dense [T, T] attention weights of every block are what make a full-batch fp32
     backward large (about 2 GB per block at batch 8, length 2048).
     """
+    valid = (y != -1).sum().item()
+    if valid == 0:
+        raise ValueError('Reference needs at least one valid target')
     device = next(model.parameters()).device
-    match = precision == 'match' and device.type == 'cuda'
-    was = {name: (p.requires_grad, p.dtype) for name, p in model.named_parameters()}
-    autocast = torch.autocast('cuda', dtype=torch.bfloat16) if match else nullcontext()
-    valid = (y != -1).sum()
+    is_cuda = device.type == 'cuda'
+    match = precision == 'match' and is_cuda
+    parameters = [
+        (p, p.requires_grad, p.data if not match and p.dtype != torch.float32 else None)
+        for p in model.parameters()
+    ]
+    matmul_precision = torch.get_float32_matmul_precision()
+    cudnn_tf32 = torch.backends.cudnn.allow_tf32
+    forward_autocast = torch.autocast('cuda', dtype=torch.bfloat16, cache_enabled=False) if match else nullcontext()
     total = 0.0
     try:
-        for p in model.parameters():
-            if not match and p.dtype != torch.float32:
-                p.data = p.data.float()
+        if not match:
+            torch.set_float32_matmul_precision('highest')
+            if is_cuda:
+                torch.backends.cudnn.allow_tf32 = False
+        for p, _, original in parameters:
+            if original is not None:
+                p.data = original.float()
             p.requires_grad_(True)
             p.grad = None
         size = chunk or len(x)
-        for xs, ys in zip(x.split(size), y.split(size)):
-            with torch.enable_grad(), autocast:
-                loss = model(xs, ys, loss_reduction='sum')
-            loss.backward()  # accumulates into .grad across chunks
-            total += loss.item()
+        with torch.enable_grad(), torch.autocast(device.type, enabled=False):
+            for xs, ys in zip(x.split(size), y.split(size)):
+                with forward_autocast:
+                    if precision_settings is not None:
+                        precision_settings.update(
+                            valid_targets=valid,
+                            autocast_enabled=torch.is_autocast_enabled(device.type),
+                            float32_matmul_precision=torch.get_float32_matmul_precision(),
+                            cuda_matmul_allow_tf32=torch.backends.cuda.matmul.allow_tf32 if is_cuda else None,
+                            cudnn_allow_tf32=torch.backends.cudnn.allow_tf32 if is_cuda else None,
+                        )
+                    loss = model(xs, ys, loss_reduction='sum')
+                loss.backward()
+                total += loss.item()
         gradients = {
             name: p.grad.detach().float() / valid
             for name, p in model.named_parameters() if p.grad is not None
         }
     finally:
-        for name, p in model.named_parameters():
-            requires_grad, dtype = was[name]
+        for p, requires_grad, original in parameters:
             p.grad = None
             p.requires_grad_(requires_grad)
-            if p.dtype != dtype:
-                p.data = p.data.to(dtype)
-    return gradients, total / valid.item()
+            if original is not None:
+                p.data = original
+        if not match:
+            torch.set_float32_matmul_precision(matmul_precision)
+            if is_cuda:
+                torch.backends.cudnn.allow_tf32 = cudnn_tf32
+    return gradients, total / valid
 
 
 def reseed(estimator, seed):

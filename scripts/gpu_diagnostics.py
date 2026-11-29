@@ -2,6 +2,7 @@
 import argparse
 from collections import Counter
 from dataclasses import asdict
+from itertools import chain, repeat
 import hashlib
 import json
 import math
@@ -28,6 +29,9 @@ from dust import (  # noqa: E402
 from accounting import RunMeters, analytic_cost, measure  # noqa: E402
 from gradient_check import compare, estimate_gradients, reference_gradients  # noqa: E402
 from profiling import profile_estimate  # noqa: E402
+from quality_metrics import (  # noqa: E402
+    MatrixStatistics, compare_matrices, fit_quality_curves, summarize_matrix_samples,
+)
 from roofline import L40S, mfu  # noqa: E402
 from toy import TOY_BATCH, TOY_CONFIG, toy_recipe, toy_sequences  # noqa: E402
 from verify_data import sha256, verify_data  # noqa: E402
@@ -40,7 +44,7 @@ SOURCE_FILES = (
       ('ab_experiment', 'ab_results', 'check_baseline_results', 'gpu_diagnostics', 'verify_data')),
     *(f'new_implementation/{name}.py' for name in
       ('accounting', 'allocation', 'checkpoint', 'gradient_check', 'groups', 'multiplexing',
-       'profiling', 'roofline', 'run_metrics', 'toy', 'tracking')),
+       'profiling', 'quality_metrics', 'roofline', 'run_metrics', 'toy', 'tracking')),
 )
 SDPA_BACKENDS = {
     'aten::_scaled_dot_product_attention_math': 'math',
@@ -75,6 +79,7 @@ def parse_args(argv, *, launcher=False):
     quality.add_argument('--seeds', type=int, nargs='+', default=[0, 1, 2],
                          help='Distinct unsigned 32-bit perturbation seeds (default: 0 1 2).')
     quality.add_argument('--reference-chunk', type=int, default=1)
+    quality.add_argument('--warmup', type=int, default=1, help='Discarded estimates per recipe (default: 1).')
     args = parser.parse_args(argv)
     try:
         validate_seeds([args.seed])
@@ -102,6 +107,8 @@ def parse_args(argv, *, launcher=False):
                 raise ValueError(f'--seeds: {error}') from error
             if max(args.seeds) >= 2**32:
                 raise ValueError('--seeds must be unsigned 32-bit integers')
+            if args.warmup < 0:
+                raise ValueError('--warmup must be non-negative')
             if not 1 <= args.reference_chunk <= 8:
                 raise ValueError('--reference-chunk must be between 1 and 8')
     except ValueError as error:
@@ -118,16 +125,23 @@ def diagnostic_plan(args):
         rng = dict(initial_seed=args.seed + 3, reseed_before_estimate=False)
     else:
         sizes = args.scales if args.toy else args.populations
-        options = {f'{label}s': sizes, 'seeds': args.seeds, 'reference_chunk': args.reference_chunk}
-        rng = dict(seed_argument='--seeds', reseed_before_estimate=True)
+        options = {f'{label}s': sizes, 'seeds': args.seeds, 'reference_chunk': args.reference_chunk,
+                   'warmup': args.warmup}
+        rng = dict(seed_argument='--seeds', reseed_before_estimate=True,
+                   warmup_seed=args.seeds[0] if args.warmup else None)
     workloads = []
     for size in sizes:
         settings = toy_recipe(scale=size) if args.toy else recipe('1M', size)
-        workloads.append({label: size, 'recipe': asdict(settings),
-                          'analytic_cost': analytic_cost(settings, config, batch=batch).as_dict()})
+        cost = analytic_cost(settings, config, batch=batch).as_dict()
+        if args.command == 'quality':
+            executed = analytic_cost(settings, config, batch=batch, count='executed')
+            cost.update(flops_clean_forward_executed=executed.flops_clean_forward,
+                        forward_equivalents_executed=executed.forward_equivalents)
+        workloads.append({label: size, 'recipe': asdict(settings), 'analytic_cost': cost})
     execution = dict(suffix=True, world=1, multiplex=None, precision='fp32' if args.toy else 'bf16',
                      float32_matmul_precision='high', perturbation_rng=rng)
     if args.command == 'quality':
+        execution['inference_mode'] = True
         execution['reference'] = dict(precision='fp32', float32_matmul_precision='highest',
                                       chunk=args.reference_chunk)
     return dict(
@@ -308,23 +322,44 @@ def error_details(error):
     return dict(type=type(error).__name__, message=str(error))
 
 
+def cuda_memory(device, resident_bytes):
+    if resident_bytes is None:
+        return None
+    return dict(resident_bytes=resident_bytes, peak_allocated_bytes=torch.cuda.max_memory_allocated(device))
+
+
 def run_population(args, model, x, y, reference, population):
+    stats = MatrixStatistics(reference)
+    meters = RunMeters(warmup=args.warmup)
     estimator = DUST(model, Recipe(**population['recipe']), seed=args.seed)
     try:
-        for seed in args.seeds:
-            meters = RunMeters(warmup=0)
-            with measure(meters):
+        seeds = chain(repeat(args.seeds[0], args.warmup), args.seeds)
+        for step, seed in enumerate(seeds):
+            resident = torch.cuda.memory_allocated(x.device) if x.is_cuda else None
+            with measure(meters), torch.inference_mode():
                 estimate, loss = estimate_gradients(estimator, x, y, seed=seed)
+            if step < args.warmup:
+                del estimate
+                continue
+            memory = cuda_memory(x.device, resident)
             groups = compare(reference, estimate)['per_group']
-            del estimate
             if not math.isfinite(loss) or any(not math.isfinite(value)
                                               for metrics in groups.values() for value in metrics.values()):
                 raise FloatingPointError(f'Non-finite estimate metrics at perturbation seed {seed}')
+            per_matrix, per_layer_type = compare_matrices(reference, estimate)
+            stats.add(estimate)
+            del estimate
             population['samples'].append(dict(
-                seed=seed, clean_loss=loss, per_group=groups, host_ms=meters.step_host_ms[0],
-                cuda_event_ms=meters.step_gpu_ms[0] if meters.step_gpu_ms else None,
+                seed=seed, clean_loss=loss, per_group=groups, host_ms=meters.step_host_ms[-1],
+                cuda_event_ms=meters.step_gpu_ms[-1] if x.is_cuda else None,
+                cuda_memory=memory, per_matrix=per_matrix, per_layer_type=per_layer_type,
             ))
-        population.update(status='complete', summary=summarize_quality(population['samples']))
+        samples = population['samples']
+        distribution = meters.summary()
+        timing = {f'{key}_ms': distribution.get(f'{key}_ms')
+                  for key in ('host_median', 'host_p10', 'host_p90', 'gpu_median', 'gpu_p10', 'gpu_p90')}
+        population.update(status='complete', timing=timing, matrix_statistics=stats.summary(),
+                          summary={**summarize_quality(samples), **summarize_matrix_samples(samples)})
     finally:
         estimator.close()
 
@@ -332,32 +367,56 @@ def run_population(args, model, x, y, reference, population):
 def run_quality(args, model, x, y, plan, result):
     quality = result['quality'] = dict(
         reference=dict(plan['execution']['reference']),
-        timing=dict(warmup=0, scope='Raw per-seed time includes estimate, normalization, and gradient clones. '
-                                    'Excludes reference and comparison. Host time ends before final timing sync.'),
-        populations=[],
+        timing=dict(
+            warmup=args.warmup,
+            scope='Each estimate includes reseeding, normalization, and gradient clones. '
+                  'Warm-ups, the reference, comparison, and statistics are excluded from the distribution. '
+                  'Host time ends before the final timing synchronization. CUDA event time can include idle gaps.',
+            memory_scope='CUDA allocated memory. The reference window includes model and batch residency. '
+                         'Measured estimate windows include the model, batch, retained reference gradients, '
+                         'and any estimator cache already resident before the estimate. Warm-ups are excluded.',
+        ),
+        metric_convention=dict(
+            per_group='Legacy cosine of the concatenated gradients within each draw group.',
+            per_layer_type='Arithmetic mean of defined matrix cosines, with equal matrix weight. '
+                           'The mlp series pools input and output matrices with the same weighting. '
+                           'Sample standard deviation is across perturbation seeds.',
+            matrix_statistics='Empirical bias is the norm of the difference between the seed mean and the reference. '
+                              'It includes finite-seed sampling error. Variance uses the sample denominator.',
+        ),
+        populations=[dict(**workload, status='pending', samples=[]) for workload in plan['recipes']],
     )
-    matmul_precision = torch.get_float32_matmul_precision()
-    try:
-        torch.set_float32_matmul_precision(quality['reference']['float32_matmul_precision'])
-        reference, loss = reference_gradients(model, x, y, precision='fp32', chunk=args.reference_chunk)
-    finally:
-        torch.set_float32_matmul_precision(matmul_precision)
+    result_path = args.output / 'result.json'
+    write_json(result_path, result)
+    resident = None
+    if x.is_cuda:
+        torch.cuda.synchronize(x.device)
+        resident = torch.cuda.memory_allocated(x.device)
+        torch.cuda.reset_peak_memory_stats(x.device)
+    reference, loss = reference_gradients(model, x, y, precision='fp32', chunk=args.reference_chunk,
+                                          precision_settings=quality['reference'])
+    if x.is_cuda:
+        torch.cuda.synchronize(x.device)
     if not math.isfinite(loss):
         raise FloatingPointError('Non-finite FP32 reference loss')
-    quality['reference']['loss'] = loss
+    quality['reference'].update(loss=loss, cuda_memory=cuda_memory(x.device, resident))
 
-    for workload in plan['recipes']:
-        population = dict(**workload, status='failed', samples=[])
-        quality['populations'].append(population)
+    for population in quality['populations']:
+        population['status'] = 'running'
+        write_json(result_path, result)
         try:
             run_population(args, model, x, y, reference, population)
         except torch.cuda.OutOfMemoryError as error:
             population.update(status='unavailable', error=error_details(error))
-            label = f'toy scale {workload["scale"]}' if args.toy else f'population {workload["population"]}'
+            label = f'toy scale {population["scale"]}' if args.toy else f'population {population["population"]}'
             print(f'{label} unavailable: {error}', file=sys.stderr)
+        except (Exception, KeyboardInterrupt) as error:
+            population.update(status='failed', error=error_details(error))
+            raise
         if population['status'] == 'unavailable' and x.is_cuda:
             torch.cuda.empty_cache()
-        write_json(args.output / 'result.json', result)
+        write_json(result_path, result)
+    quality['fit_by_layer_type'] = fit_quality_curves(reference, quality['populations'])
     return all(population['status'] == 'complete' for population in quality['populations'])
 
 
