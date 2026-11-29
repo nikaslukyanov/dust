@@ -1,5 +1,10 @@
 # DUST project — refined TODO
 
+The [active completion plan](REMAINING.md) reconciles this historical checklist with completed
+branches and current user decisions. In particular, Track D is authorized for implementation,
+smaller models remain excluded, and the team has no assigned individual roles. Experiment completion
+still requires validated results, not a submitted job or an implemented launcher.
+
 Updated 2026-11-18. Companion to `ANALYSIS.md` (results so far), `old/PROJECT_PLAN.md` (the original plan) and `lessons/lectures.md` (how we
 measure performance). Consult `lessons/literature-findings.md` and 'dust/literature/' and your research tool if you need more literature info. Each item says what it is and why it matters, not how it's wired.
 
@@ -59,8 +64,8 @@ covers the first two items below in one go.
       Setup passed 26 CPU tests; the complete audit suite passed 144. Source commit `0723bba`.
       Report and raw evidence: `results/baseline-three-seed/`; paired time reduction 13.54% ± 0.13
       percentage points (sample SD). W&B logs are offline under project `dust-hpml`.
-- [ ] **W&B dashboard:** configure the shared team login, sync the nine offline artifacts from
-      `runs/baseline-gpu-20261118-172822/`, and record the accessible dashboard URL.
+- **Online W&B dashboard excluded by the user, 2026-11-28.** Use saved metrics and reproducible
+      plots for the report. Preserve the nine offline artifacts from `runs/baseline-gpu-20261118-172822/`.
 - [x] **Profiler pass** (`profiling.py`): the diagnostic CLI now records a per-phase table, trace,
       observed SDPA operators, and analytic MFU from separate unprofiled timing.
       L40S evidence identified memory-efficient SDPA and two phase-reporting defects, now fixed.
@@ -92,8 +97,8 @@ metric. The new GPU sweep has three seeds and one repetition per seed; the SDPA 
       Multiplexing* (Team 27).
 - [x] Names + UNIs: Nikas Lukyanov (nl2951), David Fu (dyf2101), Junyang Ma (jm5914), Patrick Shen
       (pts2125), Srabon Nath (skn2134).
-- [ ] **Roles per member.** `old/PROJECT_PLAN.md` only has "Person 1–5" (cloud/runs, suffix replay,
-      diagnostics, allocation, multiplexing). Put a name on each.
+- [x] **Team responsibilities.** The user confirmed on 2026-11-28 that the team has no assigned
+      individual roles. Report shared team responsibility without inventing assignments.
 
 **Project Summary**
 - [ ] **Project goal** — one-paragraph performance claim: match baseline DUST's held-out loss with
@@ -115,8 +120,7 @@ metric. The new GPU sweep has three seeds and one repetition per seed; the SDPA 
       bias / variance vs backprop (`gradient_check.py`), per-step `metrics.jsonl` + `compare_runs.py`,
       W&B (`tracking.py`). Planned, not built: nsys + NVTX timeline, Nsight Compute.
 - [ ] **Project links** — GitHub: <https://github.com/nikaslukyanov/dust> (check graders can open it).
-      **W&B dashboard link is missing**: create the shared team/entity, log at least one run with
-      `--wandb`, make the project readable, paste the URL here.
+      Online W&B publication is excluded by the user's 2026-11-28 decision; link saved metrics and plots.
 
 **Current Progress**
 - [x] **(GPU) Baseline & experimental setup.** Full replay, cached suffix, and backprop completed at
