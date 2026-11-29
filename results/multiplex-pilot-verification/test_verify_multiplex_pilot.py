@@ -61,6 +61,20 @@ def test_saved_archive_runs_standalone(tmp_path):
     assert checked.stdout == (PILOT / 'summary.json').read_text()
 
 
+def test_standalone_cli_rejects_python_310(tmp_path):
+    verifier = shutil.copy2(PILOT / 'verify_pilot.py', tmp_path)
+    checked = subprocess.run(
+        [sys.executable, '-OIB', '-c',
+         'import runpy, sys\n'
+         'sys.version_info = (3, 10, 19, "final", 0)\n'
+         'runpy.run_path(sys.argv.pop(1), run_name="__main__")', verifier],
+        capture_output=True, text=True,
+    )
+    assert checked.returncode == 1
+    assert 'Python 3.11 or newer' in checked.stderr
+    assert not checked.stdout
+
+
 def test_resealed_inventory_is_rejected_under_optimization(tmp_path):
     shutil.copy2(PILOT / 'verify_pilot.py', tmp_path)
     archive = tmp_path / 'archive'
