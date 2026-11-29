@@ -457,8 +457,12 @@ def reduce_trace(activities, apis, annotations):
             rows = [activity for group in by_device.values() for activity in group]
             window_links = {links[a.row].row for a in rows if a.row in links}
             contained_apis = [api for api in apis if api.process == window.process and _contains(window, api)]
+            overlapping_apis = [api for api in apis if api.process == window.process
+                                and api.start < window.end and api.end > window.start]
             result['host_apis'] = _host_apis(contained_apis, phases, window_links, 'calls_contained_in_estimate_window')
-            result['final_device_drain'] = _final_device_drain(window, annotations, contained_apis, rows, window_links)
+            result['final_device_drain'] = _final_device_drain(
+                window, annotations, overlapping_apis, rows, window_links,
+            )
             issuer_outside = not window_links <= {api.row for api in contained_apis}
             issued_activity_outside = any(
                 activity.start < activity.end and (activity.start >= window.end or activity.end <= window.start)
