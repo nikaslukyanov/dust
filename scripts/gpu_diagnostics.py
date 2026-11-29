@@ -27,6 +27,8 @@ from dust import (  # noqa: E402
     DUST, GPTConfig, Recipe, atomic_write_text, data_hash, load_sequences, make_model, recipe,
 )
 from accounting import RunMeters, analytic_cost, measure  # noqa: E402
+from calibration import CASES, calibration_workload  # noqa: E402
+from multiplexing import KINDS  # noqa: E402
 from gradient_check import compare, estimate_gradients, reference_gradients  # noqa: E402
 from profiling import profile_estimate  # noqa: E402
 from quality_metrics import (  # noqa: E402
@@ -39,12 +41,14 @@ from verify_data import sha256, verify_data  # noqa: E402
 TRAIN_FILE = 'train_1M.pt'
 POPULATIONS = (256, 1024, 4096, 16384)
 SOURCE_FILES = (
-    'dust.py', 'model.py', 'requirements.txt',
+    'dust.py', 'model.py', 'requirements.txt', 'scripts/diagnostics_gpu.sbatch',
     *(f'scripts/{name}.py' for name in
-      ('ab_experiment', 'ab_results', 'check_baseline_results', 'gpu_diagnostics', 'verify_data')),
+      ('ab_experiment', 'ab_results', 'check_baseline_results', 'gpu_diagnostics', 'launch_ab',
+       'launch_diagnostics', 'summarize_trace', 'verify_data')),
     *(f'new_implementation/{name}.py' for name in
-      ('accounting', 'allocation', 'checkpoint', 'gradient_check', 'groups', 'multiplexing',
-       'profiling', 'quality_metrics', 'roofline', 'run_metrics', 'toy', 'tracking')),
+      ('accounting', 'allocation', 'calibration', 'checkpoint', 'gradient_check', 'groups',
+       'multiplexing', 'profiling', 'quality_metrics', 'roofline', 'run_metrics', 'toy',
+       'trace_summary', 'tracking')),
 )
 SDPA_BACKENDS = {
     'aten::_scaled_dot_product_attention_math': 'math',
@@ -61,7 +65,8 @@ def parse_args(argv, *, launcher=False):
     commands = parser.add_subparsers(dest='command', required=True)
     profile = commands.add_parser('profile', allow_abbrev=False)
     quality = commands.add_parser('quality', allow_abbrev=False)
-    for command in (profile, quality):
+    calibrate = commands.add_parser('calibrate', allow_abbrev=False)
+    for command in (profile, quality, calibrate):
         command.add_argument('--output', type=Path, required=True)
         if launcher:
             command.set_defaults(toy=False)
@@ -71,8 +76,10 @@ def parse_args(argv, *, launcher=False):
         command.add_argument('--data-dir', type=Path, help='Prepared data directory (default: data).')
         command.add_argument('--checkpoint', type=Path, help='Load a model state dict, such as best.pt.')
         command.add_argument('--dry-run', action='store_true', help='Print the plan without creating files.')
-    profile.add_argument('--warmup', type=int, default=3)
-    profile.add_argument('--repeats', type=int, default=5)
+    for command in (profile, calibrate):
+        command.add_argument('--warmup', type=int, default=3)
+        command.add_argument('--repeats', type=int, default=5)
+    calibrate.add_argument('--case', choices=CASES, required=True)
     profile.add_argument('--active', type=int, default=1)
     quality.add_argument('--populations', type=int, nargs='+', choices=POPULATIONS)
     quality.add_argument('--scales', type=int, nargs='+', help='Positive toy recipe scales (default: 1 2).')
@@ -88,6 +95,11 @@ def parse_args(argv, *, launcher=False):
         if args.command == 'profile':
             if args.warmup < 0 or args.repeats < 1 or args.active < 1:
                 raise ValueError('--warmup must be non-negative and --repeats and --active must be positive')
+        elif args.command == 'calibrate':
+            if args.warmup < 0:
+                raise ValueError('--warmup must be non-negative')
+            if args.repeats < 1:
+                raise ValueError('--repeats must be positive')
         else:
             if args.toy and args.populations is not None:
                 raise ValueError('--populations is only for GPU diagnostics. Use --scales with --toy.')
@@ -119,9 +131,11 @@ def parse_args(argv, *, launcher=False):
 def diagnostic_plan(args):
     config, batch = (TOY_CONFIG, TOY_BATCH) if args.toy else (GPTConfig(), 8)
     label = 'scale' if args.toy else 'population'
-    if args.command == 'profile':
-        sizes = [1] if args.toy else [256]
-        options = dict(warmup=args.warmup, repeats=args.repeats, active=args.active)
+    calibrating = args.command == 'calibrate'
+    if args.command in ('profile', 'calibrate'):
+        sizes = [2 if calibrating else 1] if args.toy else [256]
+        options = dict(case=args.case, warmup=args.warmup, repeats=args.repeats) if calibrating else dict(
+            warmup=args.warmup, repeats=args.repeats, active=args.active)
         rng = dict(initial_seed=args.seed + 3, reseed_before_estimate=False)
     else:
         sizes = args.scales if args.toy else args.populations
@@ -129,17 +143,25 @@ def diagnostic_plan(args):
                    'warmup': args.warmup}
         rng = dict(seed_argument='--seeds', reseed_before_estimate=True,
                    warmup_seed=args.seeds[0] if args.warmup else None)
+    execution = dict(suffix=True, world=1, multiplex=None, precision='fp32' if args.toy else 'bf16',
+                     float32_matmul_precision='high', perturbation_rng=rng)
+    if calibrating:
+        variant = dict(split=args.case == 'split', multiplex=args.case if args.case in KINDS else None)
+        execution.update(**variant, collector='kineto', active=1, scope='estimate')
     workloads = []
     for size in sizes:
         settings = toy_recipe(scale=size) if args.toy else recipe('1M', size)
+        if calibrating:
+            workload = calibration_workload(settings, config, batch, align=not args.toy and args.case != 'stock',
+                                            **variant)
+            workloads.append({label: size, **workload})
+            continue
         cost = analytic_cost(settings, config, batch=batch).as_dict()
         if args.command == 'quality':
             executed = analytic_cost(settings, config, batch=batch, count='executed')
             cost.update(flops_clean_forward_executed=executed.flops_clean_forward,
                         forward_equivalents_executed=executed.forward_equivalents)
         workloads.append({label: size, 'recipe': asdict(settings), 'analytic_cost': cost})
-    execution = dict(suffix=True, world=1, multiplex=None, precision='fp32' if args.toy else 'bf16',
-                     float32_matmul_precision='high', perturbation_rng=rng)
     if args.command == 'quality':
         execution['inference_mode'] = True
         execution['reference'] = dict(precision='fp32', float32_matmul_precision='highest',
