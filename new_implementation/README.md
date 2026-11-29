@@ -87,8 +87,12 @@ Two consequences drive everything in this folder:
 - **`compare_runs.py`** — side-by-side table of finished runs (loss, FLOPs, step time, per-phase time,
   peak memory), the first run as the reference.
 - **`test_upstream.py`** — checks the original public code out of git history (commit `b20f7c0`) and
-  shows `DUST(suffix=False)` trains to bit-identical weights: `--full-replay` *is* the upstream code
-  with our logging.
+  proves exact CPU losses and final weights for full replay and cached suffix. It also checks the
+  public comparison command and rejects a real normalization error with matching RNG.
+- **`upstream_check.py`** — compares the original fused update with explicit `estimate` and `apply`
+  on two batches, including gradients, momentum, weights, and RNG. Verified original source files
+  let it run from a Git-free archive. See the [CPU and L40S commands](../README.md#upstream-update-check).
+  CPU verification passed; L40S verification is pending.
 - **`test_*.py`** — CPU tests (pytest): `python -m pytest new_implementation/` from the repo root.
   Each checks against an independent truth (an uninterrupted run, finite differences, a known
   curve) on a tiny model, so they need no GPU and run in seconds.

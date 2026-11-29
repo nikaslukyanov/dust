@@ -49,7 +49,6 @@ def toy_batches(steps, *, mask_labels=True):
 
 
 def first_difference(reference, candidate, path=''):
-    """Return the first differing field in two JSON records."""
     if reference == candidate:
         return None
     if isinstance(reference, dict) and isinstance(candidate, dict) and reference.keys() == candidate.keys():

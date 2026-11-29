@@ -1,5 +1,3 @@
-"""Compare full replay and cached suffix with the original DUST updates on CPU."""
-
 import json
 import shutil
 import subprocess
