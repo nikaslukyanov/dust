@@ -1,5 +1,6 @@
 """Known-answer Kineto rows and a tick-based oracle for GPU occupancy."""
 from collections import Counter
+from dataclasses import replace
 from decimal import Decimal
 
 import pytest
@@ -216,23 +217,81 @@ def test_zero_duration_kernel_preserves_count_without_proving_a_complete_estimat
     assert device['idle']['total_ns'] is None
 
 
-def test_delayed_kernel_degrades_the_window_but_retains_its_issuing_phase():
+def test_delayed_kernel_degrades_both_windows_and_retains_its_issuing_phase():
     result = summary([
         phase('estimate', 0, 10), phase('direct', 0, 8),
         api(1, 2, 1), api(2, 3, 2), gpu(3, 4, 1),
         phase('estimate', 20, 30), gpu(23, 25, 2),
     ])
     assert result['status'] == 'degraded'
-    assert result['reasons'] == ['issuer_outside_estimate_window']
     first, second = result['windows']
-    assert first['status'] == 'complete'
-    assert first['devices'][0]['idle']['total_ns'] == 9_000
+    assert (first['status'], first['reasons']) == ('degraded', ['issued_activity_outside_estimate_window'])
+    assert set(result['reasons']) == {'issued_activity_outside_estimate_window', 'issuer_outside_estimate_window'}
+    assert first['devices'][0]['idle'] == dict(leading_ns=3_000, interior_ns=0, trailing_ns=6_000, total_ns=None)
     assert (second['status'], second['reasons']) == ('degraded', ['issuer_outside_estimate_window'])
     assert second['host_apis']['linked_launches']['count'] == 0
     device, = second['devices']
     assert device['phase_partition_ns'] == {'direct': 2_000}
     assert device['work']['kernel'] == dict(count=1, raw_sum_ns=2_000, union_ns=2_000)
     assert device['idle'] == dict(leading_ns=3_000, interior_ns=0, trailing_ns=5_000, total_ns=None)
+
+
+@pytest.mark.parametrize(('kind', 'start', 'end'), [
+    ('kernel', 14, 15),
+    ('gpu_memcpy', 10, 11),
+    ('gpu_memset', -2, 0),
+])
+def test_estimate_degrades_when_issued_activity_is_disjoint(kind, start, end):
+    result = summary([
+        phase('estimate', 0, 10), phase('direct', 0, 8),
+        api(1, 2, 1, name='cudaGraphLaunch'),
+        gpu(3, 5, 1), gpu(4, 6, 1, device=1), gpu(start, end, 1, device=2, kind=kind),
+        phase('capture_drain', 8, 10), api(8, 10, name='cudaDeviceSynchronize'),
+        phase('estimate', 20, 30), phase('hubs', 20, 28),
+        api(21, 22, 2), gpu(25, 27, 2),
+    ])
+    assert (result['activity_count'], result['outside_estimate_activity_count']) == (4, 1)
+    first, second = result['windows']
+    assert (first['status'], first['reasons']) == ('degraded', ['issued_activity_outside_estimate_window'])
+    assert set(result['reasons']) == {'issued_activity_outside_estimate_window', 'activity_outside_estimate_windows'}
+    assert first['host_apis']['linked_launches']['count'] == 1
+    device, peer = first['devices']
+    assert device['phase_partition_ns'] == {'direct': 2_000}
+    assert device['work']['kernel'] == dict(count=1, raw_sum_ns=2_000, union_ns=2_000)
+    assert device['idle'] == dict(leading_ns=3_000, interior_ns=0, trailing_ns=5_000, total_ns=None)
+    assert peer['busy_ns'] == 2_000 and peer['idle']['total_ns'] is None
+    assert (second['status'], second['reasons']) == ('complete', [])
+    assert second['devices'][0]['idle']['total_ns'] == 8_000
+
+
+@pytest.mark.parametrize(('span', 'reasons', 'total_idle'), [
+    ((14, 14), [], 8_000),
+    ((9, 12), ['window_boundary_crossing'], 7_000),
+    ((-2, 1), ['window_boundary_crossing'], 7_000),
+])
+def test_estimate_keeps_idle_for_zero_duration_or_partly_overlapping_issued_activity(span, reasons, total_idle):
+    result = summary([
+        phase('estimate', 0, 10), phase('direct', 0, 8),
+        api(1, 2, 1), gpu(3, 5, 1), gpu(*span, 1),
+    ])
+    window, = result['windows']
+    assert window['reasons'] == reasons
+    assert window['devices'][0]['idle']['total_ns'] == total_idle
+
+
+def test_estimate_does_not_claim_another_process_activity_with_the_same_correlation():
+    activities, apis, annotations = read_kineto(dict(traceEvents=[
+        phase('estimate', 0, 10), phase('direct', 0, 8),
+        api(1, 2, 1), api(2, 3, 2), gpu(3, 5, 1),
+        phase('hubs', 0, 8, pid=200), api(2, 3, 2, pid=200), gpu(14, 15, 2),
+    ]))
+    activities = [replace(activity, process=pid) for activity, pid in zip(activities, (100, 200))]
+    result = reduce_trace(activities, apis, annotations)
+    assert result['attribution'] == dict(linked=2, attributed=2)
+    assert result['reasons'] == ['activity_outside_estimate_windows']
+    window, = result['windows']
+    assert (window['status'], window['reasons']) == ('complete', [])
+    assert window['devices'][0]['idle']['total_ns'] == 8_000
 
 
 @pytest.mark.parametrize('issuer', [(-4, -2), (-1, 2)])
