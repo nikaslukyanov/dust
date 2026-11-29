@@ -1,4 +1,3 @@
-"""Matrix cosines and perturbation-seed statistics for the frozen quality diagnostic."""
 from collections import defaultdict
 import math
 from statistics import mean, stdev
@@ -140,21 +139,20 @@ def fit_population_cosines(points):
     largest = max(populations)
     ratios = [largest / k for k in populations]
 
-    def objective(t):
-        # t = 1 / sqrt(1 + c / K_max). The fitted amplitude at K_max lies in [0, t].
-        basis = [1 / math.sqrt(t * t + (1 - t * t) * ratio) for ratio in ratios]
+    def objective(largest_basis):
+        squared = largest_basis * largest_basis
+        basis = [1 / math.sqrt(squared + (1 - squared) * ratio) for ratio in ratios]
         amplitude = sum(h * y for h, y in zip(basis, cosines)) / sum(h * h for h in basis)
-        amplitude = min(t, max(0.0, amplitude))
+        amplitude = min(largest_basis, max(0.0, amplitude))
         error = sum((amplitude * h - y)**2 for h, y in zip(basis, cosines))
         return error, amplitude
 
-    # The log-spaced c points resolve narrow basins when K values differ by orders of magnitude.
     smallest = min(populations)
     octaves = math.ceil(math.log2(largest / smallest))
     linear_grid = {i / 256 for i in range(257)}
-    log_grid = {1 / math.sqrt(1 + (smallest / largest) * 2**(i / 4))
-                for i in range(-40, 4 * octaves + 41)}
-    grid = sorted(linear_grid | log_grid)
+    population_scale_grid = {1 / math.sqrt(1 + (smallest / largest) * 2**(i / 4))
+                             for i in range(-40, 4 * octaves + 41)}
+    grid = sorted(linear_grid | population_scale_grid)
     values = [objective(t) for t in grid]
     candidates = list(zip(grid, values))
     for i in range(1, len(grid) - 1):

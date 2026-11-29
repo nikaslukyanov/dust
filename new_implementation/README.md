@@ -49,6 +49,10 @@ Two consequences drive everything in this folder:
   and batch. It records source and data identities, observed SDPA operators, separate timing scopes,
   analytic costs, and raw perturbation-seed metrics. The optional checkpoint selects saved model
   weights. See the [CPU and L40S commands](../README.md#frozen-model-diagnostics).
+- **`quality_metrics.py`** supplies per-matrix and equally weighted layer-type cosines, online
+  perturbation-seed variance and empirical bias, and a bounded signed population fit. The frozen
+  diagnostic keeps its legacy pooled metrics and reports warm-up timing and separate cost axes.
+  CPU verification is complete; the real population ladder and trained-weight comparison are pending.
 - **`checkpoint.py`** — **full-state save/resume**: weights, optimizer momentum, the perturbation RNG,
   the step counter, and the adaptive-allocator state, written atomically, one file per worker. (The
   stock code saves weights only, which cannot resume a run cleanly.)

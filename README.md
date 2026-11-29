@@ -151,7 +151,7 @@ Start with the CPU toy commands.
 
 ```bash
 OMP_NUM_THREADS=1 python3 scripts/gpu_diagnostics.py profile --toy --warmup 1 --repeats 2 --active 1 --output runs/profile-toy
-OMP_NUM_THREADS=1 python3 scripts/gpu_diagnostics.py quality --toy --scales 1 2 --seeds 0 1 2 --output runs/quality-toy
+OMP_NUM_THREADS=1 python3 scripts/gpu_diagnostics.py quality --toy --scales 1 2 4 --seeds 0 1 2 --warmup 1 --output runs/quality-toy
 ```
 
 On Insomnia, use the prepared FineWeb data and existing `.venv/baseline-cu128` environment.
@@ -162,6 +162,18 @@ Preview the snapshot and launch commands before submitting a bounded check.
 .venv/baseline-cu128/bin/python scripts/launch_diagnostics.py profile --output runs/profile-gpu
 .venv/baseline-cu128/bin/python scripts/launch_diagnostics.py quality --populations 256 --seeds 0 1 --output runs/quality-gpu
 ```
+
+For a matched initialized/trained population ladder, use the same diagnostic settings and add the
+chosen checkpoint only to the second command. These commands print the planned launches:
+
+```bash
+.venv/baseline-cu128/bin/python scripts/launch_diagnostics.py quality --populations 256 1024 4096 16384 --seeds 0 1 2 --warmup 1 --output runs/quality-initialized --dry-run
+.venv/baseline-cu128/bin/python scripts/launch_diagnostics.py quality --populations 256 1024 4096 16384 --seeds 0 1 2 --warmup 1 --checkpoint runs/baseline-gpu-20261118-172822/seed-42/backprop/best.pt --output runs/quality-trained --dry-run
+```
+
+Remove `--dry-run` to submit. Keep the checkpoint's training config, result, selected step, token
+count, and source identity alongside its recorded hash. The diagnostic batch is from training
+data; this measures gradient fidelity on that fixed batch, not held-out quality.
 
 Each launch snapshots a clean commit and requests one L40S. The profile uses the stock 1M recipe
 at population 256, batch 8, and context 2,048. Quality accepts the shipped populations
@@ -181,11 +193,34 @@ synchronized phase timing, and profiler timing are separate measurements. Schema
 instrumentation; they are not kernel busy time. The raw PyTorch 2.10 table can duplicate device
 charges on host overhead records, so its inclusive device totals are not used for these spans.
 FLOPs are analytic needed and dense-executed estimates. MFU uses the unprofiled estimate time
-and the L40S's dense bf16 peak; it is not hardware-counter utilization. Quality reports raw per-seed group metrics,
-means, and sample standard deviations. Quality timings include estimate normalization and copying,
-with no discarded warm-up samples. These are perturbation-seed repetitions on one model
-and batch, not independent training runs. Perturbation seeds must be distinct unsigned 32-bit
-integers, which avoids aliases in PyTorch's CPU generator.
+and the L40S's dense bf16 peak; it is not hardware-counter utilization.
+
+Quality keeps the existing pooled group metrics and adds cosines for each weight matrix, with
+equal matrix weighting within each layer type. It separates attention output from MLP output and
+includes a combined MLP series. Means and sample standard deviations are computed across
+perturbation seeds on one frozen model and batch. Zero-norm matrix cosines are null, with defined
+sample counts. Per-matrix empirical bias compares the observed seed mean with the reference and
+includes finite-seed sampling error. Variance uses the sample denominator.
+
+Each recipe discards one warm-up estimate by default; `--warmup 0` preserves the earlier timing
+protocol. Every measured estimate reseeds its perturbation generator. Timing includes reseeding,
+normalization, and gradient copies; it excludes the reference, comparison, and CPU statistics.
+Only the estimate runs in inference mode. Separate CUDA memory windows include live model and
+batch allocations; the estimate also retains the reference gradients and any resident estimator
+cache. These are allocated bytes, not whole-device memory use. CPU CUDA fields are null.
+
+Layer-type fits use signed cosine means and nominal population K in
+`c_max / sqrt(1 + c / K)`, with `0 <= c_max <= 1` and `c >= 0`. The numerical search reports its
+points, RMSE, boundary solutions, and weak ceiling coverage. It is descriptive and has no general
+global-optimality guarantee, particularly near cancellation. Only complete populations enter fits.
+Needed and dense-executed forward-equivalent axes use their respective clean-forward costs.
+Perturbation seeds must be distinct unsigned 32-bit integers.
+
+The FP32 reference now disables ambient autocast and scopes the highest FP32 matmul precision for
+all callers. The frozen CLI already requested this setting. Future training and multiplex probe
+values or costs can differ from historical probes that inherited another precision; the helper
+restores the surrounding settings before training continues. The CPU toy and regression checks
+pass. CUDA inference equivalence, memory, timings, and full population experiments remain pending.
 
 Use a new output directory for each diagnostic. Existing outputs are never overwritten.
 An interrupted or partial diagnostic remains available for inspection and must be rerun into
