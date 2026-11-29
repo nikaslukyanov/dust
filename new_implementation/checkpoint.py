@@ -27,7 +27,7 @@ from uuid import uuid4
 
 import torch
 
-from run_metrics import HISTORY_TOTALS, TRAINING_PHASES, nonnegative
+from run_metrics import HISTORY_TOTALS, TRAINING_PHASES, duration_fits, nonnegative, timing_totals_fit
 
 
 @dataclass(frozen=True)
@@ -70,7 +70,11 @@ def validate_optimizer_state(saved, optimizer, *, training=False):
     if training and groups != optimizer.state_dict()['param_groups']:
         raise ValueError('invalid checkpoint optimizer parameter groups')
     if not isinstance(optimizer, torch.optim.SGD):
-        copy(optimizer).load_state_dict(saved)
+        restored = copy(optimizer)
+        restored.load_state_dict(saved)
+        # PyTorch may fill older checkpoints' missing optional group fields during load.
+        if any(optimizer.defaults.keys() - group.keys() for group in restored.param_groups):
+            raise ValueError('invalid checkpoint optimizer parameter groups')
         return
 
     parameters = [key for group in groups for key in group['params']]
@@ -171,7 +175,8 @@ def validate_distributed_history(extra, step, run_log):
             or any(not nonnegative(row.get('train_loss')) for row in history[1:])
             or any(not nonnegative(row['val_loss']) for row in history if 'val_loss' in row)):
         raise ValueError('Invalid checkpoint history')
-    train_seconds = 0.0
+    train_seconds = previous_elapsed = peak_memory = 0.0
+    gpu_samples = 'step_gpu_ms' in history[-1]
     for row in history[1:]:
         phases = row.get('phase_seconds')
         if (not isinstance(phases, dict) or phases.keys() != TRAINING_PHASES
@@ -180,9 +185,21 @@ def validate_distributed_history(extra, step, run_log):
         if (any(not nonnegative(row.get(key)) for key in ('step_host_ms', 'train_seconds', 'elapsed_seconds', 'gpu_hours'))
                 or any(key in row and not nonnegative(row[key]) for key in ('step_gpu_ms', 'peak_memory_gib'))):
             raise ValueError('Invalid checkpoint history timing')
-        train_seconds += row['step_host_ms'] / 1000
+        host_seconds = row['step_host_ms'] / 1000
+        train_seconds += host_seconds
         if row['train_seconds'] != train_seconds or row['gpu_hours'] != train_seconds * run_log.world / 3600:
             raise ValueError('Checkpoint history timing disagrees with its host samples')
+        elapsed = row['elapsed_seconds']
+        if (elapsed < previous_elapsed or not duration_fits(host_seconds, elapsed - previous_elapsed)
+                or not duration_fits(train_seconds, elapsed)):
+            raise ValueError('Checkpoint history timing does not cover its host samples')
+        previous_elapsed = elapsed
+        if ('step_gpu_ms' in row) != gpu_samples or ('peak_memory_gib' in row) != gpu_samples:
+            raise ValueError('Checkpoint history has inconsistent GPU samples')
+        peak = row.get('peak_memory_gib', 0.0)
+        if peak < peak_memory:
+            raise ValueError('Checkpoint history peak memory decreases')
+        peak_memory = peak
     best = min((row for row in history if 'val_loss' in row), key=lambda row: row['val_loss'])
     if type(extra['best_step']) is not int or (extra['best_step'], extra['best']) != (best['step'], best['val_loss']):
         raise ValueError('Checkpoint best step or loss differs from its history')
@@ -191,11 +208,17 @@ def validate_distributed_history(extra, step, run_log):
     expected = run_log.state_dict()
     if (log.keys() != expected.keys() or not nonnegative(log['elapsed'])
             or meters.keys() != expected['meters'].keys() or meters['warmup'] != expected['meters']['warmup']
-            or type(meters['peak_memory_bytes']) is not int or meters['peak_memory_bytes'] < 0
+            or type(meters['peak_memory_bytes']) is not int or not nonnegative(meters['peak_memory_bytes'])
             or meters['eval_seconds'] != []
             or totals.keys() != expected['totals'].keys() or any(not nonnegative(value) for value in totals.values())
             or any(totals[key] != history[-1][key] for key in HISTORY_TOTALS)):
         raise ValueError('Invalid checkpoint log totals or meters')
+    if not duration_fits(previous_elapsed, log['elapsed']):
+        raise ValueError('Checkpoint history timing exceeds the saved elapsed time')
+    if not timing_totals_fit(totals, log['elapsed']):
+        raise ValueError('Invalid checkpoint log timing totals')
+    if peak_memory != meters['peak_memory_bytes'] / 1024 ** 3:
+        raise ValueError('Checkpoint peak memory meter differs from its history')
     for key in ('step_host_ms', 'step_gpu_ms'):
         if (meters[key] != [row[key] for row in history[1:] if key in row]
                 or not all(nonnegative(value) for value in meters[key])):
