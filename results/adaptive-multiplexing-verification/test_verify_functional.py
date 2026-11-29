@@ -1,6 +1,8 @@
 from argparse import Namespace
 from copy import deepcopy
+from dataclasses import replace
 import json
+import re
 import subprocess
 import sys
 
@@ -91,6 +93,43 @@ def frozen_inputs():
 @pytest.fixture(scope='module')
 def frozen_evidence(frozen_inputs):
     return verifier.frozen(*frozen_inputs)
+
+
+@pytest.fixture(scope='module')
+def cuda_frozen_evidence(frozen_inputs, frozen_evidence):
+    spec, config, settings, _, device = frozen_inputs
+    evidence = deepcopy(frozen_evidence)
+    model = verifier.dust.make_model(config, device, spec.seed)
+    model.transformer.wte.bfloat16()
+    model.value_embeds.bfloat16()
+    evidence['model_and_buffers'] = verifier.model_records(model)
+    rng = verifier.tensor_record(torch.zeros(16, dtype=torch.uint8))
+    for code, case in evidence['codes'].items():
+        for name in ('perturbation', 'cuda[0]'):
+            case['tensors'][f'{code}.rng.{name}'] = dict(rng, max_abs_diff=0)
+    return replace(spec, device='cuda'), config, settings, evidence
+
+
+def test_cuda_frozen_evidence_accepts_full_rng_records(tmp_path, cuda_frozen_evidence):
+    spec, config, settings, evidence = cuda_frozen_evidence
+    path = tmp_path / 'frozen.json'
+    path.write_text(json.dumps(evidence))
+    assert verifier.frozen_result(path, spec, config, settings) == path.name
+
+
+@pytest.mark.parametrize('code', ['hadamard', 'rademacher'])
+@pytest.mark.parametrize('rng', ['perturbation', 'cuda[0]'])
+@pytest.mark.parametrize('shape', [(1,), (17,), (4, 4)], ids=['truncated', 'oversized', 'wrong-rank'])
+def test_cuda_frozen_evidence_rejects_wrong_rng_shape(tmp_path, cuda_frozen_evidence, code, rng, shape):
+    spec, config, settings, original = cuda_frozen_evidence
+    evidence = deepcopy(original)
+    name = f'{code}.rng.{rng}'
+    record = verifier.tensor_record(torch.zeros(shape, dtype=torch.uint8))
+    evidence['codes'][code]['tensors'][name] = dict(record, max_abs_diff=0)
+    path = tmp_path / 'frozen.json'
+    path.write_text(json.dumps(evidence))
+    with pytest.raises(AssertionError, match=re.escape(name)):
+        verifier.frozen_result(path, spec, config, settings)
 
 
 @pytest.mark.parametrize('path, invalid', [
