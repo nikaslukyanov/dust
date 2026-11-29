@@ -445,7 +445,8 @@ more draws to the groups whose estimate is least reliable.
 - [x] **Two-rank CPU verification.** Gloo pooled known-answer split statistics. Both B policies
       reallocated and matched uninterrupted runs after recovery. The fixed and interval-0 runs
       matched at the same starting recipe. [Verification](../results/distributed-validation-verification/README.md).
-- [ ] **(GPU) Multi-GPU path.** Run the two-rank verifier with NCCL on one allocated node.
+- [ ] **(GPU) Multi-GPU path.** Two-L40S NCCL verification job `14175534` is queued.
+      Validate its completed proof before closing this item.
 - [x] **A/B runner:** compare both policies against the stock fixed case at equal draw budgets.
       Each interval-0 case has a fixed control with the same adjusted starting recipe.
 - [x] **GPU functional checks:** seven five-step L40S cases completed; interrupted recovery passed
@@ -547,7 +548,8 @@ separate out each group's individual effect afterward.
 - [x] **Two-rank CPU recovery.** Real Gloo ranks rejected incompatible checkpoint sets before rank 0
   changed run artifacts. Both D policies recovered after a real interruption and matched uninterrupted
   runs. [Verification](../results/distributed-validation-verification/README.md).
-- [ ] **(GPU) Distributed recovery.** Run the same verifier with the full model and two NCCL ranks.
+- [ ] **(GPU) Distributed recovery.** Job `14175534` runs the full model and two NCCL ranks.
+  Native recovery verification remains pending.
 
 ## Model sizes — todo
 
