@@ -166,9 +166,9 @@ class DUST:
             self.hooks.append(module.register_forward_pre_hook(self.input_hook(f'o@{layer}')))
 
     @contextmanager
-    def phase(self, name):
-        """Label a phase of estimate() for the profiler and, if phase_seconds is a dict, time it."""
-        timed = self.phase_seconds is not None
+    def phase(self, name, *, timed=True):
+        """Label a phase and time it when requested and phase_seconds is set."""
+        timed = timed and self.phase_seconds is not None
         if timed:
             if self.device.type == 'cuda':
                 torch.cuda.synchronize(self.device)
@@ -616,8 +616,9 @@ class DUST:
         with self.phase('scalars'):
             gradients.update(self.scalar_gradients(8 // world))
 
-        valid_tokens = (y != -1).sum()
-        return gradients, valid_tokens, self.clean_loss[y != -1].mean().item()
+        with self.phase('readout', timed=False):
+            valid_tokens = (y != -1).sum()
+            return gradients, valid_tokens, self.clean_loss[y != -1].mean().item()
 
     @torch.no_grad()
     def apply(self, gradients, valid_tokens, optimizer):
