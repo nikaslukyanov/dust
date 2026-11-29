@@ -272,10 +272,44 @@ def test_comparison_requires_final_device_drain(tmp_path, comparison_trace, comp
     assert report['modeled_comparison'] is None
 
 
-def test_comparison_can_observe_activity_finishing_during_drain(comparison_trace, compare):
+@pytest.mark.parametrize('name', ['cudaLaunchKernel', 'cudaMemcpyAsync', 'cudaMemsetAsync'])
+@pytest.mark.parametrize('tid', [1, 2], ids=['estimate_thread', 'other_thread'])
+def test_comparison_rejects_submission_crossing_estimate_end(comparison_trace, compare, name, tid):
+    baseline = compare()['measured']
+    events = comparison_trace['traceEvents']
+    events.append(dict(events[-1], name=name, tid=tid, ts=97, dur=8, args={'correlation': 5}))
+
+    report = compare()
+    assert report['status'] == 'degraded'
+    assert report['modeled_comparison'] is None
+    measured = report['measured']
+    assert measured['busy_ns'] == 48_000
+    assert measured['host_apis'] == baseline['host_apis']
+    assert measured['final_device_drain']['last_submission_end_ns'] == 105_000
+    assert measured['final_device_drain']['reason'] == 'drain_precedes_end_of_work_submission'
+
+
+@pytest.mark.parametrize('pid, ts', [(42, -5), (42, 100), (42, 101), (43, 98)],
+                         ids=['ends_at_start', 'starts_at_end', 'after_window', 'other_process'])
+def test_final_drain_ignores_submissions_outside_estimate(comparison_trace, pid, ts):
+    from new_implementation.trace_summary import read_kineto, reduce_trace
+
+    events = comparison_trace['traceEvents']
+    window, *_, marker, api = events
+    submission = dict(api, name='cudaLaunchKernel', pid=pid, ts=ts, dur=5, args={'correlation': 5})
+    events[:] = [window, marker, api, submission]
+
+    summary = reduce_trace(*read_kineto(comparison_trace))
+    drain = summary['windows'][0]['final_device_drain']
+    assert drain['last_submission_end_ns'] is None
+    assert drain['reason'] is None
+
+
+@pytest.mark.parametrize('sync_end', [70, 77], ids=['at_sync_return', 'before_sync_return'])
+def test_comparison_can_observe_activity_finishing_during_drain(comparison_trace, compare, sync_end):
     marker, api = comparison_trace['traceEvents'][-2:]
     marker.update(ts=60, dur=30)
-    api.update(ts=62, dur=15)
+    api.update(ts=62, dur=sync_end - 62)
     assert compare()['status'] == 'complete'
 
 
