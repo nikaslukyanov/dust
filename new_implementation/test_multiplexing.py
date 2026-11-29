@@ -195,8 +195,7 @@ SPLIT_WEIGHT = 'transformer.h.0.mlp.c_fc'
 SPLIT_HUB = 'o@0'
 
 
-def controlled_split(model, nrep, estimates, *, world=1, rank=0):
-    """A linear two-token loss with prescribed H4 sequence estimates at a weight site and a hub."""
+def linear_split_fixture(model, nrep, estimates, *, world=1, rank=0):
     settings = experiment.experiment_recipe(nrep * world)
     settings.nrep = nrep
     estimator = dust.DUST(model, settings, rank=rank, world=world, suffix=False)
@@ -241,7 +240,7 @@ def controlled_split(model, nrep, estimates, *, world=1, rank=0):
 ])
 def test_coded_split_uses_whole_sequences(nrep, estimates, half_a, half_b):
     model = dust.make_model(TOY_CONFIG, CPU, 0)
-    estimator, errors = controlled_split(model, nrep, estimates)
+    estimator, errors = linear_split_fixture(model, nrep, estimates)
     mean = sum(estimates) / len(estimates)
     for site, tokens in [(SPLIT_WEIGHT, [mean, 2 * mean]), (SPLIT_HUB, [mean, -mean])]:
         expected = torch.zeros_like(errors[site])
@@ -254,15 +253,14 @@ def test_coded_split_uses_whole_sequences(nrep, estimates, half_a, half_b):
         return
     statistics = estimator.split_statistics()
     assert set(estimator.split) == statistics.keys() == {SPLIT_WEIGHT + '.weight', SPLIT_HUB}
-    for name, scale in [(SPLIT_WEIGHT + '.weight', 16), (SPLIT_HUB, 2)]:
-        # Reassembly maps each weight half to 4 times its first token. The hub keeps both tokens.
+    for name, squared_norm_scale in [(SPLIT_WEIGHT + '.weight', 16), (SPLIT_HUB, 2)]:
         sums, draws = estimator.split[name]
         expected = torch.tensor([(half_a - half_b) ** 2, half_a * half_b, half_a ** 2, half_b ** 2])
-        assert sums.tolist() == (scale * expected).tolist()
+        assert sums.tolist() == (squared_norm_scale * expected).tolist()
         assert draws == paired
         assert statistics[name] == dict(
-            variance=scale * (half_a - half_b) ** 2 / paired,
-            signal=scale * half_a * half_b / (paired / 2) ** 2,
+            variance=squared_norm_scale * (half_a - half_b) ** 2 / paired,
+            signal=squared_norm_scale * half_a * half_b / (paired / 2) ** 2,
             cosine=1.0,
             draws=paired,
         )
@@ -270,8 +268,8 @@ def test_coded_split_uses_whole_sequences(nrep, estimates, half_a, half_b):
 
 def test_coded_split_statistics_pool_two_ranks(monkeypatch):
     model = dust.make_model(TOY_CONFIG, CPU, 0)
-    first, _ = controlled_split(model, 8, (6, 10), world=2)
-    second, _ = controlled_split(model, 8, (14, -2), world=2, rank=1)
+    first, _ = linear_split_fixture(model, 8, (6, 10), world=2)
+    second, _ = linear_split_fixture(model, 8, (14, -2), world=2, rank=1)
 
     def all_reduce(sums, op):
         assert op == torch.distributed.ReduceOp.SUM
@@ -280,10 +278,10 @@ def test_coded_split_statistics_pool_two_ranks(monkeypatch):
     monkeypatch.setattr(torch.distributed, 'is_initialized', lambda: True)
     monkeypatch.setattr(torch.distributed, 'all_reduce', all_reduce)
     pooled = first.split_statistics()
-    for name, scale in [(SPLIT_WEIGHT + '.weight', 16), (SPLIT_HUB, 2)]:
-        # A and B are 24 and 40 on the first rank, 56 and -8 on the second rank.
+    for name, squared_norm_scale in [(SPLIT_WEIGHT + '.weight', 16), (SPLIT_HUB, 2)]:
         assert pooled[name] == pytest.approx(dict(
-            variance=272 * scale, signal=16 * scale, cosine=512 / (3712 * 1664) ** 0.5, draws=16,
+            variance=272 * squared_norm_scale, signal=16 * squared_norm_scale,
+            cosine=512 / (3712 * 1664) ** 0.5, draws=16,
         ))
 
 
