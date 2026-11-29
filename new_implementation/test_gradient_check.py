@@ -222,3 +222,75 @@ def test_reference_handles_bf16_embeddings_and_chunks(model, data):
     for name, value in narrow.state_dict().items():
         assert value.dtype == before[name].dtype and torch.equal(value, before[name]), name
     assert not any(p.requires_grad or p.grad is not None for p in narrow.parameters())
+
+
+class MaskedClassifier(torch.nn.Module):
+    def __init__(self, fail=False):
+        super().__init__()
+        self.weight = torch.nn.Parameter(torch.zeros((1, 1), dtype=torch.bfloat16), requires_grad=False)
+        self.fail = fail
+        self.observed = []
+
+    def forward(self, x, y, *, loss_reduction):
+        first_logit = x.reshape(-1, 1) @ self.weight
+        self.observed.append((first_logit.dtype, torch.is_grad_enabled(), torch.get_float32_matmul_precision()))
+        if self.fail:
+            raise RuntimeError('injected reference failure')
+        logits = torch.cat((first_logit, torch.zeros_like(first_logit)), dim=1)
+        return torch.nn.functional.cross_entropy(logits, y.flatten(), ignore_index=-1, reduction=loss_reduction)
+
+
+@pytest.mark.parametrize('precision', ['fp32', 'match'])
+@pytest.mark.parametrize('fail', [False, True])
+def test_reference_restores_precision_and_masks_targets(precision, fail):
+    model = MaskedClassifier(fail)
+    x, y = torch.tensor([[2., 10.], [4., 8.]]), torch.tensor([[0, -1], [1, 0]])
+    matmul_precision = torch.get_float32_matmul_precision()
+    cudnn_tf32 = torch.backends.cudnn.allow_tf32
+    try:
+        torch.set_float32_matmul_precision('high')
+        with torch.no_grad(), torch.autocast('cpu', dtype=torch.bfloat16):
+            if fail:
+                with pytest.raises(RuntimeError, match='injected reference failure'):
+                    gc.reference_gradients(model, x, y, precision=precision, chunk=1)
+            else:
+                for chunk in (None, 1):
+                    gradients, loss = gc.reference_gradients(model, x, y, precision=precision, chunk=chunk)
+                    assert gradients['weight'].item() == -1
+                    assert loss == pytest.approx(math.log(2))
+            assert torch.is_autocast_enabled('cpu')
+            assert not torch.is_grad_enabled()
+        assert torch.get_float32_matmul_precision() == 'high'
+        assert torch.backends.cuda.matmul.allow_tf32
+        assert torch.backends.cudnn.allow_tf32 == cudnn_tf32
+    finally:
+        torch.set_float32_matmul_precision(matmul_precision)
+    assert model.observed == [(torch.float32, True, 'highest')] * (1 if fail else 3)
+    assert model.weight.dtype == torch.bfloat16 and model.weight.item() == 0
+    assert not model.weight.requires_grad and model.weight.grad is None
+
+
+def test_reference_rejects_a_fully_masked_batch():
+    model = MaskedClassifier()
+    with pytest.raises(ValueError, match='valid target'):
+        gc.reference_gradients(model, torch.ones(1, 2), torch.full((1, 2), -1))
+    assert model.observed == []
+
+
+def test_frozen_inference_matches_no_grad_on_masked_toy(model, data, estimator):
+    x, y = data
+    y = y.clone()
+    y[0, -5:] = -1
+    weights = {name: value.clone() for name, value in model.state_dict().items()}
+    ordinary, ordinary_loss = gc.estimate_gradients(estimator, x, y, seed=9)
+    rng = estimator.generator.get_state()
+    with torch.inference_mode():
+        inferred, inferred_loss = gc.estimate_gradients(estimator, x, y, seed=9)
+    assert ordinary_loss == inferred_loss
+    assert torch.equal(rng, estimator.generator.get_state())
+    assert ordinary.keys() == inferred.keys()
+    assert all(torch.equal(ordinary[name], inferred[name]) for name in ordinary)
+    estimator.close()
+    reference, _ = gc.reference_gradients(model, x, y, chunk=1)
+    assert reference.keys() == inferred.keys()
+    assert all(torch.equal(value, model.state_dict()[name]) for name, value in weights.items())
