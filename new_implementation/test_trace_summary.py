@@ -47,7 +47,7 @@ def timeline():
         api(5, 7, 2), api(Decimal('5.1'), Decimal('6.8'), 2, name='cuLaunchKernel', cat='cuda_driver'),
         api(8, 9, 3, name='cudaMemcpyAsync'), api(9, 10, 4, name='cuLaunchKernel', cat='cuda_driver'),
         api(0, 1, name='cudaStreamWaitEvent'),
-        api(25, 30, name='cudaDeviceSynchronize'),
+        api(25, 30, name='cudaDeviceSynchronize'), api(7, 8, name='cudaDeviceSynchronize'),
         *activities,
         *(event('cpu_op', 'aten::mm', row['ts'], row['ts'] + row['dur'], **{'External id': 4})
           for row in activities for _ in range(2)),
@@ -81,8 +81,11 @@ def test_known_answer_timeline():
     assert host['linked_launches']['count'] == 3  # runtime launches 3 kernels, driver-only launches 1
     assert host['linked_launches']['sum'] == 4_000
     assert host['raw_by_domain']['cuda_driver']['sum'] == 2_700
-    assert host['thread_union_by_class_ns'] == dict(launch=4_000, copy=1_000, capture_drain=5_000, other=1_000)
-    assert host['functions']['cudaStreamWaitEvent']['class'] == 'other'
+    assert host['thread_union_by_class_ns'] == dict(launch=4_000, copy=1_000, capture_drain=5_000,
+                                                  host_wait=1_000, other=1_000)
+    assert host['functions']['cudaStreamWaitEvent']['other']['count'] == 1
+    wait = host['functions']['cudaDeviceSynchronize']
+    assert wait['host_wait']['sum'] == 1_000 and wait['capture_drain']['sum'] == 5_000
 
 
 def test_integer_tick_oracle_checks_both_partitions():
