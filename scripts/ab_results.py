@@ -186,7 +186,7 @@ def summarize_metrics(records, result, warmup):
     )
 
 
-def validate_result(folder, case, settings, *, test_enabled=True):
+def validate_result(folder, case, settings, *, test_enabled=True, include_validation_checkpoints=False):
     result = json.loads((folder / 'result.json').read_text())
     records = read_records(folder)
     history, totals = check_records(records, case, settings, settings['steps'], validation_only=not test_enabled)
@@ -202,8 +202,13 @@ def validate_result(folder, case, settings, *, test_enabled=True):
     elapsed = number(timing, 'elapsed_seconds', positive=True)
     if elapsed < totals['train_seconds']:
         raise ValueError('elapsed time is shorter than training time')
-    return dict(metrics=dict(summarize_metrics(records, result, settings['warmup_steps']),
-                             elapsed_seconds=elapsed), allocation_history=history)
+    report = dict(metrics=dict(summarize_metrics(records, result, settings['warmup_steps']),
+                               elapsed_seconds=elapsed), allocation_history=history)
+    if include_validation_checkpoints:
+        report['validation_checkpoints'] = [
+            {key: row[key] for key in ('step', 'val_loss', 'flops_executed')} for row in records if 'val_loss' in row
+        ]
+    return report
 
 
 def metric_columns(rows):

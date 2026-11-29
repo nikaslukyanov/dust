@@ -1,7 +1,8 @@
-"""Build the finite B pilot campaign plan."""
+"""Build the stock and named validation-only campaign plans."""
 
 from copy import deepcopy
 from dataclasses import asdict, replace
+from itertools import product
 from pathlib import Path
 import sys
 
@@ -9,6 +10,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 DEFAULT_SEEDS = (42, 43, 44)
 B_PILOT_SEEDS = (81, 82)
+B_OPTIMIZER = 'b-optimizer'
+CAMPAIGN_SEEDS = {'b-pilot': B_PILOT_SEEDS, B_OPTIMIZER: (91, 92)}
+OPTIMIZER_LRS = (0.175, 0.25)
+OPTIMIZER_MOMENTA = (0.90, 0.95)
 WARMUP_STEPS = 3
 
 
@@ -104,12 +109,34 @@ def _fixed_cases(toy):
     return cases
 
 
+def _adaptive_case(fixed, name, policy, objective, interval, minimum):
+    return dict(
+        deepcopy(fixed), name=name, control=fixed['name'], match='identical-start',
+        allocation=dict(policy=policy, interval=interval, ema=0.7, rate=0.5, minimum=minimum,
+                        budget='draws', objective=objective),
+    )
+
+
+def _optimizer_cases(low_tilted, minimum):
+    cases = []
+    for lr, momentum in product(OPTIMIZER_LRS, OPTIMIZER_MOMENTA):
+        suffix = f'lr{lr:g}-m{momentum:.2f}'
+        fixed = deepcopy(low_tilted)
+        fixed['name'] += f'-{suffix}'
+        for field in ('requested_recipe', 'initial_recipe'):
+            fixed[field].update(lr=lr, momentum=momentum)
+        cases.extend((fixed, _adaptive_case(
+            fixed, f'variance-update-i4-{suffix}', 'variance', 'update', 4, minimum,
+        )))
+    return cases
+
+
 def campaign_plan(matrix, *, toy=False):
-    """Return the validation-only B pilot plan."""
-    if matrix != 'b-pilot':
+    """Return a sealed validation-only campaign plan."""
+    if matrix not in CAMPAIGN_SEEDS:
         raise ValueError(f'Unknown campaign matrix {matrix!r}')
 
-    plan = experiment_plan(toy, B_PILOT_SEEDS)
+    plan = experiment_plan(toy, CAMPAIGN_SEEDS[matrix])
     settings = plan['settings']
     steps = settings['steps'] if toy else 16
     settings.update(steps=steps, training_tokens=steps * settings['batch_size'] * settings['model']['sequence_len'],
@@ -118,19 +145,17 @@ def campaign_plan(matrix, *, toy=False):
     cases = _fixed_cases(toy)
     low_tilted = cases[0]
     minimum = 2 * settings['world'] * low_tilted['initial_recipe']['nrep']
-    cells = [
-        ('measure-variance', 'variance', 'update', 0),
-        ('measure-agreement', 'agreement', 'update', 0),
-    ]
-    for policy, objective in (('variance', 'update'), ('variance', 'gradient'), ('agreement', 'update')):
-        for interval in (1, 4, 8):
-            cells.append((f'{policy}-{objective}-i{interval}', policy, objective, interval))
-    for name, policy, objective, interval in cells:
-        cases.append(dict(
-            deepcopy(low_tilted), name=name, control=low_tilted['name'], match='identical-start',
-            allocation=dict(policy=policy, interval=interval, ema=0.7, rate=0.5, minimum=minimum,
-                            budget='draws', objective=objective),
-        ))
+    if matrix == B_OPTIMIZER:
+        cases = _optimizer_cases(low_tilted, minimum)
+    else:
+        cells = [
+            ('measure-variance', 'variance', 'update', 0),
+            ('measure-agreement', 'agreement', 'update', 0),
+        ]
+        for policy, objective in (('variance', 'update'), ('variance', 'gradient'), ('agreement', 'update')):
+            for interval in (1, 4, 8):
+                cells.append((f'{policy}-{objective}-i{interval}', policy, objective, interval))
+        cases.extend(_adaptive_case(low_tilted, *cell, minimum) for cell in cells)
 
     names = [case['name'] for case in cases]
     for offset, run in enumerate(plan['runs']):

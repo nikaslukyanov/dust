@@ -28,7 +28,7 @@ from ab_results import (  # noqa: E402
     check_checkpoint_log, check_history, check_records, summarize_campaign, validate_result,
 )
 from campaign_matrix import (  # noqa: E402,F401
-    DEFAULT_SEEDS, WARMUP_STEPS, campaign_plan, experiment_plan, validate_seeds,
+    B_OPTIMIZER, CAMPAIGN_SEEDS, DEFAULT_SEEDS, WARMUP_STEPS, campaign_plan, experiment_plan, validate_seeds,
 )
 from verify_data import sha256, verify_data  # noqa: E402
 
@@ -36,7 +36,7 @@ DATA_FILES = ('train_1M.pt', 'val.pt', 'test.pt')
 SOURCE_FILES = (
     'dust.py', 'model.py', 'requirements.txt', 'scripts/ab_experiment.py', 'scripts/ab_results.py',
     'scripts/campaign_matrix.py', 'scripts/check_baseline_results.py', 'scripts/verify_data.py', 'scripts/launch_ab.py',
-    'scripts/ab_gpu.sbatch', 'scripts/setup_baseline_gpu.sbatch',
+    'scripts/ab_gpu.sbatch', 'scripts/setup_baseline_gpu.sbatch', 'scripts/optimizer_selection.py',
     *(f'new_implementation/{name}.py' for name in
       ('accounting', 'allocation', 'checkpoint', 'groups', 'multiplexing', 'run_metrics', 'toy', 'tracking')),
 )
@@ -60,7 +60,7 @@ def selected_plan(toy, seeds=None, steps=None, checkpoint_interval=None, *, matr
 def launch_plan(launch):
     if 'matrix' not in launch:
         return selected_plan(False, seeds=launch['seeds'])
-    if launch['matrix'] != 'b-pilot':
+    if launch['matrix'] not in tuple(CAMPAIGN_SEEDS):
         raise ValueError('Launch has an unknown campaign matrix')
     plan = selected_plan(False, matrix=launch['matrix'])
     if fingerprint(launch['seeds']) != fingerprint(plan['seeds']):
@@ -71,7 +71,7 @@ def launch_plan(launch):
 def add_experiment_options(parser):
     parser.add_argument('--toy', action='store_true', help='Use synthetic data and a small CPU model.')
     parser.add_argument('--seeds', type=int, nargs='+')
-    parser.add_argument('--matrix', choices=('b-pilot',), help='Use the sealed B pilot plan.')
+    parser.add_argument('--matrix', choices=CAMPAIGN_SEEDS, help='Use a sealed validation-only plan.')
     parser.add_argument('--steps', type=int, help='Limit the toy run to 4–40 steps (default: 5).')
     parser.add_argument('--checkpoint-interval', type=int, help='Save state every N steps and at the end.')
 
@@ -169,26 +169,30 @@ def load_data(manifest, directory):
     return rows, identity
 
 
-def bind_manifest(output, manifest):
-    path = output / 'manifest.json'
-    output.mkdir(parents=True, exist_ok=True)
+def bind_json(path, value, *, strict=True):
+    path.parent.mkdir(parents=True, exist_ok=True)
     if not path.exists():
-        with tempfile.NamedTemporaryFile(mode='w', dir=output, prefix='.manifest-', delete=False) as stream:
+        with tempfile.NamedTemporaryFile(mode='w', dir=path.parent, prefix=f'.{path.stem}-', delete=False) as stream:
             pending = Path(stream.name)
-            json.dump(manifest, stream, indent=2, allow_nan=False)
+            json.dump(value, stream, indent=2, allow_nan=False)
             stream.write('\n')
         try:
             os.link(pending, path)
         except FileExistsError:
             pass
         else:
-            return
+            return True
         finally:
             pending.unlink()
     existing = read_json(path)
-    matches = fingerprint(existing) == fingerprint(manifest) if manifest['version'] == 2 else existing == manifest
+    matches = fingerprint(existing) == fingerprint(value) if strict else existing == value
     if not matches:
-        raise ValueError(f'{path}: incompatible manifest')
+        raise ValueError(f'{path}: incompatible {path.stem}')
+    return False
+
+
+def bind_manifest(output, manifest):
+    bind_json(output / 'manifest.json', manifest, strict=manifest['version'] == 2)
 
 
 def prepare_gpu(output, directory):
@@ -216,7 +220,7 @@ def validated_manifest(output):
         toy = settings['mode'] == 'cpu-toy'
         plan = experiment_plan(toy, manifest['seeds'], settings['steps'] if toy else None,
                                settings['checkpoint_interval'])
-    elif version == 2 and v2_keys <= manifest.keys() and manifest['matrix'] == 'b-pilot':
+    elif version == 2 and v2_keys <= manifest.keys() and manifest['matrix'] in tuple(CAMPAIGN_SEEDS):
         toy = manifest['settings']['mode'] == 'cpu-toy'
         plan = selected_plan(toy, matrix=manifest['matrix'])
     else:
@@ -256,7 +260,7 @@ def result_hashes(folder):
     return {name: sha256(folder / name) for name in RESULT_FILES}
 
 
-def completed_case(folder, metadata, *, seal=False):
+def completed_case(folder, metadata, *, seal=False, include_validation_checkpoints=False):
     if read_json(folder / 'config.json') != metadata:
         raise ValueError('case configuration differs from the experiment manifest')
     receipt = folder / 'complete.json'
@@ -264,7 +268,8 @@ def completed_case(folder, metadata, *, seal=False):
         if read_json(receipt) != result_hashes(folder):
             raise ValueError('completed artifacts differ from their checksums')
     report = validate_result(folder, metadata['case'], metadata['settings'],
-                             test_enabled=metadata.get('test_enabled', True))
+                             test_enabled=metadata.get('test_enabled', True),
+                             include_validation_checkpoints=include_validation_checkpoints)
     if seal and not receipt.exists():
         write_json(receipt, result_hashes(folder))
     return report
@@ -425,8 +430,8 @@ def run_campaign(args):
         run_seed(args.output, manifest, entry, rows, runtime)
 
 
-def write_summary(output):
-    manifest = validated_manifest(output)
+def verified_summary(output, manifest):
+    optimizer = manifest.get('matrix') == B_OPTIMIZER
     seeds = []
     for entry in manifest['runs']:
         runtime = read_json(output / entry['path'] / 'runtime.json')
@@ -437,13 +442,41 @@ def write_summary(output):
         for case in manifest['cases']:
             folder = output / entry['paths'][case['name']]
             try:
-                reports[case['name']] = completed_case(folder, case_metadata(manifest, case, seed, runtime))
+                report = completed_case(folder, case_metadata(manifest, case, seed, runtime),
+                                        include_validation_checkpoints=optimizer)
+                if optimizer:
+                    report['completion_sha256'] = sha256(folder / 'complete.json')
+                reports[case['name']] = report
             except (OSError, ValueError, KeyError, TypeError) as error:
                 raise ValueError(f'{folder}: {error}') from error
         seeds.append(dict(seed=seed, runtime=runtime, order=entry['order'], cases=reports))
+    summary = summarize_campaign(manifest, seeds)
+    if optimizer:
+        summary['manifest_sha256'] = sha256(output / 'manifest.json')
+    return summary
+
+
+def write_summary(output):
+    manifest = validated_manifest(output)
     destination = output / manifest['summary_path']
-    write_json(destination, summarize_campaign(manifest, seeds))
+    write_json(destination, verified_summary(output, manifest))
     print(f'Wrote {destination}')
+
+
+def write_selection(output):
+    from optimizer_selection import build_selection
+
+    manifest = validated_manifest(output)
+    if manifest.get('matrix') != B_OPTIMIZER:
+        raise ValueError(f'Selection requires a {B_OPTIMIZER} campaign')
+    verified = verified_summary(output, manifest)
+    summary = (output / manifest['summary_path']).read_bytes()
+    if fingerprint(json.loads(summary)) != fingerprint(verified):
+        raise ValueError('Saved summary differs from the verified campaign')
+    selection = build_selection(manifest, verified, summary_sha256=hashlib.sha256(summary).hexdigest())
+    path = output / 'selection.json'
+    created = bind_json(path, selection)
+    print(f'Wrote {path}' if created else f'Skipping verified {path}')
 
 
 def main():
@@ -460,6 +493,8 @@ def main():
     prepare.add_argument('--data-dir', type=Path, required=True)
     summary = commands.add_parser('summary', help='Validate and summarize every case and seed.')
     summary.add_argument('--output', type=Path, required=True)
+    select = commands.add_parser('select', help='Select optimizers from a verified b-optimizer summary.')
+    select.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     try:
         if args.command == 'plan':
@@ -472,8 +507,10 @@ def main():
                                  or args.seeds is not None or args.matrix is not None):
                 raise ValueError('GPU runs require --seed and take campaign settings from the Slurm manifest')
             run_campaign(args)
-        else:
+        elif args.command == 'summary':
             write_summary(args.output)
+        else:
+            write_selection(args.output)
     except (OSError, ValueError, KeyError, TypeError, RuntimeError) as error:
         parser.error(str(error))
 
