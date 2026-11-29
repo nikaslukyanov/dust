@@ -18,7 +18,7 @@ THREAD = PROCESS | 10
 OTHER_PROCESSES = (PROCESS ^ (1 << 56), PROCESS ^ (1 << 48), PROCESS ^ (1 << 24))
 GPU_FIELDS = ('start INTEGER, end INTEGER, deviceId INTEGER, contextId INTEGER, '
               'streamId INTEGER, correlationId INTEGER, globalPid INTEGER')
-API_FIELDS = 'start INTEGER, end INTEGER, globalTid INTEGER, correlationId INTEGER, nameId INTEGER'
+API_FIELDS = 'start INTEGER, end INTEGER, globalTid INTEGER, correlationId INTEGER, nameId INTEGER, returnValue INTEGER'
 KERNEL = 'CUPTI_ACTIVITY_KIND_KERNEL'
 RUNTIME = 'CUPTI_ACTIVITY_KIND_RUNTIME'
 COPY = 'CUPTI_ACTIVITY_KIND_MEMCPY'
@@ -56,6 +56,61 @@ def run_cli(*args):
                           cwd=ROOT, capture_output=True, text=True)
 
 
+@pytest.fixture
+def drain_export(export):
+    with closing(sqlite3.connect(export)) as db, db:
+        db.executemany('INSERT INTO NVTX_EVENTS VALUES (?, ?, 59, ?, ?, NULL, NULL)', [
+            (100, 130, 'dust/estimate', THREAD),
+            (100, 110, 'dust/clean', THREAD),
+            (115, 125, 'dust/capture_drain', THREAD),
+        ])
+        db.executemany(f'INSERT INTO {RUNTIME} VALUES (?, ?, ?, ?, ?, ?, 0)', [
+            (101, 104, THREAD, 1, 2, 0), (116, 119, THREAD, 2, 6, 0),
+        ])
+        db.execute(f'INSERT INTO {KERNEL} VALUES (103, 110, 0, 1, 7, 1, ?, 1)', (PROCESS,))
+    return export
+
+
+def test_cli_final_device_drain_requires_successful_cuda_sync(drain_export, tmp_path):
+    success_path = tmp_path / 'success.json'
+    result = run_cli('--nsys-sqlite', drain_export, '--output', success_path)
+    assert result.returncode == 0, result.stderr
+    success = json.loads(success_path.read_bytes())
+    window, = success['windows']
+    assert window['final_device_drain']['reason'] is None
+    assert window['final_device_drain']['api_boundary_ns'] == [116, 119]
+
+    with closing(sqlite3.connect(drain_export)) as db, db:
+        db.execute(f'UPDATE {RUNTIME} SET returnValue=900 WHERE nameId=6')
+    failure_path = tmp_path / 'failure.json'
+    result = run_cli('--nsys-sqlite', drain_export, '--output', failure_path)
+    assert result.returncode == 0, result.stderr
+    failure = json.loads(failure_path.read_bytes())
+    failed_window, = failure['windows']
+    drain = failed_window['final_device_drain']
+    assert drain['reason'] == 'device_sync_failed'
+    assert drain['api_return_value'] == 900
+    assert drain['api_boundary_ns'] == [116, 119]
+    assert success['activity_count'] == failure['activity_count'] == 1
+    assert failure['host_apis'] == success['host_apis']
+    assert failed_window['host_apis'] == window['host_apis']
+    assert failed_window['devices'] == window['devices']
+
+
+@pytest.mark.parametrize(('later_start', 'later_result'), [(121, 900), (126, 0)])
+def test_final_device_drain_prefers_eligible_success(drain_export, later_start, later_result):
+    with closing(sqlite3.connect(drain_export)) as db, db:
+        db.execute('INSERT INTO NVTX_EVENTS VALUES (100, 130, 59, ?, ?, NULL, NULL)',
+                   ('dust/capture_drain', THREAD))
+        db.execute(f'INSERT INTO {RUNTIME} VALUES (?, ?, ?, 3, 6, ?, 0)',
+                   (later_start, later_start + 3, THREAD, later_result))
+    report = reduce_trace(*read_nsys(drain_export)[0])
+    window, = report['windows']
+    drain = window['final_device_drain']
+    assert drain['reason'] is None
+    assert drain['api_boundary_ns'] == [116, 119]
+
+
 def test_sqlite_rows_keep_namespace_lane_and_issuing_range(export):
     with closing(sqlite3.connect(export)) as db, db:
         db.executescript(f'''
@@ -74,7 +129,7 @@ def test_sqlite_rows_keep_namespace_lane_and_issuing_range(export):
             (0, None, 59, 'unrelated', THREAD, None, None),
             *((0, 9, 59, 'dust/hubs', owner | 10, None, None) for owner in OTHER_PROCESSES),
         ])
-        db.executemany(f'INSERT INTO {RUNTIME} VALUES (?, ?, ?, ?, ?, ?)', [
+        db.executemany(f'INSERT INTO {RUNTIME} VALUES (?, ?, ?, ?, ?, 0, ?)', [
             (0, 1, THREAD, 1, 2, 0),
             (5, 7, THREAD, 2, 2, 0), (6, 7, THREAD, 2, 3, 1),
             (8, 9, THREAD, 3, 4, 0), (9, 10, THREAD, 4, 5, 0),
@@ -133,7 +188,7 @@ def test_optional_tables_and_duplicate_activity_rows(export):
 
     with closing(sqlite3.connect(export)) as db, db:
         db.execute(f'CREATE TABLE {DRIVER}({API_FIELDS})')
-        db.execute(f'INSERT INTO {DRIVER} VALUES (1, 2, ?, 1, 3)', (THREAD,))
+        db.execute(f'INSERT INTO {DRIVER} VALUES (1, 2, ?, 1, 3, 201)', (THREAD,))
         db.executemany(f'INSERT INTO {KERNEL} VALUES (2, 2, 0, 1, 7, 1, ?, 1)', [(PROCESS,)] * 2)
     result = reduce_trace(*read_nsys(export)[0])
     assert result['activity_count'] == 2
@@ -156,8 +211,14 @@ def test_optional_tables_and_duplicate_activity_rows(export):
     (f'INSERT INTO {KERNEL} VALUES (2, 1, 0, 1, 7, 1, {PROCESS}, 1)', 'negative duration'),
     (f'INSERT INTO {KERNEL} VALUES (1, 2, 0, 1, 7, 1, {THREAD}, 1)', 'globalPid'),
     (f'INSERT INTO {KERNEL} VALUES (1, 2, 0, 1, 7, 1, {PROCESS}, 99)', 'demangledName'),
-    (f'INSERT INTO {RUNTIME} VALUES (1, 2, {PROCESS}, 1, 2, 0)', 'globalTid'),
-    (f'INSERT INTO {RUNTIME} VALUES (1, 2, {THREAD}, 1, 2, 34)', 'eventClass'),
+    (f'INSERT INTO {RUNTIME} VALUES (1, 2, {PROCESS}, 1, 2, 0, 0)', 'globalTid'),
+    (f'INSERT INTO {RUNTIME} VALUES (1, 2, {THREAD}, 1, 2, 0, 34)', 'eventClass'),
+    (f'ALTER TABLE {RUNTIME} DROP COLUMN returnValue', 'returnValue'),
+    (f'INSERT INTO {RUNTIME} VALUES (1, 2, {THREAD}, 1, 6, NULL, 0)', 'returnValue'),
+    (f"INSERT INTO {RUNTIME} VALUES (1, 2, {THREAD}, 1, 6, 'failed', 0)", 'returnValue'),
+    (f'CREATE TABLE {DRIVER}({API_FIELDS}); INSERT INTO {DRIVER} VALUES (1, 2, {THREAD}, 1, 3, 0.5)',
+     'returnValue'),
+    (f'CREATE TABLE {DRIVER}({API_FIELDS}); ALTER TABLE {DRIVER} DROP COLUMN returnValue', 'returnValue'),
     (f"INSERT INTO NVTX_EVENTS VALUES (0, NULL, 59, 'dust/estimate', {THREAD}, NULL, NULL)", 'unclosed'),
     (f"INSERT INTO NVTX_EVENTS VALUES (0, 9, 60, 'dust/estimate', {THREAD}, {PROCESS | 11}, NULL)", 'same thread'),
     (f"INSERT INTO NVTX_EVENTS VALUES (2, 1, 59, 'dust/estimate', {THREAD}, NULL, NULL)", 'negative duration'),
