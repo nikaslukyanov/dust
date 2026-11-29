@@ -278,7 +278,7 @@ def run_profile(args, model, x, y, workload, result):
             },
             scope='Inclusive CPU annotation durations and elapsed CUDA annotation spans summed over '
                   'active estimates. CUDA spans include idle gaps and profiler overhead. '
-                  'Kernel busy time counts only periods with kernels executing.',
+                  'Kernel busy time requires a separate measurement.',
             table_caveat='PyTorch 2.10 can count device work more than once in inclusive device '
                          'totals from the raw table.',
             sdpa=sdpa_evidence(averages, prof.events() if is_cuda else ()),
