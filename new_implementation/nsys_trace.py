@@ -17,7 +17,7 @@ COPY_DIRECTIONS = {
                       'DtoD', 'HtoH', 'PtoP', 'UVM_HtoD', 'UVM_DtoH', 'UVM_DtoD', 'unknown')
 }
 GPU_COLUMNS = 'start end deviceId contextId streamId correlationId globalPid'
-API_COLUMNS = 'start end globalTid correlationId nameId'
+API_COLUMNS = 'start end globalTid correlationId nameId returnValue'
 
 
 def _select(db, table, columns, *, events=False, optional=False):
@@ -132,7 +132,7 @@ def _apis(db, strings):
         rows = _select(db, table, columns, events=True, optional=not runtime_table)
         if rows is None:
             continue
-        for row, start, end, tid, correlation, name_id, *event_class in rows:
+        for row, start, end, tid, correlation, name_id, return_value, *event_class in rows:
             try:
                 start, end = _interval(start, end)
                 process, thread = _owner(tid, is_thread=True)
@@ -145,6 +145,7 @@ def _apis(db, strings):
                 apis.append(Api(
                     (row << ROW_ID_TABLE_BITS) | table_tag, start, end, process, thread, domain,
                     _named_value(strings, name_id, 'nameId'), _correlation(correlation),
+                    return_value=_integer(return_value, 'returnValue'),
                 ))
             except ValueError as error:
                 raise ValueError(f'{table} row {row}: {error}') from error

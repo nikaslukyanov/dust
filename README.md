@@ -451,6 +451,12 @@ finalized Nsight Systems schema `3.4.0` exports with kernel, CUDA API, and NVTX 
 It reports the source SHA-256, product name and version, and schema version. Use the
 original standalone export in SQLite rollback mode.
 
+CUDA API rows in Nsight Systems exports require an integer `returnValue`. A final device
+drain requires a `cudaDeviceSynchronize` call with result `0` that satisfies the drain
+timing checks. The drain evidence includes the selected call's `api_return_value` and
+reports `device_sync_failed` if every candidate failed. Failed calls still contribute
+to host API counts and durations.
+
 Each device's busy time is the union of observed kernel, copy, and memset intervals, clipped
 to the estimate window. The union counts overlapping time once. An elapsed span includes
 intervening gaps. Raw counts and duration sums use the full source records. The phase comes
