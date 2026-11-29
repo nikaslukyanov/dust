@@ -191,19 +191,25 @@ python3 scripts/ab_experiment.py summary --output runs/b-pilot-toy
 Repeat the run command to resume an interruption. The runner verifies completed cases before
 skipping them. The paired summary reports validation loss, draw and FLOP counts, and timings.
 
-The GPU pilot is pending. To preview its two L40S jobs, use the existing PyTorch environment
-on Insomnia. The dry run prints the plan and Slurm commands.
+The GPU pilot is pending. The dry run prints the full plan and Slurm commands for two L40S jobs.
+Run it with PyTorch installed locally or on an allocated Insomnia CPU node.
 
 ```bash
 .venv/baseline-cu128/bin/python scripts/launch_ab.py --dry-run --matrix b-pilot --output runs/b-pilot-gpu
 ```
 
-To submit on Insomnia, use prepared 1M data and the existing `.venv/baseline-cu128` environment.
-The setup job verifies PyTorch 2.10.0 with CUDA 12.8, tests the CPU path, and checks the prepared
-files and tokenizer before the seed jobs start.
+Submit with system Python from an Insomnia login node. Use prepared 1M data and the existing
+`.venv/baseline-cu128` environment. The CPU setup job verifies PyTorch 2.10.0 with CUDA 12.8 and
+tests the CPU path. It builds the full plan and checks the prepared data and tokenizer before the
+seed jobs start.
 
 ```bash
 python3 scripts/launch_ab.py --matrix b-pilot --output runs/b-pilot-gpu
+```
+
+After both GPU jobs complete, run the summary on an allocated Insomnia CPU node.
+
+```bash
 .venv/baseline-cu128/bin/python runs/b-pilot-gpu/source/scripts/ab_experiment.py summary --output runs/b-pilot-gpu
 ```
 

@@ -12,7 +12,7 @@ import tempfile
 if __name__ == '__main__' and '--dry-run' in sys.argv[1:]:
     sys.dont_write_bytecode = True
 
-from campaign_matrix import DEFAULT_SEEDS, validate_seeds
+from campaign_matrix import B_PILOT_SEEDS, DEFAULT_SEEDS, validate_seeds
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -64,7 +64,8 @@ def main():
     parser.add_argument('--dry-run', action='store_true', help='Print the matrix and shell-safe commands.')
     args = parser.parse_args()
     batch = (args.output or ROOT / f'runs/ab-gpu-{datetime.now():%Y%m%d-%H%M%S}').resolve()
-    seeds = list(DEFAULT_SEEDS if args.seeds is None else args.seeds)
+    defaults = B_PILOT_SEEDS if args.matrix else DEFAULT_SEEDS
+    seeds = list(defaults) if args.seeds is None else args.seeds
 
     try:
         if args.matrix is None:
@@ -76,24 +77,21 @@ def main():
             seeds = plan['seeds']
             print(json.dumps(plan, indent=2))
         else:
+            if args.matrix is not None and tuple(seeds) != B_PILOT_SEEDS:
+                raise ValueError(f'{args.matrix} fixes the seeds to {list(B_PILOT_SEEDS)}')
             if shutil.which('sbatch') is None:
                 raise ValueError('Run this command on an Insomnia login node')
             if git('status', '--porcelain'):
                 raise ValueError('Commit changes before launching a source snapshot')
             required = ['data/train_1M.pt', 'data/val.pt', 'data/test.pt', 'data/manifest.json']
-            environment = '.venv/baseline-cu128/bin/python'
-            required.append(environment if args.matrix else '.venv/wheelhouse-cu128/wheels.ready')
+            required.append('.venv/baseline-cu128/bin/python' if args.matrix
+                            else '.venv/wheelhouse-cu128/wheels.ready')
             for name in required:
                 if not (ROOT / name).is_file():
                     raise ValueError(f'Missing {name}')
             launch = dict(commit=git('rev-parse', 'HEAD'), seeds=seeds)
             if args.matrix is not None:
-                command = [str(ROOT / environment), str(ROOT / 'scripts/ab_experiment.py'),
-                           'plan', '--matrix', args.matrix]
-                if args.seeds is not None:
-                    command.extend(['--seeds', *map(str, args.seeds)])
-                seeds = json.loads(subprocess.check_output(command, text=True))['seeds']
-                launch.update(seeds=seeds, matrix=args.matrix)
+                launch['matrix'] = args.matrix
             snapshot(batch, launch)
 
         setup = None
