@@ -104,3 +104,274 @@ def test_calibration_rejects_invalid_options(tmp_path, capsys, invalid, expected
     assert error.value.code == 2
     assert expected in capsys.readouterr().err
     assert list(tmp_path.iterdir()) == []
+
+
+@pytest.fixture
+def comparison_trace():
+    def row(category, name, ts, dur, **args):
+        return dict(cat=category, ph='X', name=name, ts=ts, dur=dur, pid=42, tid=1, args=args)
+
+    def kernel(ts, dur, correlation):
+        return row('kernel', 'attention math kernel', ts, dur, correlation=correlation,
+                   device=0, context=1, stream=7)
+
+    return {'traceEvents': [
+        row('user_annotation', 'dust/estimate', 0, 100),
+        row('user_annotation', 'dust/clean', 1, 44),
+        row('cuda_runtime', 'cudaLaunchKernel', 5, 4, correlation=1),
+        row('cuda_driver', 'cuLaunchKernel', 6, 2, correlation=1),
+        kernel(10, 20, 1),
+        kernel(15, 23, 1),
+        row('user_annotation', 'dust/direct', 45, 35),
+        row('cuda_runtime', 'cudaLaunchKernel', 46, 8, correlation=2),
+        kernel(50, 15, 2),
+        row('cuda_runtime', 'cudaMemcpyAsync', 55, 1, correlation=3),
+        row('gpu_memcpy', 'Memcpy DtoH', 60, 10, correlation=3, device=0, context=1, stream=7, bytes=64),
+        row('user_annotation', 'dust/capture_drain', 90, 6),
+        row('cuda_runtime', 'cudaDeviceSynchronize', 91, 3, correlation=4),
+    ]}
+
+
+@pytest.fixture
+def compare(comparison_trace):
+    from new_implementation.trace_summary import read_kineto, reduce_trace
+
+    def compare(*, is_cuda=True, backend='math', linked_calls=1, root_calls=1, cuda_median=0.05):
+        from gpu_diagnostics import SDPA_BACKENDS
+        from calibration import compare_capture
+
+        def model(kernels, floor):
+            launch = kernels * 5e-6
+            return dict(kernels=kernels, compute_s=floor / 2, memory_s=floor / 4,
+                        roofline_s=floor, launch_s=launch, predicted_s=max(launch, floor))
+
+        hypothesis = dict(hardware={'launch_s': 5e-6}, total=model(15, 50e-6),
+                          phases={'clean': model(4, 20e-6), 'direct': model(11, 30e-6)})
+        workload = dict(detailed_roofline_hypotheses={'math': hypothesis, 'efficient': hypothesis})
+        operator = next((key for key, value in SDPA_BACKENDS.items() if value == backend), 'unknown')
+        sdpa = dict(observed_backends=[backend], operators={'aten::scaled_dot_product_attention': root_calls,
+                                                           operator: 1},
+                    linked_backend_calls={backend: linked_calls})
+        timing = dict(gpu_median_ms=cuda_median, host_median_ms=0.025)
+        summary = reduce_trace(*read_kineto(comparison_trace))
+        return compare_capture(summary, timing, sdpa, workload, is_cuda=is_cuda)
+
+    return compare
+
+
+def test_comparison_uses_unique_launches_and_disjoint_unions(compare):
+    report = compare()
+    assert report['status'] == 'complete'
+    measured = report['measured']
+    assert measured['estimate_window_ns'] == 100_000
+    assert measured['kernel_union_ns'] == 43_000
+    assert measured['busy_ns'] == 48_000
+    assert measured['idle_ns'] == 52_000
+    assert measured['copy_union_ns'] == 10_000
+    assert measured['copy_bytes_by_direction'] == {'DtoH': 64}
+    assert measured['work_partition_ns'] == dict(kernel_only=38_000, memory_only=5_000, overlap=5_000, idle=52_000)
+    assert measured['phase_partition_ns'] == dict(clean=28_000, direct=20_000, idle=52_000)
+    assert measured['estimate_window_over_ordinary_host_median'] == pytest.approx(4)
+    assert measured['estimate_window_over_ordinary_cuda_event_median'] == pytest.approx(2)
+    measured_apis = measured['host_apis']
+    assert measured_apis['raw_by_class']['launch']['sum'] == 14_000
+    assert measured_apis['thread_union_by_class_ns']['launch'] == 12_000
+    assert measured_apis['linked_launches']['count'] == 2
+    assert measured_apis['linked_launches']['sum'] == 12_000
+    assert measured_apis['raw_by_class']['capture_drain']['sum'] == 3_000
+    model = report['modeled_comparison']
+    assert model['attention'] == 'math'
+    assert model['host_issue_seconds_per_linked_launch'] == pytest.approx(6e-6)
+    assert model['original_seconds_per_launch'] == 5e-6
+    assert model['total']['kernel_union_over_roofline'] == pytest.approx(43 / 50)
+    assert model['total']['original_predicted_s'] == pytest.approx(75e-6)
+    assert model['total']['calibrated_predicted_s'] == pytest.approx(90e-6)
+    assert model['total']['estimate_window_minus_calibrated_s'] == pytest.approx(10e-6)
+    assert model['total']['measured_launch_count_predicted_s'] == pytest.approx(50e-6)
+    assert model['phases']['clean']['measured_kernel_union_ns'] == 28_000
+    assert model['phases']['direct']['measured_activity_union_ns'] == 20_000
+    assert model['phases']['direct']['kernel_union_over_roofline'] == pytest.approx(0.5)
+
+
+@pytest.mark.parametrize('mutation', ['missing_kernel', 'unlinked', 'missing_window', 'extra_window',
+                                      'missing_phase', 'missing_launch'])
+def test_comparison_rejects_incomplete_gpu_evidence(comparison_trace, compare, mutation):
+    events = comparison_trace['traceEvents']
+    if mutation == 'missing_kernel':
+        events[:] = [event for event in events if event['cat'] != 'kernel']
+    elif mutation == 'unlinked':
+        events[4]['args']['correlation'] = 8
+    elif mutation == 'missing_window':
+        del events[0]
+    elif mutation == 'extra_window':
+        events.append({**events[0], 'ts': 150})
+    elif mutation == 'missing_phase':
+        del events[8]
+    elif mutation == 'missing_launch':
+        for event in events:
+            if event['name'] in ('cudaLaunchKernel', 'cuLaunchKernel'):
+                event['name'] = 'cudaOther'
+    report = compare()
+    assert report['status'] in ('degraded', 'unavailable')
+    assert report['reason']
+    assert report['modeled_comparison'] is None
+
+
+@pytest.mark.parametrize('args', [
+    {'backend': 'flash'}, {'backend': 'unknown'}, {'linked_calls': 0}, {'root_calls': 2},
+])
+def test_comparison_requires_all_attention_calls_to_have_linked_supported_backend(compare, args):
+    report = compare(**args)
+    assert report['status'] == 'unavailable'
+    assert report['measured']['busy_ns'] == 48_000
+    assert report['modeled_comparison'] is None
+
+
+def test_comparison_requires_ordinary_cuda_events(compare):
+    report = compare(cuda_median=0)
+    assert report['status'] == 'unavailable'
+    assert report['measured']['estimate_window_over_ordinary_cuda_event_median'] is None
+    assert report['modeled_comparison'] is None
+
+
+def test_comparison_has_no_gpu_claim_on_cpu(compare):
+    report = compare(is_cuda=False)
+    assert report['status'] == 'unavailable'
+    assert report['measured'] is None
+    assert report['modeled_comparison'] is None
+
+
+@pytest.mark.parametrize('case', CASES)
+def test_calibration_toy_cli_preserves_artifacts_and_replay_counts(tmp_path, case):
+    import hashlib
+    from pathlib import Path
+
+    from test_gpu_diagnostics import ROOT, read_json
+
+    output = tmp_path / case
+    run = cli('calibrate', '--toy', '--case', case, '--output', output, '--warmup', 1, '--repeats', 1)
+    assert run.returncode == 0, run.stderr
+    manifest = read_json(output / 'manifest.json')
+    result = read_json(output / 'result.json')
+    comparison = read_json(output / 'comparison.json')
+    summary = read_json(output / 'trace-summary.json')
+    assert manifest['command'] == result['command'] == 'calibrate'
+    assert manifest['runtime']['device'] == 'cpu'
+    assert manifest['model_state']['sha256'] == result['model_state_sha256_after']
+    assert manifest['options'] == dict(case=case, warmup=1, repeats=1)
+    assert result['status'] == 'complete'
+    assert result['calibration']['ordinary_timing']['warmup_discarded'] == 1
+    assert len(result['calibration']['ordinary_timing']['host_ms']) == 1
+    assert result['calibration']['ordinary_timing']['cuda_event_ms'] == []
+    assert summary['status'] == comparison['status'] == 'unavailable'
+    assert comparison['measured'] is None
+    assert comparison['modeled_comparison'] is None
+    assert comparison['model_mfu']['needed'] is None
+    assert comparison['model_mfu']['dense_executed'] is None
+    assert summary['input']['sha256'] == comparison['input_sha256']['trace.json']
+    assert set(comparison['input_sha256']) == {'manifest.json', 'trace.json', 'profile.txt', 'trace-summary.json'}
+    for filename, digest in comparison['input_sha256'].items():
+        assert hashlib.sha256((output / filename).read_bytes()).hexdigest() == digest
+    assert result['artifacts']['comparison'] == 'comparison.json'
+    for source in ('dust.py', 'scripts/gpu_diagnostics.py', 'scripts/launch_diagnostics.py',
+                   'new_implementation/calibration.py', 'new_implementation/profiling.py',
+                   'scripts/summarize_trace.py', 'new_implementation/trace_summary.py'):
+        assert manifest['source']['files'][source] == hashlib.sha256((ROOT / source).read_bytes()).hexdigest()
+    assert Path(manifest['reproduction_argv'][1]).name == 'gpu_diagnostics.py'
+    assert len(summary['windows']) == 1
+    assert summary['windows'][0]['scope'] == 'estimate_window'
+    assert summary['windows'][0]['duration_ns'] > 0
+
+    trace = read_json(output / 'trace.json')['traceEvents']
+    direct, = [event for event in trace if event.get('cat') == 'user_annotation'
+               and event.get('ph') == 'X' and event['name'] == 'dust/direct']
+    # Each nrep=2 replay runs one attention call per block of the cached suffix.
+    sdpa_calls = sum(event.get('cat') == 'cpu_op' and event.get('ph') == 'X'
+                     and event['name'] == 'aten::scaled_dot_product_attention'
+                     and direct['ts'] <= event['ts'] < direct['ts'] + direct['dur'] for event in trace)
+    assert sdpa_calls == (34 if case in ('hadamard', 'rademacher') else 68)
+
+
+def test_calibration_continues_rng_and_excludes_split_statistics(tmp_path, monkeypatch):
+    import torch
+    import gpu_diagnostics as diagnostics
+
+    draws, estimators = [], []
+
+    class Estimator:
+        def __init__(self, model, settings, seed, *, suffix, multiplex):
+            self.generator = torch.Generator().manual_seed(seed + 3)
+            self.suffix, self.multiplex = suffix, multiplex
+            self.closed = False
+            estimators.append(self)
+
+        def estimate(self, x, y):
+            assert self.measure_split
+            draws.append(torch.rand((), generator=self.generator).item())
+            return {'head': torch.ones(1)}, 1, 1.0
+
+        def close(self):
+            self.closed = True
+
+    monkeypatch.setattr(diagnostics, 'DUST', Estimator)
+    output = tmp_path / 'rng'
+    assert diagnostics.main(['calibrate', '--toy', '--case', 'split', '--output', str(output),
+                             '--seed', '11', '--warmup', '2', '--repeats', '2']) == 0
+    assert draws == torch.rand(5, generator=torch.Generator().manual_seed(14)).tolist()
+    estimator, = estimators
+    assert estimator.suffix and estimator.multiplex is None and estimator.closed
+
+
+def test_calibration_preserves_trace_when_reducer_fails(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    import torch
+    import gpu_diagnostics as diagnostics
+    from test_gpu_diagnostics import read_json
+
+    def profile_estimate(*args, trace_path, **kwargs):
+        trace_path.write_text('truncated Kineto export')
+        return 'partial profiler table', SimpleNamespace(key_averages=lambda: [], events=lambda: ())
+
+    estimator = SimpleNamespace(estimate=lambda x, y: ({'head': torch.ones(1)}, 1, 1.0),
+                                close=lambda: None)
+    monkeypatch.setattr(diagnostics, 'DUST', lambda *args, **kwargs: estimator)
+    monkeypatch.setattr(diagnostics, 'profile_estimate', profile_estimate)
+    output = tmp_path / 'reducer-error'
+    assert diagnostics.main(['calibrate', '--toy', '--case', 'matched', '--output', str(output),
+                             '--warmup', '0', '--repeats', '1']) == 1
+    result = read_json(output / 'result.json')
+    assert result['status'] == 'failed'
+    assert len(result['calibration']['ordinary_timing']['host_ms']) == 1
+    assert result['calibration']['trace_reducer']['returncode'] == 2
+    assert 'Expecting value' in result['calibration']['trace_reducer']['stderr']
+    assert (output / result['artifacts']['trace']).read_text() == 'truncated Kineto export'
+    assert (output / result['artifacts']['table']).read_text() == 'partial profiler table'
+    assert not (output / 'comparison.json').exists()
+
+
+def test_sdpa_evidence_uses_operator_links_to_positive_device_kernels():
+    from types import SimpleNamespace
+
+    import torch
+    from gpu_diagnostics import sdpa_evidence
+
+    device = torch.autograd.DeviceType
+
+    def event(key, kind, *, kernels=(), children=(), count=1):
+        return SimpleNamespace(key=key, device_type=kind, kernels=kernels, cpu_children=children, count=count)
+
+    def metadata(name, duration):
+        return SimpleNamespace(name=name, duration=duration)
+
+    leaf = event('aten::_efficient_attention_forward', device.CPU,
+                 kernels=[metadata('fmha_foo', 1), metadata('orphan', 2)])
+    efficient = event('aten::_scaled_dot_product_efficient_attention', device.CPU, children=[leaf])
+    math = event('aten::_scaled_dot_product_attention_math', device.CPU,
+                 kernels=[metadata('Memcpy DtoH', 1), metadata('zero_duration', 0)])
+    root = event('aten::scaled_dot_product_attention', device.CPU, count=2)
+    events = [efficient, math, leaf, *(event(name, device.CUDA)
+                                      for name in ('fmha_foo', 'Memcpy DtoH', 'zero_duration'))]
+    report = sdpa_evidence([root, efficient, math], events, include_links=True)
+    assert report['observed_backends'] == ['efficient', 'math']
+    assert report['linked_backend_calls'] == {'efficient': 1}
+    assert report['linked_device_names'] == {'efficient': {'fmha_foo': 1}}
