@@ -32,7 +32,8 @@ def check_history(history, records):
 
 def number(record, key, *, positive=False):
     value = record[key]
-    if type(value) not in (int, float) or not math.isfinite(value) or (positive and value <= 0):
+    if (type(value) not in (int, float) or not -sys.float_info.max <= value <= sys.float_info.max
+            or (positive and value <= 0)):
         raise ValueError(f'invalid {key}: {value!r}')
     return value
 
@@ -55,7 +56,26 @@ def check_allocation(previous, new, options, step):
         raise ValueError(f'step {step} violates the allocation minimum or quantum')
 
 
-def check_records(records, case, settings, last_step):
+def check_allocation_measurements(row, active, options):
+    noise = 'allocation_noise' in row
+    if noise != ('allocation_agreement' in row):
+        raise ValueError(f'step {row["step"]} has an incomplete allocation decision')
+    if not noise:
+        return False
+    step = row['step']
+    if not step or not options or not options['interval'] or step % options['interval']:
+        raise ValueError(f'unexpected allocation decision at step {step}')
+    units = unit_counts(active, options['policy'] == 'agreement').keys()
+    for measure, maximum in (('noise', sys.float_info.max), ('agreement', 1)):
+        values = row[f'allocation_{measure}']
+        if not isinstance(values, dict) or values.keys() != units or any(
+            type(value) not in (int, float) or not 0 <= value <= maximum for value in values.values()
+        ):
+            raise ValueError(f'step {step} has invalid allocation {measure}')
+    return True
+
+
+def check_records(records, case, settings, last_step, *, validation_only=False):
     if [row['step'] for row in records] != list(range(last_step + 1)):
         raise ValueError(f'expected complete metrics through step {last_step}')
     config = GPTConfig(**settings['model'])
@@ -65,6 +85,11 @@ def check_records(records, case, settings, last_step):
     check_totals(records[0], totals)
     number(records[0], 'val_loss')
     changes = []
+    elapsed = 0
+    options = case['allocation']
+    if validation_only and 'elapsed_seconds' in records[0]:
+        raise ValueError('step 0 must omit elapsed_seconds')
+    decision = validation_only and check_allocation_measurements(records[0], active, options)
     for row in records[1:]:
         step = row['step']
         evaluates = step == 1 or step % settings['evaluation_interval'] == 0 or step == settings['steps']
@@ -78,6 +103,7 @@ def check_records(records, case, settings, last_step):
             number(row, 'step_gpu_ms', positive=True)
         elif 'step_gpu_ms' in row:
             raise ValueError('CPU toy run contains GPU timing')
+        changed = False
         if 'allocation' in row:
             new = replace(active, **row['allocation'])
             if row['allocation'] != allocation(new):
@@ -86,7 +112,8 @@ def check_records(records, case, settings, last_step):
                 if new != active:
                     raise ValueError('step 1 does not use the expected initial allocation')
             else:
-                check_allocation(active, new, case['allocation'], step)
+                check_allocation(active, new, options, step)
+            changed = new != active
             active = new
             cost = dust_update_cost(active, config, batch=settings['batch_size'])
             changes.append(dict(step=step, **row['allocation']))
@@ -95,6 +122,14 @@ def check_records(records, case, settings, last_step):
         for key in ('flops', 'flops_executed', 'forward_equivalents', 'draws'):
             totals[key] += cost[key]
         check_totals(row, dict(totals, population=cost['population'], direct_forwards=cost['direct_forwards']))
+        if validation_only:
+            current_elapsed = number(row, 'elapsed_seconds')
+            if current_elapsed < max(elapsed, totals['train_seconds']):
+                raise ValueError(f'step {step} has invalid elapsed_seconds')
+            elapsed = current_elapsed
+            if changed != decision:
+                raise ValueError(f'step {step} allocation disagrees with the previous decision')
+            decision = check_allocation_measurements(row, active, options)
     return changes, totals
 
 
@@ -154,7 +189,7 @@ def summarize_metrics(records, result, warmup):
 def validate_result(folder, case, settings, *, test_enabled=True):
     result = json.loads((folder / 'result.json').read_text())
     records = read_records(folder)
-    history, totals = check_records(records, case, settings, settings['steps'])
+    history, totals = check_records(records, case, settings, settings['steps'], validation_only=not test_enabled)
     check_history(result['history'], records)
     check_best(records, result['best_step'], number(result, 'best_val'))
     if test_enabled:

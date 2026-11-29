@@ -172,21 +172,23 @@ def load_data(manifest, directory):
 def bind_manifest(output, manifest):
     path = output / 'manifest.json'
     output.mkdir(parents=True, exist_ok=True)
-    if path.exists():
-        if read_json(path) != manifest:
-            raise ValueError(f'{path}: incompatible manifest')
-        return
-    with tempfile.NamedTemporaryFile(mode='w', dir=output, prefix='.manifest-', delete=False) as stream:
-        pending = Path(stream.name)
-        json.dump(manifest, stream, indent=2, allow_nan=False)
-        stream.write('\n')
-    try:
-        os.link(pending, path)
-    except FileExistsError:
-        if read_json(path) != manifest:
-            raise ValueError(f'{path}: incompatible manifest')
-    finally:
-        pending.unlink()
+    if not path.exists():
+        with tempfile.NamedTemporaryFile(mode='w', dir=output, prefix='.manifest-', delete=False) as stream:
+            pending = Path(stream.name)
+            json.dump(manifest, stream, indent=2, allow_nan=False)
+            stream.write('\n')
+        try:
+            os.link(pending, path)
+        except FileExistsError:
+            pass
+        else:
+            return
+        finally:
+            pending.unlink()
+    existing = read_json(path)
+    matches = fingerprint(existing) == fingerprint(manifest) if manifest['version'] == 2 else existing == manifest
+    if not matches:
+        raise ValueError(f'{path}: incompatible manifest')
 
 
 def prepare_gpu(output, directory):
@@ -292,7 +294,7 @@ def preflight_checkpoint(folder, metadata, training, validation):
     if extra['fingerprint'] != expected:
         raise ValueError('checkpoint configuration or data differs')
     records, prefix = read_metrics_prefix(folder / 'metrics.jsonl', step)
-    changes, totals = check_records(records, case, settings, step)
+    changes, totals = check_records(records, case, settings, step, validation_only=validation_only)
     check_history(extra['history'], records)
     if validation_only:
         if type(state['world']) is not int or type(state['rank']) is not int:
@@ -309,11 +311,9 @@ def check_next_recipe(state, case, last_row, last_allocation):
     base = Recipe(**case['initial_recipe'])
     options, saved = case['allocation'], state['allocator_state']
     decision = 'allocation_noise' in last_row
-    if decision != ('allocation_agreement' in last_row):
-        raise ValueError('checkpoint has an incomplete allocation decision')
     if options is None:
-        if saved is not None or decision:
-            raise ValueError('fixed checkpoint has allocator state or a decision')
+        if saved is not None:
+            raise ValueError('fixed checkpoint has allocator state')
         expected = base
     else:
         allocator = Allocator(base, **{key: value for key, value in options.items()
@@ -321,8 +321,7 @@ def check_next_recipe(state, case, last_row, last_allocation):
         allocator.validate_state(saved)
         allocator.load_state_dict(saved)
         expected = allocator.recipe(base)
-        if decision and (not allocator.interval or state['step'] % allocator.interval
-                         or last_row['allocation_noise'] != allocator.sigmas()
+        if decision and (last_row['allocation_noise'] != allocator.sigmas()
                          or last_row['allocation_agreement'] != allocator.agreement()):
             raise ValueError('checkpoint has an invalid allocation decision')
 

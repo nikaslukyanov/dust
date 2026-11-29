@@ -6,7 +6,11 @@ from pathlib import Path
 import shlex
 import shutil
 import subprocess
+import sys
 import tempfile
+
+if __name__ == '__main__' and '--dry-run' in sys.argv[1:]:
+    sys.dont_write_bytecode = True
 
 from campaign_matrix import DEFAULT_SEEDS, validate_seeds
 
