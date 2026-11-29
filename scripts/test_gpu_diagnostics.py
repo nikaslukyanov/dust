@@ -1,4 +1,5 @@
 from contextlib import contextmanager
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -183,6 +184,8 @@ def test_quality_toy_writes_raw_samples_and_summary(tmp_path):
     assert quality['reference']['autocast_enabled'] is False
     assert quality['reference']['cuda_memory'] is None
     assert 'new_implementation/quality_metrics.py' in manifest['source']['files']
+    planner = 'scripts/campaign_matrix.py'
+    assert manifest['source']['files'][planner] == hashlib.sha256((ROOT / planner).read_bytes()).hexdigest()
     assert quality['fit_by_layer_type']['head']['populations'] == [
         row['analytic_cost']['population_K'] for row in quality['populations']
     ]

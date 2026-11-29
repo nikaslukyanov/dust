@@ -63,7 +63,7 @@ def launch_plan(launch):
     if launch['matrix'] != 'b-pilot':
         raise ValueError('Launch has an unknown campaign matrix')
     plan = selected_plan(False, matrix=launch['matrix'])
-    if launch['seeds'] != plan['seeds']:
+    if fingerprint(launch['seeds']) != fingerprint(plan['seeds']):
         raise ValueError('Launch seeds differ from the plan')
     return plan
 
@@ -399,9 +399,10 @@ def run_seed(output, manifest, entry, rows, runtime):
 
 
 def run_campaign(args):
-    torch.set_float32_matmul_precision('high')
     if args.toy:
         os.environ['CUDA_VISIBLE_DEVICES'] = ''
+    torch.set_float32_matmul_precision('high')
+    if args.toy:
         manifest = selected_plan(True, args.seeds, args.steps, args.checkpoint_interval, matrix=args.matrix)
         runtime = actual_runtime(True, pilot=manifest['version'] == 2)
         rows, data = load_data(manifest, None)

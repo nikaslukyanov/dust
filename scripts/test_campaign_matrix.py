@@ -97,6 +97,9 @@ def test_b_pilot_counts_floors_and_matches(toy, labels, direct_budgets, recipes)
     fixed = [case for case in plan['cases'] if case['allocation'] is None]
     assert len(fixed) == 4
     stock = toy_recipe(scale=2) if toy else recipe('1M', 256)
+    toy_fixed_draws = 104
+    gpu_fixed_draws = 1360
+    non_direct = toy_fixed_draws if toy else gpu_fixed_draws
     group_totals = []
     for index, (case, (writers, hubs, embedding)) in enumerate(zip(fixed, recipes)):
         start = Recipe(**case['initial_recipe'])
@@ -109,9 +112,6 @@ def test_b_pilot_counts_floors_and_matches(toy, labels, direct_budgets, recipes)
         direct_k = direct_budgets[index // 2]
         assert sum(counts) == case['direct_k'] == direct_k
         assert case['budget_label'] == labels[index // 2]
-        toy_fixed_draws = 104
-        gpu_fixed_draws = 1360
-        non_direct = toy_fixed_draws if toy else gpu_fixed_draws
         assert case['total_draws'] == direct_k + non_direct
         cost = dust_update_cost(start, GPTConfig(**settings['model']), batch=settings['batch_size'])
         assert (cost['population'], cost['draws']) == (direct_k, direct_k + non_direct)
@@ -146,3 +146,10 @@ def test_campaign_plan_rejects_unknown_names(name):
 def test_legacy_default_plan_serialization(args, c0c2cc5_stdout_sha256):
     output = subprocess.check_output([sys.executable, '-B', 'scripts/ab_experiment.py', 'plan', *args], cwd=ROOT)
     assert hashlib.sha256(output).hexdigest() == c0c2cc5_stdout_sha256
+
+
+def test_standalone_planner_imports_outside_the_checkout(tmp_path, monkeypatch):
+    monkeypatch.setenv('PYTHONPATH', str(ROOT / 'scripts'))
+    command = 'from campaign_matrix import campaign_plan; print(campaign_plan("b-pilot")["seeds"])'
+    output = subprocess.check_output([sys.executable, '-B', '-c', command], cwd=tmp_path, text=True)
+    assert output == '[81, 82]\n'

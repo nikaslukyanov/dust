@@ -41,7 +41,7 @@ POPULATIONS = (256, 1024, 4096, 16384)
 SOURCE_FILES = (
     'dust.py', 'model.py', 'requirements.txt',
     *(f'scripts/{name}.py' for name in
-      ('ab_experiment', 'ab_results', 'check_baseline_results', 'gpu_diagnostics', 'verify_data')),
+      ('ab_experiment', 'ab_results', 'campaign_matrix', 'check_baseline_results', 'gpu_diagnostics', 'verify_data')),
     *(f'new_implementation/{name}.py' for name in
       ('accounting', 'allocation', 'checkpoint', 'gradient_check', 'groups', 'multiplexing',
        'profiling', 'quality_metrics', 'roofline', 'run_metrics', 'toy', 'tracking')),
