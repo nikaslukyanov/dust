@@ -455,6 +455,11 @@ Method order rotates across seeds. Timing covers reseeding, error estimation, re
 normalization. Each timing summary includes p10, median, p90, and range. Compare timing spreads
 alongside the separate clean capture cost.
 
+The frozen pilot completed on one L40S with all 180 planned cells and 2,880 retained estimates.
+The evidence archive includes the original receipts, per-seed observations, and paired quality
+and timing summaries. C learning-rate and training comparisons remain open.
+[L40S pilot archive](results/multiplex-pilot-verification/README.md)
+
 Each cell reports signed per-matrix cosines, equal-matrix means within the block and each group,
 and the historical concatenated group cosine for comparison. A cosine with a zero-norm operand
 is null. Empirical bias compares the finite-seed mean with the reference. The matrix statistics

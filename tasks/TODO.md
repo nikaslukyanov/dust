@@ -82,8 +82,8 @@ covers the first two items below in one go.
 - [x] **(GPU) Track 2 (B):** fixed, adaptive, and matched measurement cases completed at equal
       draw budgets for seeds 42, 43, and 44. [Results and audit](../results/ab-three-seed/README.md).
       Smaller budgets and the interval sweep remain open.
-- [ ] **Track 3 (C) on GPU:** run the [two-group diagnostic](../README.md#two-group-multiplexing-diagnostics)
-      on the real model with bf16 and a σ sweep. *For:* decides if C is worth training.
+- [x] **Track 3 (C) on GPU:** the frozen bf16 σ sweep completed on the real model.
+      [L40S pilot archive](../results/multiplex-pilot-verification/README.md)
 - The remaining GPU work is tracked under multiplexing, distributed validation, and the
   10M-token follow-up in [REMAINING.md](REMAINING.md).
 
@@ -517,9 +517,9 @@ separate out each group's individual effect afterward.
     tolerates a larger σ. CPU runs are fp32 and cannot show this.
   - Toy training, 20 steps, one seed, untuned — plumbing check: C reaches 2.28 (Hadamard) / 2.14
     (Rademacher) best val against 1.98 for A, at 27% fewer forward-equivalents.
-- [ ] **(GPU) Experiment, GPU half.** Run the [two-group diagnostic](../README.md#two-group-multiplexing-diagnostics)
-      on one L40S with the initialized and 1M-trained model states. Compare quality at matched suffix
-      work for blocks 0, 3, and 6 across the pilot σ sweep.
+- [x] **(GPU) Experiment, GPU half.** The one-L40S diagnostic compared frozen initialized and
+      1M-backprop states at matched suffix work for blocks 0, 3, and 6 across the pilot σ sweep.
+      [Job 14168436 archive](../results/multiplex-pilot-verification/README.md)
 - [ ] **Higher code rate** — untested variants that test more directions per pass: 3 groups on all of
       H4's columns (rate 3/4, cross-curvature aliasing back); adding the block's hub as a third group;
       groups from the adjacent block.
