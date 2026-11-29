@@ -1,0 +1,13 @@
+JobID|State|ExitCode|Elapsed|Start|End|NodeList|AllocCPUS|AllocTRES
+14168031|COMPLETED|0:0|00:02:22|2026-11-29T01:19:17|2026-11-29T01:21:39|ins075|4|billing=4,cpu=4,mem=16G,node=1
+14168031.batch|COMPLETED|0:0|00:02:22|2026-11-29T01:19:17|2026-11-29T01:21:39|ins075|4|cpu=4,mem=16G,node=1
+14168031.extern|COMPLETED|0:0|00:02:22|2026-11-29T01:19:17|2026-11-29T01:21:39|ins075|4|billing=4,cpu=4,mem=16G,node=1
+14168032|COMPLETED|0:0|00:24:50|2026-11-29T01:22:27|2026-11-29T01:47:17|ins059|8|billing=8,cpu=8,gres/gpu:l40s=1,gres/gpu=1,mem=32G,node=1
+14168032.batch|COMPLETED|0:0|00:24:50|2026-11-29T01:22:27|2026-11-29T01:47:17|ins059|8|cpu=8,gres/gpu:l40s=1,gres/gpu=1,mem=32G,node=1
+14168032.extern|COMPLETED|0:0|00:24:50|2026-11-29T01:22:27|2026-11-29T01:47:17|ins059|8|billing=8,cpu=8,gres/gpu:l40s=1,gres/gpu=1,mem=32G,node=1
+14168033|COMPLETED|0:0|00:24:33|2026-11-29T01:35:26|2026-11-29T01:59:59|ins039|8|billing=8,cpu=8,gres/gpu:l40s=1,gres/gpu=1,mem=32G,node=1
+14168033.batch|COMPLETED|0:0|00:24:33|2026-11-29T01:35:26|2026-11-29T01:59:59|ins039|8|cpu=8,gres/gpu:l40s=1,gres/gpu=1,mem=32G,node=1
+14168033.extern|COMPLETED|0:0|00:24:33|2026-11-29T01:35:26|2026-11-29T01:59:59|ins039|8|billing=8,cpu=8,gres/gpu:l40s=1,gres/gpu=1,mem=32G,node=1
+14168436|COMPLETED|0:0|00:25:39|2026-11-29T01:47:17|2026-11-29T02:12:56|ins059|12|billing=12,cpu=12,gres/gpu:l40s=1,gres/gpu=1,mem=64G,node=1
+14168436.batch|COMPLETED|0:0|00:25:39|2026-11-29T01:47:17|2026-11-29T02:12:56|ins059|12|cpu=12,gres/gpu:l40s=1,gres/gpu=1,mem=64G,node=1
+14168436.extern|COMPLETED|0:0|00:25:39|2026-11-29T01:47:17|2026-11-29T02:12:56|ins059|12|billing=12,cpu=12,gres/gpu:l40s=1,gres/gpu=1,mem=64G,node=1
