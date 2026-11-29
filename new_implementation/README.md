@@ -42,6 +42,11 @@ Two consequences drive everything in this folder:
   (compute / bandwidth / launch) and the best-case MFU; plus `mfu()` and `amdahl()` for measured
   numbers. `python roofline.py --population 256 [--attention math] [--full-replay] [--json]`.
   `test_roofline.py` pins its matmul FLOPs to a real `DUST.estimate` under `FlopCounterMode`.
+  The stock CLI reports a fixed update. See [the Python API](#model-estimate-costs) for split
+  measurement, coded passes, and estimate scope.
+- **`trace_summary.py`** reduces exported Kineto activity to per-device GPU interval unions and
+  attributes the activity to the issuing CUDA API's phase. See the
+  [offline CLI and timing scopes](../README.md#offline-profile-analysis).
 - **`profiling.py`** — the **torch.profiler harness**: the per-op / per-phase table and a Perfetto
   trace, plus a double-batch test that says whether the step is GPU-bound or launch-bound before we
   trust any savings number.
@@ -101,6 +106,38 @@ Two consequences drive everything in this folder:
 - **`test_*.py`** — CPU tests (pytest): `python -m pytest new_implementation/` from the repo root.
   Each checks against an independent truth (an uninterrupted run, finite differences, a known
   curve) on a tiny model, so they need no GPU and run in seconds.
+
+## Model estimate costs
+
+Run this example from the repository root with PyTorch installed. All four reports use the
+same toy recipe and batch size.
+
+```bash
+PYTHONPATH=new_implementation python3 - <<'PYTHON'
+from new_implementation.roofline import format_report, roofline
+from new_implementation.toy import TOY_CONFIG, toy_recipe
+
+recipe = toy_recipe(scale=2)
+settings = dict(batch=2, scope='estimate')
+fixed = roofline(recipe, TOY_CONFIG, **settings)
+split = roofline(recipe, TOY_CONFIG, split=True, **settings)
+hadamard = roofline(recipe, TOY_CONFIG, multiplex='hadamard', **settings)
+rademacher = roofline(recipe, TOY_CONFIG, multiplex='rademacher', **settings)
+for report in (fixed, split, hadamard, rademacher):
+    print(format_report(report))
+PYTHON
+```
+
+`split=True` models the paired halves in B, including their extra reassemblies and statistics
+arithmetic. Each coded mode charges C's shared suffix forward once per chunk and counts the
+noise fields, centering, and reassembly. Combining split measurement and coding is pending
+with Track D.
+
+The estimate scope ends at the train-loss readout, before optimizer apply. Both scopes exclude
+communication, the split statistics host readout, and Python allocator decisions. Bytes are
+analytic logical operand traffic and kernel counts are approximate. At `nrep=1` the inherited
+ledger counts singleton noise contractions as matmul FLOPs. PyTorch can lower them to
+elementwise multiplies. See the [native CPU checks](../results/profile-calibration-verification/README.md#independent-checks).
 
 ## What changed in the original code
 

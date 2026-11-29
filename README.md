@@ -260,6 +260,34 @@ a new directory. The full population sweep and comparisons with the paper remain
 See the [verification record](results/gpu-diagnostics-verification/README.md) for completed CPU
 and L40S checks, the reporting fixes, and the remaining scientific experiments.
 
+## Offline profile analysis
+
+Summarize an existing Kineto JSON or gzip export from the repository root. Use a new output path
+in an existing directory. The command uses only the Python standard library.
+
+```bash
+python3 -S scripts/summarize_trace.py --kineto path/to/trace.json.gz --output path/to/new-summary.json
+```
+
+Each device's busy time is the union of observed kernel, copy, and memset intervals, clipped
+to the estimate window. The union counts overlapping time once. An elapsed span includes
+intervening gaps. Raw counts and duration sums use the full source records. The phase comes
+from the canonical issuing CUDA API and its enclosing host annotation. A runtime call owns
+the activity when its driver calls are nested within it on the same thread.
+
+Read the capture and window `status` and `reasons` together with each device's `reasons`.
+A window is `complete` when no issues are recorded, `degraded` when issues accompany observed
+activity, or `unavailable` when no device rows are present. A device needs positive kernel time
+for total idle. Total idle is unavailable across a window if overlapping GPU work was issued
+outside it or a contained issuer's positive-duration work runs wholly outside it. A legacy trace without a `dust/estimate` window can show activity unions
+and gaps inside the observed envelope. Leading, trailing, and total idle are unavailable.
+These gaps show when the trace records no GPU work. Their cause requires further evidence.
+
+Use the [detailed roofline Python API](new_implementation/README.md#model-estimate-costs) to
+model fixed, split-measurement, and coded estimates. The offline work has CPU and archival
+verification. Matched GPU captures, production NVTX and Nsight Systems timelines, and measured
+roofline calibration remain pending. See the [verification record](results/profile-calibration-verification/README.md).
+
 ## Outputs
 
 Each run saves its configuration, metrics, a validation-selected `best.pt`, and

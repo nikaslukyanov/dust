@@ -118,7 +118,8 @@ metric. The new GPU sweep has three seeds and one repetition per seed; the SDPA 
       median/p10/p90 (`accounting.py`), analytic FLOPs / forward-equivalents checked against
       `FlopCounterMode`, roofline + MFU + Amdahl (`roofline.py`), launch-bound test, gradient cosine /
       bias / variance vs backprop (`gradient_check.py`), per-step `metrics.jsonl` + `compare_runs.py`,
-      W&B (`tracking.py`). Planned, not built: nsys + NVTX timeline, Nsight Compute.
+      W&B (`tracking.py`). Include the offline Kineto reducer and detailed B/C roofline ledgers.
+      Production NVTX and Nsight Systems timelines and measured calibration remain pending.
 - [ ] **Project links** — GitHub: <https://github.com/nikaslukyanov/dust> (check graders can open it).
       Online W&B publication is excluded by the user's 2026-11-28 decision; link saved metrics and plots.
 
@@ -135,8 +136,8 @@ metric. The new GPU sweep has three seeds and one repetition per seed; the SDPA 
 - [~] **(GPU) Profiling / baseline analysis** — limiting resource per phase. Measured now: the
       `phase_seconds` breakdown and peak training memory 6.63 GiB. All three new launch-bound
       checks report GPU-bound. The L40S roofline is implemented; its bandwidth and kernel conclusions
-      remain predictions. **Still needed:** `torch.profiler` table/trace, actual SDPA kernel,
-      and calibrated MFU. See `ANALYSIS.md`; timing alone does not establish which kernel ran.
+      remain predictions. The offline reducer and B/C ledgers are verified. Matched estimate
+      captures, the baseline's observed SDPA kernel, and calibrated MFU remain pending.
 - [x] **First optimization status** — GPU result for Track 1: cached suffix cuts median step time
       13.54% ± 0.13 percentage points across three seeds (mean step medians 9.273 → 8.018 s).
       Mean test loss: 6.06783 vs 6.06719; **no** peak-memory saving. GPU trajectories are not
@@ -385,11 +386,11 @@ more draws to the groups whose estimate is least reliable.
   - **`agreement`** (gradient agreement / the norm test): draws ∝ noise² ÷ signal², which brings every
     unit to the same cosine between its two half-population estimates. Scale-free, so it also
     reallocates the `hubs`.
-- [x] **Free measurement hook** — `DUST.direct_errors(split=True)` sums the draw chunks it already
-      runs into two halves; `split_statistics()` turns them into per-draw variance, squared gradient
-      norm and the half-to-half cosine. No extra forward pass, the gradient estimate is bit-identical,
-      one host sync per step and none inside the draw loops (lessons L3). Cost: two extra
-      error-times-input products per measured layer per step (not yet in `roofline.py`).
+- [x] **Split measurement hook.** `DUST.direct_errors(split=True)` sums the draw chunks it already
+      runs into two halves. `split_statistics()` reports per-draw variance, squared gradient norm,
+      and half-to-half cosine. The hook adds no forward pass and leaves the gradient estimate
+      bit-identical. Reading the statistics adds one host sync after the draw loops. The
+      `roofline(..., split=True)` ledger includes the extra reassemblies and statistics arithmetic.
 - [x] **Integrated** into `dust.train()` (`allocation=...`; CLI `--adaptive`,
       `--allocation-policy/-interval/-budget/-objective`). Allocator state is in the checkpoint; resume
       refuses changed options. `metrics.jsonl` logs each new `allocation` plus the `allocation_noise`
@@ -498,8 +499,11 @@ separate out each group's individual effect afterward.
 - [ ] **Higher code rate** — untested variants that test more directions per pass: 3 groups on all of
       H4's columns (rate 3/4, cross-curvature aliasing back); adding the block's hub as a third group;
       groups from the adjacent block.
-- Not done: a learning-rate retune for C (Hadamard estimates are not shrunk by the (1 − 1/nrep)
-  centering factor, so the same lr is a bigger step); `roofline.py` does not model the shared passes.
+- [x] **Detailed coded cost.** `roofline(..., multiplex='hadamard')` and
+      `roofline(..., multiplex='rademacher')` charge shared passes once and include coded estimator
+      overhead. Native CPU counters verified the ledger. GPU calibration remains pending.
+- [ ] **Learning-rate retune for C.** Hadamard estimates omit the stock (1 − 1/nrep) centering
+      factor, so the same learning rate gives a larger step.
 
 ## Track D — combine B and C — todo
 
@@ -532,9 +536,12 @@ these are the refinements the lectures call for, grouped by file.
       relu², the fp32 logit cap every draw, norms, residual ops); weights are <1% of bytes, so they
       are not "re-streamed like decode". With the `math` attention kernel it is 8.2 s, dominated by
       the materialised [T, T] scores.
-- [ ] **(GPU) roofline calibration.** L40S added (2026-11-18). Check which SDPA kernel runs; calibrate the per-launch latency
-      from a trace; compare predicted vs measured per-phase time; split measured step time into kernel
-      compute / HBM / launch / other and feed the measured fractions to `amdahl()`.
+- [x] **Offline B/C estimate ledgers.** Compare fixed, split, and coded estimates with the
+      [roofline Python API](../new_implementation/README.md#model-estimate-costs). Native CPU matmul,
+      reassembly, and noise counters checked the detailed costs. Split plus coding remains part of D.
+- [ ] **(GPU) Roofline calibration.** Capture matched fixed, split, and coded estimates on L40S.
+      Identify the SDPA kernel and compare predicted and observed phase times. Measure launch
+      latency and validate time fractions before using them in `amdahl()`.
 - [x] **Account for local attention baseline recomputes.** Implemented and verified on CPU.
       Native math SDPA confirmed the missing baseline work in `DUST.local_errors`; the L40S trace
       contains 32 such calls. Each eligible group/layer now charges `draws + world` attention forwards.
@@ -547,10 +554,13 @@ these are the refinements the lectures call for, grouped by file.
       and the remaining limits of the analytic estimate. Native SDPA, real interruption/resume,
       rejected checkpoint preservation, and historical summaries passed. No new GPU campaign is required for this
       arithmetic correction; GPU roofline calibration and population experiments remain open.
-- [ ] **profiling — actually see the launch overhead.** Read the trace *gaps*, not just the per-op
-      table (GPU-idle gap per step, mean-kernel-vs-gap "thin comb" test); add an nsys timeline with NVTX
-      region labels; add a graph-break / compiled-region counter for the compiled path; run Nsight
-      Compute on a kernel only once it's confirmed GPU-bound.
+- [x] **Offline Kineto trace reduction.** Summarize GPU activity unions, observed idle gaps, and
+      issuing phases. Per-window status records incomplete kernel evidence and invalid ownership.
+      See the [verification record](../results/profile-calibration-verification/README.md).
+- [ ] **(GPU) Launch-overhead investigation.** Add production NVTX ranges and a Nsight Systems
+      timeline. Use the timeline to investigate the causes of idle gaps. Add a graph-break or
+      compiled-region counter for the compiled path. Use Nsight Compute where a confirmed
+      GPU bottleneck warrants it and the tool is available.
 - [ ] **gradient_check — fair reference + a cost axis.** Reference under normal-grad FP32, DUST estimate
       under `inference_mode` (not the same memory profile — note it); fold a cost axis into the
       quality-vs-population curve; judge variants by steps/s **and** time-to-target, not step time alone.
