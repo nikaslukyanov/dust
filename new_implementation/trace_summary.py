@@ -55,6 +55,7 @@ class Api:
     domain: str
     name: str
     correlation: int | None
+    return_value: int | None = None
 
 
 @dataclass(frozen=True)
@@ -287,12 +288,21 @@ def _final_device_drain(window, annotations, apis, rows, issuers):
     if not candidates:
         return dict(evidence, reason='missing_positive_device_sync_in_drain_annotation')
 
-    marker, api = max(candidates, key=lambda pair: (pair[1].end, pair[0].start))
-    reason = None
-    if submission_end is not None and marker.start < submission_end:
-        reason = 'drain_precedes_end_of_work_submission'
-    elif activity_end is not None and api.end < activity_end:
-        reason = 'drain_precedes_end_of_device_activity'
+    def timing_reason(marker, api):
+        if submission_end is not None and marker.start < submission_end:
+            return 'drain_precedes_end_of_work_submission'
+        if activity_end is not None and api.end < activity_end:
+            return 'drain_precedes_end_of_device_activity'
+        return None
+
+    possible_drains = [(marker, api) for marker, api in candidates if api.return_value in (None, 0)]
+    confirmed_drains = [(marker, api) for marker, api in possible_drains
+                        if api.return_value == 0 and timing_reason(marker, api) is None]
+    marker, api = max(confirmed_drains or possible_drains or candidates,
+                      key=lambda pair: (pair[1].end, pair[0].start))
+    reason = 'device_sync_failed' if api.return_value not in (None, 0) else timing_reason(marker, api)
+    if api.return_value is not None:
+        evidence['api_return_value'] = api.return_value
     return dict(evidence, reason=reason, host_process=api.process, host_thread=api.thread,
                 annotation_row=marker.row, annotation_boundary_ns=[marker.start, marker.end],
                 api_row=api.row, api_name=api.name, api_correlation=api.correlation,
