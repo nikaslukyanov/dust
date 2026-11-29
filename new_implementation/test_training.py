@@ -11,6 +11,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 import torch
@@ -180,18 +181,51 @@ def test_resume_after_a_crash_matches_an_uninterrupted_run(tmp_path, monkeypatch
     straight = json.loads((tmp_path / 'straight' / 'result.json').read_text())
 
     assert untimed(records(tmp_path / 'crashed')) == untimed(records(tmp_path / 'straight'))
-    assert same_weights(final_state(tmp_path / 'crashed')['model'], final_state(tmp_path / 'straight')['model'])
+    resumed_state, straight_state = final_state(tmp_path / 'crashed'), final_state(tmp_path / 'straight')
+    assert same_weights(resumed_state['model'], straight_state['model'])
+    assert torch.equal(resumed_state['generator'], straight_state['generator'])
+    accounting_version = straight_state['extra'].get('accounting_version')
+    assert accounting_version
+    assert resumed_state['extra']['accounting_version'] == accounting_version
     assert (result['best_val'], result['best_step'], result['test_at_best_val']) == \
         (straight['best_val'], straight['best_step'], straight['test_at_best_val'])
     assert untimed(result['history']) == untimed(straight['history'])
 
 
-def test_resume_refuses_a_different_run(tmp_path):
+@pytest.mark.parametrize('accounting_version', [None, 'unknown'], ids=['missing', 'unknown'])
+def test_resume_refuses_incompatible_accounting_without_writes(tmp_path, monkeypatch, accounting_version):
+    output = tmp_path / 'run'
+    run(output, steps=2, checkpoint_interval=2, metadata={'name': 'original'})
+    state = final_state(output)
+    if accounting_version is None:
+        state['extra'].pop('accounting_version', None)
+    else:
+        state['extra']['accounting_version'] = accounting_version
+    torch.save(state, output / 'state.pt')
+    # Simulate an uncheckpointed step so a premature rewind would change the metric bytes.
+    with (output / 'metrics.jsonl').open('a') as stream:
+        stream.write(json.dumps({'step': 3}) + '\n')
+    original_files = {path.name: path.read_bytes() for path in output.iterdir()}
+    tracker = Mock()
+    monkeypatch.setattr(dust, 'WandbLogger', tracker)
+
+    with pytest.raises(ValueError, match='original source snapshot'):
+        run(output, steps=3, resume=True, wandb={'project': 'example'}, metadata={'name': 'resume'})
+
+    tracker.assert_not_called()
+    assert {path.name: path.read_bytes() for path in output.iterdir()} == original_files
+
+
+def test_resume_refuses_a_different_run(tmp_path, monkeypatch):
     run(tmp_path / 'run', steps=2, checkpoint_interval=2)
     training, validation, testing = DATA
+    tracker = Mock()
+    monkeypatch.setattr(dust, 'WandbLogger', tracker)
     with pytest.raises(ValueError, match='seed'):
         dust.train(TOY_CONFIG, toy_recipe(), training, validation, testing, tmp_path / 'run', steps=4,
-                   eval_interval=2, seed=7, device=CPU, resume=True, echo=lambda _: None)
+                   eval_interval=2, seed=7, device=CPU, resume=True, echo=lambda _: None,
+                   wandb={'project': 'example'})
+    tracker.assert_not_called()
     with pytest.raises(ValueError, match='recipe'):
         dust.train(TOY_CONFIG, toy_recipe(lr=0.1), training, validation, testing, tmp_path / 'run', steps=4,
                    eval_interval=2, device=CPU, resume=True, echo=lambda _: None)

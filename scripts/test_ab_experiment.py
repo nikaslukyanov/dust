@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 import pytest
+import torch
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -243,6 +244,29 @@ def test_unsealed_result_recovers_from_the_checkpoint(tmp_path, finished_toy):
     assert recovered['history'] == original['history']
     assert recovered['test_at_best_val'] == original['test_at_best_val']
     assert summary(out)['seeds'][0]['cases']['fixed']['metrics']['draws'] == 860
+
+
+@pytest.mark.parametrize('accounting_version', [None, 'unknown'], ids=['missing', 'unknown'])
+def test_rejects_incompatible_accounting_before_rewinding(tmp_path, finished_toy, accounting_version):
+    out = tmp_path / 'interrupted'
+    shutil.copytree(finished_toy, out)
+    case = out / 'seed-42/fixed'
+    (case / 'complete.json').unlink()
+    checkpoint = case / 'state.pt'
+    state = torch.load(checkpoint, weights_only=True)
+    if accounting_version is None:
+        state['extra'].pop('accounting_version', None)
+    else:
+        state['extra']['accounting_version'] = accounting_version
+    torch.save(state, checkpoint)
+    with (case / 'metrics.jsonl').open('a') as stream:
+        stream.write('{"step":')
+    before = {path.name: path.read_bytes() for path in case.iterdir()}
+
+    call = run_toy(out)
+    assert call.returncode == 2, call.stdout + call.stderr
+    assert 'original source snapshot' in call.stderr
+    assert {path.name: path.read_bytes() for path in case.iterdir()} == before
 
 
 def test_recovers_a_final_checkpoint_with_a_torn_tail(tmp_path, finished_toy):

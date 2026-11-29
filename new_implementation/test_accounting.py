@@ -1,19 +1,10 @@
-"""Checks for accounting.py, on CPU.
+"""Check analytic forward and local attention FLOPs against DUST.estimate on CPU.
 
-The core check runs a real DUST.estimate under torch's FlopCounterMode and requires analytic_cost's
-forward FLOPs to equal what PyTorch executed. CPU SDPA reports no FLOPs, so the model's attention is
-swapped for an explicit-matmul version that computes the same outputs (asserted) and is counted.
-
-What analytic_cost covers and how it is checked:
-- clean pass, direct draws (writers, hidden, hubs, embedding) and the 16 scalar forwards: exactly,
-  against the FLOPs FlopCounterMode attributes to the transformer blocks and lm_head;
-- head slab and attention-internal draws: not model-module matmuls, so checked by formula only.
-Attention is counted 'needed' (causal + window keys) and 'executed' (all keys, as the dense masked
-kernel runs). The executed count must equal FlopCounterMode exactly on full and sliding windows; the
-needed count is checked against a brute-force count of the mask.
-
-Run: python -m pytest new_implementation/test_accounting.py
+The transformer forward check substitutes explicit matmuls for SDPA because the default CPU backend
+doesn't report its FLOPs. The local attention check counts native SDPA with the math backend and
+excludes the score, credit, and weight-gradient contractions. The needed count uses the model's mask.
 """
+from collections import Counter
 import re
 import statistics
 import sys
@@ -22,16 +13,19 @@ from pathlib import Path
 
 import pytest
 import torch
+from torch.nn.attention import SDPBackend, sdpa_kernel
 from torch.utils.flop_counter import FlopCounterMode
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import accounting as acc  # noqa: E402  (imports after the sys.path shim above)
+import dust  # noqa: E402
 import model as model_module  # noqa: E402
 from dust import DUST, Recipe, make_model, recipe  # noqa: E402
 from groups import population  # noqa: E402
-from model import GPTConfig, has_ve  # noqa: E402
+from model import GPTConfig  # noqa: E402
+from roofline import update_ops  # noqa: E402
 
 FULL_WINDOWS = GPTConfig(sequence_len=64, n_layer=4, n_head=4, n_kv_head=4, n_embd=64, window_pattern='L')
 SLIDING = GPTConfig(sequence_len=64, n_layer=4, n_head=4, n_kv_head=4, n_embd=64)  # SSSL, as shipped
@@ -108,6 +102,79 @@ def test_wrong_suffix_mode_is_caught(counted_attention):
     assert executed_forward_flops(FULL_WINDOWS, settings, suffix=False) != predicted_forward_flops(cached)
 
 
+@pytest.mark.parametrize('config,suffix', [(SLIDING, True), (FULL_WINDOWS, False)])
+@pytest.mark.parametrize('world,expected_batches', [
+    (1, dict(q=20, v=36, gate=10, k=20, ve=10)),
+    (2, dict(q=12, v=20, gate=6, k=12, ve=6)),
+])
+def test_executed_local_attention_matches_native_sdpa(monkeypatch, config, suffix, world, expected_batches):
+    batch = 2
+    settings = Recipe(
+        writers=[4] * 4, hidden=[4] * 4, hubs=[4] * 4, embedding=4, head=64,
+        local=dict(q=4, v=8, gate=4, k=4, ve=4), nrep=2, lr=0.1, momentum=0.9,
+    )
+    model = make_model(config, torch.device('cpu'), seed=0)
+    estimator = DUST(model, settings, world=world, suffix=suffix)
+    counter = FlopCounterMode(display=False)
+    totals = Counter()
+    original_local = estimator.local_errors
+    kind = None
+
+    def local_errors(group, *args, **kwargs):
+        nonlocal kind
+        kind = group
+        try:
+            return original_local(group, *args, **kwargs)
+        finally:
+            kind = None
+
+    def counted(native_attention):
+        def attention(*args, **kwargs):
+            before = counter.get_total_flops()
+            result = native_attention(*args, **kwargs)
+            totals[kind] += counter.get_total_flops() - before
+            return result
+        return attention
+
+    monkeypatch.setattr(estimator, 'local_errors', local_errors)
+    monkeypatch.setattr(model_module, 'attention', counted(model_module.attention))
+    monkeypatch.setattr(dust, 'attention', counted(dust.attention))
+    try:
+        with sdpa_kernel(SDPBackend.MATH), counter:
+            estimator.estimate(*tokens(config, batch=batch))
+    finally:
+        estimator.close()
+
+    roof = update_ops(settings, config, world=world, batch=batch, suffix=suffix)
+    assert totals.pop(None) == sum(
+        op.flops for phase, ledger in roof.items() if phase != 'local'
+        for op in ledger.ops.values() if op.kind == 'attention'
+    )
+    # Two dense matmuls on a 2-by-64-token batch at width 64 cost 2,097,152 FLOPs.
+    assert totals == {group: batches * 2_097_152 for group, batches in expected_batches.items()}
+    assert sum(totals.values()) == roof['local'].ops['attention (efficient) (local)'].flops
+
+    cost = acc.analytic_cost(settings, config, world=world, batch=batch, suffix=suffix, count='executed')
+    assert {group: cost.flops_per_group[group] / world for group in totals} == totals
+
+
+@pytest.mark.parametrize('config', [FULL_WINDOWS, SLIDING], ids=['full-windows', 'sliding'])
+def test_needed_local_attention_counts_allowed_pairs(config):
+    batch = 2
+    settings = tiny_recipe()
+    model = make_model(config, torch.device('cpu'), seed=0)
+    positions = range(config.sequence_len)
+    pairs = [sum(0 <= query - key <= window for query in positions for key in positions)
+             for window, _ in model.window_sizes]
+    expected = {}
+    for group, draws in settings.local.items():
+        allowed = sum(count for layer, count in enumerate(pairs)
+                      if group not in ('gate', 've') or str(layer) in model.value_embeds)
+        expected[group] = 4 * batch * config.n_embd * allowed * (draws + 1)
+    cost = acc.analytic_cost(settings, config, batch=batch)
+    assert {group: cost.flops_per_group[group] for group in settings.local} == expected
+
+
 @pytest.mark.parametrize('window', [0, 1, 7, 31, 63, 64, 1000])
 def test_needed_keys_match_the_model_mask(window):
     """'needed' counts exactly the query-key pairs model.attention's mask allows; 'executed' all of them."""
@@ -152,22 +219,28 @@ def test_suffix_saving_and_draw_bookkeeping():
     saving = acc.suffix_saving(settings, config)
     assert saving == pytest.approx((replay.flops_total - cached.flops_total) / replay.flops_total)
     assert 0.1 < saving < 0.25  # TODO.md records 15.5-17.9% across the shipped recipes
-    # The per-GPU figure splits the draws but every GPU runs its own clean pass.
+    # The per-GPU figure splits the draws and charges each rank its clean pass and local baselines.
     four = acc.analytic_cost(recipe('1M', 4096), config, world=4)
     one = acc.analytic_cost(recipe('1M', 4096), config, world=1)
-    assert four.forward_equivalents == one.forward_equivalents
-    assert four.forward_equivalents_per_gpu - 1 == pytest.approx((one.forward_equivalents - 1) / 4)
+    replicated_baselines = 3 * 911_254_487_040
+    assert four.flops_total - one.flops_total == replicated_baselines
+    assert four.forward_equivalents_per_gpu == pytest.approx(
+        1 + (four.flops_total - four.flops_clean_forward) / (4 * four.flops_clean_forward)
+    )
 
 
-def test_head_and_local_flops_by_formula():
+def test_stock_head_and_local_flops():
     config, settings = GPTConfig(), recipe('1M', 256)
     cost = acc.analytic_cost(settings, config, batch=8)
     tokens_ = 8 * config.sequence_len
     assert cost.flops_per_group['head'] == settings.head * acc.head_flops(tokens_, config) * 256 / 4096
-    windows = acc.window_sizes(config)
-    ve_blocks = [i for i in range(config.n_layer) if has_ve(i, config.n_layer)]
-    assert cost.flops_per_group['ve'] == settings.local['ve'] * sum(
-        acc.attention_flops(tokens_, windows[i], config) for i in ve_blocks)
+    baseline_flops = dict(q=223_522_848_768, v=223_522_848_768, gate=120_342_970_368,
+                          k=223_522_848_768, ve=120_342_970_368)
+    assert {group: cost.flops_per_group[group] for group in settings.local} == {
+        group: (draws + 1) * baseline_flops[group] for group, draws in settings.local.items()
+    }
+    assert cost.flops_total == 268_673_424_031_744
+    assert cost.flops_total_executed == 355_760_731_062_272
     assert cost.draws['q'] == settings.local['q'] * config.n_layer
 
 
