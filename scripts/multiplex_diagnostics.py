@@ -21,6 +21,7 @@ if __name__ == '__main__':
 
 import torch
 
+STARTUP_MODULES = frozenset(sys.modules) if __name__ == '__main__' else frozenset()
 SCRIPT = Path(__file__).resolve()
 ROOT = SCRIPT.parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / 'new_implementation'), str(ROOT / 'scripts')]
@@ -73,9 +74,13 @@ def checked_archive(source):
 
 def checked_source():
     source = source_identity(extra_files=SOURCE_FILES)
-    for name in source['files']:
-        path = Path(name)
-        module = sys.modules.get(path.stem) if path.suffix == '.py' else None
+    project_paths = [Path(name) for name in source['files'] if name.endswith('.py')]
+    preloaded = STARTUP_MODULES.intersection(path.stem for path in project_paths)
+    if preloaded:
+        names = ', '.join(sorted(preloaded))
+        raise RuntimeError(f'Project modules loaded before the diagnostic CLI started: {names}')
+    for path in project_paths:
+        module = sys.modules.get(path.stem)
         if module is None:
             continue
         origin = getattr(getattr(module, '__spec__', None), 'origin', None)

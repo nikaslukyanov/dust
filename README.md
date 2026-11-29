@@ -411,6 +411,7 @@ Run from a Git checkout whose diagnostic source files match HEAD. For a Git-free
 directory named `source`, keep the original `git archive --format=tar` as `source.tar` beside it
 with `launch.json` containing the archive's commit and `source_archive_sha256`. The command
 checks the loaded project modules and the source snapshot before and after the comparison.
+Keep project imports out of Python startup hooks such as `sitecustomize`.
 
 Each new output directory contains `manifest.json` and `result.json`. The manifest records the
 source, runtime, data, and planned cells. The result records checkpoint, parameter, buffer, and
