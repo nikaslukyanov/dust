@@ -145,6 +145,7 @@ def login_checkout(tmp_path, monkeypatch):
     (('--matrix', 'b-pilot'), [81, 82], 'ab-b-pilot'),
     (('--matrix', 'b-pilot', '--seeds', 81, 82), [81, 82], 'ab-b-pilot'),
     (('--matrix', 'b-optimizer'), [91, 92], 'ab-b-optimizer'),
+    (('--matrix', 'c-retune'), [93, 94], 'ab-c-retune'),
 ])
 def test_slurm_submission_uses_stdlib_python(tmp_path, login_checkout, args, seeds, track):
     source, calls, submissions = login_checkout
@@ -198,7 +199,9 @@ def test_pilot_rejects_conflicting_overrides(args):
     assert 'b-pilot' in rejected.stderr
 
 
-@pytest.mark.parametrize(('matrix', 'seeds'), [('b-pilot', [81, 82]), ('b-optimizer', [91, 92])])
+@pytest.mark.parametrize(('matrix', 'seeds'), [
+    ('b-pilot', [81, 82]), ('b-optimizer', [91, 92]), ('c-retune', [93, 94]),
+])
 def test_prepare_validates_test_bytes_without_loading_test_tensor(tmp_path, matrix, seeds):
     output, data = tmp_path / 'batch', tmp_path / 'prepared'
     output.mkdir()
