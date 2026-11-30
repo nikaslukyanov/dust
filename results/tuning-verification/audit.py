@@ -142,6 +142,52 @@ def duration_fits(duration, available):
     return duration <= available or isclose(duration, available, rel_tol=1e-12, abs_tol=1e-7)
 
 
+TIMED_SCOPES = ('train_seconds', 'eval_seconds', 'probe_seconds', 'checkpoint_seconds')
+HISTORY_TOTALS = {'flops', 'flops_executed', 'forward_equivalents', 'draws', 'train_seconds'}
+TRAINING_PHASES = {'clean', 'direct', 'embedding', 'hubs', 'head', 'local', 'scalars'}
+
+
+def nonnegative(value):
+    return type(value) in (int, float) and 0 <= value <= sys.float_info.max
+
+
+def check_checkpoint_timing(log, records, *, world):
+    totals = log['totals']
+    require(log.keys() == {'totals', 'elapsed', 'last_allocation', 'meters'}
+            and totals.keys() == HISTORY_TOTALS | set(TIMED_SCOPES) | {'allocation_seconds'}
+            and all(nonnegative(value) for value in totals.values())
+            and all(totals[key] == records[-1][key] for key in HISTORY_TOTALS),
+            'invalid checkpoint log totals')
+    require(duration_fits(sum((totals[key] for key in TIMED_SCOPES), 0.0), log['elapsed']),
+            'invalid checkpoint log timing totals')
+
+    train_seconds = previous_elapsed = peak_memory = 0.0
+    for row in records[1:]:
+        phases = row.get('phase_seconds')
+        require(isinstance(phases, dict) and phases.keys() == TRAINING_PHASES
+                and all(nonnegative(value) for value in phases.values()),
+                'invalid checkpoint history phase_seconds')
+        host_seconds = row['step_host_ms'] / 1000
+        train_seconds += host_seconds
+        gpu_hours = row.get('gpu_hours')
+        require(row['train_seconds'] == train_seconds
+                and nonnegative(gpu_hours) and gpu_hours == train_seconds * world / 3600,
+                'checkpoint history timing disagrees with its host samples')
+        elapsed = row['elapsed_seconds']
+        require(duration_fits(host_seconds, elapsed - previous_elapsed),
+                'checkpoint history timing does not cover its host samples')
+        previous_elapsed = elapsed
+
+        require(('peak_memory_gib' in row) == ('step_gpu_ms' in row),
+                'checkpoint history has inconsistent GPU samples')
+        peak = row.get('peak_memory_gib', 0.0)
+        require(nonnegative(peak), 'invalid checkpoint history peak memory')
+        require(peak >= peak_memory, 'checkpoint history peak memory decreases')
+        peak_memory = peak
+    require(peak_memory == log['meters']['peak_memory_bytes'] / 1024 ** 3,
+            'checkpoint peak memory meter differs from its history')
+
+
 def check_result_timing(result, log, *, world):
     from accounting import RunMeters
 
@@ -149,18 +195,16 @@ def check_result_timing(result, log, *, world):
     final_row = result['history'][-1]
     expected = RunMeters(**log['meters']).summary(world=world)
     require(timing.keys() == expected.keys() | {'totals', 'elapsed_seconds'}
-            and expected['peak_memory_gib'] == final_row.get('peak_memory_gib', 0.0)
             and all(type(timing[key]) is type(value) and timing[key] == value for key, value in expected.items()),
             'completed result timing disagrees with its meters')
 
     totals, saved_totals = timing['totals'], log['totals']
     require(totals.keys() == saved_totals.keys()
-            and all(type(value) in (int, float) and 0 <= value <= sys.float_info.max for value in totals.values()),
+            and all(nonnegative(value) for value in totals.values()),
             'completed result timing disagrees with its saved totals')
     elapsed = timing['elapsed_seconds']
     final_save = totals['checkpoint_seconds'] - saved_totals['checkpoint_seconds']
-    scopes = ('train_seconds', 'eval_seconds', 'probe_seconds', 'checkpoint_seconds')
-    timed = sum((totals[key] for key in scopes), 0.0)
+    timed = sum((totals[key] for key in TIMED_SCOPES), 0.0)
     require(all(totals[key] == value for key, value in saved_totals.items() if key != 'checkpoint_seconds')
             and 0 <= final_save
             and duration_fits(final_save, elapsed - final_row['elapsed_seconds'])
@@ -191,7 +235,9 @@ def audit_case(ab, folder, metadata, rows, model, *, native):
     require(extra['history'] == result['history'], 'checkpoint and result histories differ')
     require((extra['best_step'], extra['best']) == (result['best_step'], result['best_val']),
             'checkpoint and result best validation differ')
+    records = read_records(folder)
     check_result_timing(result, extra['log'], world=settings['world'])
+    check_checkpoint_timing(extra['log'], records, world=settings['world'])
 
     optimizer = make_optimizer(model, ab.Recipe(**case['requested_recipe']))
     validate_training_state(checkpoint, model, optimizer)
@@ -200,7 +246,6 @@ def audit_case(ab, folder, metadata, rows, model, *, native):
     if extra['best_step'] == step:
         compare_weights(best, checkpoint['model'], 'final model and saved best state')
 
-    records = read_records(folder)
     next_cost = dust_update_cost(ab.Recipe(**checkpoint['settings']), model.config, world=settings['world'],
                                  batch=settings['batch_size'], suffix=settings['execution'] == 'cached-suffix',
                                  multiplex=case.get('multiplex') is not None)
