@@ -2,6 +2,7 @@
 
 import argparse
 import gzip
+from io import BytesIO
 import json
 from pathlib import Path
 
@@ -24,7 +25,10 @@ def main():
             destination = args.output / name
             if name in COMPRESSED:
                 destination = destination.with_suffix(destination.suffix + '.gz')
-                payload = gzip.compress(payload, mtime=0)
+                compressed = BytesIO()
+                with gzip.GzipFile(filename='', mode='wb', fileobj=compressed, mtime=0) as stream:
+                    stream.write(payload)
+                payload = compressed.getvalue()
                 record['compressed_sha256'] = sha(payload)
             destination.parent.mkdir(parents=True, exist_ok=True)
             destination.write_bytes(payload)
