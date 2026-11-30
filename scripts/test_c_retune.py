@@ -1,6 +1,7 @@
 from collections import Counter
 from dataclasses import asdict, replace
 import json
+from math import sqrt
 import shlex
 import signal
 
@@ -8,7 +9,7 @@ import pytest
 import torch
 
 from ab_experiment import case_metadata, load_data, read_json, run_case, seed_order
-from ab_results import check_records
+from ab_results import check_records, summarize_campaign
 from campaign_matrix import campaign_plan
 from dust import DUST, GPTConfig, Recipe, make_model, recipe
 from test_b_pilot import RUNNER, STOP_AFTER_SAVE, check, cli, file_snapshot
@@ -25,6 +26,36 @@ TOY_WORK = {
     'hadamard': (172, 68, 44, 27_967_750_144, 29_125_246_976),
     'rademacher': (172, 68, 44, 27_967_750_144, 29_125_246_976),
 }
+PAIR_MATCHES = (
+    ('fixed-half', 'fixed-full', 'reduced-writer-hidden-draws'),
+    ('hadamard', 'fixed-full', 'direct-draws'),
+    ('hadamard', 'fixed-half', 'suffix-rows-and-modeled-flops'),
+    ('rademacher', 'fixed-full', 'direct-draws'),
+    ('rademacher', 'fixed-half', 'suffix-rows-and-modeled-flops'),
+)
+PAIR_METRICS = ('best_val', 'draws', 'analytic_needed_flops', 'analytic_executed_flops',
+                'training_seconds', 'elapsed_seconds')
+
+
+def assert_c_pairs(comparisons, seeds, *, primary_only=False):
+    expected = [(f'{method}-lr{lr:g}', f'{control}-lr{lr:g}', match)
+                for lr in LRS for method, control, match in PAIR_MATCHES
+                if not primary_only or match != 'direct-draws']
+    assert [(pair['case'], pair['control']) for pair in comparisons] == [
+        (case, control) for case, control, _ in expected
+    ]
+    for pair in comparisons:
+        assert [row['seed'] for row in pair['seeds']] == [93, 94]
+        for key in PAIR_METRICS:
+            first, second = [
+                seed['cases'][pair['case']]['metrics'][key] - seed['cases'][pair['control']]['metrics'][key]
+                for seed in seeds
+            ]
+            assert [row['delta'][key] for row in pair['seeds']] == [first, second]
+            assert pair['delta'][key] == dict(n=2, mean=pytest.approx((first + second) / 2),
+                                              sample_std=pytest.approx(abs(first - second) / sqrt(2)),
+                                              minimum=min(first, second), maximum=max(first, second))
+    assert [pair['match'] for pair in comparisons] == [match for _, _, match in expected]
 
 
 @pytest.mark.parametrize(('toy', 'steps', 'full_draws', 'half_draws'), [
@@ -145,9 +176,8 @@ def test_run_case_uses_the_declared_code(tmp_path):
     assert state['extra']['fingerprint']['multiplex'] == 'hadamard'
 
 
-def test_c_retune_selection_known_answers():
-    from optimizer_selection import build_c_selection
-
+@pytest.fixture
+def c_retune_reports():
     plan = campaign_plan('c-retune', toy=True)
     manifest = dict(plan, source={'commit': 'sha'}, data={'source': 'toy rule'}, loaded_data={'orders': {}})
     all_losses = [
@@ -155,15 +185,16 @@ def test_c_retune_selection_known_answers():
         [8, 6, 2, 5, 2, 3, 4, 2, 3],
     ]
     seeds = []
-    for seed, losses in zip((93, 94), all_losses, strict=True):
+    for seed, losses, times in zip((93, 94), all_losses, ((20, 10), (10, 15)), strict=True):
         cases = {}
         for index, (name, loss) in enumerate(zip(NAMES, losses, strict=True)):
             draws, _, _, needed, executed = TOY_WORK.get(name.split('-lr')[0], TOY_WORK['fixed-full'])
+            training_seconds = times[index - 1] if index in (1, 2) else index + seed
             cases[name] = dict(
                 completion_sha256=f'{seed}/{name}',
-                metrics=dict(draws=5 * draws, analytic_needed_flops=5 * needed,
-                             analytic_executed_flops=5 * executed, training_seconds=index + seed,
-                             elapsed_seconds=index + seed + 1),
+                metrics=dict(best_val=loss, draws=5 * draws, analytic_needed_flops=5 * needed,
+                             analytic_executed_flops=5 * executed, training_seconds=training_seconds,
+                             elapsed_seconds=training_seconds + 1),
                 validation_checkpoints=[
                     dict(step=0, val_loss=9, flops_executed=0),
                     dict(step=1, val_loss=loss if index == 1 else 9, flops_executed=executed),
@@ -171,7 +202,25 @@ def test_c_retune_selection_known_answers():
                     dict(step=6, val_loss=0, flops_executed=6 * executed),
                 ],
             )
-        seeds.append(dict(seed=seed, cases=cases))
+        seeds.append(dict(seed=seed, cases=cases, runtime={}))
+    return manifest, seeds
+
+
+def test_c_retune_summary_known_answers(c_retune_reports):
+    manifest, seeds = c_retune_reports
+    pairs = summarize_campaign(manifest, seeds)['comparisons']
+    assert_c_pairs(pairs, seeds, primary_only=True)
+    first = pairs[0]
+    assert [row['reduction_percent']['training_seconds'] for row in first['seeds']] == [50, -50]
+    assert first['reduction_percent']['training_seconds'] == dict(
+        n=2, mean=0, sample_std=pytest.approx(50 * sqrt(2)), minimum=-50, maximum=50,
+    )
+
+
+def test_c_retune_selection_known_answers(c_retune_reports):
+    from optimizer_selection import build_c_selection
+
+    manifest, seeds = c_retune_reports
     summary = dict(matrix='c-retune', manifest_sha256='manifest', seeds=seeds)
     receipt = build_c_selection(manifest, summary, summary_sha256='summary')
     assert (receipt['manifest_sha256'], receipt['summary_sha256']) == ('manifest', 'summary')
@@ -192,12 +241,13 @@ def test_c_retune_selection_known_answers():
     assert (full['seeds'][0]['seed'], full['seeds'][1]['seed']) == (93, 94)
     assert full['seeds'][0]['delta'] == dict(
         best_val=-1, draws=0, analytic_needed_flops=-50_549_882_880,
-        analytic_executed_flops=-52_177_141_760, training_seconds=2, elapsed_seconds=2,
+        analytic_executed_flops=-52_177_141_760, training_seconds=76, elapsed_seconds=76,
     )
     assert half['seeds'][1]['delta'] == dict(
         best_val=3, draws=120, analytic_needed_flops=0,
-        analytic_executed_flops=0, training_seconds=1, elapsed_seconds=1,
+        analytic_executed_flops=0, training_seconds=82, elapsed_seconds=82,
     )
+    assert_c_pairs(receipt['comparisons'], seeds)
     with pytest.raises(ValueError, match='all c-retune seeds and cases'):
         build_c_selection(manifest, dict(summary, seeds=seeds[:1]), summary_sha256='summary')
 
@@ -291,6 +341,9 @@ def test_c_retune_run_resume_and_selection(tmp_path):
     check(cli(*select))
     selection = output / 'selection.json'
     receipt = read_json(selection)
+    summary = read_json(output / 'summary.json')
+    assert_c_pairs(summary['comparisons'], summary['seeds'], primary_only=True)
+    assert_c_pairs(receipt['comparisons'], summary['seeds'])
     assert receipt['manifest_sha256'] == sha256(output / 'manifest.json')
     assert receipt['summary_sha256'] == sha256(output / 'summary.json')
     assert receipt['loaded_data'] == manifest['loaded_data']
