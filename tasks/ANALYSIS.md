@@ -240,7 +240,7 @@ These results leave the historical training SDPA backend unknown.
 [Native Nsight Systems results](../results/nsys-verification/README.md) · [Counter permission record](../results/nsys-verification/counter-permission/README.md)
 
 Reserved-seed B, bounded D training, full 10M controls, and the 10M quality ladder remain pending.
-The 10M ladder will support a descriptive comparison with the paper's wider population range.
+The 10M ladder will support a descriptive comparison at four populations shared with the paper.
 Exact agreement within noise depends on access to the paper's checkpoints, diagnostic batch, and
 uncertainty estimates.
 [Active work packages](REMAINING.md#work-packages) · [Quality ladder and paper comparison](../results/gradient-quality-verification/README.md)

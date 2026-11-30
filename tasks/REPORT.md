@@ -204,8 +204,8 @@ attribution remains unresolved on the tested allocation. These later timelines l
 
 ## Limits and remaining experiments
 
-- The reserved-seed B comparison will evaluate the selected settings under equal draw and modeled
-  FLOP budgets and record unmet common loss targets.
+- The reserved-seed B comparison will evaluate the selected settings at equal draw budgets,
+  compare observed checkpoints under modeled FLOP caps, and record unmet common loss targets.
   [Work packages](REMAINING.md#work-packages)
 - The bounded D training comparison will measure held-out loss, applied draws, suffix rows, and
   update time against fixed and adaptive controls.
