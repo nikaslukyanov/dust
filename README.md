@@ -749,7 +749,8 @@ Preview the native comparison with initialized weights and an existing 1M backpr
 Remove `--dry-run` inside a single-L40S allocation to run it. The native plan uses the first eight
 verified FineWeb rows, BF16 estimates, and a strict FP32 reference with one sequence per backward
 pass. The two-state plan has 96 calibration estimates, 144 retained evaluation estimates, and
-90 warm-ups. Native execution remains pending.
+90 warm-ups. Job `14176925` completed all 18 cells. See the
+[native archive and verified results](results/adaptive-multiplex-pilot-verification/README.md).
 
 All nine methods start from the same recipe. A is the fixed separate control for this pilot. B
 calibrates separate draws. C keeps the starting recipe with Hadamard or Rademacher coding. D

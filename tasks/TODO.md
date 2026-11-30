@@ -573,12 +573,13 @@ separate out each group's individual effect afterward.
 - [x] **Frozen-estimator pilot implementation.** All nine methods passed the real CPU campaign
   and independent verification. Calibration and evaluation use disjoint perturbation seeds;
   the saved calibration receipt precedes evaluation.
-- [ ] **(GPU) Frozen-estimator pilot.** Check bf16 coded noise, alignment to FP32 reference gradients,
-  and measured cost on the real model. Use disjoint seeds for allocation calibration and evaluation.
-  [Run the nine-method pilot](../README.md#frozen-adaptive-multiplexing-pilot) on one L40S
-  with the initialized and 1M backprop states. Native job `14176925` is queued.
+- [x] **(GPU) Frozen-estimator pilot.** Job `14176925` completed the 18-cell L40S comparison
+  with the initialized and 1M backprop states. The archive verifies the disjoint calibration
+  and evaluation seeds, coded estimator quality against FP32, and measured cost.
+  [Native archive and verified results](../results/adaptive-multiplex-pilot-verification/README.md).
 - [ ] **(GPU) Training comparison.** Use the frozen-estimator pilot to select bounded settings for
-  short matched A/B/C/D runs. Compare D with C to measure allocation and D with B to measure coding.
+  short matched A/B/C/D runs. Compare D with C to measure allocation and D with B to measure
+  the combined effects of coding and the allocation constraints.
   Evaluate held-out loss and timed work before extending any campaign.
 - [x] **Two-rank CPU recovery.** Real Gloo ranks rejected incompatible checkpoint sets before rank 0
   changed run artifacts. Both D policies recovered after a real interruption and matched uninterrupted
