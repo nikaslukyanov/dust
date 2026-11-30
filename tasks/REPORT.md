@@ -14,7 +14,7 @@ three seeds. The validation and cost results supported keeping stock fixed DUST 
 for the 10M comparison. Backprop used about 1/88 of the update time and achieved lower held-out
 loss. The local 10M gradient ladder and the published fits increased at every tested population,
 with signed differences across layer types.
-[Baseline](../results/baseline-three-seed/README.md) · [Final training](../results/final-training-verification/README.md) · [10M gradient quality](../results/quality-10m-verification/README.md)
+[Baseline](../results/baseline-three-seed/README.md) · [Final training](../results/final-training-verification/README.md) · [10M gradient quality](../results/quality-10m-verification/README.md) · [Figures](../results/report-figures/README.md)
 
 ## Hypothesis and methods
 
@@ -218,8 +218,9 @@ The frozen comparison measures gradient alignment and estimate time under these 
 
 The bounded 16-update comparison used a custom fixed A recipe and matched starting counts for
 agreement B, fixed Hadamard C, and Hadamard with agreement allocation D. All cases used 1,616
-physical draws per update. Custom A and B each replayed 256 direct suffix rows per update, C
-replayed 152, and D replayed 152 to 184 as its allocations changed. D versus C compares adaptive
+total recipe draws per update. Custom A and B each replayed 256 direct suffix rows per update, C
+replayed 152, and D replayed 152 to 184 as its allocations changed. Coded rows can reuse Gaussian directions.
+D versus C compares adaptive
 allocation within Hadamard replay. D versus B changes both coding and the allocation constraints.
 The table reports case minus control as mean ± sample SD across seeds 95, 96, and 97.
 [Verified bounded D results](../results/final-training-verification/README.md)
@@ -237,7 +238,7 @@ seed by 0.16484, 0.05342, and 0.10667. The mean gap was +0.10831 ± 0.05573. D r
 seed-specific validation target on zero of three seeds. C also used less time and fewer
 modeled FLOPs over 16 updates in every seed. The validation and cost gate ruled out a longer D run.
 The separate equal-work C tuning pilot established no coded winner to advance to 10M.
-[Saved A/B/C/D summary](../results/final-training-verification/archive/d-training/campaign/summary.json) · [Matched-work C tuning](../results/tuning-verification/native/README.md#c-same-rate-controls)
+[Saved A/B/C/D summary](../results/final-training-verification/archive/d-training/campaign/summary.json) · [Matched-work C tuning](../results/tuning-verification/native/README.md#c-same-rate-controls) · [Applied allocation and suffix work](../results/report-figures/allocation-history.png)
 
 ### Backprop beats stock fixed DUST at 10M tokens
 
@@ -257,7 +258,7 @@ in selected test loss. DUST used 87.60 ± 0.46 times the training time, 80.19 ti
 needed FLOPs, and 82.17 times the modeled dense-executed FLOPs. The final backprop work cap
 included only the first saved DUST evaluation in each seed. The corresponding validation gap
 was +3.19627 ± 0.02120. No DUST run reached its paired backprop validation target.
-[Saved 10M summary](../results/final-training-verification/archive/controls-10m/campaign/summary.json)
+[Saved 10M summary](../results/final-training-verification/archive/controls-10m/campaign/summary.json) · [Training trajectories and paired results](../results/report-figures/training-comparisons.png) · [Compute caps and target attainment](../results/report-figures/observed-budgets.png)
 
 ### The 10M gradient ladder follows the published direction, with layer-specific offsets
 
@@ -277,6 +278,8 @@ seeds measure variability at one fixed checkpoint and batch. The paper's exact c
 diagnostic batch, and replicate uncertainty are unavailable, so agreement within noise remains
 an external dependency.
 [Protocol and paper comparability](../results/quality-10m-verification/README.md)
+
+![Local gradient cosines and published Figure 5 fits by layer type, with signed local-minus-paper differences](../results/report-figures/gradient-quality-10m.png)
 
 ### Native timelines show sustained GPU activity
 
@@ -353,9 +356,9 @@ Verify the final training and 10M quality archives and rebuild the final figures
 
 ```bash
 python -B results/final-training-verification/verify_final_training.py > "$proof/final-training.json"
-python -B results/quality-10m-verification/verify.py > "$proof/quality-10m.txt"
+python -B results/quality-10m-verification/verify.py > "$proof/quality-10m.json"
 python -B scripts/plot_final_experiments.py --output "$proof/final-plots"
 ```
 
 The native archives provide separate audit and reproduction commands.
-[Tuning](../results/tuning-verification/native/README.md#verify-the-archive) · [Nsight Systems](../results/nsys-verification/README.md#verify-or-reproduce-the-archive) · [Higher code rates](../results/multiplex-code-rates-verification/README.md#verify-or-reproduce) · [Frozen D](../results/adaptive-multiplex-pilot-verification/README.md#calibration-cost-and-verification) · [NCCL](../results/distributed-validation-verification/gpu/README.md#reproduce-the-archive-audit) · [B and C pilot figures](../README.md#rebuild-the-b-and-c-pilot-figures)
+[Report figure archive](../results/report-figures/README.md) · [Tuning](../results/tuning-verification/native/README.md#verify-the-archive) · [Nsight Systems](../results/nsys-verification/README.md#verify-or-reproduce-the-archive) · [Higher code rates](../results/multiplex-code-rates-verification/README.md#verify-or-reproduce) · [Frozen D](../results/adaptive-multiplex-pilot-verification/README.md#calibration-cost-and-verification) · [NCCL](../results/distributed-validation-verification/gpu/README.md#reproduce-the-archive-audit) · [B and C pilot figures](../README.md#rebuild-the-b-and-c-pilot-figures)
