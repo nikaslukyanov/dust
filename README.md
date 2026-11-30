@@ -268,6 +268,53 @@ within the fixed method's modeled dense-executed FLOP cap. It records actual wor
 budget; it is an at-most-compute comparison, not an exact equal-compute experiment. Neither
 table establishes a final winner. Final seeds 42, 43, and 44 remain separate from tuning.
 
+### Method C learning-rate pilot
+
+`c-retune` runs nine validation-only cases on each of tuning seeds 93 and 94. Stock fixed A
+uses learning rate 0.25. The other eight cases cross fixed-full, fixed-half, Hadamard, and
+Rademacher with matrix learning rates 0.125 and 0.25. All cases use momentum 0.95 and train for
+16 updates on one L40S per seed, or five updates on CPU with `--toy`. Native verification and
+tuning results are pending.
+
+Fixed-full and the coded cases use the calibrated population-256 recipe and the same draw
+counts. Fixed-half halves only the writer and hidden draws. Its natural suffix replay uses the
+same number of writer and hidden passes as the coded cases. The receipt records draws, needed
+FLOPs, and modeled dense-executed FLOPs separately. Both codes use the existing order-four
+sequences and normalization.
+
+The half rate tests whether the reward centering scale at `nrep=2` contributes to the original
+C result. It also halves the rate on other ordinary matrix groups, so the test cannot isolate
+the effect of centering. The token embedding, value embedding, and scalar rates are 1000, 0.3,
+and 0.03 at both matrix rates.
+
+Run the toy campaign and seal its selection receipt.
+
+```bash
+OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 scripts/ab_experiment.py run --toy --matrix c-retune --output runs/c-retune-toy
+python3 scripts/ab_experiment.py summary --output runs/c-retune-toy
+python3 scripts/ab_experiment.py select --output runs/c-retune-toy
+```
+
+On Insomnia, use the existing CUDA environment and prepared 1M data. Preview the setup and seed
+jobs, then submit them with system Python.
+
+```bash
+.venv/baseline-cu128/bin/python scripts/launch_ab.py --dry-run --matrix c-retune --output runs/c-retune-gpu
+python3 scripts/launch_ab.py --matrix c-retune --output runs/c-retune-gpu
+```
+
+After both seed jobs finish, verify the results and seal the receipt on an allocated CPU node.
+
+```bash
+.venv/baseline-cu128/bin/python runs/c-retune-gpu/source/scripts/ab_experiment.py summary --output runs/c-retune-gpu
+.venv/baseline-cu128/bin/python runs/c-retune-gpu/source/scripts/ab_experiment.py select --output runs/c-retune-gpu
+```
+
+`selection.json` selects a learning rate for each method by averaging each seed's first minimum
+validation loss. Exact ties favor 0.125. The receipt includes the stock reference and same-rate
+comparisons within each seed. Loss deltas use each run's first minimum checkpoint. Work and
+timing deltas cover the entire run.
+
 ## Upstream update check
 
 The optional checker compares the original fused `DUST.step` at `b20f7c0` with the current

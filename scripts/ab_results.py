@@ -2,6 +2,7 @@
 import json
 import math
 from dataclasses import replace
+from functools import partial
 from pathlib import Path
 
 from check_baseline_results import distribution
@@ -80,7 +81,9 @@ def check_records(records, case, settings, last_step, *, validation_only=False):
         raise ValueError(f'expected complete metrics through step {last_step}')
     config = GPTConfig(**settings['model'])
     active = Recipe(**case['initial_recipe'])
-    cost = dust_update_cost(active, config, batch=settings['batch_size'])
+    update_cost = partial(dust_update_cost, config=config, batch=settings['batch_size'],
+                          multiplex=case.get('multiplex') is not None)
+    cost = update_cost(active)
     totals = dict.fromkeys(('flops', 'flops_executed', 'forward_equivalents', 'draws', 'train_seconds'), 0)
     check_totals(records[0], totals)
     number(records[0], 'val_loss')
@@ -115,7 +118,7 @@ def check_records(records, case, settings, last_step, *, validation_only=False):
                 check_allocation(active, new, options, step)
             changed = new != active
             active = new
-            cost = dust_update_cost(active, config, batch=settings['batch_size'])
+            cost = update_cost(active)
             changes.append(dict(step=step, **row['allocation']))
         elif step == 1:
             raise ValueError('step 1 is missing the initial allocation')

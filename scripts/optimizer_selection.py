@@ -1,7 +1,9 @@
 """Select optimizers from verified validation checkpoints."""
 from statistics import mean
 
-from campaign_matrix import B_OPTIMIZER, OPTIMIZER_LRS, OPTIMIZER_MOMENTA
+from campaign_matrix import (
+    B_OPTIMIZER, C_RETUNE, C_RETUNE_LRS, C_RETUNE_METHODS, OPTIMIZER_LRS, OPTIMIZER_MOMENTA,
+)
 from dust import GPTConfig, Recipe
 from run_metrics import dust_update_cost
 
@@ -78,4 +80,64 @@ def build_selection(manifest, summary, *, summary_sha256):
             flops_cap=cap, step_cap=steps, candidates=resource,
             selected_comparison=_compare(**bounded_selected),
         ),
+    )
+
+
+_C_WORK = ('draws', 'analytic_needed_flops', 'analytic_executed_flops')
+
+
+def _c_candidate(case, seeds, steps):
+    candidate = _candidate(case, seeds, steps)
+    for seed, observation in zip(seeds, candidate['seeds'], strict=True):
+        report = seed['cases'][case['name']]
+        metrics = report['metrics']
+        observation.update(
+            completion_sha256=report['completion_sha256'], work={key: metrics[key] for key in _C_WORK},
+            training_seconds=metrics['training_seconds'], elapsed_seconds=metrics['elapsed_seconds'],
+        )
+    return candidate
+
+
+def _compare_c(treatment, control):
+    paired = []
+    for measured, base in zip(treatment['seeds'], control['seeds'], strict=True):
+        delta = dict(
+            best_val=measured['val_loss'] - base['val_loss'],
+            **{key: measured['work'][key] - base['work'][key] for key in _C_WORK},
+            training_seconds=measured['training_seconds'] - base['training_seconds'],
+            elapsed_seconds=measured['elapsed_seconds'] - base['elapsed_seconds'],
+        )
+        paired.append(dict(seed=measured['seed'], delta=delta))
+    return dict(case=treatment['case'], control=control['case'], lr=treatment['lr'], seeds=paired)
+
+
+def build_c_selection(manifest, summary, *, summary_sha256):
+    """Select a matrix learning rate per method from the verified C campaign."""
+    cases, seeds = manifest['cases'], summary['seeds']
+    names = {case['name'] for case in cases}
+    if (manifest['matrix'] != C_RETUNE or summary['matrix'] != C_RETUNE
+            or [seed['seed'] for seed in seeds] != manifest['seeds']
+            or any(seed['cases'].keys() != names for seed in seeds)):
+        raise ValueError('Selection requires all c-retune seeds and cases')
+
+    settings = manifest['settings']
+    steps = settings['steps']
+    candidates = {method: [_c_candidate(case, seeds, steps) for case in cases if case['variant'] == method]
+                  for method in C_RETUNE_METHODS}
+    comparisons = []
+    for full, half, hadamard, rademacher in zip(*candidates.values(), strict=True):
+        comparisons.extend((_compare_c(half, full), _compare_c(hadamard, full), _compare_c(hadamard, half),
+                            _compare_c(rademacher, full), _compare_c(rademacher, half)))
+    return dict(
+        version=1, matrix=C_RETUNE, mode=settings['mode'], source=manifest['source'],
+        data=manifest['data'], loaded_data=manifest['loaded_data'],
+        manifest_sha256=summary['manifest_sha256'], summary_sha256=summary_sha256,
+        search_space=dict(seeds=manifest['seeds'], methods=list(C_RETUNE_METHODS),
+                          learning_rates=list(C_RETUNE_LRS), momentum=0.95, steps=steps),
+        objective='Mean across seeds of the first minimum validation loss within the update limit',
+        tie_break='Declared learning rate order',
+        reference=_c_candidate(next(case for case in cases if case['variant'] == 'stock-a'), seeds, steps),
+        candidates=candidates, comparisons=comparisons,
+        selected={method: min(rows, key=lambda row: row['mean_best_val'])['case']
+                  for method, rows in candidates.items()},
     )

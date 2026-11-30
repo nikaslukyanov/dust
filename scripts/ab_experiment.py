@@ -28,7 +28,8 @@ from ab_results import (  # noqa: E402
     check_checkpoint_log, check_history, check_records, summarize_campaign, validate_result,
 )
 from campaign_matrix import (  # noqa: E402,F401
-    B_OPTIMIZER, CAMPAIGN_SEEDS, DEFAULT_SEEDS, WARMUP_STEPS, campaign_plan, experiment_plan, validate_seeds,
+    B_OPTIMIZER, C_RETUNE, CAMPAIGN_SEEDS, DEFAULT_SEEDS, WARMUP_STEPS, campaign_plan, experiment_plan,
+    validate_seeds,
 )
 from verify_data import sha256, verify_data  # noqa: E402
 
@@ -292,7 +293,7 @@ def preflight_checkpoint(folder, metadata, training, validation):
         raise ValueError('invalid saved checkpoint step or rank')
     expected = dict(model=settings['model'], recipe=case['requested_recipe'], seed=metadata['seed'], world=1,
                     suffix=True, batch_size=settings['batch_size'], data_sha256=data_hash(training, validation),
-                    allocation=case['allocation'], multiplex=None)
+                    allocation=case['allocation'], multiplex=case.get('multiplex'))
     validation_only = metadata.get('test_enabled') is False
     if validation_only:
         expected.update(validation_checkpoint_identity(metadata))
@@ -369,7 +370,8 @@ def run_case(folder, metadata, rows, device):
     train(GPTConfig(**settings['model']), Recipe(**case['requested_recipe']), *rows, folder,
           steps=settings['steps'], eval_interval=settings['evaluation_interval'], seed=metadata['seed'],
           batch_size=settings['batch_size'], device=device, checkpoint_interval=settings['checkpoint_interval'],
-          resume=resume, resume_payload=payload, allocation=case['allocation'], metadata=metadata,
+          resume=resume, resume_payload=payload, allocation=case['allocation'], multiplex=case.get('multiplex'),
+          metadata=metadata,
           echo=lambda line: print(line, flush=True))
     completed_case(folder, metadata, seal=True)
 
@@ -431,7 +433,7 @@ def run_campaign(args):
 
 
 def verified_summary(output, manifest):
-    optimizer = manifest.get('matrix') == B_OPTIMIZER
+    selection_enabled = manifest.get('matrix') in (B_OPTIMIZER, C_RETUNE)
     seeds = []
     for entry in manifest['runs']:
         runtime = read_json(output / entry['path'] / 'runtime.json')
@@ -443,15 +445,15 @@ def verified_summary(output, manifest):
             folder = output / entry['paths'][case['name']]
             try:
                 report = completed_case(folder, case_metadata(manifest, case, seed, runtime),
-                                        include_validation_checkpoints=optimizer)
-                if optimizer:
+                                        include_validation_checkpoints=selection_enabled)
+                if selection_enabled:
                     report['completion_sha256'] = sha256(folder / 'complete.json')
                 reports[case['name']] = report
             except (OSError, ValueError, KeyError, TypeError) as error:
                 raise ValueError(f'{folder}: {error}') from error
         seeds.append(dict(seed=seed, runtime=runtime, order=entry['order'], cases=reports))
     summary = summarize_campaign(manifest, seeds)
-    if optimizer:
+    if selection_enabled:
         summary['manifest_sha256'] = sha256(output / 'manifest.json')
     return summary
 
@@ -464,16 +466,17 @@ def write_summary(output):
 
 
 def write_selection(output):
-    from optimizer_selection import build_selection
+    from optimizer_selection import build_c_selection, build_selection
 
     manifest = validated_manifest(output)
-    if manifest.get('matrix') != B_OPTIMIZER:
-        raise ValueError(f'Selection requires a {B_OPTIMIZER} campaign')
+    builder = {B_OPTIMIZER: build_selection, C_RETUNE: build_c_selection}.get(manifest.get('matrix'))
+    if builder is None:
+        raise ValueError(f'Selection requires a {B_OPTIMIZER} or {C_RETUNE} campaign')
     verified = verified_summary(output, manifest)
     summary = (output / manifest['summary_path']).read_bytes()
     if fingerprint(json.loads(summary)) != fingerprint(verified):
         raise ValueError('Saved summary differs from the verified campaign')
-    selection = build_selection(manifest, verified, summary_sha256=hashlib.sha256(summary).hexdigest())
+    selection = builder(manifest, verified, summary_sha256=hashlib.sha256(summary).hexdigest())
     path = output / 'selection.json'
     created = bind_json(path, selection)
     print(f'Wrote {path}' if created else f'Skipping verified {path}')
@@ -493,7 +496,7 @@ def main():
     prepare.add_argument('--data-dir', type=Path, required=True)
     summary = commands.add_parser('summary', help='Validate and summarize every case and seed.')
     summary.add_argument('--output', type=Path, required=True)
-    select = commands.add_parser('select', help='Select optimizers from a verified b-optimizer summary.')
+    select = commands.add_parser('select', help='Select settings from a verified b-optimizer or c-retune summary.')
     select.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     try:
