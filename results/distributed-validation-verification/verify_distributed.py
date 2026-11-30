@@ -134,6 +134,7 @@ def runtime(backend, rank):
 def known_statistics(device, rank):
     estimator = dust.DUST.__new__(dust.DUST)
     estimator.world = WORLD
+    estimator.nvtx_phases = False
     a, b = [((1., 2.), (2., 0.)), ((3., 0.), (1., 4.))][rank]
     a, b = (torch.tensor(values, device=device) for values in (a, b))
     estimator.split = {'writer': (torch.stack(((a - b).square().sum(), a.dot(b), a.dot(a), b.dot(b))), 4)}
