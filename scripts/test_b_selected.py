@@ -217,6 +217,7 @@ def test_resealed_artifacts_fail_without_writes(tmp_path, finished, problem, mes
     ('lr', 0.125, 'checkpoint has invalid settings for the next step'),
     ('allocator_state', None, 'invalid allocation state'),
     ('model', {}, 'invalid checkpoint model tensors'),
+    ('final-model', 1, 'Completed model weights disagree with the final best weights'),
     ('optimizer', {}, 'invalid checkpoint optimizer parameter groups'),
     ('generator', torch.zeros(1, dtype=torch.uint8), 'checkpoint perturbation RNG state'),
     ('torch_rng', torch.zeros(1, dtype=torch.uint8), 'checkpoint CPU RNG state'),
@@ -233,6 +234,9 @@ def test_resealed_checkpoint_fails_summary_and_skip(tmp_path, finished, field, r
         state['settings'][field] = replacement
     elif field == 'history':
         state['extra'][field].append(replacement)
+    elif field == 'final-model':
+        assert state['extra']['best_step'] == state['step']
+        state['model']['transformer.wte.weight'][0, 0] += replacement
     else:
         state[field] = replacement
     torch.save(state, folder / 'state.pt')
