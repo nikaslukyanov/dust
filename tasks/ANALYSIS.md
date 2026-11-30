@@ -225,7 +225,7 @@ per-sample wall timestamp that would isolate the overlap. Held-out D training lo
 [Frozen D archive](../results/adaptive-multiplex-pilot-verification/README.md)
 
 The NCCL verifier ran 24 two-rank launches with a custom legal recipe on two L40S GPUs. It checked
-exact untimed recovery, separate rank RNG streams, rejection of damaged rank payloads, and
+exact untimed recovery, separate rank RNG streams, rejection of a rank payload hash mismatch, and
 preservation of a committed checkpoint during failed staging and publication. The functional
 protocol did not assess scaling or held-out training quality.
 [Native two-L40S proof](../results/distributed-validation-verification/gpu/README.md)
