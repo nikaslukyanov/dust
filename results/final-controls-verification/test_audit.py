@@ -98,8 +98,8 @@ def load_state(folder):
 
 
 def reseal(ab, folder):
-    write(folder / 'complete.json', ab.result_hashes(folder, method=folder.name.removeprefix('fixed')
-                                                     or 'dust'))
+    method = 'dust' if folder.name == 'fixed' else 'backprop'
+    write(folder / 'complete.json', ab.result_hashes(folder, method=method))
 
 
 def test_frozen_toy_cli_checks_six_cases_and_rebuilds_summary(campaign, tmp_path):
@@ -150,7 +150,7 @@ def test_cli_fails_before_receipt(campaign, tmp_path, problem, message):
         receipt = batch / 'receipt.json'
     before = snapshot(batch)
     result = (invoke(HERE / 'audit.py', batch, receipt, *args) if args else
-              invoke(HERE / 'audit.py', batch, tmp_path, receipt))
+              invoke(HERE / 'audit.py', batch, tmp_path / 'data', receipt))
     assert result.returncode != 0
     assert message in result.stderr
     assert not receipt.exists()
@@ -194,7 +194,16 @@ def test_corrupted_cases_fail_read_only(auditor, campaign, cases, case, problem,
     elif problem in ('state-step', 'tensor', 'optimizer', 'rng', 'test-identity', 'log'):
         state = load_state(folder)
         if problem == 'state-step':
-            state['step'] = 3
+            extra = state['extra']
+            state['step'] -= 1
+            extra['history'].pop()
+            best = min((row for row in extra['history'] if 'val_loss' in row), key=lambda row: row['val_loss'])
+            extra.update(best=best['val_loss'], best_step=best['step'])
+            log = extra['log']
+            log['meters']['step_host_ms'].pop()
+            final = extra['history'][-1]
+            for key in ('flops', 'flops_executed', 'forward_equivalents', 'draws', 'train_seconds'):
+                log['totals'][key] = final[key]
         elif problem == 'tensor':
             state['model']['transformer.wte.weight'][0, 0] = float('nan')
         elif problem == 'optimizer':
@@ -223,7 +232,7 @@ def test_corrupted_cases_fail_read_only(auditor, campaign, cases, case, problem,
         if problem == 'phase':
             records[2]['phase_seconds'].pop('hubs')
         elif problem == 'elapsed':
-            records[2]['elapsed_seconds'] = records[1]['elapsed_seconds']
+            records[1]['elapsed_seconds'] = records[2]['elapsed_seconds']
         else:
             records[1]['val_loss'] = records[5]['val_loss'] = 0.5
             result.update(best_step=5, best_val=0.5)
@@ -272,3 +281,126 @@ def test_paired_summary_known_answers(auditor):
         n=3, mean=pytest.approx(30), sample_std=pytest.approx(300 ** 0.5),
         minimum=pytest.approx(20), maximum=50,
     )
+
+
+def test_native_shaped_storage_and_gpu_clock(auditor, campaign, cases):
+    from ab_results import read_records
+    from accounting import RunMeters
+    from checkpoint import campaign_checkpoint_identity
+
+    audit, ab = auditor
+    manifest = read(campaign / 'manifest.json')
+    rows, _ = ab.load_data(manifest, None)
+    manifest['settings']['mode'] = 'l40s'
+    runtime = audit.NATIVE_RUNTIME
+
+    def philox(seed, offset):
+        words = seed.to_bytes(8, 'little') + offset.to_bytes(8, 'little')
+        return torch.tensor(list(words), dtype=torch.uint8)
+
+    def cast_embeddings(tensors):
+        for name in tensors:
+            if name == 'transformer.wte.weight' or name.startswith('value_embeds.'):
+                tensors[name] = tensors[name].bfloat16()
+
+    for entry in manifest['runs']:
+        seed = entry['seed']
+        write(cases / entry['path'] / 'runtime.json', runtime)
+        for case in manifest['cases']:
+            folder = cases / entry['paths'][case['name']]
+            metadata = ab.case_metadata(manifest, case, seed, runtime)
+            config = ab.backprop_config(metadata) if case['name'] == 'backprop' else metadata
+            write(folder / 'config.json', config)
+            best = torch.load(folder / 'best.pt', weights_only=True)
+            cast_embeddings(best)
+            torch.save(best, folder / 'best.pt')
+            records = read_records(folder)
+            for row in records[1:]:
+                row.update(step_gpu_ms=row['step_host_ms'] * 2, peak_memory_gib=1.0)
+            (folder / 'metrics.jsonl').write_text(''.join(json.dumps(row) + '\n' for row in records))
+            result = read(folder / 'result.json')
+            result['history'][1:] = records[1:]
+            meters = dict(warmup=3, step_host_ms=[row['step_host_ms'] for row in records[1:]],
+                          step_gpu_ms=[row['step_gpu_ms'] for row in records[1:]], peak_memory_bytes=2**30)
+            result['timing'].update(RunMeters(**meters).summary())
+            write(folder / 'result.json', result)
+            if case['name'] == 'fixed':
+                state = load_state(folder)
+                state.update(generator=philox(seed + 3, 328), cuda_rng=[philox(seed, 0)])
+                extra = state['extra']
+                extra['log']['meters'].update(meters)
+                extra['history'] = result['history']
+                extra['fingerprint'].update(campaign_checkpoint_identity(metadata, test_enabled=True))
+                cast_embeddings(state['model'])
+                cast_embeddings(extra['best_state'])
+                for group in state['optimizer']['param_groups']:
+                    if group['lr'] in (1000.0, 0.3):
+                        for index in group['params']:
+                            slot = state['optimizer']['state'][index]
+                            slot['momentum_buffer'] = slot['momentum_buffer'].bfloat16()
+                torch.save(state, folder / 'state.pt')
+            reseal(ab, folder)
+
+    before = snapshot(cases)
+    _, reports = audit.audit_cases(ab, cases, manifest, rows)
+    fixed = reports[0]
+    assert (fixed['rng']['perturbation_cuda']['seed'], fixed['rng']['perturbation_cuda']['offset']) == (45, 328)
+    assert fixed['saved_log']['totals']['checkpoint_seconds'] < fixed['timing']['totals']['checkpoint_seconds']
+    assert all(row['timing']['gpu_median_ms'] > row['timing']['host_median_ms'] for row in reports)
+    assert snapshot(cases) == before
+
+    folder = cases / 'seed-42/fixed'
+    state = load_state(folder)
+    state['model']['transformer.wte.weight'] = state['model']['transformer.wte.weight'].float()
+    torch.save(state, folder / 'state.pt')
+    reseal(ab, folder)
+    with pytest.raises(ValueError, match='model tensors'):
+        audit.audit_cases(ab, cases, manifest, rows)
+
+    state['model']['transformer.wte.weight'] = state['model']['transformer.wte.weight'].bfloat16()
+    state['generator'] = philox(45, 3)
+    torch.save(state, folder / 'state.pt')
+    reseal(ab, folder)
+    with pytest.raises(ValueError, match='Philox offset'):
+        audit.audit_cases(ab, cases, manifest, rows)
+
+
+def test_native_tensor_and_order_identity(auditor, campaign, tmp_path):
+    audit, ab = auditor
+    data = tmp_path / 'data'
+    data.mkdir()
+    counts = {'train_10M.pt': 4880, 'val.pt': 544, 'test.pt': 544}
+    for offset, (name, count) in enumerate(counts.items()):
+        column = (torch.arange(count, dtype=torch.int16) + offset) % 4096
+        torch.save(column[:, None].expand(count, 2049).contiguous(), data / name)
+    write(data / 'manifest.json', dict(tokenizer_sha256=digest(campaign / 'source/tokenizer/tokenizer.json'),
+                                      files={name: dict(sha256=digest(data / name)) for name in counts}))
+    batch = tmp_path / 'native-campaign'
+    batch.mkdir()
+    write(batch / 'launch.json', dict(commit=COMMIT, seeds=[42, 43, 44], matrix=MATRIX))
+    ab.prepare_gpu(batch, data)
+    manifest = ab.validated_manifest(batch)
+    audit.check_manifest(ab, manifest, toy=False)
+    rows, _ = ab.load_data(manifest, data)
+    audit.verify_loaded_data(ab, manifest, rows)
+    for seed in (42, 43, 44):
+        order = torch.randperm(4880, generator=torch.Generator().manual_seed(seed + 1))
+        assert manifest['loaded_data']['orders'][str(seed)] == dict(
+            shape=[4880], sha256=hashlib.sha256(order.numpy().tobytes()).hexdigest(),
+        )
+    with pytest.raises(ValueError, match='test identity'):
+        audit.verify_loaded_data(ab, manifest, (rows[0], rows[1], rows[1]))
+    manifest['loaded_data']['orders']['43'] = manifest['loaded_data']['orders']['42']
+    with pytest.raises(ValueError, match='seeded order'):
+        audit.verify_loaded_data(ab, manifest, rows)
+
+    shutil.copytree(campaign / 'source', batch / 'source', copy_function=os.link)
+    for seed in (42, 43, 44):
+        directory = batch / f'seed-{seed}'
+        directory.mkdir()
+        write(directory / 'runtime.json', audit.NATIVE_RUNTIME)
+    receipt = tmp_path / 'receipt.json'
+    result = invoke(HERE / 'audit.py', batch, data, receipt)
+    assert result.returncode != 0
+    assert 'prepared data manifest differs from the original' in result.stderr
+    assert not receipt.exists()
