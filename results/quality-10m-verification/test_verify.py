@@ -2,7 +2,7 @@ import unittest
 from pathlib import Path
 
 from extract_figure5 import paper_fits
-from verify import compare_paper, verify_matrix_statistics, verify_seed_summary, verify_timing
+from verify import compare_paper, verify_matrix_statistics, verify_result, verify_seed_summary, verify_timing
 
 HERE = Path(__file__).resolve().parent
 
@@ -59,6 +59,12 @@ class VerifyQualityTest(unittest.TestCase):
         self.assertEqual(list(fits), [256, 1024, 4096, 16384])
         self.assertAlmostEqual(fits[256]["mlp"], .094480, places=6)
         self.assertAlmostEqual(fits[16384]["head"], .985669, places=6)
+
+
+class VerifyProtocolTest(unittest.TestCase):
+    def test_partial_result_cannot_proceed_to_scalar_verification(self):
+        with self.assertRaisesRegex(ValueError, "complete"):
+            verify_result({"status": "partial"}, {})
 
 
 if __name__ == "__main__":
