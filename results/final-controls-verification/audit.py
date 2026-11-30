@@ -139,7 +139,10 @@ def audit_dust(ab, folder, metadata, ordered, model, records, result, *, native)
     require((extra['best_step'], extra['best']) == (result['best_step'], result['best_val']),
             'checkpoint and result best validation differ')
 
-    require(records[0].keys() == INITIAL_FIELDS, 'invalid DUST step 0 record')
+    initial = records[0]
+    require(initial.keys() == INITIAL_FIELDS and type(initial['step']) is int and initial['step'] == 0
+            and tuning.nonnegative(initial['gpu_hours']) and initial['gpu_hours'] == 0,
+            'invalid DUST step 0 record')
     fields = DUST_FIELDS | ({'step_gpu_ms', 'peak_memory_gib'} if native else set())
     for row in records[1:]:
         step = row['step']
@@ -153,6 +156,9 @@ def audit_dust(ab, folder, metadata, ordered, model, records, result, *, native)
     log = extra['log']
     validate_completed_result(result, extra, world=settings['world'], test_enabled=True)
     tuning.check_checkpoint_timing(log, records, world=settings['world'])
+    for row in records[1:]:
+        require(tuning.duration_fits(sum(row['phase_seconds'].values()), row['step_host_ms'] / 1000),
+                f"DUST step {row['step']}: phase_seconds exceed its host sample")
     tuning.check_result_timing(result, log, world=settings['world'])
     optimizer = make_optimizer(model, ab.Recipe(**case['requested_recipe']))
     validate_training_state(state, model, optimizer)
