@@ -4,6 +4,7 @@ import argparse
 from dataclasses import dataclass
 from hashlib import sha256
 import json
+from math import isclose
 from pathlib import Path
 import sys
 
@@ -137,6 +138,37 @@ def reference_model(ab, settings, seed, *, native):
     return model
 
 
+def duration_fits(duration, available):
+    return duration <= available or isclose(duration, available, rel_tol=1e-12, abs_tol=1e-7)
+
+
+def check_result_timing(result, log, *, world):
+    from accounting import RunMeters
+
+    timing = result['timing']
+    final_row = result['history'][-1]
+    expected = RunMeters(**log['meters']).summary(world=world)
+    require(timing.keys() == expected.keys() | {'totals', 'elapsed_seconds'}
+            and expected['peak_memory_gib'] == final_row.get('peak_memory_gib', 0.0)
+            and all(type(timing[key]) is type(value) and timing[key] == value for key, value in expected.items()),
+            'completed result timing disagrees with its meters')
+
+    totals, saved_totals = timing['totals'], log['totals']
+    require(totals.keys() == saved_totals.keys()
+            and all(type(value) in (int, float) and 0 <= value <= sys.float_info.max for value in totals.values()),
+            'completed result timing disagrees with its saved totals')
+    elapsed = timing['elapsed_seconds']
+    final_save = totals['checkpoint_seconds'] - saved_totals['checkpoint_seconds']
+    scopes = ('train_seconds', 'eval_seconds', 'probe_seconds', 'checkpoint_seconds')
+    timed = sum((totals[key] for key in scopes), 0.0)
+    require(all(totals[key] == value for key, value in saved_totals.items() if key != 'checkpoint_seconds')
+            and 0 <= final_save
+            and duration_fits(final_save, elapsed - final_row['elapsed_seconds'])
+            and duration_fits(max(log['elapsed'], final_row['elapsed_seconds'], expected['wall_seconds']), elapsed)
+            and duration_fits(timed, elapsed),
+            'completed result timing disagrees with its checkpoint')
+
+
 def audit_case(ab, folder, metadata, rows, model, *, native):
     from ab_results import read_records
     from checkpoint import validate_training_state
@@ -159,6 +191,7 @@ def audit_case(ab, folder, metadata, rows, model, *, native):
     require(extra['history'] == result['history'], 'checkpoint and result histories differ')
     require((extra['best_step'], extra['best']) == (result['best_step'], result['best_val']),
             'checkpoint and result best validation differ')
+    check_result_timing(result, extra['log'], world=settings['world'])
 
     optimizer = make_optimizer(model, ab.Recipe(**case['requested_recipe']))
     validate_training_state(checkpoint, model, optimizer)
