@@ -27,10 +27,13 @@ python -m pip install -r requirements.txt
 ## CPU tests
 
 The [CPU workflow](.github/workflows/cpu-tests.yml) is configured for pushes and pull requests.
-It uses Ubuntu, Python 3.11, the pinned CPU PyTorch wheel, and full Git history for the upstream
-equivalence tests. W&B's integration test runs offline. Run both test directories locally with:
+The workflow runs on Ubuntu. To run the same suite locally on Linux, use a Python 3.11 virtual
+environment and a checkout with full Git history for the upstream equivalence tests. The W&B
+integration test runs offline.
 
 ```bash
+python -m pip install --index-url https://download.pytorch.org/whl/cpu -c requirements.txt torch
+python -m pip install -c requirements.txt -r requirements-plots.txt numpy pytest wandb
 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python -m pytest -q -ra new_implementation/ scripts/
 ```
 
