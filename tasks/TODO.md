@@ -91,6 +91,8 @@ covers the first two items below in one go.
 
 ## Mid-point report — todo (course template; one item per required section)
 
+The [Team 27 report](REPORT.md) covers the completed evidence and the pending GPU experiments.
+
 The full-replay/suffix/backprop sweep and the stock A/B campaign each have three seeds and
 audited evidence. The baseline also has offline W&B logs. The report template requires hardware,
 dtype and backend, batch and context size, warm-up, and repetitions for each metric. The training
@@ -106,19 +108,19 @@ sweeps used one repetition per seed. Their logs do not identify the SDPA kernel.
       individual roles. Report shared team responsibility without inventing assignments.
 
 **Project Summary**
-- [ ] **Project goal** — one-paragraph performance claim: match baseline DUST's held-out loss with
+- [x] **Project goal** — test the hypothesis that B, C, and D can match baseline DUST's held-out loss with
       fewer perturbation draws / suffix-forward passes (B, C, D vs A). Source: proposal "Goals".
       State up front that the first C result is negative at equal forward passes (Track 3).
-- [ ] **Background context** — model: 8-layer, 512-wide GPT (plus the toy 4×64 used on CPU); data:
+- [x] **Background context** — model: 8-layer, 512-wide GPT (plus the toy 4×64 used on CPU); data:
       FineWeb 1M / 10M tokens, BPE-4096, seq 2,048, batch 8, 544 held-out sequences per split;
-      hardware **as actually run**: one NVIDIA L40S 48 GB on the university Slurm cluster (node
-      `ins039`), bf16 autocast, Python 3.11.5, torch 2.10.0 + cu128. The plan's GCP A100 40GB
+      hardware **as actually run**: one NVIDIA L40S 48 GB per run on the university Slurm cluster,
+      bf16 autocast, Python 3.11.5, torch 2.10.0 + cu128. The plan's GCP A100 40GB
       (`a2-highgpu-1g`) was not used. **Decided 2026-11-18:** every run on the L40S (sbatch pinned,
       roofline has it); the proposal already names the Insomnia cluster.
-- [ ] **Optimization methodology** — Track 1 cached-suffix replay (A), Track 2 adaptive allocation
+- [x] **Optimization methodology** — Track 1 cached-suffix replay (A), Track 2 adaptive allocation
       (`variance` / `agreement`), Track 3 Hadamard multiplexing, D = B + C. Engineering levers
       (masked-aware attention, CUDA Graphs / `torch.compile`) are out of scope.
-- [ ] **Profiling / benchmarking / evaluation tools** — list what exists: `torch.profiler` harness with
+- [x] **Profiling / benchmarking / evaluation tools** — list what exists: `torch.profiler` harness with
       `dust/<phase>` labels (`profiling.py`), CUDA-event timing with warm-up discarded and
       median/p10/p90 (`accounting.py`), analytic FLOPs / forward-equivalents checked against
       `FlopCounterMode`, roofline + MFU + Amdahl (`roofline.py`), launch-bound test, gradient cosine /
@@ -126,19 +128,19 @@ sweeps used one repetition per seed. Their logs do not identify the SDPA kernel.
       W&B (`tracking.py`). Include the offline Kineto reducer and detailed B/C roofline ledgers.
       Five frozen-estimate L40S cases have audited Kineto and roofline comparisons. Production
       NVTX and Nsight Systems timelines remain pending. [Calibration record](../results/gpu-calibration/README.md)
-- [ ] **Project links** — GitHub: <https://github.com/nikaslukyanov/dust> (check graders can open it).
+- [x] **Project links** — [GitHub](https://github.com/nikaslukyanov/dust) is public.
       Online W&B publication is excluded by the user's 2026-11-28 decision; link saved metrics and plots.
 
 **Current Progress**
 - [x] **(GPU) Baseline & experimental setup.** Full replay, cached suffix, and backprop completed at
       1M tokens on three L40S seeds, with all 18 preflight checks passing and offline W&B logs.
-      Report: `results/baseline-three-seed/README.md`. The course report still needs the broader
-      literature and A/B/C/D experiment-design write-up.
-- [~] **Metric provenance table** — for every number in the report: GPU model + count, dtype/backend
+      Evidence: `results/baseline-three-seed/README.md`. The course report includes the literature
+      and A/B/C/D experiment design.
+- [x] **Metric provenance table** — for every number in the report: GPU model + count, dtype/backend
       (bf16 autocast vs fp32; SDPA kernel), batch × context, warm-up steps discarded, repetitions /
       seeds. For the GPU baseline: 1 × L40S, bf16 autocast, 8 × 2,048, 3 warm-up steps discarded,
       58 steps kept, 3 seeds, 1 repetition per seed, SDPA kernel **unknown**. CPU toy numbers must be labelled
-      as such (CPU model, fp32, 4×64 model, seed counts as already recorded in Tracks 2–3).
+      as such (FP32, 4×64 model, recorded seed counts, and CPU model unknown for historical checks).
 - [~] **(GPU) Profiling / baseline analysis** — limiting resource per phase. Measured now: the
       `phase_seconds` breakdown and peak training memory 6.63 GiB. All three new launch-bound
       checks report GPU-bound. The L40S roofline is implemented; its bandwidth and kernel conclusions
@@ -154,17 +156,17 @@ sweeps used one repetition per seed. Their logs do not identify the SDPA kernel.
       multiplexing table (Hadamard > Rademacher, no win over plain DUST at nrep 8).
 
 **Future Work**
-- [ ] **Remaining work and experiments.** Summarize smaller budgets, optimizer tuning, the
+- [x] **Remaining work and experiments.** Summarize smaller budgets, optimizer tuning, the
       interval sweep, multiplexing, Track D, distributed validation, the 10M-token follow-up, and plots.
-- [ ] **Scope adjustments.** Record the confirmed scope in the course report. Keep the current model
+- [x] **Scope adjustments.** Record the confirmed scope in the course report. Keep the current model
       size, validate Track D and the distributed path, and retain a bounded 10M-token follow-up.
       [Scope decisions](REMAINING.md#scope-decisions).
 
 **Blockers & Limitations**
-- [ ] **Write up, with resolution or plan for each:**
+- [x] **Write up, with resolution or plan for each:**
   - The baseline and stock A/B campaigns both completed at 1M tokens on L40S. The A/B archive
     reports measured timing, loss, allocation, and analytic compute. The current multiplexing
-    experiments, distributed validation, and the 10M-token follow-up remain open. The report uses
+    training experiments, native distributed validation, and the 10M-token follow-up remain open. The report uses
     saved metrics and offline artifacts.
   - Bugs found by CPU tests and fixed (NaN variance, complex `c_max`, per-block draw counts, fp32
     cosine > 1, probe dtype crash on CUDA, checkpoint `set_state` on CUDA generators).
