@@ -544,8 +544,8 @@ separate out each group's individual effect afterward.
       CPU verification covers exact linear recovery, predicted cross-curvature, reference
       derivatives, split sequences, replay counts, and the complete 21-cell toy diagnostic.
       [Commands and work conventions](../README.md#three-group-multiplexing-diagnostics).
-- [ ] **(GPU) Higher code-rate pilot.** Review the 42-cell initialized/trained comparison on one
-      L40S. [Job 14176900 archive](../results/multiplex-code-rates-verification/README.md)
+- [x] **(GPU) Higher code-rate pilot.** Independently verified the 42-cell initialized/trained
+      comparison on one L40S. [Job 14176900 archive](../results/multiplex-code-rates-verification/README.md)
 - [x] **Detailed coded cost.** `roofline(..., multiplex='hadamard')` and
       `roofline(..., multiplex='rademacher')` charge shared passes once and include coded estimator
       overhead. Native CPU counters verified the ledger. Frozen L40S captures compare both coded
