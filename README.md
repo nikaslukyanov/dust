@@ -301,10 +301,12 @@ same draw budget. Needed and executed modeled FLOPs track each method's actual a
 ### Bounded A/B/C/D training comparison
 
 `d-training` runs fixed A, separate B agreement, fixed C Hadamard, and adaptive D Hadamard
-agreement on each of seeds 95, 96, and 97. All four cases start with the same population-256
-recipe, 1,616 total draws, learning rate 0.25, momentum 0.95, and credit decay 0.98. B and D
-reallocate every four updates under the same physical draw budget. D keeps each writer-hidden
-pair tied in multiples of four with a minimum of eight draws per group.
+agreement on each of seeds 95, 96, and 97. The frozen pilot's custom population-256 recipe
+defines matched A and the shared starting counts for all four cases. The stock A and selected
+B128 comparisons use their own recipes. Each case starts with 1,616 total draws, learning rate
+0.25, momentum 0.95, and credit decay 0.98. B and D reallocate every four updates under the same
+physical draw budget. D keeps each writer-hidden pair tied in multiples of four with a minimum
+of eight draws per group.
 
 Hadamard agreement had higher equal-matrix MLP cosine and lower modeled work and event time
 than Hadamard variance in both frozen states. Variance had higher mean-group cosine, and both

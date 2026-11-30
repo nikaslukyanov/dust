@@ -1,14 +1,19 @@
 from dataclasses import asdict
+import json
+import shutil
 from statistics import stdev
 
 import pytest
 import torch
 
-from ab_experiment import case_metadata, load_data, loaded_data_identity, run_dust_case, seed_order
-from ab_results import read_records, summarize_campaign, validate_result
+from ab_experiment import (
+    case_metadata, completed_case, load_data, loaded_data_identity, read_json, result_hashes, run_dust_case, seed_order,
+)
+from ab_results import read_records, summarize_campaign
 from allocation import Allocator
 from campaign_matrix import campaign_plan
 from dust import Recipe
+from test_b_pilot import file_snapshot
 from test_b_pilot_recovery import checkpoint
 from toy import toy_recipe
 
@@ -73,25 +78,85 @@ def test_training_matrix_matches_the_sealed_recipe(toy):
         assert run['paths'] == {name: f'seed-{seed}/{name}' for name in NAMES}
 
 
-def test_coded_decisions_use_the_coded_units(tmp_path):
-    plan = campaign_plan('b-selected', toy=True)
-    plan['seeds'] = SEEDS
-    recipe = asdict(toy_recipe(scale=4))
-    case = dict(name=D, allocation=AGREEMENT, multiplex='hadamard', requested_recipe=recipe, initial_recipe=recipe)
+@pytest.fixture(scope='module')
+def completed_coded_case(tmp_path_factory):
+    folder = tmp_path_factory.mktemp('coded-case')
+    plan = campaign_plan(MATRIX, toy=True)
+    case = next(case for case in plan['cases'] if case['name'] == D)
     rows, _ = load_data(plan, None)
     plan['loaded_data'] = loaded_data_identity(plan, rows)
     seed = SEEDS[0]
     metadata = case_metadata(plan, case, seed, {})
-    run_dust_case(tmp_path, metadata, (rows[0][seed_order(seed, len(rows[0]))], *rows[1:]), torch.device('cpu'))
+    run_dust_case(folder, metadata, (rows[0][seed_order(seed, len(rows[0]))], *rows[1:]), torch.device('cpu'))
+    completed_case(folder, metadata, seal=True)
+    return folder, metadata
 
-    records = read_records(tmp_path)
-    state = checkpoint(tmp_path)
+
+def test_coded_decisions_use_the_coded_units(completed_coded_case):
+    folder, metadata = completed_coded_case
+    records = read_records(folder)
+    state = checkpoint(folder)
     units = {'embedding', *(f'{group}.{layer}' for layer in range(4) for group in ('coded', 'hubs'))}
     assert records[4]['allocation_noise'].keys() == records[4]['allocation_agreement'].keys() == units
     assert state['allocator_state']['counts'].keys() == units
-    report = validate_result(tmp_path, case, plan['settings'], checkpoint_metadata=metadata)
+    config = read_json(folder / 'config.json')
+    layout = config['adaptive_multiplexing']
+    assert (layout['code_kind'], layout['code_order'], layout['budget'], layout['budget_kind']) == (
+        'hadamard', 4, 136, 'draws',
+    )
+    assert layout['requested_recipe'] == layout['effective_recipe'] == metadata['case']['initial_recipe']
+    assert layout['units']['coded.0'] == dict(members=['writers.0', 'hidden.0'], quantum=4, minimum=8, cost=2)
+    assert layout['units'].keys() == units
+    report = completed_case(folder, metadata)
     assert [change['step'] for change in report['allocation_history']] == [1, 5]
     assert report['metrics']['draws'] == 5 * 240
+
+
+@pytest.mark.parametrize(('mutation', 'message'), [
+    ('untied', 'outside the allocation layout'),
+    ('quantum', 'violates the allocation minimum or quantum'),
+    ('floor', 'violates the allocation minimum or quantum'),
+    ('budget', 'outside the policy budget'),
+    ('incomplete', 'incomplete allocation'),
+    ('missing-unit', 'invalid allocation noise'),
+    ('configuration', 'configuration differs'),
+])
+def test_resealed_coded_records_reject_incompatible_allocation(completed_coded_case, tmp_path, mutation, message):
+    source, metadata = completed_coded_case
+    folder = shutil.copytree(source, tmp_path / 'case')
+    records = read_records(folder)
+    draws = records[5]['allocation']
+    if mutation == 'untied':
+        draws['writers'][0] += 4
+        draws['hidden'][0] -= 4
+    elif mutation == 'quantum':
+        donors = draws['writers']
+        donor = max(range(len(donors)), key=donors.__getitem__)
+        recipient = (donor + 1) % len(donors)
+        assert donors[donor] >= 12
+        for group in ('writers', 'hidden'):
+            draws[group][donor] -= 2
+            draws[group][recipient] += 2
+    elif mutation == 'floor':
+        draws['embedding'] += 2 * (draws['writers'][0] - 4)
+        draws['writers'][0] = draws['hidden'][0] = 4
+    elif mutation == 'budget':
+        draws['embedding'] += 2
+    elif mutation == 'incomplete':
+        draws.pop('hidden')
+    elif mutation == 'missing-unit':
+        records[4]['allocation_noise'].pop('coded.0')
+    else:
+        path = folder / 'config.json'
+        config = read_json(path)
+        config['adaptive_multiplexing']['units']['coded.0']['quantum'] = 2
+        path.write_text(json.dumps(config))
+    (folder / 'metrics.jsonl').write_text(''.join(json.dumps(row) + '\n' for row in records))
+    (folder / 'complete.json').write_text(json.dumps(result_hashes(folder)))
+    before = file_snapshot(folder)
+    with pytest.raises(ValueError, match=message):
+        completed_case(folder, metadata)
+    assert file_snapshot(folder) == before
 
 
 def test_extra_contrasts_pair_each_seed_before_averaging():
