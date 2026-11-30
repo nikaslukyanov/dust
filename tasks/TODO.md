@@ -10,6 +10,54 @@ the [measurement notes](lessons/lectures.md), and the [literature review](lesson
 `[x]` marks verified work. `[~]` marks an implemented or measured item with an open requirement.
 `[ ]` marks an unverified item. **(GPU)** identifies work that requires native GPU evidence.
 
+## Current status
+
+The planned implementation, bounded GPU experiments, artifact audits, plots, and report are
+complete. Only the three external dependencies below remain. They are deferred by user decision.
+The detailed checklist below preserves the individual tasks and their evidence.
+
+### Done
+
+- [x] **Baseline and fair A/B comparison.** Three-seed L40S runs, matched measurement-only
+  controls, constant draw budgets, actual allocation histories, and needed/executed FLOP accounting.
+  [Baseline](../results/baseline-three-seed/README.md) · [A/B results](../results/ab-three-seed/README.md)
+- [x] **Budget and optimizer studies.** Smaller-budget and interval pilots, B/C tuning, and
+  the three-seed selected B comparison. Selected adaptive B lost to its fixed control on
+  validation and cost, so it was not advanced to 10M.
+  [Tuning](../results/tuning-verification/native/README.md) · [Final training](../results/final-training-verification/README.md)
+- [x] **Multiplexing and Track D.** Frozen C/D diagnostics, higher code rates, bounded
+  A/B/C/D training, and detailed coded split cost accounting. Fixed C beat D on validation
+  and cost in all three training seeds; the gate did not justify a larger D run.
+  [Higher code rates](../results/multiplex-code-rates-verification/README.md) · [Final training](../results/final-training-verification/README.md)
+- [x] **Recovery and distributed verification.** CPU interruption/resume and completed-run
+  handling, single-L40S checks, and two-L40S NCCL recovery.
+  [Distributed evidence](../results/distributed-validation-verification/gpu/README.md)
+- [x] **10M follow-up.** Three-seed stock fixed DUST/backprop controls and the frozen
+  four-population quality ladder with a descriptive paper-curve comparison.
+  [Training](../results/final-training-verification/README.md) · [Quality](../results/quality-10m-verification/README.md)
+- [x] **Profiling, figures, and reporting.** Five verified Nsight timelines, reproducible
+  PNG/PDF figures, saved metrics, provenance checks, and the final report.
+  [Timelines](../results/nsys-verification/README.md) · [Figures](../results/report-figures/README.md) · [Report](REPORT.md)
+- [x] **Local regression verification.** The CPU suite passed 751 tests at `0b3a1da`.
+  The final plotting review passed 28 focused checks. Feature branches and the final
+  integration were pushed. [Verification and branch revisions](REMAINING.md)
+
+### Left to do when external access is available
+
+- [ ] **Hardware-counter attribution.** Obtain cluster permission for Nsight Compute,
+  rerun counter collection, and use the measurements to assess compute versus memory
+  limits. The recorded attempt failed with `ERR_NVGPUCTRPERM`; timeline verification is done.
+  [Permission evidence](../results/nsys-verification/counter-permission/README.md)
+- [ ] **Exact paper equivalence.** Obtain the paper's checkpoint, diagnostic batch, and
+  replicate uncertainty before testing agreement within noise. The descriptive curve
+  comparison is done. [Comparability limits](../results/quality-10m-verification/README.md)
+- [ ] **Hosted CI verification.** Have the repository owner enable or confirm GitHub Actions,
+  then verify an intentional failing check and a clean passing run. The workflow and local
+  tests are done. [CPU workflow status](../README.md#cpu-tests)
+
+No further GPU campaign is required under the completed scope. Smaller models, attention-backend
+changes, compilation, CUDA Graphs, population vectorization, and online W&B remain excluded.
+
 **Where the code lives:** our contribution is in `new_implementation/` (gradient_check, accounting,
 profiling, checkpoint, groups — see `new_implementation/README.md`). The original DUST repo stays at
 the root (`dust.py`, `model.py`, `prepare_data.py`) so the README's training commands keep working.
