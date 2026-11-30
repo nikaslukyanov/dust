@@ -1,0 +1,7 @@
+14176925|dust-d-frozen|COMPLETED|0:0|2026-11-29T21:26:49|2026-11-29T22:01:51|ins057|billing=12,cpu=12,gres/gpu:l40s=1,gres/gpu=1,mem=64G,node=1
+14177020|dust-ncu-permission|FAILED|1:0|2026-11-29T22:01:52|2026-11-29T22:01:56|ins057|billing=4,cpu=4,gres/gpu:l40s=1,gres/gpu=1,mem=16G,node=1
+14177062|dust-gpu-env|COMPLETED|0:0|2026-11-29T21:47:08|2026-11-29T21:50:06|ins053|billing=4,cpu=4,mem=16G,node=1
+14177063|dust-ab|COMPLETED|0:0|2026-11-29T21:58:49|2026-11-29T23:26:37|ins057|billing=8,cpu=8,gres/gpu:l40s=1,gres/gpu=1,mem=32G,node=1
+14177064|dust-ab|COMPLETED|0:0|2026-11-29T22:02:23|2026-11-29T23:31:00|ins057|billing=8,cpu=8,gres/gpu:l40s=1,gres/gpu=1,mem=32G,node=1
+14177065|dust-ab|COMPLETED|0:0|2026-11-29T22:21:41|2026-11-29T23:50:16|ins039|billing=8,cpu=8,gres/gpu:l40s=1,gres/gpu=1,mem=32G,node=1
+14177336|dust-10m-final-audit|COMPLETED|0:0|2026-11-29T23:50:42|2026-11-29T23:51:14|ins015|billing=6,cpu=6,mem=32G,node=1

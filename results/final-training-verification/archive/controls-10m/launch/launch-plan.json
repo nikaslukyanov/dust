@@ -1,0 +1,26 @@
+{
+  "source_commit": "43ad4c7898ee80d5a01c8423db213b027368029b",
+  "source_archive_sha256": "db2067bc0768dccf0afb8d1ce9a90aa5296db1bbc0dfaff43ece031358facc35",
+  "matrix": "controls-10m",
+  "batch": "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/controls-10m-43ad4c7-20261130",
+  "setup_job": 14177062,
+  "seed_jobs": {
+    "42": 14177063,
+    "43": 14177064,
+    "44": 14177065
+  },
+  "steps": 610,
+  "test_enabled": true,
+  "time_limit": "02:00:00",
+  "sizing_basis": {
+    "native_smoke_job": 14176990,
+    "native_smoke_audit_job": 14177041,
+    "receipt_sha256": "245f5d35d1a3f489700ac2b621cb755ffd93e42d4c7ba1252349a5f8691e2236",
+    "fixed_warm_host_median_ms": 8026.3266989495605,
+    "backprop_warm_host_median_ms": 91.56752098351717,
+    "peak_training_memory_gib": 6.622161388397217,
+    "saved_state_bytes_per_seed": 650235424,
+    "limits": "Single smoke allocation; 610-step runtime estimate excludes drift. Two-hour job bound includes evaluation/checkpoint margin."
+  },
+  "status": "submitted; setup and three dependent seed jobs verified"
+}

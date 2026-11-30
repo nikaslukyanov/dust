@@ -1,0 +1,108 @@
+{
+  "campaign_sha256": "31cba9d174bd09778e81c32a6904d4da2f4cd5283d3d0f87dc899eefa5fa7b43",
+  "case": {
+    "name": "backprop",
+    "method": "backprop",
+    "requested_recipe": null,
+    "initial_recipe": null,
+    "allocation": null,
+    "multiplex": null,
+    "control": null,
+    "optimizer": {
+      "lr": 0.2,
+      "momentum": 0.95
+    }
+  },
+  "settings": {
+    "model": {
+      "sequence_len": 2048,
+      "vocab_size": 4096,
+      "n_layer": 8,
+      "n_head": 8,
+      "n_kv_head": 8,
+      "n_embd": 512,
+      "window_pattern": "SSSL"
+    },
+    "steps": 610,
+    "batch_size": 8,
+    "train_sequences": 4880,
+    "training_tokens": 9994240,
+    "evaluation_interval": 10,
+    "validation_sequences": 544,
+    "test_sequences": 544,
+    "checkpoint_interval": 10,
+    "warmup_steps": 3,
+    "execution": "cached-suffix",
+    "world": 1,
+    "probe_interval": 0,
+    "mode": "l40s",
+    "matmul_precision": "high"
+  },
+  "seed": 43,
+  "runtime": {
+    "device": "cuda:0",
+    "python": "3.11.5",
+    "torch": "2.10.0+cu128",
+    "system": "Linux",
+    "architecture": "x86_64",
+    "torch_threads": 8,
+    "gpu": "NVIDIA L40S",
+    "gpu_memory_bytes": 47803596800,
+    "compute_capability": [
+      8,
+      9
+    ],
+    "cuda": "12.8",
+    "matmul_precision": "high",
+    "autocast": "bfloat16",
+    "deterministic_algorithms": false,
+    "deterministic_warn_only": false,
+    "cuda_matmul_tf32": true,
+    "cudnn_deterministic": false,
+    "cudnn_benchmark": false,
+    "cublas_workspace_config": null
+  },
+  "test_enabled": true,
+  "data": {
+    "train": {
+      "shape": [
+        4880,
+        2049
+      ],
+      "sha256": "f0072cf311afc0f10cd0cc9cdbf4556be2c0da5e8f6e502bfc5ce2f5d07bfba4"
+    },
+    "validation": {
+      "shape": [
+        544,
+        2049
+      ],
+      "sha256": "bb0c2193696a971a3c0642eeb6ea1f2e1996a553a25ba659762730e62a84c61f"
+    },
+    "test": {
+      "shape": [
+        544,
+        2049
+      ],
+      "sha256": "91ece088b168d12b417e4377884cb15569bd4d77a0cdeada8eee4a71ad862aa1"
+    },
+    "order": {
+      "shape": [
+        4880
+      ],
+      "sha256": "8c09e3d3ee9839502cc7dceb653b71af2c9ba013cd2fb9c347f95e7cd4ac1528"
+    }
+  },
+  "matrix": "controls-10m",
+  "parameter_groups": [
+    {
+      "lr": 0.2,
+      "momentum": 0.95,
+      "parameters": 35652624
+    },
+    {
+      "lr": 1000.0,
+      "momentum": 0.95,
+      "parameters": 2097152
+    }
+  ]
+}

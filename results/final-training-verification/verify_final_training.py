@@ -62,7 +62,7 @@ CAMPAIGNS = {
     'controls-10m': Campaign(
         '43ad4c7898ee80d5a01c8423db213b027368029b', (42, 43, 44), ('fixed', 'backprop'), 610,
         (14177062, 14177063, 14177064, 14177065, 14177336),
-        ((14177063, 14177064),),
+        ((14177063, 14176925), (14177063, 14177020), (14177063, 14177064)),
         '992f63ecb41e160aa15e0855f9ac238af533533a415deaf372e34f8e1dd1650d',
         'db2067bc0768dccf0afb8d1ce9a90aa5296db1bbc0dfaff43ece031358facc35',
         'e63517a8110e39e92b1c8f6fa3cee980babe4e9434308e7ad9fd9c3a78080e43',
@@ -262,6 +262,7 @@ def compare_cases(seeds, cases):
 ARCHIVE_INVENTORIES = {
     'b-selected': 'cdfab301548b3e8196e0bbe5cb10e07ac397dfe79b8b5c87d32284dbd12ea369',
     'd-training': '322bd345c346206dbe1e80da145afc42c22c103beb34c33d3f5d3bef84d0e4b7',
+    'controls-10m': '6accb0bf8a92ed6a61723a1fa4a018bed4482c12de1123aed277913f3ddb9e42',
 }
 
 
