@@ -566,9 +566,10 @@ separate out each group's individual effect afterward.
   [Job 14167997 archive](../results/adaptive-multiplexing-verification/gpu/README.md)
 - [ ] **(GPU) Frozen-estimator pilot.** Check bf16 coded noise, alignment to FP32 reference gradients,
   and measured cost on the real model. Use disjoint seeds for allocation calibration and evaluation.
-- [ ] **(GPU) Training comparison.** Use the frozen-estimator pilot to select bounded settings for
-  short matched A/B/C/D runs. Compare D with C to measure allocation and D with B to measure coding.
-  Evaluate held-out loss and timed work before extending any campaign.
+- [ ] **(GPU) Training comparison.** Run the [bounded `d-training` campaign](../README.md#bounded-abcd-training-comparison)
+  on seeds 95, 96, and 97. Compare D with C to measure adaptive allocation and D with B to measure
+  the combined effects of coding and allocation constraints. Use validation loss, modeled work,
+  and training time to decide whether to extend D. Native execution remains pending.
 - [x] **Two-rank CPU recovery.** Real Gloo ranks rejected incompatible checkpoint sets before rank 0
   changed run artifacts. Both D policies recovered after a real interruption and matched uninterrupted
   runs. [Verification](../results/distributed-validation-verification/README.md).

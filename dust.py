@@ -780,6 +780,24 @@ def make_allocator(model, optimizer, config, settings, *, world=1, batch_size=8,
     return Allocator(settings, world=world, weights=weights, costs=costs, code_order=order, **options)
 
 
+def adaptive_multiplexing_metadata(allocator, settings, multiplex, objective):
+    return dict(
+        reward_centering=dict(
+            coded='code-column mean over the full code sequence',
+            uncoded_direct='per-token local draw-chunk mean, skipped at nrep=1',
+            rescaling=False,
+        ),
+        adaptive_multiplexing=dict(
+            **allocator.layout(), code_kind=multiplex, requested_recipe=asdict(settings),
+            effective_recipe=asdict(allocator.recipe(settings)), policy=allocator.policy, interval=allocator.interval,
+            ema=allocator.ema, rate=allocator.rate, objective=objective,
+            measurement=dict(coded_halves='equal numbers of complete code sequences',
+                             variance='row-equivalent', signal='squared norm of the mean',
+                             normalization='raw token sums before valid-token division'),
+        ),
+    )
+
+
 def data_hash(*tensors):
     """SHA-256 of token tensors, so a resumed run can check it sees the same data."""
     digest = hashlib.sha256()
@@ -884,22 +902,9 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
                      suffix=suffix, multiplex=multiplex)
     estimator.measure_split = allocator is not None
     if adaptive_multiplexing:
-        metadata = dict(
-            metadata or {},
-            reward_centering=dict(
-                coded='code-column mean over the full code sequence',
-                uncoded_direct='per-token local draw-chunk mean, skipped at nrep=1',
-                rescaling=False,
-            ),
-            adaptive_multiplexing=dict(
-                **allocator.layout(), code_kind=multiplex, requested_recipe=asdict(settings),
-                effective_recipe=asdict(estimator.settings), policy=allocator.policy, interval=allocator.interval,
-                ema=allocator.ema, rate=allocator.rate, objective=allocation.get('objective', 'update'),
-                measurement=dict(coded_halves='equal numbers of complete code sequences',
-                                 variance='row-equivalent', signal='squared norm of the mean',
-                                 normalization='raw token sums before valid-token division'),
-            ),
-        )
+        metadata = dict(metadata or {}, **adaptive_multiplexing_metadata(
+            allocator, settings, multiplex, allocation.get('objective', 'update'),
+        ))
     cost = partial(dust_update_cost, config=config, world=world, batch=batch_size, suffix=suffix,
                    multiplex=multiplex is not None)
     run_log = TrainingLog(cost, world=world)

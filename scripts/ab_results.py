@@ -14,13 +14,14 @@ from check_baseline_results import distribution
 
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from dust import GPTConfig, Recipe, make_optimizer  # noqa: E402
+from dust import GPTConfig, Recipe, adaptive_multiplexing_metadata, make_optimizer  # noqa: E402
 from accounting import RunMeters, validate_checkpoint_accounting  # noqa: E402
 from allocation import Allocator, unit_counts, with_counts  # noqa: E402
 from checkpoint import (  # noqa: E402
     campaign_checkpoint_identity, check_tensors, read_metrics_prefix, validate_training_state,
 )
 from model import GPT  # noqa: E402
+from multiplexing import code_length  # noqa: E402
 from run_metrics import (  # noqa: E402
     allocation, backprop_update_cost, duration_fits, dust_update_cost, timing_totals_fit, validate_completed_result,
 )
@@ -60,27 +61,50 @@ def check_totals(record, totals):
             raise ValueError(f'step {record.get("step", "final")} has inconsistent {key}')
 
 
-def check_allocation(previous, new, options, step):
-    if not options or not options['interval'] or (step - 1) % options['interval']:
+def case_allocator(case, start):
+    options = case['allocation']
+    if options is None:
+        return None
+    order = code_length(2) if case.get('multiplex') is not None else None
+    parameters = {key: value for key, value in options.items() if key not in ('budget', 'objective')}
+    return Allocator(start, code_order=order, **parameters)
+
+
+def dust_config(metadata):
+    case = metadata['case']
+    if case['allocation'] is None or case.get('multiplex') is None:
+        return metadata
+    start = Recipe(**case['requested_recipe'])
+    return dict(metadata, **adaptive_multiplexing_metadata(
+        case_allocator(case, start), start, case['multiplex'], case['allocation']['objective'],
+    ))
+
+
+def check_allocation(previous, new, allocator, step):
+    if allocator is None or not allocator.interval or (step - 1) % allocator.interval:
         raise ValueError(f'unexpected allocation change at step {step}')
-    hubs = options['policy'] == 'agreement'
-    before, after = unit_counts(previous, hubs), unit_counts(new, hubs)
-    if with_counts(previous, after) != new or sum(after.values()) != sum(before.values()):
-        raise ValueError(f'step {step} changes draws outside the policy budget')
-    if any(type(count) is not int or count < options['minimum'] or count % new.nrep for count in after.values()):
+    physical = unit_counts(new, hubs=allocator.policy == 'agreement')
+    counts = {unit: physical[spec.members[0]] for unit, spec in allocator.units.items()}
+    tied = {member: counts[unit] for member, unit in allocator.member_unit.items()}
+    if fingerprint(asdict(with_counts(previous, tied))) != fingerprint(asdict(new)):
+        raise ValueError(f'step {step} changes draws outside the allocation layout')
+    if any(type(count) is not int or count < allocator.units[unit].minimum
+           or count % allocator.units[unit].quantum for unit, count in counts.items()):
         raise ValueError(f'step {step} violates the allocation minimum or quantum')
+    if sum(count * allocator.units[unit].cost for unit, count in counts.items()) != allocator.budget:
+        raise ValueError(f'step {step} changes draws outside the policy budget')
 
 
-def check_allocation_measurements(row, active, options):
+def check_allocation_measurements(row, allocator):
     noise = 'allocation_noise' in row
     if noise != ('allocation_agreement' in row):
         raise ValueError(f'step {row["step"]} has an incomplete allocation decision')
     if not noise:
         return False
     step = row['step']
-    if not step or not options or not options['interval'] or step % options['interval']:
+    if not step or allocator is None or not allocator.interval or step % allocator.interval:
         raise ValueError(f'unexpected allocation decision at step {step}')
-    units = unit_counts(active, options['policy'] == 'agreement').keys()
+    units = allocator.units.keys()
     for measure, maximum in (('noise', sys.float_info.max), ('agreement', 1)):
         values = row[f'allocation_{measure}']
         if not isinstance(values, dict) or values.keys() != units or any(
@@ -103,10 +127,10 @@ def check_records(records, case, settings, last_step, *, validation_only=False):
     number(records[0], 'val_loss')
     changes = []
     elapsed = 0
-    options = case['allocation']
+    allocator = case_allocator(case, active)
     if validation_only and 'elapsed_seconds' in records[0]:
         raise ValueError('step 0 must omit elapsed_seconds')
-    decision = validation_only and check_allocation_measurements(records[0], active, options)
+    decision = validation_only and check_allocation_measurements(records[0], allocator)
     for row in records[1:]:
         step = row['step']
         evaluates = step == 1 or step % settings['evaluation_interval'] == 0 or step == settings['steps']
@@ -126,10 +150,10 @@ def check_records(records, case, settings, last_step, *, validation_only=False):
             if row['allocation'] != allocation(new):
                 raise ValueError(f'step {step} has an incomplete allocation')
             if step == 1:
-                if new != active:
+                if fingerprint(asdict(new)) != fingerprint(asdict(active)):
                     raise ValueError('step 1 does not use the expected initial allocation')
             else:
-                check_allocation(active, new, options, step)
+                check_allocation(active, new, allocator, step)
             changed = new != active
             active = new
             cost = update_cost(active)
@@ -146,7 +170,7 @@ def check_records(records, case, settings, last_step, *, validation_only=False):
             elapsed = current_elapsed
             if changed != decision:
                 raise ValueError(f'step {step} allocation disagrees with the previous decision')
-            decision = check_allocation_measurements(row, active, options)
+            decision = check_allocation_measurements(row, allocator)
     return changes, totals
 
 
@@ -158,15 +182,13 @@ def check_best(records, step, value):
 
 def check_next_recipe(state, case, last_row, last_allocation):
     base = Recipe(**case['initial_recipe'])
-    options, saved = case['allocation'], state['allocator_state']
+    allocator, saved = case_allocator(case, base), state['allocator_state']
     decision = 'allocation_noise' in last_row
-    if options is None:
+    if allocator is None:
         if saved is not None:
             raise ValueError('fixed checkpoint has allocator state')
         expected = base
     else:
-        allocator = Allocator(base, **{key: value for key, value in options.items()
-                                       if key not in ('budget', 'objective')})
         allocator.validate_state(saved)
         allocator.load_state_dict(saved)
         expected = allocator.recipe(base)
@@ -491,5 +513,5 @@ def summarize_campaign(manifest, seeds):
         source=manifest['source'], data=manifest['data'], runtime=seeds[0]['runtime'], seeds=seeds,
         cases={case['name']: metric_columns([seed['cases'][case['name']]['metrics'] for seed in seeds])
                for case in manifest['cases']},
-        comparisons=compare_seeds(seeds, manifest['cases']),
+        comparisons=compare_seeds(seeds, [*manifest['cases'], *manifest.get('extra_comparisons', ())]),
     )
