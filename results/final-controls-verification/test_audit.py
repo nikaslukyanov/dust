@@ -157,6 +157,47 @@ def test_cli_fails_before_receipt(campaign, tmp_path, problem, message):
     assert snapshot(batch) == before
 
 
+@pytest.mark.parametrize(('field', 'value', 'message'), [
+    ('phase_seconds', None, 'phase_seconds exceed its host sample'),
+    ('gpu_hours', 1_000_000.0, 'invalid DUST step 0 record'),
+    ('step', 0.0, 'invalid DUST step 0 record'),
+    ('step', False, 'invalid DUST step 0 record'),
+])
+def test_cli_rejects_resealed_dust_clocks(campaign, auditor, tmp_path, field, value, message):
+    _, ab = auditor
+    batch = tmp_path / 'batch'
+    shutil.copytree(campaign, batch, copy_function=os.link)
+    folder = batch / 'seed-42/fixed'
+    metrics = folder / 'metrics.jsonl'
+    records = [json.loads(line) for line in metrics.read_text().splitlines()]
+    if field == 'phase_seconds':
+        row = records[2]
+        phase_seconds = 0.75 * row['step_host_ms'] / 1000
+        row[field].update(clean=phase_seconds, direct=phase_seconds)
+        result_file, state_file = folder / 'result.json', folder / 'state.pt'
+        result, state = read(result_file), load_state(folder)
+        result['history'][1:] = records[1:]
+        state['extra']['history'] = result['history']
+        result_file.unlink()
+        state_file.unlink()
+        write(result_file, result)
+        torch.save(state, state_file)
+    else:
+        records[0][field] = value
+    metrics.unlink()
+    metrics.write_text(''.join(json.dumps(row) + '\n' for row in records))
+    (folder / 'complete.json').unlink()
+    reseal(ab, folder)
+
+    receipt = tmp_path / 'receipt.json'
+    before = snapshot(batch)
+    result = invoke(HERE / 'audit.py', batch, receipt, '--toy')
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert message in result.stderr
+    assert not receipt.exists()
+    assert snapshot(batch) == before
+
+
 @pytest.mark.parametrize(('case', 'problem', 'message'), [
     ('fixed', 'missing', 'expected a regular file'),
     ('fixed', 'checksums', 'checksums'),
