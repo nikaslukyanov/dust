@@ -43,7 +43,13 @@ CAMPAIGNS = {
         'backprop': ('Backprop', '#334155'), 'fixed': ('Stock A', '#005faa'),
     }),
 }
-SEED_STYLES = {**AB_SEED_STYLES, 95: ('-', 'o'), 96: ('--', 's'), 97: (':', '^')}
+SEED_STYLES = {
+    **AB_SEED_STYLES,
+    95: ('-.', 'P'),
+    96: ((0, (7, 3)), 'X'),
+    97: ((0, (2, 1, 2, 4)), 'v'),
+}
+D_CONTRAST_SCOPE = 'D vs B changes both coding and allocation constraints.'
 LAYER_TYPES = {'mlp': 'MLP', 'q': 'Query', 'k': 'Key', 'v': 'Value', 'head': 'LM head'}
 WORK = 'analytic_executed_flops'
 TIME = 'training_seconds'
@@ -174,7 +180,7 @@ def load_archives(training_directory, quality_directory):
         training=dict(
             verifier_sha256=file_hash(TRAINING_VERIFIER),
             campaigns={
-                name: dict(inventory_sha256=file_hash(training_directory / name / 'SHA256SUMS'),
+                name: dict(inventory_sha256=file_hash(training_directory / 'archive' / name / 'SHA256SUMS'),
                            manifest=training[name]['manifest'], native_receipt=training[name]['receipt'])
                 for name in CAMPAIGNS
             },
@@ -229,14 +235,14 @@ def seed_legend(fig, title, seeds):
     handles = [Line2D([], [], color='#475569', linestyle=SEED_STYLES[seed][0],
                       marker=SEED_STYLES[seed][1], label=f'Seed {seed}') for seed in seeds]
     fig.legend(handles=handles, title=title, title_fontproperties={'size': 13, 'weight': 'bold'},
-               loc='outside upper center', ncols=len(handles), frameon=False, fontsize=9)
+               loc='outside upper center', ncols=len(handles), frameon=False, fontsize=9, handlelength=4)
 
 
 def training_figure(plt, campaigns):
     fig, axes = plt.subplots(len(campaigns), 3, squeeze=False, figsize=(15.5, 3.35 * len(campaigns)),
                              layout='constrained', gridspec_kw={'width_ratios': (1, 1, 1.1)})
     fig.supxlabel(f'{TRAINING_SCOPE} Test contrasts show method minus control at the selected checkpoints. '
-                  'Black bars show mean ± sample SD.', fontsize=9)
+                  f'Black bars show mean ± sample SD.\n{D_CONTRAST_SCOPE}', fontsize=9)
     for (campaign, data), panels in zip(campaigns.items(), axes):
         title, cases = CAMPAIGNS[campaign]
         for ax, key, scale, label in zip(panels, (TIME, WORK), (1, PFLOP),
@@ -248,7 +254,6 @@ def training_figure(plt, campaigns):
                         color=color, linestyle=style, marker=marker, markersize=2.6, linewidth=1.1,
                         label=name if seed == data['comparisons'][0]['pairs'][0]['seed'] else '_nolegend_')
             if campaign == 'controls-10m':
-                # Keep step zero and give both methods room on the same axis.
                 first_positive = min(row[key] / scale for row in data['validation'] if row[key] > 0)
                 ax.set_xscale('symlog', linthresh=first_positive)
                 label += ' · symlog'
@@ -290,13 +295,17 @@ def budgets_figure(plt, campaigns):
     fig, axes = plt.subplots(len(campaigns), 3, squeeze=False, figsize=(15.5, 3.25 * len(campaigns)),
                              layout='constrained')
     fig.supxlabel('The cap is the control’s final executed work for that seed. '
-                  'The target is its minimum validation loss. Counts show method and control in that order.',
+                  'Each run uses the first saved checkpoint with minimum validation loss at or below the cap.\n'
+                  'Some work can remain unused. Differences are method minus control. '
+                  f'Black bars show mean ± sample SD. {D_CONTRAST_SCOPE}\n'
+                  'The target is the control’s minimum validation loss. Counts show method and control in that order.',
                   fontsize=9)
     for (campaign, data), panels in zip(campaigns.items(), axes):
         title, cases = CAMPAIGNS[campaign]
         comparisons = data['comparisons']
         panels[0].set_title(title, loc='left', fontweight='bold')
-        contrast_axis(panels[0], comparisons, cases, 'capped_validation_delta', 'Validation difference at cap (nats)')
+        contrast_axis(panels[0], comparisons, cases, 'capped_validation_delta',
+                      'Best observed validation difference\nwithin cap (nats)')
         target_axis(panels[1], comparisons, cases, TIME, 1, 'Training seconds to first observed target')
         target_axis(panels[2], comparisons, cases, WORK, PFLOP, 'Dense-executed work to target (PFLOP)')
         panels[2].tick_params(labelleft=False)
@@ -308,7 +317,7 @@ def allocation_figure(plt, campaigns):
     active = [(name, data) for name, data in campaigns.items() if data['allocation']]
     fig, axes = plt.subplots(len(active), 3, figsize=(14, 3.5 * len(active)), squeeze=False, layout='constrained')
     fig.supxlabel('Hadamard forward rows share writer and MLP-input perturbations. '
-                  'The data export contains the recipe applied at every update.', fontsize=9)
+                  f'The data export contains the recipe applied at every update.\n{D_CONTRAST_SCOPE}', fontsize=9)
     for (campaign, data), panels in zip(active, axes):
         title, cases = CAMPAIGNS[campaign]
         panels[0].set_title(title, loc='left', fontweight='bold')
@@ -420,7 +429,7 @@ def main(argv=None):
                 work='Analytic matmul FLOPs. Needed counts unmasked attention. Dense-executed counts dense masked work.',
                 paired='Method minus control within training seed. Black bars show mean and sample SD.',
                 cohorts='Campaign recipes, seeds, and update horizons differ. Interpret contrasts within each row.',
-                bounded_d='D vs B changes both coding and allocation constraints. Any longer D run uses validation and cost.',
+                bounded_d=f'{D_CONTRAST_SCOPE} Any longer D run uses validation and cost.',
                 caps='Cap is control final dense-executed FLOPs per seed. Select the first saved minimum within cap.',
                 target='Target is the control’s selected validation loss per seed. Unmet runs have null costs.',
                 wall_time='Validation completion timestamps are unavailable.',

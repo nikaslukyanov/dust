@@ -17,7 +17,6 @@ def record(step, work, loss=None, **fields):
 
 def training_fixture(control=FIXED, case=ADAPTIVE, seeds=(42, 43)):
     seed1, seed2 = seeds
-    # A final unevaluated update, an early minimum, a tie, and two different control caps.
     histories = {
         (control, seed1): [record(0, 0, 9, draws=0), record(1, 3, 6, draws=4), record(2, 5, draws=8)],
         (case, seed1): [record(0, 0, 9, draws=0), record(1, 2, 5, draws=4),
