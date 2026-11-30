@@ -1,0 +1,4222 @@
+{
+  "schema_version": 1,
+  "mode": "l40s",
+  "config": {
+    "sequence_len": 2048,
+    "vocab_size": 4096,
+    "n_layer": 8,
+    "n_head": 8,
+    "n_kv_head": 8,
+    "n_embd": 512,
+    "window_pattern": "SSSL",
+    "batch_size": 8
+  },
+  "data_dir": "/tmp/dust-code-rates-14176900-yM5Ted",
+  "seed": 42,
+  "seeds": [
+    200,
+    201,
+    202,
+    203,
+    204,
+    205,
+    206,
+    207
+  ],
+  "warmup": 3,
+  "reference_chunk": 1,
+  "estimate_precision": "bf16 autocast",
+  "estimate_float32_matmul_precision": "high",
+  "timing_scope": "Estimate timing includes reseeding, direct or coded errors, reassembly, and normalization. Capture, reference, quality statistics, and warm-ups are accounted for separately. Host time ends before the final CUDA timing synchronization. CUDA event time can include idle gaps.",
+  "work_scope": "Suffix FLOPs cover block and head matmuls for one estimate. Clean capture covers these matmuls for a full forward. Noise, decoding, reassembly, and other operations are outside the FLOP counts.",
+  "cells": [
+    {
+      "checkpoint": null,
+      "nrep": 2,
+      "layer": 3,
+      "sigma": 0.2,
+      "grouping": "three-matrices",
+      "groups": [
+        {
+          "name": "attn_out",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.attn.c_proj"
+          ]
+        },
+        {
+          "name": "mlp_out",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_proj"
+          ]
+        },
+        {
+          "name": "hidden",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_fc"
+          ]
+        }
+      ],
+      "passes": 24,
+      "method": "separate",
+      "work": {
+        "logical_suffix_rows": 72,
+        "batched_suffix_calls": 36,
+        "shared_suffix_calls": 0,
+        "suffix_sequence_rows": 576,
+        "suffix_flops": {
+          "needed": 52578251440128,
+          "dense_executed": 66795331387392
+        },
+        "work_by_start": {
+          "3": {
+            "logical_suffix_rows": 72,
+            "batched_suffix_calls": 36,
+            "suffix_flops": {
+              "needed": 52578251440128,
+              "dense_executed": 66795331387392
+            }
+          }
+        },
+        "code": null,
+        "per_group": {
+          "attn_out": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 24,
+            "independent_gaussian_site_fields": 24,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          },
+          "mlp_out": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 24,
+            "independent_gaussian_site_fields": 24,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          },
+          "hidden": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 24,
+            "independent_gaussian_site_fields": 24,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": null,
+      "nrep": 2,
+      "layer": 3,
+      "sigma": 0.2,
+      "grouping": "three-matrices",
+      "groups": [
+        {
+          "name": "attn_out",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.attn.c_proj"
+          ]
+        },
+        {
+          "name": "mlp_out",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_proj"
+          ]
+        },
+        {
+          "name": "hidden",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_fc"
+          ]
+        }
+      ],
+      "passes": 24,
+      "method": "separate/3",
+      "work": {
+        "logical_suffix_rows": 24,
+        "batched_suffix_calls": 12,
+        "shared_suffix_calls": 0,
+        "suffix_sequence_rows": 192,
+        "suffix_flops": {
+          "needed": 17526083813376,
+          "dense_executed": 22265110462464
+        },
+        "work_by_start": {
+          "3": {
+            "logical_suffix_rows": 24,
+            "batched_suffix_calls": 12,
+            "suffix_flops": {
+              "needed": 17526083813376,
+              "dense_executed": 22265110462464
+            }
+          }
+        },
+        "code": null,
+        "per_group": {
+          "attn_out": {
+            "applied_draw_rows": 8,
+            "independent_gaussian_directions": 8,
+            "independent_gaussian_site_fields": 8,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          },
+          "mlp_out": {
+            "applied_draw_rows": 8,
+            "independent_gaussian_directions": 8,
+            "independent_gaussian_site_fields": 8,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          },
+          "hidden": {
+            "applied_draw_rows": 8,
+            "independent_gaussian_directions": 8,
+            "independent_gaussian_site_fields": 8,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": null,
+      "nrep": 2,
+      "layer": 3,
+      "sigma": 0.2,
+      "grouping": "three-matrices",
+      "groups": [
+        {
+          "name": "attn_out",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.attn.c_proj"
+          ]
+        },
+        {
+          "name": "mlp_out",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_proj"
+          ]
+        },
+        {
+          "name": "hidden",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_fc"
+          ]
+        }
+      ],
+      "passes": 24,
+      "method": "joint",
+      "work": {
+        "logical_suffix_rows": 24,
+        "batched_suffix_calls": 12,
+        "shared_suffix_calls": 12,
+        "suffix_sequence_rows": 192,
+        "suffix_flops": {
+          "needed": 17526083813376,
+          "dense_executed": 22265110462464
+        },
+        "work_by_start": {
+          "3": {
+            "logical_suffix_rows": 24,
+            "batched_suffix_calls": 12,
+            "suffix_flops": {
+              "needed": 17526083813376,
+              "dense_executed": 22265110462464
+            }
+          }
+        },
+        "code": null,
+        "per_group": {
+          "attn_out": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 24,
+            "independent_gaussian_site_fields": 24,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          },
+          "mlp_out": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 24,
+            "independent_gaussian_site_fields": 24,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          },
+          "hidden": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 24,
+            "independent_gaussian_site_fields": 24,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": null,
+      "nrep": 2,
+      "layer": 3,
+      "sigma": 0.2,
+      "grouping": "three-matrices",
+      "groups": [
+        {
+          "name": "attn_out",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.attn.c_proj"
+          ]
+        },
+        {
+          "name": "mlp_out",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_proj"
+          ]
+        },
+        {
+          "name": "hidden",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_fc"
+          ]
+        }
+      ],
+      "passes": 24,
+      "method": "hadamard-4",
+      "work": {
+        "logical_suffix_rows": 24,
+        "batched_suffix_calls": 12,
+        "shared_suffix_calls": 12,
+        "suffix_sequence_rows": 192,
+        "suffix_flops": {
+          "needed": 17526083813376,
+          "dense_executed": 22265110462464
+        },
+        "work_by_start": {
+          "3": {
+            "logical_suffix_rows": 24,
+            "batched_suffix_calls": 12,
+            "suffix_flops": {
+              "needed": 17526083813376,
+              "dense_executed": 22265110462464
+            }
+          }
+        },
+        "code": {
+          "kind": "hadamard",
+          "order": 4,
+          "columns": [
+            1,
+            2,
+            3
+          ],
+          "rate": 0.75
+        },
+        "per_group": {
+          "attn_out": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 6,
+            "independent_gaussian_site_fields": 6,
+            "independent_code_sequences": 6,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 1.0,
+            "centering_shrinkage_basis": "exact"
+          },
+          "mlp_out": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 6,
+            "independent_gaussian_site_fields": 6,
+            "independent_code_sequences": 6,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 1.0,
+            "centering_shrinkage_basis": "exact"
+          },
+          "hidden": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 6,
+            "independent_gaussian_site_fields": 6,
+            "independent_code_sequences": 6,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 1.0,
+            "centering_shrinkage_basis": "exact"
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": null,
+      "nrep": 2,
+      "layer": 3,
+      "sigma": 0.2,
+      "grouping": "three-matrices",
+      "groups": [
+        {
+          "name": "attn_out",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.attn.c_proj"
+          ]
+        },
+        {
+          "name": "mlp_out",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_proj"
+          ]
+        },
+        {
+          "name": "hidden",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_fc"
+          ]
+        }
+      ],
+      "passes": 24,
+      "method": "hadamard-8",
+      "work": {
+        "logical_suffix_rows": 24,
+        "batched_suffix_calls": 12,
+        "shared_suffix_calls": 12,
+        "suffix_sequence_rows": 192,
+        "suffix_flops": {
+          "needed": 17526083813376,
+          "dense_executed": 22265110462464
+        },
+        "work_by_start": {
+          "3": {
+            "logical_suffix_rows": 24,
+            "batched_suffix_calls": 12,
+            "suffix_flops": {
+              "needed": 17526083813376,
+              "dense_executed": 22265110462464
+            }
+          }
+        },
+        "code": {
+          "kind": "hadamard",
+          "order": 8,
+          "columns": [
+            1,
+            2,
+            4
+          ],
+          "rate": 0.375
+        },
+        "per_group": {
+          "attn_out": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 3,
+            "independent_gaussian_site_fields": 3,
+            "independent_code_sequences": 3,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 1.0,
+            "centering_shrinkage_basis": "exact"
+          },
+          "mlp_out": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 3,
+            "independent_gaussian_site_fields": 3,
+            "independent_code_sequences": 3,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 1.0,
+            "centering_shrinkage_basis": "exact"
+          },
+          "hidden": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 3,
+            "independent_gaussian_site_fields": 3,
+            "independent_code_sequences": 3,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 1.0,
+            "centering_shrinkage_basis": "exact"
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": null,
+      "nrep": 2,
+      "layer": 3,
+      "sigma": 0.2,
+      "grouping": "three-matrices",
+      "groups": [
+        {
+          "name": "attn_out",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.attn.c_proj"
+          ]
+        },
+        {
+          "name": "mlp_out",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_proj"
+          ]
+        },
+        {
+          "name": "hidden",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_fc"
+          ]
+        }
+      ],
+      "passes": 24,
+      "method": "rademacher-4",
+      "work": {
+        "logical_suffix_rows": 24,
+        "batched_suffix_calls": 12,
+        "shared_suffix_calls": 12,
+        "suffix_sequence_rows": 192,
+        "suffix_flops": {
+          "needed": 17526083813376,
+          "dense_executed": 22265110462464
+        },
+        "work_by_start": {
+          "3": {
+            "logical_suffix_rows": 24,
+            "batched_suffix_calls": 12,
+            "suffix_flops": {
+              "needed": 17526083813376,
+              "dense_executed": 22265110462464
+            }
+          }
+        },
+        "code": {
+          "kind": "rademacher",
+          "order": 4,
+          "columns": null,
+          "rate": 0.75
+        },
+        "per_group": {
+          "attn_out": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 6,
+            "independent_gaussian_site_fields": 6,
+            "independent_code_sequences": 6,
+            "random_code_sequences": 6,
+            "centering_shrinkage": 0.75,
+            "centering_shrinkage_basis": "ideal_iid_sign_expectation"
+          },
+          "mlp_out": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 6,
+            "independent_gaussian_site_fields": 6,
+            "independent_code_sequences": 6,
+            "random_code_sequences": 6,
+            "centering_shrinkage": 0.75,
+            "centering_shrinkage_basis": "ideal_iid_sign_expectation"
+          },
+          "hidden": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 6,
+            "independent_gaussian_site_fields": 6,
+            "independent_code_sequences": 6,
+            "random_code_sequences": 6,
+            "centering_shrinkage": 0.75,
+            "centering_shrinkage_basis": "ideal_iid_sign_expectation"
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": null,
+      "nrep": 2,
+      "layer": 3,
+      "sigma": 0.2,
+      "grouping": "three-matrices",
+      "groups": [
+        {
+          "name": "attn_out",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.attn.c_proj"
+          ]
+        },
+        {
+          "name": "mlp_out",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_proj"
+          ]
+        },
+        {
+          "name": "hidden",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_fc"
+          ]
+        }
+      ],
+      "passes": 24,
+      "method": "rademacher-8",
+      "work": {
+        "logical_suffix_rows": 24,
+        "batched_suffix_calls": 12,
+        "shared_suffix_calls": 12,
+        "suffix_sequence_rows": 192,
+        "suffix_flops": {
+          "needed": 17526083813376,
+          "dense_executed": 22265110462464
+        },
+        "work_by_start": {
+          "3": {
+            "logical_suffix_rows": 24,
+            "batched_suffix_calls": 12,
+            "suffix_flops": {
+              "needed": 17526083813376,
+              "dense_executed": 22265110462464
+            }
+          }
+        },
+        "code": {
+          "kind": "rademacher",
+          "order": 8,
+          "columns": null,
+          "rate": 0.375
+        },
+        "per_group": {
+          "attn_out": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 3,
+            "independent_gaussian_site_fields": 3,
+            "independent_code_sequences": 3,
+            "random_code_sequences": 3,
+            "centering_shrinkage": 0.875,
+            "centering_shrinkage_basis": "ideal_iid_sign_expectation"
+          },
+          "mlp_out": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 3,
+            "independent_gaussian_site_fields": 3,
+            "independent_code_sequences": 3,
+            "random_code_sequences": 3,
+            "centering_shrinkage": 0.875,
+            "centering_shrinkage_basis": "ideal_iid_sign_expectation"
+          },
+          "hidden": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 3,
+            "independent_gaussian_site_fields": 3,
+            "independent_code_sequences": 3,
+            "random_code_sequences": 3,
+            "centering_shrinkage": 0.875,
+            "centering_shrinkage_basis": "ideal_iid_sign_expectation"
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": null,
+      "nrep": 2,
+      "layer": 3,
+      "sigma": 0.2,
+      "grouping": "writer-hidden-hub",
+      "groups": [
+        {
+          "name": "writers",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.attn.c_proj",
+            "transformer.h.3.mlp.c_proj"
+          ]
+        },
+        {
+          "name": "hidden",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_fc"
+          ]
+        },
+        {
+          "name": "hub",
+          "start": 3,
+          "sites": [
+            "o@3"
+          ]
+        }
+      ],
+      "passes": 24,
+      "method": "separate",
+      "work": {
+        "logical_suffix_rows": 72,
+        "batched_suffix_calls": 36,
+        "shared_suffix_calls": 0,
+        "suffix_sequence_rows": 576,
+        "suffix_flops": {
+          "needed": 52578251440128,
+          "dense_executed": 66795331387392
+        },
+        "work_by_start": {
+          "3": {
+            "logical_suffix_rows": 72,
+            "batched_suffix_calls": 36,
+            "suffix_flops": {
+              "needed": 52578251440128,
+              "dense_executed": 66795331387392
+            }
+          }
+        },
+        "code": null,
+        "per_group": {
+          "writers": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 24,
+            "independent_gaussian_site_fields": 48,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          },
+          "hidden": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 24,
+            "independent_gaussian_site_fields": 24,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          },
+          "hub": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 24,
+            "independent_gaussian_site_fields": 24,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": null,
+      "nrep": 2,
+      "layer": 3,
+      "sigma": 0.2,
+      "grouping": "writer-hidden-hub",
+      "groups": [
+        {
+          "name": "writers",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.attn.c_proj",
+            "transformer.h.3.mlp.c_proj"
+          ]
+        },
+        {
+          "name": "hidden",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_fc"
+          ]
+        },
+        {
+          "name": "hub",
+          "start": 3,
+          "sites": [
+            "o@3"
+          ]
+        }
+      ],
+      "passes": 24,
+      "method": "separate/3",
+      "work": {
+        "logical_suffix_rows": 24,
+        "batched_suffix_calls": 12,
+        "shared_suffix_calls": 0,
+        "suffix_sequence_rows": 192,
+        "suffix_flops": {
+          "needed": 17526083813376,
+          "dense_executed": 22265110462464
+        },
+        "work_by_start": {
+          "3": {
+            "logical_suffix_rows": 24,
+            "batched_suffix_calls": 12,
+            "suffix_flops": {
+              "needed": 17526083813376,
+              "dense_executed": 22265110462464
+            }
+          }
+        },
+        "code": null,
+        "per_group": {
+          "writers": {
+            "applied_draw_rows": 8,
+            "independent_gaussian_directions": 8,
+            "independent_gaussian_site_fields": 16,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          },
+          "hidden": {
+            "applied_draw_rows": 8,
+            "independent_gaussian_directions": 8,
+            "independent_gaussian_site_fields": 8,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          },
+          "hub": {
+            "applied_draw_rows": 8,
+            "independent_gaussian_directions": 8,
+            "independent_gaussian_site_fields": 8,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": null,
+      "nrep": 2,
+      "layer": 3,
+      "sigma": 0.2,
+      "grouping": "writer-hidden-hub",
+      "groups": [
+        {
+          "name": "writers",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.attn.c_proj",
+            "transformer.h.3.mlp.c_proj"
+          ]
+        },
+        {
+          "name": "hidden",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_fc"
+          ]
+        },
+        {
+          "name": "hub",
+          "start": 3,
+          "sites": [
+            "o@3"
+          ]
+        }
+      ],
+      "passes": 24,
+      "method": "joint",
+      "work": {
+        "logical_suffix_rows": 24,
+        "batched_suffix_calls": 12,
+        "shared_suffix_calls": 12,
+        "suffix_sequence_rows": 192,
+        "suffix_flops": {
+          "needed": 17526083813376,
+          "dense_executed": 22265110462464
+        },
+        "work_by_start": {
+          "3": {
+            "logical_suffix_rows": 24,
+            "batched_suffix_calls": 12,
+            "suffix_flops": {
+              "needed": 17526083813376,
+              "dense_executed": 22265110462464
+            }
+          }
+        },
+        "code": null,
+        "per_group": {
+          "writers": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 24,
+            "independent_gaussian_site_fields": 48,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          },
+          "hidden": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 24,
+            "independent_gaussian_site_fields": 24,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          },
+          "hub": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 24,
+            "independent_gaussian_site_fields": 24,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": null,
+      "nrep": 2,
+      "layer": 3,
+      "sigma": 0.2,
+      "grouping": "writer-hidden-hub",
+      "groups": [
+        {
+          "name": "writers",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.attn.c_proj",
+            "transformer.h.3.mlp.c_proj"
+          ]
+        },
+        {
+          "name": "hidden",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_fc"
+          ]
+        },
+        {
+          "name": "hub",
+          "start": 3,
+          "sites": [
+            "o@3"
+          ]
+        }
+      ],
+      "passes": 24,
+      "method": "hadamard-4",
+      "work": {
+        "logical_suffix_rows": 24,
+        "batched_suffix_calls": 12,
+        "shared_suffix_calls": 12,
+        "suffix_sequence_rows": 192,
+        "suffix_flops": {
+          "needed": 17526083813376,
+          "dense_executed": 22265110462464
+        },
+        "work_by_start": {
+          "3": {
+            "logical_suffix_rows": 24,
+            "batched_suffix_calls": 12,
+            "suffix_flops": {
+              "needed": 17526083813376,
+              "dense_executed": 22265110462464
+            }
+          }
+        },
+        "code": {
+          "kind": "hadamard",
+          "order": 4,
+          "columns": [
+            1,
+            2,
+            3
+          ],
+          "rate": 0.75
+        },
+        "per_group": {
+          "writers": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 6,
+            "independent_gaussian_site_fields": 12,
+            "independent_code_sequences": 6,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 1.0,
+            "centering_shrinkage_basis": "exact"
+          },
+          "hidden": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 6,
+            "independent_gaussian_site_fields": 6,
+            "independent_code_sequences": 6,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 1.0,
+            "centering_shrinkage_basis": "exact"
+          },
+          "hub": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 6,
+            "independent_gaussian_site_fields": 6,
+            "independent_code_sequences": 6,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 1.0,
+            "centering_shrinkage_basis": "exact"
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": null,
+      "nrep": 2,
+      "layer": 3,
+      "sigma": 0.2,
+      "grouping": "writer-hidden-hub",
+      "groups": [
+        {
+          "name": "writers",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.attn.c_proj",
+            "transformer.h.3.mlp.c_proj"
+          ]
+        },
+        {
+          "name": "hidden",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_fc"
+          ]
+        },
+        {
+          "name": "hub",
+          "start": 3,
+          "sites": [
+            "o@3"
+          ]
+        }
+      ],
+      "passes": 24,
+      "method": "hadamard-8",
+      "work": {
+        "logical_suffix_rows": 24,
+        "batched_suffix_calls": 12,
+        "shared_suffix_calls": 12,
+        "suffix_sequence_rows": 192,
+        "suffix_flops": {
+          "needed": 17526083813376,
+          "dense_executed": 22265110462464
+        },
+        "work_by_start": {
+          "3": {
+            "logical_suffix_rows": 24,
+            "batched_suffix_calls": 12,
+            "suffix_flops": {
+              "needed": 17526083813376,
+              "dense_executed": 22265110462464
+            }
+          }
+        },
+        "code": {
+          "kind": "hadamard",
+          "order": 8,
+          "columns": [
+            1,
+            2,
+            4
+          ],
+          "rate": 0.375
+        },
+        "per_group": {
+          "writers": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 3,
+            "independent_gaussian_site_fields": 6,
+            "independent_code_sequences": 3,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 1.0,
+            "centering_shrinkage_basis": "exact"
+          },
+          "hidden": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 3,
+            "independent_gaussian_site_fields": 3,
+            "independent_code_sequences": 3,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 1.0,
+            "centering_shrinkage_basis": "exact"
+          },
+          "hub": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 3,
+            "independent_gaussian_site_fields": 3,
+            "independent_code_sequences": 3,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 1.0,
+            "centering_shrinkage_basis": "exact"
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": null,
+      "nrep": 2,
+      "layer": 3,
+      "sigma": 0.2,
+      "grouping": "writer-hidden-hub",
+      "groups": [
+        {
+          "name": "writers",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.attn.c_proj",
+            "transformer.h.3.mlp.c_proj"
+          ]
+        },
+        {
+          "name": "hidden",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_fc"
+          ]
+        },
+        {
+          "name": "hub",
+          "start": 3,
+          "sites": [
+            "o@3"
+          ]
+        }
+      ],
+      "passes": 24,
+      "method": "rademacher-4",
+      "work": {
+        "logical_suffix_rows": 24,
+        "batched_suffix_calls": 12,
+        "shared_suffix_calls": 12,
+        "suffix_sequence_rows": 192,
+        "suffix_flops": {
+          "needed": 17526083813376,
+          "dense_executed": 22265110462464
+        },
+        "work_by_start": {
+          "3": {
+            "logical_suffix_rows": 24,
+            "batched_suffix_calls": 12,
+            "suffix_flops": {
+              "needed": 17526083813376,
+              "dense_executed": 22265110462464
+            }
+          }
+        },
+        "code": {
+          "kind": "rademacher",
+          "order": 4,
+          "columns": null,
+          "rate": 0.75
+        },
+        "per_group": {
+          "writers": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 6,
+            "independent_gaussian_site_fields": 12,
+            "independent_code_sequences": 6,
+            "random_code_sequences": 6,
+            "centering_shrinkage": 0.75,
+            "centering_shrinkage_basis": "ideal_iid_sign_expectation"
+          },
+          "hidden": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 6,
+            "independent_gaussian_site_fields": 6,
+            "independent_code_sequences": 6,
+            "random_code_sequences": 6,
+            "centering_shrinkage": 0.75,
+            "centering_shrinkage_basis": "ideal_iid_sign_expectation"
+          },
+          "hub": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 6,
+            "independent_gaussian_site_fields": 6,
+            "independent_code_sequences": 6,
+            "random_code_sequences": 6,
+            "centering_shrinkage": 0.75,
+            "centering_shrinkage_basis": "ideal_iid_sign_expectation"
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": null,
+      "nrep": 2,
+      "layer": 3,
+      "sigma": 0.2,
+      "grouping": "writer-hidden-hub",
+      "groups": [
+        {
+          "name": "writers",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.attn.c_proj",
+            "transformer.h.3.mlp.c_proj"
+          ]
+        },
+        {
+          "name": "hidden",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_fc"
+          ]
+        },
+        {
+          "name": "hub",
+          "start": 3,
+          "sites": [
+            "o@3"
+          ]
+        }
+      ],
+      "passes": 24,
+      "method": "rademacher-8",
+      "work": {
+        "logical_suffix_rows": 24,
+        "batched_suffix_calls": 12,
+        "shared_suffix_calls": 12,
+        "suffix_sequence_rows": 192,
+        "suffix_flops": {
+          "needed": 17526083813376,
+          "dense_executed": 22265110462464
+        },
+        "work_by_start": {
+          "3": {
+            "logical_suffix_rows": 24,
+            "batched_suffix_calls": 12,
+            "suffix_flops": {
+              "needed": 17526083813376,
+              "dense_executed": 22265110462464
+            }
+          }
+        },
+        "code": {
+          "kind": "rademacher",
+          "order": 8,
+          "columns": null,
+          "rate": 0.375
+        },
+        "per_group": {
+          "writers": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 3,
+            "independent_gaussian_site_fields": 6,
+            "independent_code_sequences": 3,
+            "random_code_sequences": 3,
+            "centering_shrinkage": 0.875,
+            "centering_shrinkage_basis": "ideal_iid_sign_expectation"
+          },
+          "hidden": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 3,
+            "independent_gaussian_site_fields": 3,
+            "independent_code_sequences": 3,
+            "random_code_sequences": 3,
+            "centering_shrinkage": 0.875,
+            "centering_shrinkage_basis": "ideal_iid_sign_expectation"
+          },
+          "hub": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 3,
+            "independent_gaussian_site_fields": 3,
+            "independent_code_sequences": 3,
+            "random_code_sequences": 3,
+            "centering_shrinkage": 0.875,
+            "centering_shrinkage_basis": "ideal_iid_sign_expectation"
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": null,
+      "nrep": 2,
+      "layer": 3,
+      "sigma": 0.2,
+      "grouping": "adjacent-writers",
+      "groups": [
+        {
+          "name": "writers",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.attn.c_proj",
+            "transformer.h.3.mlp.c_proj"
+          ]
+        },
+        {
+          "name": "hidden",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_fc"
+          ]
+        },
+        {
+          "name": "next_writers",
+          "start": 4,
+          "sites": [
+            "transformer.h.4.attn.c_proj",
+            "transformer.h.4.mlp.c_proj"
+          ]
+        }
+      ],
+      "passes": 24,
+      "method": "separate",
+      "work": {
+        "logical_suffix_rows": 72,
+        "batched_suffix_calls": 36,
+        "shared_suffix_calls": 0,
+        "suffix_sequence_rows": 576,
+        "suffix_flops": {
+          "needed": 49279313903616,
+          "dense_executed": 62672162783232
+        },
+        "work_by_start": {
+          "3": {
+            "logical_suffix_rows": 48,
+            "batched_suffix_calls": 24,
+            "suffix_flops": {
+              "needed": 35052167626752,
+              "dense_executed": 44530220924928
+            }
+          },
+          "4": {
+            "logical_suffix_rows": 24,
+            "batched_suffix_calls": 12,
+            "suffix_flops": {
+              "needed": 14227146276864,
+              "dense_executed": 18141941858304
+            }
+          }
+        },
+        "code": null,
+        "per_group": {
+          "writers": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 24,
+            "independent_gaussian_site_fields": 48,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          },
+          "hidden": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 24,
+            "independent_gaussian_site_fields": 24,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          },
+          "next_writers": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 24,
+            "independent_gaussian_site_fields": 48,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": null,
+      "nrep": 2,
+      "layer": 3,
+      "sigma": 0.2,
+      "grouping": "adjacent-writers",
+      "groups": [
+        {
+          "name": "writers",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.attn.c_proj",
+            "transformer.h.3.mlp.c_proj"
+          ]
+        },
+        {
+          "name": "hidden",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_fc"
+          ]
+        },
+        {
+          "name": "next_writers",
+          "start": 4,
+          "sites": [
+            "transformer.h.4.attn.c_proj",
+            "transformer.h.4.mlp.c_proj"
+          ]
+        }
+      ],
+      "passes": 24,
+      "method": "separate/3",
+      "work": {
+        "logical_suffix_rows": 24,
+        "batched_suffix_calls": 12,
+        "shared_suffix_calls": 0,
+        "suffix_sequence_rows": 192,
+        "suffix_flops": {
+          "needed": 16426437967872,
+          "dense_executed": 20890720927744
+        },
+        "work_by_start": {
+          "3": {
+            "logical_suffix_rows": 16,
+            "batched_suffix_calls": 8,
+            "suffix_flops": {
+              "needed": 11684055875584,
+              "dense_executed": 14843406974976
+            }
+          },
+          "4": {
+            "logical_suffix_rows": 8,
+            "batched_suffix_calls": 4,
+            "suffix_flops": {
+              "needed": 4742382092288,
+              "dense_executed": 6047313952768
+            }
+          }
+        },
+        "code": null,
+        "per_group": {
+          "writers": {
+            "applied_draw_rows": 8,
+            "independent_gaussian_directions": 8,
+            "independent_gaussian_site_fields": 16,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          },
+          "hidden": {
+            "applied_draw_rows": 8,
+            "independent_gaussian_directions": 8,
+            "independent_gaussian_site_fields": 8,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          },
+          "next_writers": {
+            "applied_draw_rows": 8,
+            "independent_gaussian_directions": 8,
+            "independent_gaussian_site_fields": 16,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": null,
+      "nrep": 2,
+      "layer": 3,
+      "sigma": 0.2,
+      "grouping": "adjacent-writers",
+      "groups": [
+        {
+          "name": "writers",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.attn.c_proj",
+            "transformer.h.3.mlp.c_proj"
+          ]
+        },
+        {
+          "name": "hidden",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_fc"
+          ]
+        },
+        {
+          "name": "next_writers",
+          "start": 4,
+          "sites": [
+            "transformer.h.4.attn.c_proj",
+            "transformer.h.4.mlp.c_proj"
+          ]
+        }
+      ],
+      "passes": 24,
+      "method": "joint",
+      "work": {
+        "logical_suffix_rows": 24,
+        "batched_suffix_calls": 12,
+        "shared_suffix_calls": 12,
+        "suffix_sequence_rows": 192,
+        "suffix_flops": {
+          "needed": 17526083813376,
+          "dense_executed": 22265110462464
+        },
+        "work_by_start": {
+          "3": {
+            "logical_suffix_rows": 24,
+            "batched_suffix_calls": 12,
+            "suffix_flops": {
+              "needed": 17526083813376,
+              "dense_executed": 22265110462464
+            }
+          }
+        },
+        "code": null,
+        "per_group": {
+          "writers": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 24,
+            "independent_gaussian_site_fields": 48,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          },
+          "hidden": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 24,
+            "independent_gaussian_site_fields": 24,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          },
+          "next_writers": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 24,
+            "independent_gaussian_site_fields": 48,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": null,
+      "nrep": 2,
+      "layer": 3,
+      "sigma": 0.2,
+      "grouping": "adjacent-writers",
+      "groups": [
+        {
+          "name": "writers",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.attn.c_proj",
+            "transformer.h.3.mlp.c_proj"
+          ]
+        },
+        {
+          "name": "hidden",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_fc"
+          ]
+        },
+        {
+          "name": "next_writers",
+          "start": 4,
+          "sites": [
+            "transformer.h.4.attn.c_proj",
+            "transformer.h.4.mlp.c_proj"
+          ]
+        }
+      ],
+      "passes": 24,
+      "method": "hadamard-4",
+      "work": {
+        "logical_suffix_rows": 24,
+        "batched_suffix_calls": 12,
+        "shared_suffix_calls": 12,
+        "suffix_sequence_rows": 192,
+        "suffix_flops": {
+          "needed": 17526083813376,
+          "dense_executed": 22265110462464
+        },
+        "work_by_start": {
+          "3": {
+            "logical_suffix_rows": 24,
+            "batched_suffix_calls": 12,
+            "suffix_flops": {
+              "needed": 17526083813376,
+              "dense_executed": 22265110462464
+            }
+          }
+        },
+        "code": {
+          "kind": "hadamard",
+          "order": 4,
+          "columns": [
+            1,
+            2,
+            3
+          ],
+          "rate": 0.75
+        },
+        "per_group": {
+          "writers": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 6,
+            "independent_gaussian_site_fields": 12,
+            "independent_code_sequences": 6,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 1.0,
+            "centering_shrinkage_basis": "exact"
+          },
+          "hidden": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 6,
+            "independent_gaussian_site_fields": 6,
+            "independent_code_sequences": 6,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 1.0,
+            "centering_shrinkage_basis": "exact"
+          },
+          "next_writers": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 6,
+            "independent_gaussian_site_fields": 12,
+            "independent_code_sequences": 6,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 1.0,
+            "centering_shrinkage_basis": "exact"
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": null,
+      "nrep": 2,
+      "layer": 3,
+      "sigma": 0.2,
+      "grouping": "adjacent-writers",
+      "groups": [
+        {
+          "name": "writers",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.attn.c_proj",
+            "transformer.h.3.mlp.c_proj"
+          ]
+        },
+        {
+          "name": "hidden",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_fc"
+          ]
+        },
+        {
+          "name": "next_writers",
+          "start": 4,
+          "sites": [
+            "transformer.h.4.attn.c_proj",
+            "transformer.h.4.mlp.c_proj"
+          ]
+        }
+      ],
+      "passes": 24,
+      "method": "hadamard-8",
+      "work": {
+        "logical_suffix_rows": 24,
+        "batched_suffix_calls": 12,
+        "shared_suffix_calls": 12,
+        "suffix_sequence_rows": 192,
+        "suffix_flops": {
+          "needed": 17526083813376,
+          "dense_executed": 22265110462464
+        },
+        "work_by_start": {
+          "3": {
+            "logical_suffix_rows": 24,
+            "batched_suffix_calls": 12,
+            "suffix_flops": {
+              "needed": 17526083813376,
+              "dense_executed": 22265110462464
+            }
+          }
+        },
+        "code": {
+          "kind": "hadamard",
+          "order": 8,
+          "columns": [
+            1,
+            2,
+            4
+          ],
+          "rate": 0.375
+        },
+        "per_group": {
+          "writers": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 3,
+            "independent_gaussian_site_fields": 6,
+            "independent_code_sequences": 3,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 1.0,
+            "centering_shrinkage_basis": "exact"
+          },
+          "hidden": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 3,
+            "independent_gaussian_site_fields": 3,
+            "independent_code_sequences": 3,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 1.0,
+            "centering_shrinkage_basis": "exact"
+          },
+          "next_writers": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 3,
+            "independent_gaussian_site_fields": 6,
+            "independent_code_sequences": 3,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 1.0,
+            "centering_shrinkage_basis": "exact"
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": null,
+      "nrep": 2,
+      "layer": 3,
+      "sigma": 0.2,
+      "grouping": "adjacent-writers",
+      "groups": [
+        {
+          "name": "writers",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.attn.c_proj",
+            "transformer.h.3.mlp.c_proj"
+          ]
+        },
+        {
+          "name": "hidden",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_fc"
+          ]
+        },
+        {
+          "name": "next_writers",
+          "start": 4,
+          "sites": [
+            "transformer.h.4.attn.c_proj",
+            "transformer.h.4.mlp.c_proj"
+          ]
+        }
+      ],
+      "passes": 24,
+      "method": "rademacher-4",
+      "work": {
+        "logical_suffix_rows": 24,
+        "batched_suffix_calls": 12,
+        "shared_suffix_calls": 12,
+        "suffix_sequence_rows": 192,
+        "suffix_flops": {
+          "needed": 17526083813376,
+          "dense_executed": 22265110462464
+        },
+        "work_by_start": {
+          "3": {
+            "logical_suffix_rows": 24,
+            "batched_suffix_calls": 12,
+            "suffix_flops": {
+              "needed": 17526083813376,
+              "dense_executed": 22265110462464
+            }
+          }
+        },
+        "code": {
+          "kind": "rademacher",
+          "order": 4,
+          "columns": null,
+          "rate": 0.75
+        },
+        "per_group": {
+          "writers": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 6,
+            "independent_gaussian_site_fields": 12,
+            "independent_code_sequences": 6,
+            "random_code_sequences": 6,
+            "centering_shrinkage": 0.75,
+            "centering_shrinkage_basis": "ideal_iid_sign_expectation"
+          },
+          "hidden": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 6,
+            "independent_gaussian_site_fields": 6,
+            "independent_code_sequences": 6,
+            "random_code_sequences": 6,
+            "centering_shrinkage": 0.75,
+            "centering_shrinkage_basis": "ideal_iid_sign_expectation"
+          },
+          "next_writers": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 6,
+            "independent_gaussian_site_fields": 12,
+            "independent_code_sequences": 6,
+            "random_code_sequences": 6,
+            "centering_shrinkage": 0.75,
+            "centering_shrinkage_basis": "ideal_iid_sign_expectation"
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": null,
+      "nrep": 2,
+      "layer": 3,
+      "sigma": 0.2,
+      "grouping": "adjacent-writers",
+      "groups": [
+        {
+          "name": "writers",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.attn.c_proj",
+            "transformer.h.3.mlp.c_proj"
+          ]
+        },
+        {
+          "name": "hidden",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_fc"
+          ]
+        },
+        {
+          "name": "next_writers",
+          "start": 4,
+          "sites": [
+            "transformer.h.4.attn.c_proj",
+            "transformer.h.4.mlp.c_proj"
+          ]
+        }
+      ],
+      "passes": 24,
+      "method": "rademacher-8",
+      "work": {
+        "logical_suffix_rows": 24,
+        "batched_suffix_calls": 12,
+        "shared_suffix_calls": 12,
+        "suffix_sequence_rows": 192,
+        "suffix_flops": {
+          "needed": 17526083813376,
+          "dense_executed": 22265110462464
+        },
+        "work_by_start": {
+          "3": {
+            "logical_suffix_rows": 24,
+            "batched_suffix_calls": 12,
+            "suffix_flops": {
+              "needed": 17526083813376,
+              "dense_executed": 22265110462464
+            }
+          }
+        },
+        "code": {
+          "kind": "rademacher",
+          "order": 8,
+          "columns": null,
+          "rate": 0.375
+        },
+        "per_group": {
+          "writers": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 3,
+            "independent_gaussian_site_fields": 6,
+            "independent_code_sequences": 3,
+            "random_code_sequences": 3,
+            "centering_shrinkage": 0.875,
+            "centering_shrinkage_basis": "ideal_iid_sign_expectation"
+          },
+          "hidden": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 3,
+            "independent_gaussian_site_fields": 3,
+            "independent_code_sequences": 3,
+            "random_code_sequences": 3,
+            "centering_shrinkage": 0.875,
+            "centering_shrinkage_basis": "ideal_iid_sign_expectation"
+          },
+          "next_writers": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 3,
+            "independent_gaussian_site_fields": 6,
+            "independent_code_sequences": 3,
+            "random_code_sequences": 3,
+            "centering_shrinkage": 0.875,
+            "centering_shrinkage_basis": "ideal_iid_sign_expectation"
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": "/insomnia001/home/pts2125/hpml/dust/runs/baseline-gpu-20261118-172822/seed-42/backprop/best.pt",
+      "nrep": 2,
+      "layer": 3,
+      "sigma": 0.2,
+      "grouping": "three-matrices",
+      "groups": [
+        {
+          "name": "attn_out",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.attn.c_proj"
+          ]
+        },
+        {
+          "name": "mlp_out",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_proj"
+          ]
+        },
+        {
+          "name": "hidden",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_fc"
+          ]
+        }
+      ],
+      "passes": 24,
+      "method": "separate",
+      "work": {
+        "logical_suffix_rows": 72,
+        "batched_suffix_calls": 36,
+        "shared_suffix_calls": 0,
+        "suffix_sequence_rows": 576,
+        "suffix_flops": {
+          "needed": 52578251440128,
+          "dense_executed": 66795331387392
+        },
+        "work_by_start": {
+          "3": {
+            "logical_suffix_rows": 72,
+            "batched_suffix_calls": 36,
+            "suffix_flops": {
+              "needed": 52578251440128,
+              "dense_executed": 66795331387392
+            }
+          }
+        },
+        "code": null,
+        "per_group": {
+          "attn_out": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 24,
+            "independent_gaussian_site_fields": 24,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          },
+          "mlp_out": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 24,
+            "independent_gaussian_site_fields": 24,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          },
+          "hidden": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 24,
+            "independent_gaussian_site_fields": 24,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": "/insomnia001/home/pts2125/hpml/dust/runs/baseline-gpu-20261118-172822/seed-42/backprop/best.pt",
+      "nrep": 2,
+      "layer": 3,
+      "sigma": 0.2,
+      "grouping": "three-matrices",
+      "groups": [
+        {
+          "name": "attn_out",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.attn.c_proj"
+          ]
+        },
+        {
+          "name": "mlp_out",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_proj"
+          ]
+        },
+        {
+          "name": "hidden",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_fc"
+          ]
+        }
+      ],
+      "passes": 24,
+      "method": "separate/3",
+      "work": {
+        "logical_suffix_rows": 24,
+        "batched_suffix_calls": 12,
+        "shared_suffix_calls": 0,
+        "suffix_sequence_rows": 192,
+        "suffix_flops": {
+          "needed": 17526083813376,
+          "dense_executed": 22265110462464
+        },
+        "work_by_start": {
+          "3": {
+            "logical_suffix_rows": 24,
+            "batched_suffix_calls": 12,
+            "suffix_flops": {
+              "needed": 17526083813376,
+              "dense_executed": 22265110462464
+            }
+          }
+        },
+        "code": null,
+        "per_group": {
+          "attn_out": {
+            "applied_draw_rows": 8,
+            "independent_gaussian_directions": 8,
+            "independent_gaussian_site_fields": 8,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          },
+          "mlp_out": {
+            "applied_draw_rows": 8,
+            "independent_gaussian_directions": 8,
+            "independent_gaussian_site_fields": 8,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          },
+          "hidden": {
+            "applied_draw_rows": 8,
+            "independent_gaussian_directions": 8,
+            "independent_gaussian_site_fields": 8,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": "/insomnia001/home/pts2125/hpml/dust/runs/baseline-gpu-20261118-172822/seed-42/backprop/best.pt",
+      "nrep": 2,
+      "layer": 3,
+      "sigma": 0.2,
+      "grouping": "three-matrices",
+      "groups": [
+        {
+          "name": "attn_out",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.attn.c_proj"
+          ]
+        },
+        {
+          "name": "mlp_out",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_proj"
+          ]
+        },
+        {
+          "name": "hidden",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_fc"
+          ]
+        }
+      ],
+      "passes": 24,
+      "method": "joint",
+      "work": {
+        "logical_suffix_rows": 24,
+        "batched_suffix_calls": 12,
+        "shared_suffix_calls": 12,
+        "suffix_sequence_rows": 192,
+        "suffix_flops": {
+          "needed": 17526083813376,
+          "dense_executed": 22265110462464
+        },
+        "work_by_start": {
+          "3": {
+            "logical_suffix_rows": 24,
+            "batched_suffix_calls": 12,
+            "suffix_flops": {
+              "needed": 17526083813376,
+              "dense_executed": 22265110462464
+            }
+          }
+        },
+        "code": null,
+        "per_group": {
+          "attn_out": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 24,
+            "independent_gaussian_site_fields": 24,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          },
+          "mlp_out": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 24,
+            "independent_gaussian_site_fields": 24,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          },
+          "hidden": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 24,
+            "independent_gaussian_site_fields": 24,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": "/insomnia001/home/pts2125/hpml/dust/runs/baseline-gpu-20261118-172822/seed-42/backprop/best.pt",
+      "nrep": 2,
+      "layer": 3,
+      "sigma": 0.2,
+      "grouping": "three-matrices",
+      "groups": [
+        {
+          "name": "attn_out",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.attn.c_proj"
+          ]
+        },
+        {
+          "name": "mlp_out",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_proj"
+          ]
+        },
+        {
+          "name": "hidden",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_fc"
+          ]
+        }
+      ],
+      "passes": 24,
+      "method": "hadamard-4",
+      "work": {
+        "logical_suffix_rows": 24,
+        "batched_suffix_calls": 12,
+        "shared_suffix_calls": 12,
+        "suffix_sequence_rows": 192,
+        "suffix_flops": {
+          "needed": 17526083813376,
+          "dense_executed": 22265110462464
+        },
+        "work_by_start": {
+          "3": {
+            "logical_suffix_rows": 24,
+            "batched_suffix_calls": 12,
+            "suffix_flops": {
+              "needed": 17526083813376,
+              "dense_executed": 22265110462464
+            }
+          }
+        },
+        "code": {
+          "kind": "hadamard",
+          "order": 4,
+          "columns": [
+            1,
+            2,
+            3
+          ],
+          "rate": 0.75
+        },
+        "per_group": {
+          "attn_out": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 6,
+            "independent_gaussian_site_fields": 6,
+            "independent_code_sequences": 6,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 1.0,
+            "centering_shrinkage_basis": "exact"
+          },
+          "mlp_out": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 6,
+            "independent_gaussian_site_fields": 6,
+            "independent_code_sequences": 6,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 1.0,
+            "centering_shrinkage_basis": "exact"
+          },
+          "hidden": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 6,
+            "independent_gaussian_site_fields": 6,
+            "independent_code_sequences": 6,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 1.0,
+            "centering_shrinkage_basis": "exact"
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": "/insomnia001/home/pts2125/hpml/dust/runs/baseline-gpu-20261118-172822/seed-42/backprop/best.pt",
+      "nrep": 2,
+      "layer": 3,
+      "sigma": 0.2,
+      "grouping": "three-matrices",
+      "groups": [
+        {
+          "name": "attn_out",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.attn.c_proj"
+          ]
+        },
+        {
+          "name": "mlp_out",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_proj"
+          ]
+        },
+        {
+          "name": "hidden",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_fc"
+          ]
+        }
+      ],
+      "passes": 24,
+      "method": "hadamard-8",
+      "work": {
+        "logical_suffix_rows": 24,
+        "batched_suffix_calls": 12,
+        "shared_suffix_calls": 12,
+        "suffix_sequence_rows": 192,
+        "suffix_flops": {
+          "needed": 17526083813376,
+          "dense_executed": 22265110462464
+        },
+        "work_by_start": {
+          "3": {
+            "logical_suffix_rows": 24,
+            "batched_suffix_calls": 12,
+            "suffix_flops": {
+              "needed": 17526083813376,
+              "dense_executed": 22265110462464
+            }
+          }
+        },
+        "code": {
+          "kind": "hadamard",
+          "order": 8,
+          "columns": [
+            1,
+            2,
+            4
+          ],
+          "rate": 0.375
+        },
+        "per_group": {
+          "attn_out": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 3,
+            "independent_gaussian_site_fields": 3,
+            "independent_code_sequences": 3,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 1.0,
+            "centering_shrinkage_basis": "exact"
+          },
+          "mlp_out": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 3,
+            "independent_gaussian_site_fields": 3,
+            "independent_code_sequences": 3,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 1.0,
+            "centering_shrinkage_basis": "exact"
+          },
+          "hidden": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 3,
+            "independent_gaussian_site_fields": 3,
+            "independent_code_sequences": 3,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 1.0,
+            "centering_shrinkage_basis": "exact"
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": "/insomnia001/home/pts2125/hpml/dust/runs/baseline-gpu-20261118-172822/seed-42/backprop/best.pt",
+      "nrep": 2,
+      "layer": 3,
+      "sigma": 0.2,
+      "grouping": "three-matrices",
+      "groups": [
+        {
+          "name": "attn_out",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.attn.c_proj"
+          ]
+        },
+        {
+          "name": "mlp_out",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_proj"
+          ]
+        },
+        {
+          "name": "hidden",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_fc"
+          ]
+        }
+      ],
+      "passes": 24,
+      "method": "rademacher-4",
+      "work": {
+        "logical_suffix_rows": 24,
+        "batched_suffix_calls": 12,
+        "shared_suffix_calls": 12,
+        "suffix_sequence_rows": 192,
+        "suffix_flops": {
+          "needed": 17526083813376,
+          "dense_executed": 22265110462464
+        },
+        "work_by_start": {
+          "3": {
+            "logical_suffix_rows": 24,
+            "batched_suffix_calls": 12,
+            "suffix_flops": {
+              "needed": 17526083813376,
+              "dense_executed": 22265110462464
+            }
+          }
+        },
+        "code": {
+          "kind": "rademacher",
+          "order": 4,
+          "columns": null,
+          "rate": 0.75
+        },
+        "per_group": {
+          "attn_out": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 6,
+            "independent_gaussian_site_fields": 6,
+            "independent_code_sequences": 6,
+            "random_code_sequences": 6,
+            "centering_shrinkage": 0.75,
+            "centering_shrinkage_basis": "ideal_iid_sign_expectation"
+          },
+          "mlp_out": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 6,
+            "independent_gaussian_site_fields": 6,
+            "independent_code_sequences": 6,
+            "random_code_sequences": 6,
+            "centering_shrinkage": 0.75,
+            "centering_shrinkage_basis": "ideal_iid_sign_expectation"
+          },
+          "hidden": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 6,
+            "independent_gaussian_site_fields": 6,
+            "independent_code_sequences": 6,
+            "random_code_sequences": 6,
+            "centering_shrinkage": 0.75,
+            "centering_shrinkage_basis": "ideal_iid_sign_expectation"
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": "/insomnia001/home/pts2125/hpml/dust/runs/baseline-gpu-20261118-172822/seed-42/backprop/best.pt",
+      "nrep": 2,
+      "layer": 3,
+      "sigma": 0.2,
+      "grouping": "three-matrices",
+      "groups": [
+        {
+          "name": "attn_out",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.attn.c_proj"
+          ]
+        },
+        {
+          "name": "mlp_out",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_proj"
+          ]
+        },
+        {
+          "name": "hidden",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_fc"
+          ]
+        }
+      ],
+      "passes": 24,
+      "method": "rademacher-8",
+      "work": {
+        "logical_suffix_rows": 24,
+        "batched_suffix_calls": 12,
+        "shared_suffix_calls": 12,
+        "suffix_sequence_rows": 192,
+        "suffix_flops": {
+          "needed": 17526083813376,
+          "dense_executed": 22265110462464
+        },
+        "work_by_start": {
+          "3": {
+            "logical_suffix_rows": 24,
+            "batched_suffix_calls": 12,
+            "suffix_flops": {
+              "needed": 17526083813376,
+              "dense_executed": 22265110462464
+            }
+          }
+        },
+        "code": {
+          "kind": "rademacher",
+          "order": 8,
+          "columns": null,
+          "rate": 0.375
+        },
+        "per_group": {
+          "attn_out": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 3,
+            "independent_gaussian_site_fields": 3,
+            "independent_code_sequences": 3,
+            "random_code_sequences": 3,
+            "centering_shrinkage": 0.875,
+            "centering_shrinkage_basis": "ideal_iid_sign_expectation"
+          },
+          "mlp_out": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 3,
+            "independent_gaussian_site_fields": 3,
+            "independent_code_sequences": 3,
+            "random_code_sequences": 3,
+            "centering_shrinkage": 0.875,
+            "centering_shrinkage_basis": "ideal_iid_sign_expectation"
+          },
+          "hidden": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 3,
+            "independent_gaussian_site_fields": 3,
+            "independent_code_sequences": 3,
+            "random_code_sequences": 3,
+            "centering_shrinkage": 0.875,
+            "centering_shrinkage_basis": "ideal_iid_sign_expectation"
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": "/insomnia001/home/pts2125/hpml/dust/runs/baseline-gpu-20261118-172822/seed-42/backprop/best.pt",
+      "nrep": 2,
+      "layer": 3,
+      "sigma": 0.2,
+      "grouping": "writer-hidden-hub",
+      "groups": [
+        {
+          "name": "writers",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.attn.c_proj",
+            "transformer.h.3.mlp.c_proj"
+          ]
+        },
+        {
+          "name": "hidden",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_fc"
+          ]
+        },
+        {
+          "name": "hub",
+          "start": 3,
+          "sites": [
+            "o@3"
+          ]
+        }
+      ],
+      "passes": 24,
+      "method": "separate",
+      "work": {
+        "logical_suffix_rows": 72,
+        "batched_suffix_calls": 36,
+        "shared_suffix_calls": 0,
+        "suffix_sequence_rows": 576,
+        "suffix_flops": {
+          "needed": 52578251440128,
+          "dense_executed": 66795331387392
+        },
+        "work_by_start": {
+          "3": {
+            "logical_suffix_rows": 72,
+            "batched_suffix_calls": 36,
+            "suffix_flops": {
+              "needed": 52578251440128,
+              "dense_executed": 66795331387392
+            }
+          }
+        },
+        "code": null,
+        "per_group": {
+          "writers": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 24,
+            "independent_gaussian_site_fields": 48,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          },
+          "hidden": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 24,
+            "independent_gaussian_site_fields": 24,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          },
+          "hub": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 24,
+            "independent_gaussian_site_fields": 24,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": "/insomnia001/home/pts2125/hpml/dust/runs/baseline-gpu-20261118-172822/seed-42/backprop/best.pt",
+      "nrep": 2,
+      "layer": 3,
+      "sigma": 0.2,
+      "grouping": "writer-hidden-hub",
+      "groups": [
+        {
+          "name": "writers",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.attn.c_proj",
+            "transformer.h.3.mlp.c_proj"
+          ]
+        },
+        {
+          "name": "hidden",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_fc"
+          ]
+        },
+        {
+          "name": "hub",
+          "start": 3,
+          "sites": [
+            "o@3"
+          ]
+        }
+      ],
+      "passes": 24,
+      "method": "separate/3",
+      "work": {
+        "logical_suffix_rows": 24,
+        "batched_suffix_calls": 12,
+        "shared_suffix_calls": 0,
+        "suffix_sequence_rows": 192,
+        "suffix_flops": {
+          "needed": 17526083813376,
+          "dense_executed": 22265110462464
+        },
+        "work_by_start": {
+          "3": {
+            "logical_suffix_rows": 24,
+            "batched_suffix_calls": 12,
+            "suffix_flops": {
+              "needed": 17526083813376,
+              "dense_executed": 22265110462464
+            }
+          }
+        },
+        "code": null,
+        "per_group": {
+          "writers": {
+            "applied_draw_rows": 8,
+            "independent_gaussian_directions": 8,
+            "independent_gaussian_site_fields": 16,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          },
+          "hidden": {
+            "applied_draw_rows": 8,
+            "independent_gaussian_directions": 8,
+            "independent_gaussian_site_fields": 8,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          },
+          "hub": {
+            "applied_draw_rows": 8,
+            "independent_gaussian_directions": 8,
+            "independent_gaussian_site_fields": 8,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": "/insomnia001/home/pts2125/hpml/dust/runs/baseline-gpu-20261118-172822/seed-42/backprop/best.pt",
+      "nrep": 2,
+      "layer": 3,
+      "sigma": 0.2,
+      "grouping": "writer-hidden-hub",
+      "groups": [
+        {
+          "name": "writers",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.attn.c_proj",
+            "transformer.h.3.mlp.c_proj"
+          ]
+        },
+        {
+          "name": "hidden",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_fc"
+          ]
+        },
+        {
+          "name": "hub",
+          "start": 3,
+          "sites": [
+            "o@3"
+          ]
+        }
+      ],
+      "passes": 24,
+      "method": "joint",
+      "work": {
+        "logical_suffix_rows": 24,
+        "batched_suffix_calls": 12,
+        "shared_suffix_calls": 12,
+        "suffix_sequence_rows": 192,
+        "suffix_flops": {
+          "needed": 17526083813376,
+          "dense_executed": 22265110462464
+        },
+        "work_by_start": {
+          "3": {
+            "logical_suffix_rows": 24,
+            "batched_suffix_calls": 12,
+            "suffix_flops": {
+              "needed": 17526083813376,
+              "dense_executed": 22265110462464
+            }
+          }
+        },
+        "code": null,
+        "per_group": {
+          "writers": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 24,
+            "independent_gaussian_site_fields": 48,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          },
+          "hidden": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 24,
+            "independent_gaussian_site_fields": 24,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          },
+          "hub": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 24,
+            "independent_gaussian_site_fields": 24,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": "/insomnia001/home/pts2125/hpml/dust/runs/baseline-gpu-20261118-172822/seed-42/backprop/best.pt",
+      "nrep": 2,
+      "layer": 3,
+      "sigma": 0.2,
+      "grouping": "writer-hidden-hub",
+      "groups": [
+        {
+          "name": "writers",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.attn.c_proj",
+            "transformer.h.3.mlp.c_proj"
+          ]
+        },
+        {
+          "name": "hidden",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_fc"
+          ]
+        },
+        {
+          "name": "hub",
+          "start": 3,
+          "sites": [
+            "o@3"
+          ]
+        }
+      ],
+      "passes": 24,
+      "method": "hadamard-4",
+      "work": {
+        "logical_suffix_rows": 24,
+        "batched_suffix_calls": 12,
+        "shared_suffix_calls": 12,
+        "suffix_sequence_rows": 192,
+        "suffix_flops": {
+          "needed": 17526083813376,
+          "dense_executed": 22265110462464
+        },
+        "work_by_start": {
+          "3": {
+            "logical_suffix_rows": 24,
+            "batched_suffix_calls": 12,
+            "suffix_flops": {
+              "needed": 17526083813376,
+              "dense_executed": 22265110462464
+            }
+          }
+        },
+        "code": {
+          "kind": "hadamard",
+          "order": 4,
+          "columns": [
+            1,
+            2,
+            3
+          ],
+          "rate": 0.75
+        },
+        "per_group": {
+          "writers": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 6,
+            "independent_gaussian_site_fields": 12,
+            "independent_code_sequences": 6,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 1.0,
+            "centering_shrinkage_basis": "exact"
+          },
+          "hidden": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 6,
+            "independent_gaussian_site_fields": 6,
+            "independent_code_sequences": 6,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 1.0,
+            "centering_shrinkage_basis": "exact"
+          },
+          "hub": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 6,
+            "independent_gaussian_site_fields": 6,
+            "independent_code_sequences": 6,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 1.0,
+            "centering_shrinkage_basis": "exact"
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": "/insomnia001/home/pts2125/hpml/dust/runs/baseline-gpu-20261118-172822/seed-42/backprop/best.pt",
+      "nrep": 2,
+      "layer": 3,
+      "sigma": 0.2,
+      "grouping": "writer-hidden-hub",
+      "groups": [
+        {
+          "name": "writers",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.attn.c_proj",
+            "transformer.h.3.mlp.c_proj"
+          ]
+        },
+        {
+          "name": "hidden",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_fc"
+          ]
+        },
+        {
+          "name": "hub",
+          "start": 3,
+          "sites": [
+            "o@3"
+          ]
+        }
+      ],
+      "passes": 24,
+      "method": "hadamard-8",
+      "work": {
+        "logical_suffix_rows": 24,
+        "batched_suffix_calls": 12,
+        "shared_suffix_calls": 12,
+        "suffix_sequence_rows": 192,
+        "suffix_flops": {
+          "needed": 17526083813376,
+          "dense_executed": 22265110462464
+        },
+        "work_by_start": {
+          "3": {
+            "logical_suffix_rows": 24,
+            "batched_suffix_calls": 12,
+            "suffix_flops": {
+              "needed": 17526083813376,
+              "dense_executed": 22265110462464
+            }
+          }
+        },
+        "code": {
+          "kind": "hadamard",
+          "order": 8,
+          "columns": [
+            1,
+            2,
+            4
+          ],
+          "rate": 0.375
+        },
+        "per_group": {
+          "writers": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 3,
+            "independent_gaussian_site_fields": 6,
+            "independent_code_sequences": 3,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 1.0,
+            "centering_shrinkage_basis": "exact"
+          },
+          "hidden": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 3,
+            "independent_gaussian_site_fields": 3,
+            "independent_code_sequences": 3,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 1.0,
+            "centering_shrinkage_basis": "exact"
+          },
+          "hub": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 3,
+            "independent_gaussian_site_fields": 3,
+            "independent_code_sequences": 3,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 1.0,
+            "centering_shrinkage_basis": "exact"
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": "/insomnia001/home/pts2125/hpml/dust/runs/baseline-gpu-20261118-172822/seed-42/backprop/best.pt",
+      "nrep": 2,
+      "layer": 3,
+      "sigma": 0.2,
+      "grouping": "writer-hidden-hub",
+      "groups": [
+        {
+          "name": "writers",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.attn.c_proj",
+            "transformer.h.3.mlp.c_proj"
+          ]
+        },
+        {
+          "name": "hidden",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_fc"
+          ]
+        },
+        {
+          "name": "hub",
+          "start": 3,
+          "sites": [
+            "o@3"
+          ]
+        }
+      ],
+      "passes": 24,
+      "method": "rademacher-4",
+      "work": {
+        "logical_suffix_rows": 24,
+        "batched_suffix_calls": 12,
+        "shared_suffix_calls": 12,
+        "suffix_sequence_rows": 192,
+        "suffix_flops": {
+          "needed": 17526083813376,
+          "dense_executed": 22265110462464
+        },
+        "work_by_start": {
+          "3": {
+            "logical_suffix_rows": 24,
+            "batched_suffix_calls": 12,
+            "suffix_flops": {
+              "needed": 17526083813376,
+              "dense_executed": 22265110462464
+            }
+          }
+        },
+        "code": {
+          "kind": "rademacher",
+          "order": 4,
+          "columns": null,
+          "rate": 0.75
+        },
+        "per_group": {
+          "writers": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 6,
+            "independent_gaussian_site_fields": 12,
+            "independent_code_sequences": 6,
+            "random_code_sequences": 6,
+            "centering_shrinkage": 0.75,
+            "centering_shrinkage_basis": "ideal_iid_sign_expectation"
+          },
+          "hidden": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 6,
+            "independent_gaussian_site_fields": 6,
+            "independent_code_sequences": 6,
+            "random_code_sequences": 6,
+            "centering_shrinkage": 0.75,
+            "centering_shrinkage_basis": "ideal_iid_sign_expectation"
+          },
+          "hub": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 6,
+            "independent_gaussian_site_fields": 6,
+            "independent_code_sequences": 6,
+            "random_code_sequences": 6,
+            "centering_shrinkage": 0.75,
+            "centering_shrinkage_basis": "ideal_iid_sign_expectation"
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": "/insomnia001/home/pts2125/hpml/dust/runs/baseline-gpu-20261118-172822/seed-42/backprop/best.pt",
+      "nrep": 2,
+      "layer": 3,
+      "sigma": 0.2,
+      "grouping": "writer-hidden-hub",
+      "groups": [
+        {
+          "name": "writers",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.attn.c_proj",
+            "transformer.h.3.mlp.c_proj"
+          ]
+        },
+        {
+          "name": "hidden",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_fc"
+          ]
+        },
+        {
+          "name": "hub",
+          "start": 3,
+          "sites": [
+            "o@3"
+          ]
+        }
+      ],
+      "passes": 24,
+      "method": "rademacher-8",
+      "work": {
+        "logical_suffix_rows": 24,
+        "batched_suffix_calls": 12,
+        "shared_suffix_calls": 12,
+        "suffix_sequence_rows": 192,
+        "suffix_flops": {
+          "needed": 17526083813376,
+          "dense_executed": 22265110462464
+        },
+        "work_by_start": {
+          "3": {
+            "logical_suffix_rows": 24,
+            "batched_suffix_calls": 12,
+            "suffix_flops": {
+              "needed": 17526083813376,
+              "dense_executed": 22265110462464
+            }
+          }
+        },
+        "code": {
+          "kind": "rademacher",
+          "order": 8,
+          "columns": null,
+          "rate": 0.375
+        },
+        "per_group": {
+          "writers": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 3,
+            "independent_gaussian_site_fields": 6,
+            "independent_code_sequences": 3,
+            "random_code_sequences": 3,
+            "centering_shrinkage": 0.875,
+            "centering_shrinkage_basis": "ideal_iid_sign_expectation"
+          },
+          "hidden": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 3,
+            "independent_gaussian_site_fields": 3,
+            "independent_code_sequences": 3,
+            "random_code_sequences": 3,
+            "centering_shrinkage": 0.875,
+            "centering_shrinkage_basis": "ideal_iid_sign_expectation"
+          },
+          "hub": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 3,
+            "independent_gaussian_site_fields": 3,
+            "independent_code_sequences": 3,
+            "random_code_sequences": 3,
+            "centering_shrinkage": 0.875,
+            "centering_shrinkage_basis": "ideal_iid_sign_expectation"
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": "/insomnia001/home/pts2125/hpml/dust/runs/baseline-gpu-20261118-172822/seed-42/backprop/best.pt",
+      "nrep": 2,
+      "layer": 3,
+      "sigma": 0.2,
+      "grouping": "adjacent-writers",
+      "groups": [
+        {
+          "name": "writers",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.attn.c_proj",
+            "transformer.h.3.mlp.c_proj"
+          ]
+        },
+        {
+          "name": "hidden",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_fc"
+          ]
+        },
+        {
+          "name": "next_writers",
+          "start": 4,
+          "sites": [
+            "transformer.h.4.attn.c_proj",
+            "transformer.h.4.mlp.c_proj"
+          ]
+        }
+      ],
+      "passes": 24,
+      "method": "separate",
+      "work": {
+        "logical_suffix_rows": 72,
+        "batched_suffix_calls": 36,
+        "shared_suffix_calls": 0,
+        "suffix_sequence_rows": 576,
+        "suffix_flops": {
+          "needed": 49279313903616,
+          "dense_executed": 62672162783232
+        },
+        "work_by_start": {
+          "3": {
+            "logical_suffix_rows": 48,
+            "batched_suffix_calls": 24,
+            "suffix_flops": {
+              "needed": 35052167626752,
+              "dense_executed": 44530220924928
+            }
+          },
+          "4": {
+            "logical_suffix_rows": 24,
+            "batched_suffix_calls": 12,
+            "suffix_flops": {
+              "needed": 14227146276864,
+              "dense_executed": 18141941858304
+            }
+          }
+        },
+        "code": null,
+        "per_group": {
+          "writers": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 24,
+            "independent_gaussian_site_fields": 48,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          },
+          "hidden": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 24,
+            "independent_gaussian_site_fields": 24,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          },
+          "next_writers": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 24,
+            "independent_gaussian_site_fields": 48,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": "/insomnia001/home/pts2125/hpml/dust/runs/baseline-gpu-20261118-172822/seed-42/backprop/best.pt",
+      "nrep": 2,
+      "layer": 3,
+      "sigma": 0.2,
+      "grouping": "adjacent-writers",
+      "groups": [
+        {
+          "name": "writers",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.attn.c_proj",
+            "transformer.h.3.mlp.c_proj"
+          ]
+        },
+        {
+          "name": "hidden",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_fc"
+          ]
+        },
+        {
+          "name": "next_writers",
+          "start": 4,
+          "sites": [
+            "transformer.h.4.attn.c_proj",
+            "transformer.h.4.mlp.c_proj"
+          ]
+        }
+      ],
+      "passes": 24,
+      "method": "separate/3",
+      "work": {
+        "logical_suffix_rows": 24,
+        "batched_suffix_calls": 12,
+        "shared_suffix_calls": 0,
+        "suffix_sequence_rows": 192,
+        "suffix_flops": {
+          "needed": 16426437967872,
+          "dense_executed": 20890720927744
+        },
+        "work_by_start": {
+          "3": {
+            "logical_suffix_rows": 16,
+            "batched_suffix_calls": 8,
+            "suffix_flops": {
+              "needed": 11684055875584,
+              "dense_executed": 14843406974976
+            }
+          },
+          "4": {
+            "logical_suffix_rows": 8,
+            "batched_suffix_calls": 4,
+            "suffix_flops": {
+              "needed": 4742382092288,
+              "dense_executed": 6047313952768
+            }
+          }
+        },
+        "code": null,
+        "per_group": {
+          "writers": {
+            "applied_draw_rows": 8,
+            "independent_gaussian_directions": 8,
+            "independent_gaussian_site_fields": 16,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          },
+          "hidden": {
+            "applied_draw_rows": 8,
+            "independent_gaussian_directions": 8,
+            "independent_gaussian_site_fields": 8,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          },
+          "next_writers": {
+            "applied_draw_rows": 8,
+            "independent_gaussian_directions": 8,
+            "independent_gaussian_site_fields": 16,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": "/insomnia001/home/pts2125/hpml/dust/runs/baseline-gpu-20261118-172822/seed-42/backprop/best.pt",
+      "nrep": 2,
+      "layer": 3,
+      "sigma": 0.2,
+      "grouping": "adjacent-writers",
+      "groups": [
+        {
+          "name": "writers",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.attn.c_proj",
+            "transformer.h.3.mlp.c_proj"
+          ]
+        },
+        {
+          "name": "hidden",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_fc"
+          ]
+        },
+        {
+          "name": "next_writers",
+          "start": 4,
+          "sites": [
+            "transformer.h.4.attn.c_proj",
+            "transformer.h.4.mlp.c_proj"
+          ]
+        }
+      ],
+      "passes": 24,
+      "method": "joint",
+      "work": {
+        "logical_suffix_rows": 24,
+        "batched_suffix_calls": 12,
+        "shared_suffix_calls": 12,
+        "suffix_sequence_rows": 192,
+        "suffix_flops": {
+          "needed": 17526083813376,
+          "dense_executed": 22265110462464
+        },
+        "work_by_start": {
+          "3": {
+            "logical_suffix_rows": 24,
+            "batched_suffix_calls": 12,
+            "suffix_flops": {
+              "needed": 17526083813376,
+              "dense_executed": 22265110462464
+            }
+          }
+        },
+        "code": null,
+        "per_group": {
+          "writers": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 24,
+            "independent_gaussian_site_fields": 48,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          },
+          "hidden": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 24,
+            "independent_gaussian_site_fields": 24,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          },
+          "next_writers": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 24,
+            "independent_gaussian_site_fields": 48,
+            "independent_code_sequences": 0,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 0.5,
+            "centering_shrinkage_basis": "exact"
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": "/insomnia001/home/pts2125/hpml/dust/runs/baseline-gpu-20261118-172822/seed-42/backprop/best.pt",
+      "nrep": 2,
+      "layer": 3,
+      "sigma": 0.2,
+      "grouping": "adjacent-writers",
+      "groups": [
+        {
+          "name": "writers",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.attn.c_proj",
+            "transformer.h.3.mlp.c_proj"
+          ]
+        },
+        {
+          "name": "hidden",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_fc"
+          ]
+        },
+        {
+          "name": "next_writers",
+          "start": 4,
+          "sites": [
+            "transformer.h.4.attn.c_proj",
+            "transformer.h.4.mlp.c_proj"
+          ]
+        }
+      ],
+      "passes": 24,
+      "method": "hadamard-4",
+      "work": {
+        "logical_suffix_rows": 24,
+        "batched_suffix_calls": 12,
+        "shared_suffix_calls": 12,
+        "suffix_sequence_rows": 192,
+        "suffix_flops": {
+          "needed": 17526083813376,
+          "dense_executed": 22265110462464
+        },
+        "work_by_start": {
+          "3": {
+            "logical_suffix_rows": 24,
+            "batched_suffix_calls": 12,
+            "suffix_flops": {
+              "needed": 17526083813376,
+              "dense_executed": 22265110462464
+            }
+          }
+        },
+        "code": {
+          "kind": "hadamard",
+          "order": 4,
+          "columns": [
+            1,
+            2,
+            3
+          ],
+          "rate": 0.75
+        },
+        "per_group": {
+          "writers": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 6,
+            "independent_gaussian_site_fields": 12,
+            "independent_code_sequences": 6,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 1.0,
+            "centering_shrinkage_basis": "exact"
+          },
+          "hidden": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 6,
+            "independent_gaussian_site_fields": 6,
+            "independent_code_sequences": 6,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 1.0,
+            "centering_shrinkage_basis": "exact"
+          },
+          "next_writers": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 6,
+            "independent_gaussian_site_fields": 12,
+            "independent_code_sequences": 6,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 1.0,
+            "centering_shrinkage_basis": "exact"
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": "/insomnia001/home/pts2125/hpml/dust/runs/baseline-gpu-20261118-172822/seed-42/backprop/best.pt",
+      "nrep": 2,
+      "layer": 3,
+      "sigma": 0.2,
+      "grouping": "adjacent-writers",
+      "groups": [
+        {
+          "name": "writers",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.attn.c_proj",
+            "transformer.h.3.mlp.c_proj"
+          ]
+        },
+        {
+          "name": "hidden",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_fc"
+          ]
+        },
+        {
+          "name": "next_writers",
+          "start": 4,
+          "sites": [
+            "transformer.h.4.attn.c_proj",
+            "transformer.h.4.mlp.c_proj"
+          ]
+        }
+      ],
+      "passes": 24,
+      "method": "hadamard-8",
+      "work": {
+        "logical_suffix_rows": 24,
+        "batched_suffix_calls": 12,
+        "shared_suffix_calls": 12,
+        "suffix_sequence_rows": 192,
+        "suffix_flops": {
+          "needed": 17526083813376,
+          "dense_executed": 22265110462464
+        },
+        "work_by_start": {
+          "3": {
+            "logical_suffix_rows": 24,
+            "batched_suffix_calls": 12,
+            "suffix_flops": {
+              "needed": 17526083813376,
+              "dense_executed": 22265110462464
+            }
+          }
+        },
+        "code": {
+          "kind": "hadamard",
+          "order": 8,
+          "columns": [
+            1,
+            2,
+            4
+          ],
+          "rate": 0.375
+        },
+        "per_group": {
+          "writers": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 3,
+            "independent_gaussian_site_fields": 6,
+            "independent_code_sequences": 3,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 1.0,
+            "centering_shrinkage_basis": "exact"
+          },
+          "hidden": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 3,
+            "independent_gaussian_site_fields": 3,
+            "independent_code_sequences": 3,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 1.0,
+            "centering_shrinkage_basis": "exact"
+          },
+          "next_writers": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 3,
+            "independent_gaussian_site_fields": 6,
+            "independent_code_sequences": 3,
+            "random_code_sequences": 0,
+            "centering_shrinkage": 1.0,
+            "centering_shrinkage_basis": "exact"
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": "/insomnia001/home/pts2125/hpml/dust/runs/baseline-gpu-20261118-172822/seed-42/backprop/best.pt",
+      "nrep": 2,
+      "layer": 3,
+      "sigma": 0.2,
+      "grouping": "adjacent-writers",
+      "groups": [
+        {
+          "name": "writers",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.attn.c_proj",
+            "transformer.h.3.mlp.c_proj"
+          ]
+        },
+        {
+          "name": "hidden",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_fc"
+          ]
+        },
+        {
+          "name": "next_writers",
+          "start": 4,
+          "sites": [
+            "transformer.h.4.attn.c_proj",
+            "transformer.h.4.mlp.c_proj"
+          ]
+        }
+      ],
+      "passes": 24,
+      "method": "rademacher-4",
+      "work": {
+        "logical_suffix_rows": 24,
+        "batched_suffix_calls": 12,
+        "shared_suffix_calls": 12,
+        "suffix_sequence_rows": 192,
+        "suffix_flops": {
+          "needed": 17526083813376,
+          "dense_executed": 22265110462464
+        },
+        "work_by_start": {
+          "3": {
+            "logical_suffix_rows": 24,
+            "batched_suffix_calls": 12,
+            "suffix_flops": {
+              "needed": 17526083813376,
+              "dense_executed": 22265110462464
+            }
+          }
+        },
+        "code": {
+          "kind": "rademacher",
+          "order": 4,
+          "columns": null,
+          "rate": 0.75
+        },
+        "per_group": {
+          "writers": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 6,
+            "independent_gaussian_site_fields": 12,
+            "independent_code_sequences": 6,
+            "random_code_sequences": 6,
+            "centering_shrinkage": 0.75,
+            "centering_shrinkage_basis": "ideal_iid_sign_expectation"
+          },
+          "hidden": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 6,
+            "independent_gaussian_site_fields": 6,
+            "independent_code_sequences": 6,
+            "random_code_sequences": 6,
+            "centering_shrinkage": 0.75,
+            "centering_shrinkage_basis": "ideal_iid_sign_expectation"
+          },
+          "next_writers": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 6,
+            "independent_gaussian_site_fields": 12,
+            "independent_code_sequences": 6,
+            "random_code_sequences": 6,
+            "centering_shrinkage": 0.75,
+            "centering_shrinkage_basis": "ideal_iid_sign_expectation"
+          }
+        }
+      }
+    },
+    {
+      "checkpoint": "/insomnia001/home/pts2125/hpml/dust/runs/baseline-gpu-20261118-172822/seed-42/backprop/best.pt",
+      "nrep": 2,
+      "layer": 3,
+      "sigma": 0.2,
+      "grouping": "adjacent-writers",
+      "groups": [
+        {
+          "name": "writers",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.attn.c_proj",
+            "transformer.h.3.mlp.c_proj"
+          ]
+        },
+        {
+          "name": "hidden",
+          "start": 3,
+          "sites": [
+            "transformer.h.3.mlp.c_fc"
+          ]
+        },
+        {
+          "name": "next_writers",
+          "start": 4,
+          "sites": [
+            "transformer.h.4.attn.c_proj",
+            "transformer.h.4.mlp.c_proj"
+          ]
+        }
+      ],
+      "passes": 24,
+      "method": "rademacher-8",
+      "work": {
+        "logical_suffix_rows": 24,
+        "batched_suffix_calls": 12,
+        "shared_suffix_calls": 12,
+        "suffix_sequence_rows": 192,
+        "suffix_flops": {
+          "needed": 17526083813376,
+          "dense_executed": 22265110462464
+        },
+        "work_by_start": {
+          "3": {
+            "logical_suffix_rows": 24,
+            "batched_suffix_calls": 12,
+            "suffix_flops": {
+              "needed": 17526083813376,
+              "dense_executed": 22265110462464
+            }
+          }
+        },
+        "code": {
+          "kind": "rademacher",
+          "order": 8,
+          "columns": null,
+          "rate": 0.375
+        },
+        "per_group": {
+          "writers": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 3,
+            "independent_gaussian_site_fields": 6,
+            "independent_code_sequences": 3,
+            "random_code_sequences": 3,
+            "centering_shrinkage": 0.875,
+            "centering_shrinkage_basis": "ideal_iid_sign_expectation"
+          },
+          "hidden": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 3,
+            "independent_gaussian_site_fields": 3,
+            "independent_code_sequences": 3,
+            "random_code_sequences": 3,
+            "centering_shrinkage": 0.875,
+            "centering_shrinkage_basis": "ideal_iid_sign_expectation"
+          },
+          "next_writers": {
+            "applied_draw_rows": 24,
+            "independent_gaussian_directions": 3,
+            "independent_gaussian_site_fields": 6,
+            "independent_code_sequences": 3,
+            "random_code_sequences": 3,
+            "centering_shrinkage": 0.875,
+            "centering_shrinkage_basis": "ideal_iid_sign_expectation"
+          }
+        }
+      }
+    }
+  ],
+  "diagnostic": "multiplex_code_rates",
+  "method_order": [
+    {
+      "warmup": true,
+      "ordinal": 0,
+      "seed": 200,
+      "methods": [
+        "separate",
+        "separate/3",
+        "joint",
+        "hadamard-4",
+        "hadamard-8",
+        "rademacher-4",
+        "rademacher-8"
+      ]
+    },
+    {
+      "warmup": true,
+      "ordinal": 1,
+      "seed": 200,
+      "methods": [
+        "separate/3",
+        "joint",
+        "hadamard-4",
+        "hadamard-8",
+        "rademacher-4",
+        "rademacher-8",
+        "separate"
+      ]
+    },
+    {
+      "warmup": true,
+      "ordinal": 2,
+      "seed": 200,
+      "methods": [
+        "joint",
+        "hadamard-4",
+        "hadamard-8",
+        "rademacher-4",
+        "rademacher-8",
+        "separate",
+        "separate/3"
+      ]
+    },
+    {
+      "warmup": false,
+      "ordinal": 0,
+      "seed": 200,
+      "methods": [
+        "separate",
+        "separate/3",
+        "joint",
+        "hadamard-4",
+        "hadamard-8",
+        "rademacher-4",
+        "rademacher-8"
+      ]
+    },
+    {
+      "warmup": false,
+      "ordinal": 1,
+      "seed": 201,
+      "methods": [
+        "separate/3",
+        "joint",
+        "hadamard-4",
+        "hadamard-8",
+        "rademacher-4",
+        "rademacher-8",
+        "separate"
+      ]
+    },
+    {
+      "warmup": false,
+      "ordinal": 2,
+      "seed": 202,
+      "methods": [
+        "joint",
+        "hadamard-4",
+        "hadamard-8",
+        "rademacher-4",
+        "rademacher-8",
+        "separate",
+        "separate/3"
+      ]
+    },
+    {
+      "warmup": false,
+      "ordinal": 3,
+      "seed": 203,
+      "methods": [
+        "hadamard-4",
+        "hadamard-8",
+        "rademacher-4",
+        "rademacher-8",
+        "separate",
+        "separate/3",
+        "joint"
+      ]
+    },
+    {
+      "warmup": false,
+      "ordinal": 4,
+      "seed": 204,
+      "methods": [
+        "hadamard-8",
+        "rademacher-4",
+        "rademacher-8",
+        "separate",
+        "separate/3",
+        "joint",
+        "hadamard-4"
+      ]
+    },
+    {
+      "warmup": false,
+      "ordinal": 5,
+      "seed": 205,
+      "methods": [
+        "rademacher-4",
+        "rademacher-8",
+        "separate",
+        "separate/3",
+        "joint",
+        "hadamard-4",
+        "hadamard-8"
+      ]
+    },
+    {
+      "warmup": false,
+      "ordinal": 6,
+      "seed": 206,
+      "methods": [
+        "rademacher-8",
+        "separate",
+        "separate/3",
+        "joint",
+        "hadamard-4",
+        "hadamard-8",
+        "rademacher-4"
+      ]
+    },
+    {
+      "warmup": false,
+      "ordinal": 7,
+      "seed": 207,
+      "methods": [
+        "separate",
+        "separate/3",
+        "joint",
+        "hadamard-4",
+        "hadamard-8",
+        "rademacher-4",
+        "rademacher-8"
+      ]
+    }
+  ],
+  "code_triple_products": {
+    "separate": null,
+    "separate/3": null,
+    "joint": null,
+    "hadamard-4": {
+      "basis": "exact",
+      "triple_products": [
+        [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            1,
+            0
+          ]
+        ],
+        [
+          [
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            0
+          ]
+        ],
+        [
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      ]
+    },
+    "hadamard-8": {
+      "basis": "exact",
+      "triple_products": [
+        [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ],
+        [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ],
+        [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      ]
+    },
+    "rademacher-4": {
+      "basis": "iid_symmetric_sign_expectation",
+      "triple_products": [
+        [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ],
+        [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ],
+        [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      ]
+    },
+    "rademacher-8": {
+      "basis": "iid_symmetric_sign_expectation",
+      "triple_products": [
+        [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ],
+        [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ],
+        [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      ]
+    }
+  },
+  "estimate_counts": {
+    "retained": 336,
+    "warmup": 126
+  },
+  "reproduction_argv": [
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/code-rates-4c0f948-20261130/source/scripts/multiplex_rate_diagnostics.py",
+    "--data-dir",
+    "/tmp/dust-code-rates-14176900-yM5Ted",
+    "--include-initialized",
+    "--checkpoint",
+    "/insomnia001/home/pts2125/hpml/dust/runs/baseline-gpu-20261118-172822/seed-42/backprop/best.pt",
+    "--seed",
+    "42",
+    "--layers",
+    "3",
+    "--sigmas",
+    "0.2",
+    "--nrep",
+    "2",
+    "--passes",
+    "24",
+    "--seeds",
+    "200",
+    "201",
+    "202",
+    "203",
+    "204",
+    "205",
+    "206",
+    "207",
+    "--reference-chunk",
+    "1",
+    "--warmup",
+    "3",
+    "--output",
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/code-rates-4c0f948-20261130/diagnostics"
+  ],
+  "cwd": "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/code-rates-4c0f948-20261130/source",
+  "source": {
+    "commit": "4c0f9481b89b026498045158f89de0259f72e5a4",
+    "files": {
+      "dust.py": "380d9eba485c5dc84c50c81c5428c8f48c44c613496f899fef5a0ef33df2d5bd",
+      "model.py": "96c83b63457035db87dd9bedba7935c0a15a0a0ed987a899e09d4a566ec35212",
+      "requirements.txt": "1dbe24f35ad8d47aeeff3b482d0fe2d5115cd1c879a153caf53caffb14830f98",
+      "scripts/diagnostics_gpu.sbatch": "3f499d1e27694beea972d18b1a4cbb39f957e922f021da41328691ef51a22922",
+      "scripts/ab_experiment.py": "1453971628a6882286223a000efcbc6b0f622af6c7075536cd7cf29ef43db170",
+      "scripts/ab_results.py": "43bac491269da23a51ba31291124ac737946fb8184ad0a7eb14f5387476482cf",
+      "scripts/campaign_matrix.py": "4742235f0a0b2cd7000d1b21ad85deb5d7a36840e06d0aa18897bef4aa036b5c",
+      "scripts/check_baseline_results.py": "db5e58edeaa3e7ead1d9556640d540081100f0ba5f0f2001e8779a4ebb665dca",
+      "scripts/gpu_diagnostics.py": "ef9559f8679e15c1344b2959250cb468bcc20f79a3c4d343bbbdbef7123f9832",
+      "scripts/launch_ab.py": "eb224c257f80dc035bb978a6e9099b1609f8525ff368b43a777d361625af2b51",
+      "scripts/launch_diagnostics.py": "c6138f2411ee0007892008a222f0561c582b65cad0ed4467569b928dd2b5dc5f",
+      "scripts/summarize_trace.py": "8cdb782d4ca0fedd29ca7c5888035eb7f60d5c18e6de2d4bda57b878496829d7",
+      "scripts/verify_data.py": "802d428d88cb763ecc99c34f67590b90ff85b4887b1fdac2d73bd28582e4b246",
+      "new_implementation/accounting.py": "66b5acbb26719f70f9eb02bb19c228bf985e7b74d05a6099768db4f9f47acdbc",
+      "new_implementation/allocation.py": "02975b866bff7e1c2c20641d0d771be3aee2df89227ead5a213273bd76bef21a",
+      "new_implementation/calibration.py": "5709da587d820cd78ded318e69093bd58467d00917361da4047f0aa0e237facd",
+      "new_implementation/checkpoint.py": "cec09e6a231f5466b70cf2c47afa0ea625e4c413678ea4525ebdabddbd4ad463",
+      "new_implementation/gradient_check.py": "120d6987968d7c171aa9b78e50e2c9210b7a2d5d1c757b69fbfb67add53bc24e",
+      "new_implementation/groups.py": "7ae9ca2f732edaef49f35b1ef552bb96ec1812a6d5be47c9c084ab7dd210487d",
+      "new_implementation/multiplexing.py": "d60a593ce79c534f5cf68078a37e800fe25123e01c2a2f61bcaf835d41fb17ee",
+      "new_implementation/profiling.py": "161ae399c2d4b3ea64cabc41d550dbd555afacbb6741309b093ab4a29dc86beb",
+      "new_implementation/quality_metrics.py": "070dd96c1d61056d46212de3344f1613c330c78f82650fef34843384cd32721d",
+      "new_implementation/roofline.py": "da8ddb8915fee91cb43d9704cf79082af5f770011a543b49b869b7e75172c8c5",
+      "new_implementation/run_metrics.py": "b31dcd6cea4206cf234f978d658b00d4376058e494185c9009e56da4789e25bd",
+      "new_implementation/toy.py": "52172035502fb7550341def02c0bd88e2c4658f4505af5a89f578f02ec9c0125",
+      "new_implementation/trace_summary.py": "4b344cf99ae2711d60c3db736d3f83ef6ebdde314ef094fa756f08cf50144911",
+      "new_implementation/tracking.py": "be370755cb3f5bc60df294b370685c63d1ad8b9666bdf9c179177603b8e9875d",
+      "scripts/multiplex_diagnostics.py": "cbeebda44b9d79ca5cbfea888aee0218e7b2db638657b2ccb63719ff4ff2f976",
+      "new_implementation/multiplex_experiment.py": "99b3b80c2a595acab8f3c2190a34ca51ce5818d601b7c8a129287e2bfa1b007c",
+      "scripts/multiplex_rate_diagnostics.py": "e6c662a5a5ee563fd23fe3aab8975c2f04bdfa2fb1d0e3e93f08266779c8ef88",
+      "new_implementation/multiplex_rate_experiment.py": "e15b576e5d622dd5cc9262839dde79b57bf137a3880379186b2fd9edb809534e"
+    },
+    "launch_sha256": "c0ff1c5a6d485e7941a9b0dc7fcf601951be90ec958d3bd4a8fd10e95f15ab25",
+    "source_archive_sha256": "08339845bce86c44685196855c7c4073d113507cd88076ab507d876a81d95dd6"
+  },
+  "runtime": {
+    "device": "cuda:0",
+    "python": "3.11.5",
+    "torch": "2.10.0+cu128",
+    "system": "Linux",
+    "architecture": "x86_64",
+    "torch_threads": 11,
+    "gpu": "NVIDIA L40S",
+    "gpu_memory_bytes": 47803596800,
+    "compute_capability": [
+      8,
+      9
+    ],
+    "cuda": "12.8",
+    "cuda_visible_devices": "0",
+    "float32_matmul_precision": "high",
+    "deterministic_algorithms": false,
+    "cuda_matmul_allow_tf32": true,
+    "cudnn_allow_tf32": true,
+    "cudnn_deterministic": false,
+    "cudnn_benchmark": false
+  },
+  "data": {
+    "manifest_sha256": "72ef758235245db94b56c3958dca85d1f3b81cdc623b3ed17c82199bdda2d215",
+    "tokenizer_sha256": "a15168ae52f4a1b1c80b270a5e18a2ce3e038b5e3772a1ad3982044602da0ae7",
+    "files": {
+      "train_1M.pt": "f9996e06a0a617c5acf25e3454ccfbbe550db89f1ab0d587fe7d48b7d38efd7d"
+    },
+    "source": "train_1M.pt",
+    "first_row": 0,
+    "row_count": 8,
+    "tensor_sha256": "1e204526b83e3fa1e27e5f0aa50f35129fff84b34bbfb7d2e4993acb6a3e8951",
+    "shape": [
+      8,
+      2049
+    ],
+    "dtype": "torch.int64",
+    "inputs_targets_sha256": "e797916a6ed23d40ec23fc63b0658961035154839906d274bd71af9d4e681909"
+  }
+}
