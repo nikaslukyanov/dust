@@ -298,6 +298,46 @@ The summary pairs validation loss, test loss, timing, and work within each seed.
 use all updates. Step-time quantiles discard the first three updates. Both methods have the
 same draw budget. Needed and executed modeled FLOPs track each method's actual allocations.
 
+### Bounded A/B/C/D training comparison
+
+`d-training` runs fixed A, separate B agreement, fixed C Hadamard, and adaptive D Hadamard
+agreement on each of seeds 95, 96, and 97. All four cases start with the same population-256
+recipe, 1,616 total draws, learning rate 0.25, momentum 0.95, and credit decay 0.98. B and D
+reallocate every four updates under the same physical draw budget. D keeps each writer-hidden
+pair tied in multiples of four with a minimum of eight draws per group.
+
+Hadamard agreement had higher equal-matrix MLP cosine and lower modeled work and event time
+than Hadamard variance in both frozen states. Variance had higher mean-group cosine, and both
+adaptive policies had lower MLP cosine than fixed C Hadamard. The plan records the source commit
+and artifact hashes behind this choice.
+[Native frozen pilot](https://github.com/nikaslukyanov/dust/blob/2a7e45c2c6e2495e54d5f5afb4768f9735e5e415/results/adaptive-multiplex-pilot-verification/README.md)
+
+Run the 12 five-update CPU toy cases and summarize the verified results.
+
+```bash
+OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 scripts/ab_experiment.py run --toy --matrix d-training --output runs/d-training-toy
+python3 scripts/ab_experiment.py summary --output runs/d-training-toy
+```
+
+The native campaign runs 16 updates, or 262,144 tokens, per case on the existing 1M data and
+the 8-layer, width-512 model. It evaluates 544 validation sequences and evaluates 544 test
+sequences once at the first minimum validation checkpoint. Native execution is pending.
+On Insomnia with the prepared data and CUDA environment, preview and submit the three seed
+jobs. After completion, verify the summary on an allocated CPU node.
+
+```bash
+.venv/baseline-cu128/bin/python scripts/launch_ab.py --dry-run --matrix d-training --output runs/d-training-gpu
+python3 scripts/launch_ab.py --matrix d-training --output runs/d-training-gpu
+.venv/baseline-cu128/bin/python runs/d-training-gpu/source/scripts/ab_experiment.py summary --output runs/d-training-gpu
+```
+
+The summary pairs B versus A, C versus A, D versus C, and D versus B within each seed. D
+versus B combines coded replay with tied counts and different allocation floors. The work
+ledger charges the applied recipes and counts shared replays once. The summary records each
+observed validation checkpoint and its cumulative modeled executed FLOPs. Use validation loss
+at the same 16-update horizon, validation under matched executed-FLOP caps, and training time
+to decide whether to extend D. Report test loss only at the validation-selected checkpoint.
+
 ### Method C learning-rate pilot
 
 `c-retune` runs nine validation-only cases on each of tuning seeds 93 and 94. Stock fixed A

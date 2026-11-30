@@ -22,11 +22,11 @@ from dust import (  # noqa: E402
 from checkpoint import ResumePayload, read_metrics_prefix  # noqa: E402
 from toy import toy_data, toy_sequences  # noqa: E402
 from ab_results import (  # noqa: E402
-    backprop_config, check_checkpoint_identity, check_checkpoint_progress, check_history, check_records, fingerprint,
-    summarize_campaign, validate_backprop_result, validate_result,
+    backprop_config, check_checkpoint_identity, check_checkpoint_progress, check_history, check_records,
+    dust_config, fingerprint, summarize_campaign, validate_backprop_result, validate_result,
 )
 from campaign_matrix import (  # noqa: E402,F401
-    B_OPTIMIZER, C_RETUNE, CAMPAIGN_SEEDS, DEFAULT_SEEDS, TEN_MILLION_CONTROLS, WARMUP_STEPS,
+    B_OPTIMIZER, C_RETUNE, CAMPAIGN_SEEDS, D_TRAINING, DEFAULT_SEEDS, TEN_MILLION_CONTROLS, WARMUP_STEPS,
     campaign_plan, data_files, experiment_plan, validate_seeds,
 )
 from verify_data import sha256, verify_data  # noqa: E402
@@ -292,7 +292,7 @@ def completed_case(folder, metadata, *, seal=False, include_validation_checkpoin
     if method == 'backprop':
         check_backprop_files(folder)
         check_backprop_config(config, metadata)
-    elif read_json(config) != metadata:
+    elif read_json(config) != dust_config(metadata):
         raise ValueError('case configuration differs from the experiment manifest')
     receipt = folder / 'complete.json'
     hashes = result_hashes(folder, method=method)
@@ -341,7 +341,7 @@ def preflight_checkpoint(folder, metadata, training, validation, testing):
 
 def run_dust_case(folder, metadata, rows, device):
     config_path = folder / 'config.json'
-    if config_path.exists() and read_json(config_path) != metadata:
+    if config_path.exists() and read_json(config_path) != dust_config(metadata):
         raise ValueError('case configuration differs from the experiment manifest')
     resume = (folder / 'state.pt').exists()
     payload = None
@@ -470,7 +470,9 @@ def run_campaign(args):
 
 
 def verified_summary(output, manifest):
-    selection_enabled = manifest.get('matrix') in (B_OPTIMIZER, C_RETUNE)
+    matrix = manifest.get('matrix')
+    selection_enabled = matrix in (B_OPTIMIZER, C_RETUNE)
+    validation_checkpoints = selection_enabled or matrix == D_TRAINING
     seeds = []
     for entry in manifest['runs']:
         runtime = read_json(output / entry['path'] / 'runtime.json')
@@ -482,7 +484,7 @@ def verified_summary(output, manifest):
             folder = output / entry['paths'][case['name']]
             try:
                 report = completed_case(folder, case_metadata(manifest, case, seed, runtime),
-                                        include_validation_checkpoints=selection_enabled)
+                                        include_validation_checkpoints=validation_checkpoints)
                 if selection_enabled:
                     report['completion_sha256'] = sha256(folder / 'complete.json')
                 reports[case['name']] = report

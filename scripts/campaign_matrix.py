@@ -14,12 +14,13 @@ B_PILOT_SEEDS = (81, 82)
 B_OPTIMIZER = 'b-optimizer'
 B_SELECTED = 'b-selected'
 C_RETUNE = 'c-retune'
+D_TRAINING = 'd-training'
 CONTROLS_10M_SMOKE = 'controls-10m-smoke'
 CONTROLS_10M = 'controls-10m'
 TEN_MILLION_CONTROLS = (CONTROLS_10M_SMOKE, CONTROLS_10M)
 CAMPAIGN_SEEDS = {
     'b-pilot': B_PILOT_SEEDS, B_OPTIMIZER: (91, 92), B_SELECTED: DEFAULT_SEEDS, C_RETUNE: (93, 94),
-    CONTROLS_10M_SMOKE: (83,), CONTROLS_10M: DEFAULT_SEEDS,
+    D_TRAINING: (95, 96, 97), CONTROLS_10M_SMOKE: (83,), CONTROLS_10M: DEFAULT_SEEDS,
 }
 C_RETUNE_LRS = (0.125, 0.25)
 C_RETUNE_METHODS = ('fixed-full', 'fixed-half', 'hadamard', 'rademacher')
@@ -194,6 +195,23 @@ def _c_retune_cases(toy):
     return cases
 
 
+def _d_training_cases(toy):
+    from dust import recipe
+    from groups import population, total_draws
+    from toy import toy_recipe
+
+    writers = [28, 24, 12, 8, 8, 8, 8, 8]
+    start = toy_recipe(scale=4) if toy else replace(recipe('1M', 256), writers=writers, hidden=writers,
+                                                    hubs=[6, 6, 6, 4, 4, 4, 4, 4])
+    fixed = dict(name='a-fixed', method='dust', requested_recipe=asdict(start), initial_recipe=asdict(start),
+                 allocation=None, multiplex=None, control=None,
+                 direct_k=population(start), total_draws=total_draws(start))
+    coded = dict(deepcopy(fixed), name='c-hadamard', multiplex='hadamard', control=fixed['name'], match='direct-draws')
+    separate_adaptive = _adaptive_case(fixed, 'b-agreement', 'agreement', 'update', 4, 2 * start.nrep)
+    coded_adaptive = _adaptive_case(coded, 'd-hadamard-agreement', 'agreement', 'update', 4, 2 * start.nrep)
+    return [fixed, separate_adaptive, coded, coded_adaptive]
+
+
 def _control_cases(toy):
     from baselines.backprop import DEFAULT_CONFIGS
     from dust import recipe
@@ -219,14 +237,27 @@ def campaign_plan(matrix, *, toy=False):
     tokens = campaign_tokens(matrix)
     plan = experiment_plan(toy, CAMPAIGN_SEEDS[matrix], tokens=tokens)
     settings = plan['settings']
-    test_enabled = matrix in (B_SELECTED, CONTROLS_10M)
-    steps = settings['steps'] if toy or test_enabled else 16
+    full_run = matrix in (B_SELECTED, CONTROLS_10M)
+    test_enabled = full_run or matrix == D_TRAINING
+    steps = settings['steps'] if toy or full_run else 16
     if matrix in TEN_MILLION_CONTROLS:
         if matrix == CONTROLS_10M_SMOKE and not toy:
             steps = 8
         cases = _control_cases(toy)
     elif matrix == C_RETUNE:
         cases = _c_retune_cases(toy)
+    elif matrix == D_TRAINING:
+        cases = _d_training_cases(toy)
+        plan['selection_evidence'] = dict(
+            pilot_commit='b28ea442e4fd0f8f215326ecd81a228eab2e215f',
+            manifest_sha256='7dd2efd195207ffdbdf1a36ea1ce6192931a347f03e41fa99ae7d435f74aee48',
+            result_sha256='4c369c506583725982d18daf8934de708a752def5b0938b6c57b89ab8d4c35ac',
+            selected=dict(multiplex='hadamard', policy='agreement'),
+            scope='Frozen gradient alignment and cost on initialized and trained states',
+        )
+        _, separate_adaptive, _, coded_adaptive = cases
+        plan['extra_comparisons'] = [dict(name=coded_adaptive['name'], control=separate_adaptive['name'],
+                                          match='direct-draws')]
     else:
         cases = _fixed_cases(toy)
         low_tilted = cases[0]
