@@ -1,7 +1,8 @@
 # DUST project — analysis of results so far
 
-Findings from runs. `TODO.md` holds only work items and points here. Raw evidence for each run is in
-`results/`.
+Findings from runs. Raw evidence is in `results/`. Early entries retain the conclusions and
+open questions at the time of each run. See the [native findings below](#completed-native-experiments)
+and [active work packages](REMAINING.md#work-packages) for current status.
 
 ---
 
@@ -28,8 +29,9 @@ then cached suffix, same GPU. Merged in PR #8; evidence and full report in `resu
 - **Direct draws dominate.** Suffix step 8.06 s = direct 5.82 (72%), hubs 0.59, local 0.57,
   scalars 0.47, embedding 0.30, head 0.28, clean 0.03. Savings came only from direct (−15.3%) and
   hubs (−25.8%).
-- **GPU-bound, not launch-bound.** Doubling batch: 8.04 → 17.58 s per step, ratio 2.19, verdict
-  `gpu-bound` (`results/baseline-test/preflight/preflight.json`). FLOP cuts turn into time cuts.
+- **Batch scaling.** Doubling the batch raised step time from 8.04 to 17.58 s, a ratio of 2.19.
+  The preflight classified this as `gpu-bound`. The scaling check leaves the limiting resource
+  unresolved. [Preflight result](../results/baseline-test/preflight/preflight.json)
 - **All six preflight checks passed**, including resume (weights and generator state identical).
 - Mean gradient-probe cosine vs backprop: 0.238 at population 256 (both modes).
 
@@ -37,14 +39,15 @@ then cached suffix, same GPU. Merged in PR #8; evidence and full report in `resu
 
 - One seed, one repetition, full replay always ran first.
 - The sbatch constraint allowed `h100|l40s|l40|A6000`; this run happened to land on an L40S.
-- Which attention (SDPA) kernel ran is not measured yet (profiler pass in TODO). See the L40S
-  roofline below for what the model implies.
+- This run did not measure the attention (SDPA) backend. Its L40S roofline below provides a
+  historical hypothesis. Later captures cover separate workloads.
+  [Native timelines](#native-timelines-and-counter-access)
 - Not covered: backprop reference, W&B, B / C / D.
 
 ### Roofline on the L40S (added 2026-11-18)
 
-`roofline.py` now has the L40S (NVIDIA datasheet, dense: 362 TFLOP/s bf16, 864 GB/s). Predictions
-are lower bounds (best case); measured numbers from run 1.
+`roofline.py` uses the L40S datasheet rates of 362 dense bf16 TFLOP/s and 864 GB/s to model
+idealized timing floors. The measured times come from run 1.
 
 | | predicted floor | measured | measured ÷ floor |
 |---|---|---|---|
@@ -57,8 +60,8 @@ are lower bounds (best case); measured numbers from run 1.
   time, suggesting `efficient` as a hypothesis. This analytic roofline is not a calibrated hardware
   bound, so it cannot rule out a backend by itself; confirm with the profiler. The earlier A100
   comparison used different hardware and cannot identify the L40S kernel either.
-- **Bandwidth-bound:** the model puts 91% of the time in memory traffic (rotary, norms, elementwise
-  ops), not matmuls. Weights are 0.6% of bytes.
+- **Modeled memory traffic.** The model assigns 91% of the time to memory traffic from rotary
+  embeddings, norms, and elementwise operations. Weights account for 0.6% of modeled bytes.
 - **MFU ≈ 12%:** 3.54e14 executed FLOPs / 8.06 s = 44 TFLOP/s of 362. The model's best case is 18.6%.
 
 ### FLOP counts (added 2026-11-18)
@@ -101,9 +104,9 @@ and Slurm provenance: [`results/baseline-three-seed/`](../results/baseline-three
   nine distinct offline W&B artifacts were audited. No training rerun was necessary.
 - Allocated GPU time: **1.47444 GPU-hours** across the three concurrent jobs; training updates alone:
   **0.88418 GPU-hours**. Each job took 29m16s–29m43s including preflight and evaluation.
-- W&B logging works offline under `dust-hpml`; a team login and sync remain necessary for an online
-  dashboard. The actual SDPA kernel still needs profiling. Hardware/model/population scaling and
-  broader training conclusions remain outside this three-seed, 1M-token comparison.
+- The run saved offline W&B logs under `dust-hpml`. Online publication is outside the current scope.
+  This sweep did not measure its SDPA backend or vary the hardware, model, or population.
+  [Scope decisions](REMAINING.md#scope-decisions) · [Native timelines](#native-timelines-and-counter-access)
 
 ## Frozen-model diagnostics — verified 2026-11-28
 
@@ -162,7 +165,9 @@ recorded training time by 17.18% ± 1.57 percentage points. Variance increased t
 3.99% and 2.66% on average. The deviations are sample standard deviations across three training
 seeds. Measurement-only training took 0.74% more time for variance and 0.83% more for agreement
 on average. These are descriptive timing differences under the tested configuration. Smaller
-budgets, interval changes, optimizer tuning, and a 10M-token follow-up remain open.
+budgets, interval changes, and optimizer settings were examined in later pilots. The reserved-seed
+comparison and full 10M follow-up remain pending.
+[B budget pilot](../results/b-pilot/README.md) · [Optimizer tuning](#validation-only-b-and-c-tuning)
 [Seed-level comparisons and allocation history](../results/ab-three-seed/independent-audit.json).
 
 Recovery reused nine finished cases and resumed three at step 10. The retained training update
@@ -182,3 +187,60 @@ operators to their CUDA kernels. The coded recipes used 144 direct forward rows 
 by 1.699 to 2.666 s. The traces record GPU activity and idle intervals but leave compute, DRAM, and host-launch
 causation unresolved. The fixed-batch estimates do not establish relative training performance.
 [L40S calibration record](../results/gpu-calibration/README.md)
+
+## Completed native experiments
+
+### Validation-only B and C tuning
+
+The fixed B128 tilted recipe and interval-four variance policy selected matrix learning rate 0.25
+and momentum 0.90. At those settings, both used 23,808 total draws per run. The modeled
+dense-executed cap compared adaptive step 14 with fixed step 16 and left unused adaptive budget.
+For C, the four candidates selected matrix learning rate 0.25 at momentum 0.95. Hadamard and
+Rademacher each used 256 direct draws and 144 suffix rows per update. Fixed-half used 144 direct
+draws and matched the coded row and modeled FLOP counts. The model excludes code construction,
+decoding, and reassembly. Each pilot used two training seeds and 16 updates. The C pilot provides
+no final training winner, and the reserved-seed B results are pending.
+[Native tuning records](../results/tuning-verification/native/README.md)
+
+### Higher code rates on frozen weights
+
+Across initialization and the 1M backprop checkpoint, H4 had higher mean cosine than Separate/3
+in all six matrix comparisons and both hub activation-error comparisons. H8 had lower mean
+cosine than H4 in each. Equal suffix rows coupled H8's cross-term cancellation with fewer
+Gaussian directions. Some separate rows start deeper in the adjacent-block comparison,
+reducing modeled suffix FLOPs. Each comparison paired eight perturbation seeds on fixed
+weights and inputs. The timings describe one allocation, with another GPU job on the same
+node throughout.
+[Higher-rate protocol and native contrasts](../results/multiplex-code-rates-verification/README.md)
+
+### Frozen D and distributed recovery
+
+D variance increased mean-group cosine and lowered MLP cosine relative to fixed C for both
+code kinds and both frozen states. The variance recipes shifted embedding draws from 10 to
+74 and increased modeled needed work from 155.766 to 194.084 TFLOPs per estimate. D versus B changes
+coded replay and the tied writer-hidden allocation constraints together. The pilot used separate
+seed sets for calibration and evaluation. The calibrated recipe stayed fixed during evaluation.
+Another job shared the host in the last 182 seconds. The archived clock intervals have no
+per-sample wall timestamp that would isolate the overlap. Held-out D training loss and total training cost remain open.
+[Frozen D archive](../results/adaptive-multiplex-pilot-verification/README.md)
+
+The NCCL verifier ran 24 two-rank launches with a custom legal recipe on two L40S GPUs. It checked
+exact untimed recovery, separate rank RNG streams, rejection of damaged rank payloads, and
+preservation of a committed checkpoint during failed staging and publication. The functional
+protocol did not assess scaling or held-out training quality.
+[Native two-L40S proof](../results/distributed-validation-verification/gpu/README.md)
+
+### Native timelines and counter access
+
+The later L40S captures attributed the largest share of GPU busy time to direct replay. Most
+interior idle time occurred after the next operation's issuing API had already returned.
+The timelines leave the limiter unresolved. The later Nsight Compute collection attempt returned
+`ERR_NVGPUCTRPERM`. The account lacked access to the hardware counters on the tested allocation.
+These results leave the historical training SDPA backend unknown.
+[Native Nsight Systems results](../results/nsys-verification/README.md) · [Counter permission record](../results/nsys-verification/counter-permission/README.md)
+
+Reserved-seed B, bounded D training, full 10M controls, and the 10M quality ladder remain pending.
+The 10M ladder will support a descriptive comparison with the paper's wider population range.
+Exact agreement within noise depends on access to the paper's checkpoints, diagnostic batch, and
+uncertainty estimates.
+[Active work packages](REMAINING.md#work-packages) · [Quality ladder and paper comparison](../results/gradient-quality-verification/README.md)

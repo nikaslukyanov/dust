@@ -1,17 +1,18 @@
 # Compute-Efficient DUST: Adaptive Population Allocation and Structured Perturbation Multiplexing
 
 Team 27 · Nikas Lukyanov (nl2951), David Fu (dyf2101), Junyang Ma (jm5914), Patrick Shen (pts2125),
-Srabon Nath (skn2134). The team shares responsibility for implementation, experiments, and
-reporting.
+Srabon Nath (skn2134). The team has no assigned individual roles and shares responsibility for
+implementation, experiments, and reporting.
 [Course checklist](TODO.md#mid-point-report--todo-course-template-one-item-per-required-section)
 
 Cached suffix replay cut median training-step time by **13.54% ± 0.13 percentage points** across
 three seeds, with similar observed held-out losses. Both stock adaptive policies increased held-out
-loss at the same draw budget. The initial CPU multiplexing result at equal forward work was negative
-at the larger chunk size. Frozen L40S comparisons found higher and lower Hadamard gradient cosines
-at matched suffix work, depending on checkpoint, block, and chunk size. The combined method passed single-GPU functional
-checks. Its training quality and cost remain open.
-[Baseline](../results/baseline-three-seed/README.md) · [Adaptive allocation](../results/ab-three-seed/README.md) · [CPU multiplexing](TODO.md#track-3--perturb-several-groups-at-once-and-untangle-them-c--built-and-cpu-tested-first-result-is-negative) · [Frozen GPU multiplexing](../results/multiplex-pilot-verification/README.md) · [Combined method](../results/adaptive-multiplexing-verification/gpu/README.md)
+loss at the same draw budget. Coded replay reduced suffix rows, with mixed gradient alignment
+and no established validation gain in the short learning-rate pilot. In frozen estimates, adaptive
+multiplexing with the variance policy raised mean-group cosine and lowered MLP cosine relative to
+fixed codes. Single-GPU and two-GPU functional checks passed.
+The reserved-seed B comparison, bounded D training comparison, and full 10M follow-up remain pending.
+[Baseline](../results/baseline-three-seed/README.md) · [Stock adaptive allocation](../results/ab-three-seed/README.md) · [B and C tuning](../results/tuning-verification/native/README.md) · [Frozen D](../results/adaptive-multiplex-pilot-verification/README.md) · [NCCL verification](../results/distributed-validation-verification/gpu/README.md) · [Remaining experiments](REMAINING.md#work-packages)
 
 ## Hypothesis and methods
 
@@ -62,9 +63,10 @@ empirical bias, and variance against backprop. `compare_runs.py` compares per-st
 records, and `tracking.py` captured offline W&B logs for the baseline. The offline Kineto reducer
 counts unique GPU activity intervals and idle gaps. `roofline.py` models B's split work and C's
 shared passes, along with the roofline, model FLOP utilization, and Amdahl estimates. The
-batch-scaling launch test indicated GPU-bound behavior in the baseline preflights. The later Kineto
-traces place the most GPU time in direct perturbation replay. The measured and modeled calibration
-windows still differ, and the compute, DRAM, and host-launch contributions remain unresolved.
+baseline preflight measured how step time scaled with batch size. The matched Kineto calibration
+placed the most GPU time in direct perturbation replay. The native timelines below cover a later
+frozen workload. The historical SDPA backend and the contributions of compute, DRAM traffic,
+and host launch overhead to the baseline timing remain unresolved.
 [Tools](../new_implementation/README.md) · [Preflight and saved baseline records](../results/baseline-three-seed/README.md) · [Kineto calibration](../results/gpu-calibration/README.md)
 
 The analytic ledger counts needed attention FLOPs over allowed keys and dense-executed FLOPs over
@@ -113,6 +115,17 @@ draw budgets and decision intervals of one, four, and eight updates. No adaptive
 validation loss on both seeds under the pilot's shared optimizer settings.
 [CPU checks and protocol](TODO.md#track-2--spend-noise-draws-where-they-help-most-b-our-idea) · [Allocation test](../new_implementation/test_allocation.py) · [B pilot archive](../results/b-pilot/README.md)
 
+### B tuning selected the same optimizer settings for both methods
+
+The L40S tuning pilot ran 16 updates per candidate on each of two tuning seeds with validation only.
+The tilted fixed recipe and interval-four variance policy each selected matrix learning rate 0.25
+and momentum 0.90 by mean best validation loss. At equal draws, the paired adaptive minus fixed
+loss change was +0.00303 ± 0.00786. Under the fixed recipe's modeled dense-executed FLOP cap, the
+change was +0.02297 ± 0.03605. Both adaptive runs used step 14 under the cap. Both fixed runs used
+step 16. The cap compares saved evaluations and leaves unused work when no later checkpoint fits.
+The deviations are sample SDs across two training seeds. Reserved seeds will test the selected settings.
+[B tuning protocol and results](../results/tuning-verification/native/README.md#b-equal-draw-and-executed-flop-comparisons) · [Reserved-seed comparison](REMAINING.md#work-packages)
+
 ### C saves suffix rows, with mixed gradient quality
 
 On the initialized FP32 toy model, with 32 forward passes and chunk size eight, the mean writers/hidden
@@ -137,32 +150,71 @@ The fixed-allocation gradient ladder also shows why population and checkpoint ma
 population from 256 to 16,384 increased mean MLP cosine from 0.162 to 0.774 at initialization and
 from 0.134 to 0.515 at the trained checkpoint. The archive supports rebuilding figures for the full
 tested ladder. Paper Figure 5 uses different checkpoints and a wider population range.
+Exact agreement with the paper within noise remains unestablished.
 [DUST paper](../literature/general/dust_qlabs_webpage.html) · [Ladder statistics and provenance](../results/gradient-quality-verification/README.md)
 
-### D works in functional checks
+In the separate C learning-rate pilot, fixed-full, fixed-half, Hadamard, and Rademacher
+each selected matrix learning rate 0.25 at momentum 0.95. Each case ran 16 updates on one L40S
+per seed, with two tuning seeds and validation only. At the selected rate, Hadamard and Rademacher
+increased mean best validation loss relative to fixed-half by 0.10310 and 0.01565, respectively,
+at equal suffix rows and modeled training FLOPs. The paired differences had sample SDs of
+0.17113 and 0.03207 across the two seeds. The short pilot establishes no coded winner.
+[C tuning controls and seed-level evidence](../results/tuning-verification/native/README.md#c-same-rate-controls)
+
+The higher-rate frozen pilot compared three groupings, including a hub and adjacent blocks,
+on initialized and 1M backprop weights. With 24 suffix rows, H4 used six Gaussian directions
+per group and H8 used three. H4 had higher mean cosine than the row-matched separate control in
+each matrix-gradient and hub activation-error comparison. H8 fell below the separate control at
+initialization and exceeded it after backprop. H4 aliases some quadratic cross-group terms. H8
+cancels those terms and also uses fewer directions, so the pilot varies both factors together. In the adjacent-block grouping the separate control starts
+some rows one block later, so equal rows represent different modeled work. The comparisons used
+eight perturbation seeds per cell on one frozen batch.
+[Higher-rate pilot and work ledger](../results/multiplex-code-rates-verification/README.md)
+
+### D passes recovery checks and shows mixed frozen alignment
 
 On a single L40S, fixed C matched D with allocation frozen for both code kinds. Variance and
-agreement runs changed their allocations and resumed with exact untimed state and history. Two-rank
-CPU Gloo checks also exercised allocation and distributed recovery. The next GPU gates are frozen
-and short training comparisons against fixed C, plus native NCCL verification.
-[D CUDA archive](../results/adaptive-multiplexing-verification/gpu/README.md) · [Distributed verifier](../results/distributed-validation-verification/README.md)
+agreement runs changed allocations and resumed with exact untimed state and history. Native
+NCCL verification on two L40S GPUs passed fixed, adaptive, and coded recovery checks with a
+custom legal world-two recipe. The checks cover interrupted commits, corrupt rank payloads,
+and reopening completed runs. They establish functional behavior on the tested recipe.
+[D CUDA archive](../results/adaptive-multiplexing-verification/gpu/README.md) · [Two-L40S NCCL verification](../results/distributed-validation-verification/gpu/README.md) · [CPU Gloo verification](../results/distributed-validation-verification/README.md)
+
+In the L40S frozen pilot, D Hadamard variance increased mean-group cosine over fixed C Hadamard
+by 0.0179 ± 0.0173 at initialization and 0.0071 ± 0.0211 after 1M backprop. Mean MLP cosine fell
+by 0.0100 ± 0.0048 and 0.0257 ± 0.0041, respectively. These paired differences use sample SD across
+eight perturbation seeds per state. Each state used one frozen batch and a strict FP32 reference.
+D versus B changes both coded replay and the constraint that ties writer and hidden allocations.
+Ordinary estimate timings exclude calibration. Another GPU job shared the host in the last 182
+seconds, and the per-sample records lack wall timestamps to exclude the affected samples.
+The frozen comparison measures gradient alignment and estimate time under these conditions.
+D's held-out loss and total training cost remain open.
+[Frozen D protocol and paired comparisons](../results/adaptive-multiplex-pilot-verification/README.md)
+
+### Native timelines show sustained GPU activity
+
+Five fixed-order L40S cases used five ordinary estimates after three warm-ups and one separate
+capture per case in each of Kineto and Nsight Systems. Kineto linked efficient SDPA to CUDA
+kernels for these workloads. Nsight Systems recorded 98.81% to 99.23% GPU activity across the
+captured estimate windows. Direct perturbation replay accounted for 59.0% to 73.5% of GPU busy
+time. Host API durations overlap GPU activity. Other GPU jobs ran concurrently on the same host.
+The counter collection attempt returned `ERR_NVGPUCTRPERM`. Compute versus memory-bandwidth
+attribution remains unresolved on the tested allocation. These later timelines leave the earlier training backend unknown.
+[Native timelines and capture conditions](../results/nsys-verification/README.md) · [Counter permission record](../results/nsys-verification/counter-permission/README.md) · [Nsight runner](../README.md#matched-nsight-systems-capture)
 
 ## Limits and remaining experiments
 
-- Validate the bounded B optimizer search on L40S, then compare validation-selected settings on
-  reserved seeds. Use the same draw or analytic FLOP budget and report failures to reach a common
-  loss target. The short B pilot and the stock training horizon leave optimizer sensitivity
-  unresolved.
+- The reserved-seed B comparison will evaluate the selected settings under equal draw and modeled
+  FLOP budgets and record unmet common loss targets.
   [Work packages](REMAINING.md#work-packages)
-- Test C learning rates against matched fixed controls, measure leakage for higher-rate and
-  cross-block codes, and run a bounded scientific D comparison. Compare loss trajectories, draw
-  counts, suffix rows, and actual time. Native production NVTX and Nsight Systems captures remain
-  pending.
-  [Work packages](REMAINING.md#work-packages) · [Nsight runner](../README.md#matched-nsight-systems-capture)
-- Validate the existing distributed path with two L40S GPUs. Retain a bounded 10M-token follow-up
-  with fixed A and backprop controls on the current model. Rebuild the budget and multiplexing
-  figures after those results are audited.
-  [Scope and completion gates](REMAINING.md)
+- The bounded D training comparison will measure held-out loss, applied draws, suffix rows, and
+  update time against fixed and adaptive controls.
+  [Work packages](REMAINING.md#work-packages)
+- The full 10M fixed A and backprop controls and the 10M frozen quality ladder remain pending.
+  The ladder will support a descriptive comparison with the paper. Exact agreement within noise
+  remains pending until the paper's checkpoints, diagnostic batch, and uncertainty estimates are
+  available. Final budget and multiplexing figures depend on audited artifacts.
+  [Scope and completion gates](REMAINING.md) · [Paper comparison checklist](TODO.md#validation--todo-needs-gpu-time)
 - Local checks caught variance NaNs, complex cosine-fit ceilings, per-block draw count errors, FP32
   cosine values above one, a CUDA probe dtype mismatch, and CUDA generator restore errors.
   Corrections and evidence are recorded in the project checklist. Hosted CI verification is
@@ -171,7 +223,8 @@ and short training comparisons against fixed C, plus native NCCL verification.
 
 Insomnia L40S runs supersede the proposed GCP A100 setup. Scope excludes smaller research models,
 attention-backend changes, compilation, CUDA Graphs, population vectorization, fusion, and a linear
-credit scan. The GitHub repo is public. The report uses saved metrics, plots, and offline logs.
+credit scan. The GitHub repo is public. The report uses saved metrics, reproducible plots, and
+offline logs. The project excludes online W&B publication.
 [Scope decisions](REMAINING.md#scope-decisions) · [GitHub repository](https://github.com/nikaslukyanov/dust)
 
 ## Reproduce the CPU demo and archived evidence
@@ -211,3 +264,6 @@ python -IB results/multiplex-pilot-verification/verify_pilot.py > "$proof/c.json
 python -m pip install -r requirements-plots.txt
 python -B scripts/plot_experiments.py --output "$proof/plots"
 ```
+
+The native archives provide separate audit and reproduction commands.
+[Tuning](../results/tuning-verification/native/README.md#verify-the-archive) · [Nsight Systems](../results/nsys-verification/README.md#verify-or-reproduce-the-archive) · [Higher code rates](../results/multiplex-code-rates-verification/README.md#verify-or-reproduce) · [Frozen D](../results/adaptive-multiplex-pilot-verification/README.md#calibration-cost-and-verification) · [NCCL](../results/distributed-validation-verification/gpu/README.md#reproduce-the-archive-audit) · [B and C pilot figures](../README.md#rebuild-the-b-and-c-pilot-figures)
