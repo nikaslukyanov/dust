@@ -85,8 +85,8 @@ covers the first two items below in one go.
       Optimizer tuning and final comparisons remain open.
 - [x] **Track 3 (C) on GPU:** the frozen bf16 σ sweep completed on the real model.
       [L40S pilot archive](../results/multiplex-pilot-verification/README.md)
-- The remaining GPU work is tracked under multiplexing, distributed validation, and the
-  10M-token follow-up in [REMAINING.md](REMAINING.md).
+- The remaining GPU work is tracked under multiplexing and the 10M-token follow-up in
+  [REMAINING.md](REMAINING.md).
 
 ---
 
@@ -167,7 +167,7 @@ sweeps used one repetition per seed. Their logs do not identify the SDPA kernel.
 - [x] **Write up, with resolution or plan for each:**
   - The baseline and stock A/B campaigns both completed at 1M tokens on L40S. The A/B archive
     reports measured timing, loss, allocation, and analytic compute. The current multiplexing
-    training experiments, native distributed validation, and the 10M-token follow-up remain open. The report uses
+    training experiments and the 10M-token follow-up remain open. The report uses
     saved metrics and offline artifacts.
   - Bugs found by CPU tests and fixed (NaN variance, complex `c_max`, per-block draw counts, fp32
     cosine > 1, probe dtype crash on CUDA, checkpoint `set_state` on CUDA generators).
@@ -454,8 +454,8 @@ more draws to the groups whose estimate is least reliable.
 - [x] **Two-rank CPU verification.** Gloo pooled known-answer split statistics. Both B policies
       reallocated and matched uninterrupted runs after recovery. The fixed and interval-0 runs
       matched at the same starting recipe. [Verification](../results/distributed-validation-verification/README.md).
-- [ ] **(GPU) Multi-GPU path.** Two-L40S NCCL verification job `14175534` is queued.
-      Validate its completed proof before closing this item.
+- [x] **(GPU) Multi-GPU path.** Job `14175534` verified pooled statistics, fixed and interval-0 controls,
+      and both B allocation policies on two L40S GPUs. [Native NCCL archive](../results/distributed-validation-verification/gpu/README.md).
 - [x] **A/B runner:** compare both policies against the stock fixed case at equal draw budgets.
       Each interval-0 case has a fixed control with the same adjusted starting recipe.
 - [x] **GPU functional checks:** seven five-step L40S cases completed; interrupted recovery passed
@@ -580,8 +580,8 @@ separate out each group's individual effect afterward.
 - [x] **Two-rank CPU recovery.** Real Gloo ranks rejected incompatible checkpoint sets before rank 0
   changed run artifacts. Both D policies recovered after a real interruption and matched uninterrupted
   runs. [Verification](../results/distributed-validation-verification/README.md).
-- [ ] **(GPU) Distributed recovery.** Job `14175534` runs the full model and two NCCL ranks.
-  Native recovery verification remains pending.
+- [x] **(GPU) Distributed recovery.** Job `14175534` verified both D policies and checkpoint fault handling
+  with the full model on two NCCL ranks. [Native NCCL archive](../results/distributed-validation-verification/gpu/README.md).
 
 ## Model sizes — excluded
 

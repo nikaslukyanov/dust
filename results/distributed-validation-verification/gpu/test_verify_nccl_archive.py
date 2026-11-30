@@ -70,7 +70,7 @@ def test_wrong_generation_rank_is_rejected():
 
 
 def test_changed_cumulative_work_is_rejected():
-    bundle = audit.read_compact(ARCHIVE)
+    bundle, _ = audit.read_compact(ARCHIVE)
     rows = [json.loads(line) for line in bundle['checkpoints/d-agreement-straight/metrics.jsonl'].splitlines()]
     rows[2]['flops_executed'] += 32
     with pytest.raises(ValueError, match='work at step 2'):
@@ -82,3 +82,33 @@ def test_incomplete_native_proof_is_rejected():
     proof['status'] = 'incomplete'
     with pytest.raises(ValueError, match='native proof status'):
         audit.check_processes(ARCHIVE, proof)
+
+
+def test_changed_published_inventory_is_rejected(tmp_path):
+    original = (ARCHIVE / 'inventory.sha256').read_text()
+    (tmp_path / 'inventory.sha256').write_text(original.replace('submission.txt', 'other.txt'))
+    with pytest.raises(ValueError, match='Published inventory SHA-256 differs'):
+        audit.check_inventory(tmp_path)
+
+
+def test_changed_pooled_statistic_is_rejected():
+    recorded = read('proof/proof.json')['checks']['statistics']
+    recorded['stats']['writer']['cosine'] = 0.5
+    with pytest.raises(ValueError, match='pooled statistics differ'):
+        audit.check_statistics(ARCHIVE, recorded)
+
+
+def test_changed_preserved_generation_is_rejected():
+    checks = read('proof/proof.json')['checks']
+    checks['failed-publication'][audit.DESCRIPTOR] = 'a' * 64
+    bundle, _ = audit.read_compact(ARCHIVE)
+    with pytest.raises(ValueError, match='preserved committed generation differs'):
+        audit.check_faults(checks, bundle)
+
+
+def test_changed_reopen_timestamp_is_rejected():
+    checks = read('proof/proof.json')['checks']
+    checks['b-variance']['files']['result.json']['mtime_ns'] += 1_000_000
+    bundle, mtimes = audit.read_compact(ARCHIVE)
+    with pytest.raises(ValueError, match='completed reopen footprint timestamp differs'):
+        audit.check_cases(ARCHIVE, checks, bundle, mtimes)

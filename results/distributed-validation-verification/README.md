@@ -65,4 +65,10 @@ recipe with four local draws per group. NCCL uses the full model and prepared
 FineWeb rows, with `nrep=2`, a batch of two, and a separate recipe with enough
 draws for two complete coded sequences on each rank. The stock K256 and K1024
 recipes fail the two-rank count check. The adaptive cases use allocation rate
-one so they reallocate within three steps. The NCCL run is pending.
+one so they reallocate within three steps.
+
+## NCCL verification
+
+Job `14175534` completed on two L40S GPUs. The archived proof covers pooled
+statistics, fixed and interval-0 controls, four interrupted recoveries, and
+three injected checkpoint faults. [Native NCCL archive and local verifier](gpu/README.md).

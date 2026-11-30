@@ -1,0 +1,2 @@
+JobID|JobName|State|ExitCode|Elapsed|Start|End|NodeList|AllocTRES
+14175534|dust-nccl-proof|COMPLETED|0:0|00:04:29|2026-11-29T20:46:02|2026-11-29T20:50:31|ins057|billing=24,cpu=24,gres/gpu:l40s=2,gres/gpu=2,mem=128G,node=1

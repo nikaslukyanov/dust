@@ -1,0 +1,16 @@
+Resuming /insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/d-variance-recovered at step 2 of 3, best val 8.0481
+[rank1]: Traceback (most recent call last):
+[rank1]:   File "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py", line 454, in <module>
+[rank1]:     main()
+[rank1]:   File "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py", line 438, in main
+[rank1]:     child(Path(spec), Path(logs), Path(directory), label, case, int(rank))
+[rank1]:   File "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py", line 187, in child
+[rank1]:     dust.train(config, recipe, *rows, directory, steps=STEPS, eval_interval=2, seed=SEED,
+[rank1]:   File "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/dust.py", line 1006, in train
+[rank1]:     save_state(
+[rank1]:   File "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/new_implementation/checkpoint.py", line 354, in save_state
+[rank1]:     staged = checkpoint_receipts(world, 'staging', receipt, error)
+[rank1]:              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[rank1]:   File "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/new_implementation/checkpoint.py", line 295, in checkpoint_receipts
+[rank1]:     raise ValueError(f'Distributed checkpoint {phase} failed: {"; ".join(errors)}')
+[rank1]: ValueError: Distributed checkpoint staging failed: rank 1: OSError: injected failed-stage
