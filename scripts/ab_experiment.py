@@ -25,8 +25,8 @@ from allocation import Allocator  # noqa: E402
 from checkpoint import ResumePayload, campaign_checkpoint_identity, read_metrics_prefix  # noqa: E402
 from toy import toy_data, toy_sequences  # noqa: E402
 from ab_results import (  # noqa: E402
-    backprop_config, check_checkpoint_log, check_history, check_records, summarize_campaign,
-    validate_backprop_result, validate_result,
+    backprop_config, check_checkpoint_log, check_history, check_records, dust_checkpoint_configuration,
+    summarize_campaign, validate_backprop_result, validate_result,
 )
 from campaign_matrix import (  # noqa: E402,F401
     B_OPTIMIZER, C_RETUNE, CAMPAIGN_SEEDS, DEFAULT_SEEDS, TEN_MILLION_CONTROLS, WARMUP_STEPS,
@@ -306,7 +306,8 @@ def completed_case(folder, metadata, *, seal=False, include_validation_checkpoin
     else:
         report = validate_result(folder, case, settings, test_enabled=test_enabled,
                                  include_validation_checkpoints=include_validation_checkpoints,
-                                 control_run=metadata.get('matrix') in TEN_MILLION_CONTROLS)
+                                 checkpoint_metadata=metadata if metadata.get('test_enabled') is True else None,
+                                 report_peak_memory=metadata.get('matrix') in TEN_MILLION_CONTROLS)
     if seal and not receipt.exists():
         write_json(receipt, hashes)
     return report
@@ -327,9 +328,7 @@ def preflight_checkpoint(folder, metadata, training, validation, testing):
     if (type(step) is not int or not 1 <= step <= settings['steps'] or state['world'] != 1 or state['rank'] != 0
             or (step != settings['steps'] and step % interval)):
         raise ValueError('invalid saved checkpoint step or rank')
-    expected = dict(model=settings['model'], recipe=case['requested_recipe'], seed=metadata['seed'], world=1,
-                    suffix=True, batch_size=settings['batch_size'], data_sha256=data_hash(training, validation),
-                    allocation=case['allocation'], multiplex=case.get('multiplex'))
+    expected = dict(dust_checkpoint_configuration(metadata), data_sha256=data_hash(training, validation))
     strict = 'test_enabled' in metadata
     if strict:
         expected.update(campaign_checkpoint_identity(metadata, test_enabled=testing is not None))

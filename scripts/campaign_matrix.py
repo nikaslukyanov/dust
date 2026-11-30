@@ -12,12 +12,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 DEFAULT_SEEDS = (42, 43, 44)
 B_PILOT_SEEDS = (81, 82)
 B_OPTIMIZER = 'b-optimizer'
+B_SELECTED = 'b-selected'
 C_RETUNE = 'c-retune'
 CONTROLS_10M_SMOKE = 'controls-10m-smoke'
 CONTROLS_10M = 'controls-10m'
 TEN_MILLION_CONTROLS = (CONTROLS_10M_SMOKE, CONTROLS_10M)
 CAMPAIGN_SEEDS = {
-    'b-pilot': B_PILOT_SEEDS, B_OPTIMIZER: (91, 92), C_RETUNE: (93, 94),
+    'b-pilot': B_PILOT_SEEDS, B_OPTIMIZER: (91, 92), B_SELECTED: DEFAULT_SEEDS, C_RETUNE: (93, 94),
     CONTROLS_10M_SMOKE: (83,), CONTROLS_10M: DEFAULT_SEEDS,
 }
 C_RETUNE_LRS = (0.125, 0.25)
@@ -144,9 +145,11 @@ def _adaptive_case(fixed, name, policy, objective, interval, minimum):
     )
 
 
-def _optimizer_cases(low_tilted, minimum):
+def _optimizer_cases(low_tilted, minimum, *, optimizers=None):
     cases = []
-    for lr, momentum in product(OPTIMIZER_LRS, OPTIMIZER_MOMENTA):
+    if optimizers is None:
+        optimizers = product(OPTIMIZER_LRS, OPTIMIZER_MOMENTA)
+    for lr, momentum in optimizers:
         suffix = f'lr{lr:g}-m{momentum:.2f}'
         fixed = deepcopy(low_tilted)
         fixed['name'] += f'-{suffix}'
@@ -216,7 +219,7 @@ def campaign_plan(matrix, *, toy=False):
     tokens = campaign_tokens(matrix)
     plan = experiment_plan(toy, CAMPAIGN_SEEDS[matrix], tokens=tokens)
     settings = plan['settings']
-    test_enabled = matrix == CONTROLS_10M
+    test_enabled = matrix in (B_SELECTED, CONTROLS_10M)
     steps = settings['steps'] if toy or test_enabled else 16
     if matrix in TEN_MILLION_CONTROLS:
         if matrix == CONTROLS_10M_SMOKE and not toy:
@@ -230,6 +233,16 @@ def campaign_plan(matrix, *, toy=False):
         minimum = 2 * settings['world'] * low_tilted['initial_recipe']['nrep']
         if matrix == B_OPTIMIZER:
             cases = _optimizer_cases(low_tilted, minimum)
+        elif matrix == B_SELECTED:
+            cases = _optimizer_cases(low_tilted, minimum, optimizers=((0.25, 0.90),))
+            plan['selection_evidence'] = dict(
+                pilot_commit='d67a1a2211524c459c9eced14ca971986ae688b1',
+                manifest_sha256='bd756ca8a78c5f57d2fb3c50216d33abc83ae80cbd7b24d286814bb8ec6a21b9',
+                summary_sha256='75c7344c27d34f5320b6e53f208ec111c5aa1389be28cc80f06159dac2a9d144',
+                selection_sha256='ea34ee57fa647f7263971bd4e3f60b7eea51adb9ac703f8f65e343e7f9bf3f7a',
+                audit_sha256='d1e7f61ed1d26e4ad454f1ddafe1f803833e9a1836993156e3b2d0c19cd16e61',
+                selected=dict(fixed='b128-tilted-lr0.25-m0.90', adaptive='variance-update-i4-lr0.25-m0.90'),
+            )
         else:
             cells = [
                 ('measure-variance', 'variance', 'update', 0),

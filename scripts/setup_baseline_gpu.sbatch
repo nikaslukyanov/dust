@@ -20,8 +20,8 @@ module load anaconda/2023.09
 unset PYTHONPATH
 export PYTHONNOUSERSITE=1
 env_dir="$repo/.venv/baseline-cu128"
-if [[ "$track" == ab-b-pilot || "$track" == ab-b-optimizer || "$track" == ab-c-retune ||
-      "$track" == ab-controls-10m-smoke || "$track" == ab-controls-10m ]]; then
+if [[ "$track" == ab-b-pilot || "$track" == ab-b-optimizer || "$track" == ab-b-selected ||
+      "$track" == ab-c-retune || "$track" == ab-controls-10m-smoke || "$track" == ab-controls-10m ]]; then
     test -x "$env_dir/bin/python"
     "$env_dir/bin/python" - <<'PYTHON'
 from importlib.metadata import version
@@ -55,7 +55,7 @@ cd "$experiment/source"
     new_implementation/test_checkpoint.py new_implementation/test_training.py \
     --basetemp="$experiment/cpu-tests"
 case "$track" in
-    ab|ab-b-pilot|ab-b-optimizer|ab-c-retune|ab-controls-10m-smoke|ab-controls-10m)
+    ab|ab-b-pilot|ab-b-optimizer|ab-b-selected|ab-c-retune|ab-controls-10m-smoke|ab-controls-10m)
         "$env_dir/bin/python" scripts/ab_experiment.py prepare --output "$experiment" --data-dir "$repo/data"
         ;;
 esac

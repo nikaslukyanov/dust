@@ -480,8 +480,12 @@ more draws to the groups whose estimate is least reliable.
 - [x] **(GPU) Optimizer tuning.** The 16 native cases selected learning rate 0.25 and momentum
       0.90 for both methods. CPU job `14177024` audited every saved state.
       [Equal-draw and FLOP-cap results](../results/tuning-verification/native/README.md#b-equal-draw-and-executed-flop-comparisons).
-- [ ] **(GPU) Optimizer final evaluation.** Evaluate the selected fixed and adaptive settings
-      on reserved seeds 42, 43, and 44.
+- [x] **Reserved-seed campaign implementation.** `b-selected` freezes the audited settings
+      and compares both methods on seeds 42/43/44. The CPU toy verifies all six cases, recovery
+      after an allocation decision, and test loss at the selected validation checkpoint.
+      [Commands](../README.md#reserved-seed-b128-comparison).
+- [ ] **(GPU) Reserved-seed evaluation.** Run and audit the six native `b-selected` cases.
+      Compare paired held-out loss, time, and modeled FLOPs at the shared draw budget.
 
 ## Track 3 — perturb several groups at once and untangle them (C) — built and CPU-tested; first result is negative
 

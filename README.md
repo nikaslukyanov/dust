@@ -269,6 +269,35 @@ within the fixed method's modeled dense-executed FLOP cap. It records actual wor
 budget; it is an at-most-compute comparison, not an exact equal-compute experiment. Neither
 table establishes a final winner. Final seeds 42, 43, and 44 remain separate from tuning.
 
+### Reserved-seed B128 comparison
+
+`b-selected` uses the audited `b-optimizer` selections. Fixed B128 tilted and adaptive variance
+at interval 4 both start with learning rate 0.25, momentum 0.90, 128 direct draws, and 1,488 total
+draws per update. The plan records the selected case names and the pilot commit and artifact
+hashes. On each of seeds 42, 43, and 44, both cases run 61 updates on the existing 1M-token data
+with the 8-layer, width-512 model. Each case evaluates the 544 test rows at its first minimum
+validation checkpoint.
+
+Run all six cases on the five-update CPU toy and verify the paired summary.
+
+```bash
+OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 scripts/ab_experiment.py run --toy --matrix b-selected --output runs/b-selected-toy
+python3 scripts/ab_experiment.py summary --output runs/b-selected-toy
+```
+
+On an Insomnia login node with the prepared 1M data and CUDA environment, preview and submit
+the three seed jobs. After completion, verify the summary on an allocated CPU node.
+
+```bash
+.venv/baseline-cu128/bin/python scripts/launch_ab.py --dry-run --matrix b-selected --output runs/b-selected-gpu
+python3 scripts/launch_ab.py --matrix b-selected --output runs/b-selected-gpu
+.venv/baseline-cu128/bin/python runs/b-selected-gpu/source/scripts/ab_experiment.py summary --output runs/b-selected-gpu
+```
+
+The summary pairs validation loss, test loss, timing, and work within each seed. Training totals
+use all updates. Step-time quantiles discard the first three updates. Both methods have the
+same draw budget. Needed and executed modeled FLOPs track each method's actual allocations.
+
 ### Method C learning-rate pilot
 
 `c-retune` runs nine validation-only cases on each of tuning seeds 93 and 94. Stock fixed A
