@@ -1,14 +1,14 @@
 # DUST project — refined TODO
 
-The [active completion plan](REMAINING.md) reconciles this historical checklist with completed
-branches and current user decisions. In particular, Track D is authorized for implementation,
-smaller models remain excluded, and the team has no assigned individual roles. Experiment completion
-still requires validated results, not a submitted job or an implemented launcher.
+The [work package status](REMAINING.md) records the accepted results, scope decisions, and
+external dependencies. The [Team 27 report](REPORT.md) summarizes the final training and 10M
+gradient quality evidence.
 
-Updated 2026-11-18. Companion to `ANALYSIS.md` (results so far), `old/PROJECT_PLAN.md` (the original plan) and `lessons/lectures.md` (how we
-measure performance). Consult `lessons/literature-findings.md` and 'dust/literature/' and your research tool if you need more literature info. Each item says what it is and why it matters, not how it's wired.
+Updated 2026-11-30. See [analysis](ANALYSIS.md), the [original plan](old/PROJECT_PLAN.md),
+the [measurement notes](lessons/lectures.md), and the [literature review](lessons/literature-findings.md).
 
-Legend: `[x]` done · `[~]` in progress · `[ ]` todo · **(GPU)** needs a GPU to validate.
+`[x]` marks verified work. `[~]` marks an implemented or measured item with an open requirement.
+`[ ]` marks an unverified item. **(GPU)** identifies work that requires native GPU evidence.
 
 **Where the code lives:** our contribution is in `new_implementation/` (gradient_check, accounting,
 profiling, checkpoint, groups — see `new_implementation/README.md`). The original DUST repo stays at
@@ -41,8 +41,9 @@ Done on branch `run-pipeline-fixes` (2026-11-18):
 - [x] **FLOP counts:** `flops` (needed: causal + window) and `flops_executed` (dense kernel) in every
       record; executed matches PyTorch's own count exactly on full and sliding windows.
 
-Still to build:
-- [ ] Campaign plots and GPU evaluation for Track D. Smaller model configs remain out of scope.
+- [x] **(GPU) Track D evaluation.** The frozen-estimator and 16-update training campaigns
+      passed verification. [Frozen results](../results/adaptive-multiplex-pilot-verification/README.md) ·
+      [Training results](../results/final-training-verification/README.md)
 
 ### 2. Out of scope (decided 2026-11-18)
 
@@ -50,7 +51,7 @@ Not in the DUST paper, not in the proposal, and `old/PROJECT_PLAN.md` excludes "
 fusion, and attention-backend changes". Project stays on cached suffix, allocation, multiplexing.
 
 - Masked-aware / flash attention (`--attention masked|flash`).
-- The launch-bound fix (batched population, CUDA Graphs, `torch.compile`). Run is GPU-bound anyway.
+- Batched population, CUDA Graphs, and `torch.compile`.
 
 ### 3. What needs to run (in report order)
 
@@ -74,27 +75,27 @@ covers the first two items below in one go.
       exit `0:0`; source/data identities, quality summaries, and all phase spans passed audit. See the
       [verification record](../results/gpu-diagnostics-verification/README.md).
       *For:* the report's profiling section.
-- [ ] **Quality vs population** (`gradient_check.py`) against the paper. *For:* final gate for A.
-      The initialized and 1M-backprop-checkpoint L40S ladders completed at four shipped populations
-      through 16,384 with three perturbation seeds. [Evidence](../results/gradient-quality-verification/README.md).
-      The 10M checkpoint follow-up and descriptive comparison at the four shared populations remain
-      pending. The user approved leaving exact agreement within noise as an external dependency;
-      the paper does not publish the required checkpoint, batch, or replicate uncertainty.
+- [x] **Quality vs population** (`gradient_check.py`). Completed the initialized, 1M, and 10M
+      ladders on L40S at four populations through 16,384 with three perturbation seeds per
+      population. The 10M ladder includes the descriptive comparison against five published
+      layer-type fits. [Initialized and 1M evidence](../results/gradient-quality-verification/README.md) ·
+      [10M evidence and comparison](../results/quality-10m-verification/README.md)
 - [x] **(GPU) Track 2 (B):** fixed, adaptive, and matched measurement cases completed at equal
       draw budgets for seeds 42, 43, and 44. [Results and audit](../results/ab-three-seed/README.md).
       The smaller-budget and interval pilot is also [audited](../results/b-pilot/README.md).
       The equal-budget optimizer search is [audited](../results/tuning-verification/native/README.md).
-      The reserved-seed evaluation is running; its final archive remains open.
+      Six reserved-seed cases completed. The adaptive method lost on validation in all
+      three seeds at equal draws and under the fixed work cap.
+      [Final B archive](../results/final-training-verification/README.md)
 - [x] **Track 3 (C) on GPU:** the frozen bf16 σ sweep completed on the real model.
       [L40S pilot archive](../results/multiplex-pilot-verification/README.md)
-- The remaining GPU work is tracked under multiplexing and the 10M-token follow-up in
-  [REMAINING.md](REMAINING.md).
+- The [work package status](REMAINING.md) tracks remaining external dependencies.
 
 ---
 
 ## Mid-point report — todo (course template; one item per required section)
 
-The [Team 27 report](REPORT.md) covers the completed evidence and the pending GPU experiments.
+The [Team 27 report](REPORT.md) covers the completed experiments and external dependencies.
 
 The full-replay/suffix/backprop sweep and the stock A/B campaign each have three seeds and
 audited evidence. The baseline also has offline W&B logs. The report template requires hardware,
@@ -128,7 +129,7 @@ sweeps used one repetition per seed. Their logs do not identify the SDPA kernel.
       median/p10/p90 (`accounting.py`), analytic FLOPs / forward-equivalents checked against
       `FlopCounterMode`, roofline + MFU + Amdahl (`roofline.py`), launch-bound test, gradient cosine /
       bias / variance vs backprop (`gradient_check.py`), per-step `metrics.jsonl` + `compare_runs.py`,
-      W&B (`tracking.py`). Include the offline Kineto reducer and detailed B/C roofline ledgers.
+      W&B (`tracking.py`). Include the offline Kineto reducer and detailed B/C/D roofline ledgers.
       Five frozen-estimate L40S cases have audited Kineto and roofline comparisons. Production
       NVTX and Nsight Systems captures are also verified. [Calibration record](../results/gpu-calibration/README.md) ·
       [Native timelines](../results/nsys-verification/README.md)
@@ -145,12 +146,14 @@ sweeps used one repetition per seed. Their logs do not identify the SDPA kernel.
       seeds. For the GPU baseline: 1 × L40S, bf16 autocast, 8 × 2,048, 3 warm-up steps discarded,
       58 steps kept, 3 seeds, 1 repetition per seed, SDPA kernel **unknown**. CPU toy numbers must be labelled
       as such (FP32, 4×64 model, recorded seed counts, and CPU model unknown for historical checks).
-- [~] **(GPU) Profiling / baseline analysis** — limiting resource per phase. Measured now: the
-      `phase_seconds` breakdown and peak training memory 6.63 GiB. All three new launch-bound
-      checks report GPU-bound. The L40S roofline is implemented; its bandwidth and kernel conclusions
-      remain predictions. The matched estimate captures link efficient SDPA kernels and report
-      analytic MFU. The kernel used by the historical training baseline remains undetermined.
-      [Calibration record](../results/gpu-calibration/README.md)
+- [~] **(GPU) Profiling / baseline analysis.** The baseline records phase times and a peak
+      training allocation of 6.63 GiB. The matched frozen estimates link efficient SDPA kernels.
+      Five Nsight Systems captures quantify activity and idle gaps. Nsight Compute returned
+      `ERR_NVGPUCTRPERM`. The user approved leaving counter-based attribution pending as an
+      external cluster-permission dependency. The historical training SDPA kernel is undetermined.
+      [Calibration](../results/gpu-calibration/README.md) ·
+      [Timelines](../results/nsys-verification/README.md) ·
+      [Counter permission](../results/nsys-verification/counter-permission/README.md)
 - [x] **First optimization status** — GPU result for Track 1: cached suffix cuts median step time
       13.54% ± 0.13 percentage points across three seeds (mean step medians 9.273 → 8.018 s).
       Mean test loss: 6.06783 vs 6.06719; **no** peak-memory saving. GPU trajectories are not
@@ -168,10 +171,9 @@ sweeps used one repetition per seed. Their logs do not identify the SDPA kernel.
 
 **Blockers & Limitations**
 - [x] **Write up, with resolution or plan for each:**
-  - The baseline and stock A/B campaigns both completed at 1M tokens on L40S. The A/B archive
-    reports measured timing, loss, allocation, and analytic compute. The current multiplexing
-    training experiments and the 10M-token follow-up remain open. The report uses
-    saved metrics and offline artifacts.
+  - The baseline, A/B, bounded A/B/C/D, and 10M campaigns completed on L40S. The report
+    uses saved metrics and offline artifacts. Counter permission, exact paper agreement
+    within noise, and hosted CI are tracked in the [completion status](REMAINING.md).
   - Bugs found by CPU tests and fixed (NaN variance, complex `c_max`, per-block draw counts, fp32
     cosine > 1, probe dtype crash on CUDA, checkpoint `set_state` on CUDA generators).
   - Multiplexing cannot beat plain DUST where direction count is the limit (Track 3 derivation);
@@ -230,9 +232,10 @@ sweeps used one repetition per seed. Their logs do not identify the SDPA kernel.
       no-grad/inference estimate equivalence.
       [Protocol, results and limitations](../results/gradient-quality-verification/README.md).
 - [x] **10M recipes for the frozen quality diagnostic.** Use `quality --recipe-tokens 10M`
-      with the validated 10M backprop checkpoint. Native L40S job `14177318` is running;
-      its completed artifact audit and descriptive paper comparison remain pending.
-      [Launch command](../README.md#frozen-model-diagnostics).
+      with the validated 10M backprop checkpoint. Native L40S job `14177318` completed.
+      The audit binds the seed 43 checkpoint, diagnostic batch, population recipes, and saved
+      metrics. [Launch command](../README.md#frozen-model-diagnostics) ·
+      [Verified results](../results/quality-10m-verification/README.md)
 - [x] **Frozen-model diagnostics CLI** (`scripts/gpu_diagnostics.py`): `profile` keeps ordinary,
       synchronized-phase, and profiler timings separate. `quality` reuses one model and batch for
       the shipped populations, with FP32 chunked backprop and bf16 DUST on CUDA. Both record source,
@@ -250,19 +253,21 @@ sweeps used one repetition per seed. Their logs do not identify the SDPA kernel.
       ```
 
       Add `--checkpoint /path/to/best.pt` for trained weights. The default is seeded initialization.
-      The broader population sweep, paper comparison, and multiplexing diagnostics remain separate. See [usage and measurement scopes](../README.md#frozen-model-diagnostics).
+      See [usage and measurement scopes](../README.md#frozen-model-diagnostics).
 - [x] **`new_implementation/checkpoint.py` — resume a run exactly where it stopped.** Saves everything
       needed to continue bit-for-bit (weights, optimizer momentum, the noise generator's state, the
       allocator's state, the step count), writes it safely, one file per worker.
 - [x] **`new_implementation/tracking.py` — optional Weights & Biases logging.** `--wandb PROJECT`
       on `dust.py` / `baselines/backprop.py` mirrors each metrics.jsonl record to W&B (live curves,
       cross-run comparison); resume continues the same W&B run. Tested with a fake W&B and the real
-      package offline (`test_tracking.py`). Team setup: one shared W&B team/entity, `wandb login` on the VM.
+      package offline (`test_tracking.py`). The project uses saved metrics and offline logs.
 - [x] **Audited the whole stack against the profiling lecture** and fixed what was off: the timing
       method, warmup, reporting percentiles, a stability guard in the curve fit, the precision the
       reference gradient is computed at, and a caveat that FLOP savings may not show up in wall-clock.
 
-## Tests for the measurement stack (CPU) — done, except CI and the GPU checks
+<a id="tests-for-the-measurement-stack-cpu--done-except-ci-and-the-gpu-checks"></a>
+
+## CPU tests for the measurement stack
 
 The modules above were written without tests. Each test checks against an independent truth, and a
 deliberately broken version of the code must fail it. Run: `python -m pytest new_implementation/`.
@@ -289,9 +294,8 @@ deliberately broken version of the code must fail it. Run: `python -m pytest new
       (the CPU SDPA is swapped for an identical explicit-matmul attention), in suffix and full-replay
       modes; a wrong-suffix prediction fails. Also: window sizes and parameter bytes vs the model, the
       suffix saving, world split, memory scaling, nearest-rank percentiles, `RunMeters`, `measure`.
-      **Open convention question:** on sliding-window blocks accounting counts only in-window keys, but
-      `model.attention` passes a mask to SDPA, so the dense scores are computed — accounting is ~2–2.5%
-      below executed FLOPs at SSSL (pinned by a test). Decide whether "FLOPs" means needed or executed.
+      The current tests distinguish needed FLOPs over allowed keys from modeled dense-executed
+      FLOPs over all keys. [Accounting evidence](../results/local-attention-accounting-verification/README.md)
 - [x] **`test_profiling.py`** — `profile_estimate` labels every `dust/<phase>` in the table and the trace;
       `profile_training` stops after its schedule; `launch_bound_test` gives the right verdict for steps
       of known cost (constant → launch-bound, proportional → GPU-bound).
@@ -354,15 +358,19 @@ deliberately broken version of the code must fail it. Run: `python -m pytest new
       [NCCL verification](../results/distributed-validation-verification/gpu/README.md)
 - Note: `flops` = needed, `flops_executed` = executed (since 2026-11-18; older runs: one hybrid count).
 
-## Validation — todo (needs GPU time)
+<a id="validation--todo-needs-gpu-time"></a>
+
+## Validation
 
 - [x] **(GPU)** The split estimate/apply path matched the original fused update for two full-replay
       updates on L40S under the recorded seed and runtime contract.
       [Exact state and RNG verification](../results/upstream-equivalence-verification/README.md).
-- [ ] **(GPU) Descriptive paper comparison.** Audit the 10M quality ladder and compare the five
-      matching layer-type series at four shared populations with the published fitted curves.
-      Exact agreement within noise remains an external dependency approved by the user on
-      2026-11-30; do not infer it from a similar trend.
+- [x] **(GPU) Descriptive paper comparison.** The verified 10M ladder compares five layer
+      types at four populations with the published fitted ordinates.
+      [Signed differences and fit extraction](../results/quality-10m-verification/README.md#figure-5-comparison)
+- [ ] **Exact agreement with the paper within noise.** External dependency approved by the
+      user on 2026-11-30. The paper checkpoint, diagnostic batch, and replicate uncertainty
+      are unavailable. [Comparability limits](../results/quality-10m-verification/README.md#figure-5-comparison)
 - [x] **(GPU)** Batch-scaling probe: 2× batch produced 2.19× step time
       (`results/baseline-test/preflight/preflight.json`). This records scaling behavior;
       it does not identify the limiting hardware resource. The later timeline investigation is [verified](../results/nsys-verification/README.md).
@@ -492,8 +500,10 @@ more draws to the groups whose estimate is least reliable.
       and compares both methods on seeds 42/43/44. The CPU toy verifies all six cases, recovery
       after an allocation decision, and test loss at the selected validation checkpoint.
       [Commands](../README.md#reserved-seed-b128-comparison).
-- [ ] **(GPU) Reserved-seed evaluation.** Run and audit the six native `b-selected` cases.
-      Compare paired held-out loss, time, and modeled FLOPs at the shared draw budget.
+- [x] **(GPU) Reserved-seed evaluation.** Job `14177364` verified the six `b-selected`
+      cases. Adaptive B increased best validation loss, training time, and modeled FLOPs
+      on all three seeds at equal draws. It also lost within the fixed compute cap.
+      [Training archive](../results/final-training-verification/README.md)
 
 ## Track 3 — perturb several groups at once and untangle them (C) — built and CPU-tested; first result is negative
 
@@ -592,10 +602,11 @@ separate out each group's individual effect afterward.
   with the initialized and 1M backprop states. The archive verifies the disjoint calibration
   and evaluation seeds, coded estimator quality against FP32, and measured cost.
   [Native archive and verified results](../results/adaptive-multiplex-pilot-verification/README.md).
-- [ ] **(GPU) Training comparison.** Run the [bounded `d-training` campaign](../README.md#bounded-abcd-training-comparison)
-  on seeds 95, 96, and 97. Compare D with C to measure adaptive allocation and D with B to measure
-  the combined effects of coding and allocation constraints. Use validation loss, modeled work,
-  and training time to decide whether to extend D. Native execution remains pending.
+- [x] **(GPU) Training comparison.** Job `14177467` verified all 12 `d-training` cases on seeds
+  95, 96, and 97. Fixed C had lower validation loss, modeled work, and training time than D on
+  every seed. It also had lower best validation loss under C's final work cap. The validation
+  and work gate ruled out a longer D run. D versus B changes coding and allocation constraints.
+  [Training archive](../results/final-training-verification/README.md)
 - [x] **Two-rank CPU recovery.** Real Gloo ranks rejected incompatible checkpoint sets before rank 0
   changed run artifacts. Both D policies recovered after a real interruption and matched uninterrupted
   runs. [Verification](../results/distributed-validation-verification/README.md).
@@ -607,7 +618,9 @@ separate out each group's individual effect afterward.
 - **OUT OF SCOPE:** the two smaller model configurations and their size study remain excluded
       by the user's scope decision. The active 10M-token follow-up keeps the existing model.
 
-## Measurement & performance refinements — todo (from the lectures; detail in `lessons/lectures.md`)
+<a id="measurement--performance-refinements--todo-from-the-lectures-detail-in-lessonslecturesmd"></a>
+
+## Measurement and performance refinements
 
 All lectures are now read in full. The measurement stack above is built and matches the course method;
 these are the refinements the lectures call for, grouped by file.
@@ -666,33 +679,14 @@ these are the refinements the lectures call for, grouped by file.
       DUST estimator passed the native equivalence audit. Their memory scopes are documented.
       The [archived figures](../README.md#rebuild-the-archived-experiment-figures) include quality
       versus needed and executed FLOPs, validation versus training time, and explicit unmet targets.
-      Final campaign targets and the 10M ladder are tracked under Remaining plots below.
-- **OUT OF SCOPE (2026-11-18) — the launch-bound fix.** Kept for reference only. Vectorize the population into one batched
-      forward; keep the inner loop sync-free and shapes static; then CUDA Graphs /
-      `torch.compile(mode="reduce-overhead")` on the fixed-shape forward. First audit the hooks for
-      `.item()` / branch-on-tensor / arbitrary Python — those break fusion **and** CUDA-Graph capture at
-      once. This supersedes the old "scope decision": the course is built on exactly this, so treat it as
-      first-class, not out of scope.
-- **OUT OF SCOPE (2026-11-18) — masked-aware attention.** Kept for reference only. `model.attention` passes an
-      explicit boolean mask to SDPA, which rules out the flash kernel: every block computes all T×T
-      scores, including the causal future and the keys outside the sliding window. On the 8×512 model at
-      2048 tokens that is ~32% more attention-inclusive update FLOPs than needed (1M/K=256 update:
-      executed 3.54e14 vs needed 2.68e14). Likely one of the README's "omitted execution
-      optimizations": `model.py`'s `(left, 0)` window tuples are flash-attn's `window_size` format, so the
-      authors probably ran flash attention with a sliding window (inference, not stated in the paper).
-      Plan: full-window blocks → SDPA `is_causal=True`, no mask (flash kernel, exact); sliding blocks →
-      FlexAttention causal+window block mask (or the `flash-attn` FA2 package, `window_size=(w, 0)`; FA3
-      is H100-only). `local_errors` calls the same function, so it benefits too. Behind a flag
-      (`--attention masked|flash`) so the upstream reference stays reproducible; A/B/C/D all use the
-      fast path. Gate: CPU test that outputs match the masked path within tolerance; GPU check within
-      bf16 tolerance + timing. Report it as an engineering speedup, separately from B/C.
-- [x] **FLOP convention: log "needed" and "executed".** Done 2026-11-18 (see status section). Old note: `accounting.attention_flops` is currently a
-      hybrid — full-window blocks charged all T keys (incl. the causal-masked half), sliding blocks
-      charged window+1 keys (ignoring causality) — 85% of executed on the base model, pinned by
-      `test_accounting.py::test_sliding_windows_are_counted_as_windowed`. Replace with two counts:
-      *needed* (causal + window; primary compute axis) and *executed* (what the kernel runs: dense
-      today, ≈ needed + tile overhead once the masked-aware attention lands). Planned with the
-      training-time metrics wiring.
+      The final campaign targets and the 10M ladder are tracked under Experiment campaign.
+- **OUT OF SCOPE.** Population vectorization, CUDA Graphs, and `torch.compile` remain
+      excluded. [Scope decisions](REMAINING.md#scope-decisions)
+- **OUT OF SCOPE.** Masked-aware attention and other attention-backend changes are excluded.
+      [Scope decisions](REMAINING.md#scope-decisions)
+- [x] **FLOP convention.** The ledger records needed FLOPs over allowed keys and modeled
+      dense-executed FLOPs over all keys. The local attention accounting also includes clean
+      baseline calls. [Accounting verification](../results/local-attention-accounting-verification/README.md)
 
 ## Experiment campaign
 
@@ -707,17 +701,20 @@ these are the refinements the lectures call for, grouped by file.
       [pilot](../results/b-pilot/README.md) and equal-budget B/C
       [optimizer search](../results/tuning-verification/native/README.md) are implemented and audited.
       The selected B configuration has a separate reserved-seed evaluation above.
-- [ ] **Matrix:** freeze the comparison set; run all four variants at the small scale, then the best at
-      the larger scale; 3 seeds on the key comparisons; a backprop reference per model size.
+- [x] **Matrix.** The 1M data supplied the stock A/B, selected B, C tuning, and bounded
+      A/B/C/D comparisons. The key training comparisons each used three seeds. The
+      validation and cost gates kept stock fixed DUST and backprop as the 10M controls
+      on the same model. [Final matrix and audited results](../results/final-training-verification/README.md)
 - [x] **Archived A/B and frozen quality plots:** regenerate validation trajectories, paired
       seed differences, applied allocations, and gradient quality from audited records.
       See the [figure commands](../README.md#rebuild-the-archived-experiment-figures).
 - [x] **Archived B budget pilot and C multiplexing-limit plots:** regenerate the paired
       validation and cost differences, frozen multiplexing sweep, and paired cosine differences.
       See the [pilot figure command](../README.md#rebuild-the-b-and-c-pilot-figures).
-- [ ] **Bounded 10M controls:** run the [native validation-only smoke](../README.md#bounded-10m-controls)
-      before scheduling the three-seed stock DUST and backprop comparison. Use the measured smoke
-      time and storage to size that run.
+- [x] **Bounded 10M controls.** The validation-only smoke and its CPU audit completed before the
+      three paired 610-update runs. Audit job `14177336` verified the full campaign. Backprop
+      improved best validation loss, selected test loss, and update time on all three seeds.
+      [Full campaign archive](../results/final-training-verification/README.md)
 - [ ] **Remaining plots:** the best model at a fixed budget after the comparison runs,
       the 10M quality ladder, and report figures.
 
