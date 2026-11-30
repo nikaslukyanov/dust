@@ -1,0 +1,15 @@
+audit.sbatch: OK
+results/final-controls-verification/audit.py: OK
+results/tuning-verification/audit.py: OK
+ins015
+Verified seed 42 fixed
+Verified seed 42 backprop
+Verified seed 43 fixed
+Verified seed 43 backprop
+Verified seed 44 fixed
+Verified seed 44 backprop
+Verified all six controls and wrote /insomnia001/depts/edu/users/pts2125/dust-todo-20261129/controls-10m-final-audit-32b5166-20261130/receipt.json
+3d30d390e7dff1bb515e816307b0453e764c2ab065bc6541fbe559d1ff35272b  receipt.json
+Wrote /insomnia001/depts/edu/users/pts2125/dust-todo-20261129/controls-10m-43ad4c7-20261130/summary.json
+Official six-case summary matches the audited summary
+7490805713e11d58a4f4561078e01c372ff5d714185c21252bc9bb0a7eb34652  /insomnia001/depts/edu/users/pts2125/dust-todo-20261129/controls-10m-43ad4c7-20261130/summary.json
