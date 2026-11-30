@@ -1,0 +1,33 @@
+{
+  "status": "submitted",
+  "source_commit": "3f451c35c90f1a8dfca812758050688f10f08762",
+  "source_archive_sha256": "3992481460de29f10b42da26cf4f6a2a103775293c78e42f10cef08b81c09af7",
+  "source_checkout": "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/c-retune-source-3f451c3",
+  "batch": "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/c-retune-3f451c3-20261130",
+  "launch_argv": [
+    "env",
+    "SBATCH_TIMELIMIT=00:30:00",
+    "python3",
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/c-retune-source-3f451c3/scripts/launch_ab.py",
+    "--matrix",
+    "c-retune",
+    "--output",
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/c-retune-3f451c3-20261130"
+  ],
+  "scope": {
+    "cases_per_seed": 9,
+    "seeds": [
+      93,
+      94
+    ],
+    "steps_per_case": 16,
+    "test_evaluation": false
+  },
+  "gate": "Independent review accepted87tests;parentintegration69passed165.33seconds;native dryrun andfeasibilitypassed",
+  "setup_job": 14176921,
+  "seed_jobs": {
+    "93": 14176922,
+    "94": 14176923
+  },
+  "time_limit": "00:30:00"
+}

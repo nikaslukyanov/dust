@@ -231,8 +231,9 @@ The `b-optimizer` matrix compares fixed B128 tilted allocation and adaptive vari
 at interval 4. Each method gets the same four learning-rate/momentum pairs: learning rates
 0.175 and 0.25 crossed with momentum 0.90 and 0.95. Seeds 91 and 92 are tuning seeds.
 Each GPU case runs 16 updates at 1,488 draws per update; the toy runs five updates. The model,
-data, special parameter-group rates, and training settings follow the B pilot. Test loss is
-not evaluated. Native GPU verification and the tuning results are pending.
+data, special parameter-group rates, and training settings follow the B pilot. Both methods selected
+learning rate 0.25 and momentum 0.90 on validation loss.
+[Verified native tuning results](results/tuning-verification/native/README.md#b-equal-draw-and-executed-flop-comparisons)
 
 Run the 16-case CPU campaign, verify its summary, and save its selection receipt:
 
@@ -273,8 +274,9 @@ table establishes a final winner. Final seeds 42, 43, and 44 remain separate fro
 `c-retune` runs nine validation-only cases on each of tuning seeds 93 and 94. Stock fixed A
 uses learning rate 0.25. The other eight cases cross fixed-full, fixed-half, Hadamard, and
 Rademacher with matrix learning rates 0.125 and 0.25. All cases use momentum 0.95 and train for
-16 updates on one L40S per seed, or five updates on CPU with `--toy`. Native verification and
-tuning results are pending.
+16 updates on one L40S per seed, or five updates on CPU with `--toy`. All four methods selected
+learning rate 0.25 on validation loss.
+[Verified native tuning results](results/tuning-verification/native/README.md#c-same-rate-controls)
 
 Fixed-full and the coded cases use the calibrated population-256 recipe and the same draw
 counts. Fixed-half halves only the writer and hidden draws. Its natural suffix replay uses the

@@ -1,0 +1,1002 @@
+{
+  "version": 2,
+  "seeds": [
+    91,
+    92
+  ],
+  "settings": {
+    "model": {
+      "sequence_len": 2048,
+      "vocab_size": 4096,
+      "n_layer": 8,
+      "n_head": 8,
+      "n_kv_head": 8,
+      "n_embd": 512,
+      "window_pattern": "SSSL"
+    },
+    "steps": 16,
+    "batch_size": 8,
+    "train_sequences": 488,
+    "training_tokens": 262144,
+    "evaluation_interval": 2,
+    "validation_sequences": 544,
+    "test_sequences": 0,
+    "checkpoint_interval": 10,
+    "warmup_steps": 3,
+    "execution": "cached-suffix",
+    "world": 1,
+    "probe_interval": 0,
+    "mode": "l40s",
+    "matmul_precision": "high"
+  },
+  "cases": [
+    {
+      "name": "b128-tilted-lr0.175-m0.90",
+      "method": "dust",
+      "requested_recipe": {
+        "writers": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 8,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.175,
+        "momentum": 0.9,
+        "gamma": 0.98
+      },
+      "initial_recipe": {
+        "writers": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 8,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.175,
+        "momentum": 0.9,
+        "gamma": 0.98
+      },
+      "allocation": null,
+      "multiplex": null,
+      "control": null,
+      "match": null,
+      "budget_label": "B128",
+      "direct_k": 128,
+      "total_draws": 1488
+    },
+    {
+      "name": "variance-update-i4-lr0.175-m0.90",
+      "method": "dust",
+      "requested_recipe": {
+        "writers": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 8,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.175,
+        "momentum": 0.9,
+        "gamma": 0.98
+      },
+      "initial_recipe": {
+        "writers": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 8,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.175,
+        "momentum": 0.9,
+        "gamma": 0.98
+      },
+      "allocation": {
+        "policy": "variance",
+        "interval": 4,
+        "ema": 0.7,
+        "rate": 0.5,
+        "minimum": 4,
+        "budget": "draws",
+        "objective": "update"
+      },
+      "multiplex": null,
+      "control": "b128-tilted-lr0.175-m0.90",
+      "match": "identical-start",
+      "budget_label": "B128",
+      "direct_k": 128,
+      "total_draws": 1488
+    },
+    {
+      "name": "b128-tilted-lr0.175-m0.95",
+      "method": "dust",
+      "requested_recipe": {
+        "writers": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 8,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.175,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_recipe": {
+        "writers": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 8,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.175,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "allocation": null,
+      "multiplex": null,
+      "control": null,
+      "match": null,
+      "budget_label": "B128",
+      "direct_k": 128,
+      "total_draws": 1488
+    },
+    {
+      "name": "variance-update-i4-lr0.175-m0.95",
+      "method": "dust",
+      "requested_recipe": {
+        "writers": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 8,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.175,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_recipe": {
+        "writers": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 8,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.175,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "allocation": {
+        "policy": "variance",
+        "interval": 4,
+        "ema": 0.7,
+        "rate": 0.5,
+        "minimum": 4,
+        "budget": "draws",
+        "objective": "update"
+      },
+      "multiplex": null,
+      "control": "b128-tilted-lr0.175-m0.95",
+      "match": "identical-start",
+      "budget_label": "B128",
+      "direct_k": 128,
+      "total_draws": 1488
+    },
+    {
+      "name": "b128-tilted-lr0.25-m0.90",
+      "method": "dust",
+      "requested_recipe": {
+        "writers": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 8,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.9,
+        "gamma": 0.98
+      },
+      "initial_recipe": {
+        "writers": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 8,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.9,
+        "gamma": 0.98
+      },
+      "allocation": null,
+      "multiplex": null,
+      "control": null,
+      "match": null,
+      "budget_label": "B128",
+      "direct_k": 128,
+      "total_draws": 1488
+    },
+    {
+      "name": "variance-update-i4-lr0.25-m0.90",
+      "method": "dust",
+      "requested_recipe": {
+        "writers": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 8,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.9,
+        "gamma": 0.98
+      },
+      "initial_recipe": {
+        "writers": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 8,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.9,
+        "gamma": 0.98
+      },
+      "allocation": {
+        "policy": "variance",
+        "interval": 4,
+        "ema": 0.7,
+        "rate": 0.5,
+        "minimum": 4,
+        "budget": "draws",
+        "objective": "update"
+      },
+      "multiplex": null,
+      "control": "b128-tilted-lr0.25-m0.90",
+      "match": "identical-start",
+      "budget_label": "B128",
+      "direct_k": 128,
+      "total_draws": 1488
+    },
+    {
+      "name": "b128-tilted-lr0.25-m0.95",
+      "method": "dust",
+      "requested_recipe": {
+        "writers": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 8,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_recipe": {
+        "writers": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 8,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "allocation": null,
+      "multiplex": null,
+      "control": null,
+      "match": null,
+      "budget_label": "B128",
+      "direct_k": 128,
+      "total_draws": 1488
+    },
+    {
+      "name": "variance-update-i4-lr0.25-m0.95",
+      "method": "dust",
+      "requested_recipe": {
+        "writers": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 8,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_recipe": {
+        "writers": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 8,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "allocation": {
+        "policy": "variance",
+        "interval": 4,
+        "ema": 0.7,
+        "rate": 0.5,
+        "minimum": 4,
+        "budget": "draws",
+        "objective": "update"
+      },
+      "multiplex": null,
+      "control": "b128-tilted-lr0.25-m0.95",
+      "match": "identical-start",
+      "budget_label": "B128",
+      "direct_k": 128,
+      "total_draws": 1488
+    }
+  ],
+  "runs": [
+    {
+      "seed": 91,
+      "path": "seed-91",
+      "order": [
+        "b128-tilted-lr0.175-m0.90",
+        "variance-update-i4-lr0.175-m0.90",
+        "b128-tilted-lr0.175-m0.95",
+        "variance-update-i4-lr0.175-m0.95",
+        "b128-tilted-lr0.25-m0.90",
+        "variance-update-i4-lr0.25-m0.90",
+        "b128-tilted-lr0.25-m0.95",
+        "variance-update-i4-lr0.25-m0.95"
+      ],
+      "paths": {
+        "b128-tilted-lr0.175-m0.90": "seed-91/b128-tilted-lr0.175-m0.90",
+        "variance-update-i4-lr0.175-m0.90": "seed-91/variance-update-i4-lr0.175-m0.90",
+        "b128-tilted-lr0.175-m0.95": "seed-91/b128-tilted-lr0.175-m0.95",
+        "variance-update-i4-lr0.175-m0.95": "seed-91/variance-update-i4-lr0.175-m0.95",
+        "b128-tilted-lr0.25-m0.90": "seed-91/b128-tilted-lr0.25-m0.90",
+        "variance-update-i4-lr0.25-m0.90": "seed-91/variance-update-i4-lr0.25-m0.90",
+        "b128-tilted-lr0.25-m0.95": "seed-91/b128-tilted-lr0.25-m0.95",
+        "variance-update-i4-lr0.25-m0.95": "seed-91/variance-update-i4-lr0.25-m0.95"
+      }
+    },
+    {
+      "seed": 92,
+      "path": "seed-92",
+      "order": [
+        "variance-update-i4-lr0.175-m0.90",
+        "b128-tilted-lr0.175-m0.95",
+        "variance-update-i4-lr0.175-m0.95",
+        "b128-tilted-lr0.25-m0.90",
+        "variance-update-i4-lr0.25-m0.90",
+        "b128-tilted-lr0.25-m0.95",
+        "variance-update-i4-lr0.25-m0.95",
+        "b128-tilted-lr0.175-m0.90"
+      ],
+      "paths": {
+        "b128-tilted-lr0.175-m0.90": "seed-92/b128-tilted-lr0.175-m0.90",
+        "variance-update-i4-lr0.175-m0.90": "seed-92/variance-update-i4-lr0.175-m0.90",
+        "b128-tilted-lr0.175-m0.95": "seed-92/b128-tilted-lr0.175-m0.95",
+        "variance-update-i4-lr0.175-m0.95": "seed-92/variance-update-i4-lr0.175-m0.95",
+        "b128-tilted-lr0.25-m0.90": "seed-92/b128-tilted-lr0.25-m0.90",
+        "variance-update-i4-lr0.25-m0.90": "seed-92/variance-update-i4-lr0.25-m0.90",
+        "b128-tilted-lr0.25-m0.95": "seed-92/b128-tilted-lr0.25-m0.95",
+        "variance-update-i4-lr0.25-m0.95": "seed-92/variance-update-i4-lr0.25-m0.95"
+      }
+    }
+  ],
+  "summary_path": "summary.json",
+  "matrix": "b-optimizer",
+  "tokens": "1M",
+  "test_enabled": false,
+  "loaded_data": {
+    "tensors": {
+      "train": {
+        "shape": [
+          488,
+          2049
+        ],
+        "sha256": "c436f0aaa75aabdbf4c3aa432ada0f850d227928ea9474bfe3a1f3a42b0662ca"
+      },
+      "validation": {
+        "shape": [
+          544,
+          2049
+        ],
+        "sha256": "bb0c2193696a971a3c0642eeb6ea1f2e1996a553a25ba659762730e62a84c61f"
+      }
+    },
+    "orders": {
+      "91": {
+        "shape": [
+          488
+        ],
+        "sha256": "78ec110665430904f011e7f1974095709531f53af1d7856d19e9444c9a023147"
+      },
+      "92": {
+        "shape": [
+          488
+        ],
+        "sha256": "844cb6b173f72385c66725454117be7c027be0a310cf4711c32d63f5f49a9d73"
+      }
+    }
+  },
+  "source": {
+    "commit": "d67a1a2211524c459c9eced14ca971986ae688b1",
+    "files": {
+      "dust.py": "0fbc5990f8143b57638302c1b675a71c974614a39ceae1141582c72cf59be55a",
+      "model.py": "96c83b63457035db87dd9bedba7935c0a15a0a0ed987a899e09d4a566ec35212",
+      "requirements.txt": "1dbe24f35ad8d47aeeff3b482d0fe2d5115cd1c879a153caf53caffb14830f98",
+      "scripts/ab_experiment.py": "1453971628a6882286223a000efcbc6b0f622af6c7075536cd7cf29ef43db170",
+      "scripts/ab_results.py": "43bac491269da23a51ba31291124ac737946fb8184ad0a7eb14f5387476482cf",
+      "scripts/campaign_matrix.py": "4742235f0a0b2cd7000d1b21ad85deb5d7a36840e06d0aa18897bef4aa036b5c",
+      "scripts/check_baseline_results.py": "db5e58edeaa3e7ead1d9556640d540081100f0ba5f0f2001e8779a4ebb665dca",
+      "scripts/verify_data.py": "802d428d88cb763ecc99c34f67590b90ff85b4887b1fdac2d73bd28582e4b246",
+      "scripts/launch_ab.py": "eb224c257f80dc035bb978a6e9099b1609f8525ff368b43a777d361625af2b51",
+      "scripts/ab_gpu.sbatch": "445199b21f0c92ff39546d5554d51f6c052e41fed9200279c92f54103249d308",
+      "scripts/setup_baseline_gpu.sbatch": "30d2a4ecde2ac41cd2f64cc5dde743cac8731a1e51c6e65b99819cac4facad1b",
+      "scripts/optimizer_selection.py": "f1657e7d4997c995d05f2b11a73af725a6225c417ed2b709653bd516294c2d97",
+      "new_implementation/accounting.py": "66b5acbb26719f70f9eb02bb19c228bf985e7b74d05a6099768db4f9f47acdbc",
+      "new_implementation/allocation.py": "02975b866bff7e1c2c20641d0d771be3aee2df89227ead5a213273bd76bef21a",
+      "new_implementation/checkpoint.py": "138801c07fb04ec43780836359304bfb252bc5ce81c14a4a9adb378a37982edf",
+      "new_implementation/groups.py": "7ae9ca2f732edaef49f35b1ef552bb96ec1812a6d5be47c9c084ab7dd210487d",
+      "new_implementation/multiplexing.py": "65c859122452850609672e7189b8045502cd68d4efa5f1f621ff8aa38df71140",
+      "new_implementation/run_metrics.py": "127b4f7bacbb4b6d797be7f12156435ac81782d68f67e05d3748dc091efb782f",
+      "new_implementation/toy.py": "52172035502fb7550341def02c0bd88e2c4658f4505af5a89f578f02ec9c0125",
+      "new_implementation/tracking.py": "be370755cb3f5bc60df294b370685c63d1ad8b9666bdf9c179177603b8e9875d"
+    }
+  },
+  "data": {
+    "manifest_sha256": "72ef758235245db94b56c3958dca85d1f3b81cdc623b3ed17c82199bdda2d215",
+    "tokenizer_sha256": "a15168ae52f4a1b1c80b270a5e18a2ce3e038b5e3772a1ad3982044602da0ae7",
+    "files": {
+      "train_1M.pt": "f9996e06a0a617c5acf25e3454ccfbbe550db89f1ab0d587fe7d48b7d38efd7d",
+      "val.pt": "8d123afe426b7789a47e7959a17f912ee58436941fa02e32bf4662373cf1e52c",
+      "test.pt": "cf7185682b3cae85d35024890f94fe6dd8192cad9122815a43fcccb6e61b9483"
+    }
+  },
+  "runtime_requirements": {
+    "device": "cuda:0",
+    "gpu": "NVIDIA L40S",
+    "gpus": 1,
+    "precision": "bfloat16 autocast",
+    "torch": "2.10.0",
+    "cuda": "12.8"
+  }
+}

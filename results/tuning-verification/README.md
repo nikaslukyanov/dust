@@ -1,5 +1,9 @@
 # B optimizer and C retune checkpoint audit
 
+The native CPU audits passed all 34 cases. The archive contains both receipts and a portable
+verifier that recomputes the selections from the saved metrics.
+[Verified native tuning results](native/README.md)
+
 Run the audit after both seeds finish and the campaign has written `summary.json` and
 `selection.json`. It accepts 16 B optimizer cases from `d67a1a2` and 18 C retune cases
 from `3f451c3`. Each case ran 16 updates on one L40S.

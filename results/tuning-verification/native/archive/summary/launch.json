@@ -1,0 +1,44 @@
+{
+  "script_sha256": "9275f2edb41b2dc64ee8780db11ecbaf5ed3452ee1ade5cfdb53ba404b2288a6",
+  "plans": [
+    {
+      "matrix": "b-optimizer",
+      "job": 14176937,
+      "argv": [
+        "sbatch",
+        "--parsable",
+        "--dependency=afterok:14176893:14176894",
+        "--output=/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/tuning-summary-20261130/b-optimizer-%j.log",
+        "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/tuning-summary-20261130/summary.sbatch",
+        "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-optimizer-d67a1a2-20261129",
+        "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-optimizer-source-d67a1a2"
+      ],
+      "dependencies": [
+        14176893,
+        14176894
+      ],
+      "batch": "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-optimizer-d67a1a2-20261129",
+      "source_commit": "d67a1a2211524c459c9eced14ca971986ae688b1"
+    },
+    {
+      "matrix": "c-retune",
+      "job": 14176938,
+      "argv": [
+        "sbatch",
+        "--parsable",
+        "--dependency=afterok:14176922:14176923",
+        "--output=/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/tuning-summary-20261130/c-retune-%j.log",
+        "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/tuning-summary-20261130/summary.sbatch",
+        "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/c-retune-3f451c3-20261130",
+        "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/c-retune-source-3f451c3"
+      ],
+      "dependencies": [
+        14176922,
+        14176923
+      ],
+      "batch": "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/c-retune-3f451c3-20261130",
+      "source_commit": "3f451c35c90f1a8dfca812758050688f10f08762"
+    }
+  ],
+  "scope": "Existing verified summary and selection entry points; full native checkpoint tensor audits remain separate."
+}
