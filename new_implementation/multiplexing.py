@@ -59,22 +59,48 @@ def sum_free_columns(groups):
     return [index for index in range(order) if bin(index).count('1') % 2][:groups]
 
 
-def codebook(groups, kind='hadamard', noise=None, columns=None):
+def code_spec(groups, kind, order=None, columns=None):
+    """Resolve the order and column indices without drawing signs."""
+    if type(groups) is not int or groups < 1:
+        raise ValueError('Need a positive integer group count')
+    minimum_sum_free_order = code_length(groups)
+    order = minimum_sum_free_order if order is None else order
+    if type(order) is not int or order <= groups or order & (order - 1):
+        raise ValueError('Code order must be a power of two with room for every group and the constant column')
+    if kind not in KINDS:
+        raise ValueError(f'kind must be one of {KINDS}')
+    if kind == 'rademacher':
+        if columns is not None:
+            raise ValueError('Only Hadamard codes select columns')
+        return order, None
+    if columns is None:
+        columns = sum_free_columns(groups) if order >= minimum_sum_free_order else range(1, groups + 1)
+    try:
+        columns = tuple(columns)
+    except TypeError as error:
+        raise ValueError('Hadamard columns must be a sequence of integers') from error
+    if (len(columns) != groups or any(type(column) is not int or not 0 < column < order for column in columns)
+            or len(set(columns)) != groups):
+        raise ValueError('Hadamard codes need one distinct nonconstant column per group')
+    return order, columns
+
+
+def codebook(groups, kind='hadamard', noise=None, columns=None, *, order=None):
     """An [M, groups] matrix of +-1: row m holds every group's sign in pass m of a code sequence.
 
-    ``hadamard``: the sum-free Hadamard columns (or the given ``columns``, for studying aliasing).
-    ``rademacher``: independent random signs of the same length, drawn as the sign of ``noise(M, groups)``
-    (standard normal), so they come from the estimator's seeded generator.
+    The default order has room for sum-free Hadamard columns. A smaller explicit order uses
+    the first nonconstant columns unless ``columns`` is supplied. Rademacher signs come from
+    the sign of ``noise(M, groups)``, so they use the estimator's seeded generator.
     """
-    order = code_length(groups)
+    order, columns = code_spec(groups, kind, order, columns)
     if kind == 'hadamard':
-        return hadamard(order)[:, sum_free_columns(groups) if columns is None else columns]
-    if kind == 'rademacher':
-        if noise is None:
-            raise ValueError('Rademacher codes need a noise source')
-        signs = noise(order, groups)
-        return torch.where(signs >= 0, 1.0, -1.0).to(signs.device)
-    raise ValueError(f'kind must be one of {KINDS}')
+        return hadamard(order)[:, columns]
+    if noise is None:
+        raise ValueError('Rademacher codes need a noise source')
+    signs = noise(order, groups)
+    if signs.shape != (order, groups):
+        raise ValueError(f'Rademacher noise must have shape {(order, groups)}')
+    return torch.where(signs >= 0, 1.0, -1.0).to(signs.device)
 
 
 def centered(code):

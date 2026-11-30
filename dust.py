@@ -16,8 +16,10 @@ No autograd or backward pass is used. One update (DUST.step):
      two-sided weight-space ES. Then one SGD step.
 """
 import argparse
+from collections.abc import Sequence
 from contextlib import contextmanager, nullcontext
 from dataclasses import asdict, dataclass
+from datetime import timedelta
 from functools import partial
 import hashlib
 import json
@@ -35,12 +37,16 @@ from model import GPT, GPTConfig, attention, apply_rotary_emb, has_ve, norm
 
 # Training-time logging and checkpointing live in new_implementation/ (the team's additions).
 sys.path.append(str(Path(__file__).resolve().parent / 'new_implementation'))
+from accounting import ACCOUNTING_VERSION, validate_checkpoint_accounting  # noqa: E402
 from allocation import Allocator, draw_costs  # noqa: E402
-from checkpoint import checkpoint_path, load_state, save_state  # noqa: E402
+from checkpoint import (  # noqa: E402
+    campaign_checkpoint_identity, descriptor_path, file_hash, load_state, read_distributed_state,
+    read_metrics_prefix, save_state, validate_distributed_training, validate_training_state,
+)
 from tracking import WandbLogger  # noqa: E402
-from groups import layer_of  # noqa: E402
-from multiplexing import KINDS, centered, code_length, codebook  # noqa: E402
-from run_metrics import TrainingLog, dust_update_cost, gradient_probe  # noqa: E402
+from groups import LOCAL_GROUPS, layer_of  # noqa: E402
+from multiplexing import KINDS, centered, code_length, code_spec, codebook  # noqa: E402
+from run_metrics import TrainingLog, dust_update_cost, gradient_probe, validate_completed_result  # noqa: E402
 
 
 @dataclass
@@ -150,6 +156,7 @@ class DUST:
         # seconds to it (clean, direct, embedding, hubs, head, local, scalars), with a device sync at
         # each phase boundary so the time is the phase's own GPU work.
         self.phase_seconds = None
+        self.nvtx_phases = False
 
         counts = settings.writers + settings.hidden + settings.hubs + [settings.embedding]
         counts += list(settings.local.values())
@@ -164,17 +171,20 @@ class DUST:
             module = self.modules[f'transformer.h.{layer}.attn.c_proj']
             self.hooks.append(module.register_forward_pre_hook(self.input_hook(f'o@{layer}')))
 
+    def nvtx_range(self, name):
+        return torch.cuda.nvtx.range(f'dust/{name}') if self.nvtx_phases else nullcontext()
+
     @contextmanager
-    def phase(self, name):
-        """Label a phase of estimate() for the profiler and, if phase_seconds is a dict, time it."""
-        timed = self.phase_seconds is not None
+    def phase(self, name, *, timed=True):
+        """Label a phase and time it when requested and phase_seconds is set."""
+        timed = timed and self.phase_seconds is not None
         if timed:
             if self.device.type == 'cuda':
                 torch.cuda.synchronize(self.device)
             start = time.monotonic()
         # record_function names the phase in the profiler table and the Perfetto trace (Lecture 3);
         # it is inert when no profiler is active, so it stays in the hot path.
-        with record_function(f'dust/{name}'):
+        with record_function(f'dust/{name}'), self.nvtx_range(name):
             yield
         if timed:
             if self.device.type == 'cuda':
@@ -272,15 +282,19 @@ class DUST:
                 if chunk < paired:
                     halves[site][chunk % 2] += contribution
 
+        if halves:
+            self._record_split(halves, paired * n)
+        return {s: error / draws for s, error in errors.items()}
+
+    def _record_split(self, halves, paired_rows):
         for site, (a, b) in halves.items():
             name = site
             if not site.startswith('o@'):
                 a, b, name = self.reassemble(site, a), self.reassemble(site, b), site + '.weight'
             sums = torch.stack([(a - b).square().sum(), (a * b).sum(), a.square().sum(), b.square().sum()])
-            self.split[name] = sums, paired * n
-        return {s: error / draws for s, error in errors.items()}
+            self.split[name] = sums, paired_rows
 
-    def multiplexed_errors(self, groups, passes, start, kind='hadamard'):
+    def multiplexed_errors(self, groups, passes, start, kind='hadamard', *, split=False, order=None, columns=None):
         """Estimate several groups' output errors from shared, sign-coded forward passes (method C).
 
         groups: [(sites, sigma), ...], all in block ``start`` or the one after it -- only groups that
@@ -289,35 +303,78 @@ class DUST:
         ``passes`` draws for ``passes`` forward passes, where separate evaluation needs
         ``len(groups) * passes``.
 
-        The passes run in code sequences of M = code_length(len(groups)). Within a sequence every
+        The passes run in code sequences of M = order, which defaults to code_length(len(groups)).
+        Hadamard columns can be selected explicitly. Within a sequence every
         site keeps one noise field a and pass m applies sigma * C[m, g] * a (multiplexing.codebook;
         'rademacher' redraws its signs for every sequence). A group's error is its code column
         correlated with the per-token loss drops, times a: the same estimator as direct_errors with
         the reward decoded across the sequence. The correlation uses the centered column, which is
         DUST's reward centering with the code sequence as the centering group.
+
+        With split=True, each half sums the same number of whole sequences in replay order.
+        An unpaired final sequence still contributes to the full estimate. The draw count is the
+        number of paired rows. A group with fewer than two sequences adds no split entry.
         """
-        n, order = self.settings.nrep, code_length(len(groups))
-        if passes % order or passes % n or (order % n and n % order):
+        n = self.settings.nrep
+        if not isinstance(groups, Sequence) or isinstance(groups, str):
+            raise ValueError('Multiplexed groups must be a sequence of (sites, sigma) pairs')
+        group_count = len(groups)
+        order, columns = code_spec(group_count, kind, order, columns)
+        if type(passes) is not int or passes <= 0 or passes % order or passes % n or (order % n and n % order):
             raise ValueError(f'{passes} passes cannot be run as code sequences of {order} in chunks of {n}')
-        layers = [layer_of(site) for sites, _ in groups for site in sites]
+        n_layer = self.model.config.n_layer
+        if type(start) is not int or not 0 <= start < n_layer:
+            raise ValueError('Multiplexed groups need a valid start block')
+        placed, layers = {}, set()
+        hubs = {f'o@{layer}' for layer in range(start, min(start + 2, n_layer))}
+        for group, spec in enumerate(groups):
+            if not isinstance(spec, Sequence) or len(spec) != 2:
+                raise ValueError('Each multiplexed group needs sites and sigma')
+            sites, sigma = spec
+            if not isinstance(sites, Sequence) or not sites or isinstance(sites, str):
+                raise ValueError('Each multiplexed group needs a sequence of sites')
+            try:
+                valid_sigma = math.isfinite(sigma) and sigma > 0
+            except TypeError as error:
+                raise ValueError('Multiplexed sigma must be finite and positive') from error
+            if not valid_sigma:
+                raise ValueError('Multiplexed sigma must be finite and positive')
+            for site in sites:
+                if not isinstance(site, str) or (site not in self.modules and site not in hubs):
+                    raise ValueError(f'Unknown multiplexed site {site!r}')
+                if site in placed:
+                    raise ValueError(f'Duplicate multiplexed site {site!r}')
+                placed[site] = group, sigma
+                layers.add(layer_of(site))
         if None in layers or min(layers) != start or max(layers) > start + 1:
             raise ValueError('Multiplexed groups must sit in the start block or the one after it')
         x, y = self.x.repeat(n, 1), self.y.repeat(n, 1)
         resume = None
         if self.suffix:
             resume = start, self.streams[start].repeat(n, 1, 1), self.streams[0].repeat(n, 1, 1)
-        placed = {site: (g, sigma) for g, (sites, sigma) in enumerate(groups) for site in sites}
         width = lambda s: self.model.config.n_embd if s.startswith('o@') else self.outputs[s].shape[-1]
         errors = {s: torch.zeros(self.batch, self.length, width(s), device=self.device) for s in placed}
-        fixed = codebook(len(groups), kind).to(self.device) if kind == 'hadamard' else None
+        half_rows = passes // (2 * order) * order if split else 0
+        halves = {}
+        if half_rows:
+            halves = {s: [torch.zeros_like(error), torch.zeros_like(error)] for s, error in errors.items()}
+        fixed = codebook(group_count, kind, columns=columns, order=order).to(self.device) if columns else None
         fields, codes = {}, {}  # per running code sequence: every site's noise field, and the code
+        half_slices = []
 
         for forward in range(passes // n):
             index = range(forward * n, forward * n + n)
+            if half_rows:
+                half_slices.clear()
+                for half, first in enumerate((0, half_rows)):
+                    left = max(0, first - index.start)
+                    right = min(n, first + half_rows - index.start)
+                    if left < right:
+                        half_slices.append((half, slice(left, right)))
             for sequence in dict.fromkeys(p // order for p in index):
                 if sequence not in fields:
                     fields[sequence] = {s: self.noise(self.batch, self.length, width(s)) for s in placed}
-                    codes[sequence] = fixed if fixed is not None else codebook(len(groups), kind, self.noise)
+                    codes[sequence] = fixed if fixed is not None else codebook(group_count, kind, self.noise, order=order)
             signs = torch.stack([codes[p // order][p % order] for p in index])                # [n, groups]
             weights = torch.stack([centered(codes[p // order])[p % order] for p in index])     # [n, groups]
             noise = {s: torch.stack([fields[p // order][s] for p in index]) for s in placed}   # [n, b, t, d]
@@ -332,43 +389,59 @@ class DUST:
 
             reward = self.clean_loss.unsqueeze(0) - perturbed_loss
             for s, (g, sigma) in placed.items():
-                errors[s] -= torch.einsum(
-                    'nbt,nbtd->btd', (reward * weights[:, g].view(n, 1, 1)).to(self.dtype), noise[s],
-                ).float() / sigma
+                weighted_reward = (reward * weights[:, g].view(n, 1, 1)).to(self.dtype)
+                contribution = torch.einsum('nbt,nbtd->btd', weighted_reward, noise[s]).float() / sigma
+                errors[s] -= contribution
+                for half, rows in half_slices:
+                    if rows.start == 0 and rows.stop == n:
+                        halves[s][half] += contribution
+                    else:
+                        halves[s][half] += torch.einsum(
+                            'nbt,nbtd->btd', weighted_reward[rows], noise[s][rows],
+                        ).float() / sigma
+                del weighted_reward, contribution
             for sequence in [q for q in fields if (q + 1) * order <= (forward + 1) * n]:
                 del fields[sequence], codes[sequence]
 
+        if halves:
+            self._record_split(halves, 2 * half_rows)
         return {s: error / passes for s, error in errors.items()}
 
     def split_statistics(self):
-        """The last estimate's split-half measurement, per parameter (or o@ hub site). Empty unless
-        measure_split is on. One host sync; nothing is read back inside the draw loops.
+        """The current estimate's split-half measurements, per parameter or o@ hub site.
+
+        estimate() clears the accumulator before replay. Standalone callers of direct_errors()
+        and multiplexed_errors() must clear self.split before starting a new estimate.
+        This method uses one host sync; the draw loops do not read measurements back.
 
         With the estimate g = S / K (S the sum over K draws) and halves A, B of p draws in total:
         - ``variance``: per-draw variance v, where Var(g) = v / K. From E|A - B|^2 = p v.
         - ``signal``: |E g|^2, the squared norm of what is being estimated. From E[a . b], a = A / (p/2).
         - ``cosine``: cosine between the two halves (the proposal's gradient agreement).
         - ``draws``: p, summed over GPUs.
-        Both are in the estimate's raw units (summed over tokens, before the division by valid tokens).
+        For coded estimates the independent samples are sequences. K and p count rows, so the
+        per-draw variance is the variance of a sequence estimate times the code length.
+        Variance and signal are in raw units (summed over tokens, before division by valid tokens).
         Across GPUs the sums are added, so every rank sees the same numbers; the cosine is then of the
         per-GPU halves, pooled.
         """
         if not self.split:
             return {}
-        names = list(self.split)
-        sums = torch.stack([self.split[name][0] for name in names])
-        if torch.distributed.is_initialized():
-            torch.distributed.all_reduce(sums, op=torch.distributed.ReduceOp.SUM)
-        statistics = {}
-        for name, (difference, dot, norm_a, norm_b) in zip(names, sums.tolist()):
-            paired = self.split[name][1]  # per GPU
-            statistics[name] = dict(
-                variance=difference / (self.world * paired),
-                signal=dot / (self.world * (paired / 2) ** 2),
-                cosine=dot / math.sqrt(norm_a * norm_b) if norm_a * norm_b > 0 else 0.0,
-                draws=self.world * paired,
-            )
-        return statistics
+        with self.nvtx_range('split_readout'):
+            names = list(self.split)
+            sums = torch.stack([self.split[name][0] for name in names])
+            if torch.distributed.is_initialized():
+                torch.distributed.all_reduce(sums, op=torch.distributed.ReduceOp.SUM)
+            statistics = {}
+            for name, (difference, dot, norm_a, norm_b) in zip(names, sums.tolist()):
+                paired = self.split[name][1]  # per GPU
+                statistics[name] = dict(
+                    variance=difference / (self.world * paired),
+                    signal=dot / (self.world * (paired / 2) ** 2),
+                    cosine=dot / math.sqrt(norm_a * norm_b) if norm_a * norm_b > 0 else 0.0,
+                    draws=self.world * paired,
+                )
+            return statistics
 
     def head_error(self, draws, sigma=0.05):
         """Perturb one vocabulary slab at a time; recompute CE from its changed logits.
@@ -543,11 +616,11 @@ class DUST:
                     ([prefix + 'attn.c_proj', prefix + 'mlp.c_proj'], r.writers[layer]),
                     ([prefix + 'mlp.c_fc'], r.hidden[layer]),
                 ]
-                if self.multiplex:  # method C: both groups ride the same coded passes
-                    if r.writers[layer] != r.hidden[layer] or split:
-                        raise ValueError('Multiplexing needs equal writer and hidden draws, and no split measurement')
+                if self.multiplex:
+                    if r.writers[layer] != r.hidden[layer]:
+                        raise ValueError('Multiplexing needs equal writer and hidden draws')
                     coded = [(sites, 0.2) for sites, _ in groups]
-                    found = self.multiplexed_errors(coded, r.writers[layer] // world, layer, self.multiplex)
+                    found = self.multiplexed_errors(coded, r.writers[layer] // world, layer, self.multiplex, split=split)
                     for site, error in found.items():
                         gradients[site + '.weight'] = self.reassemble(site, error)
                     continue
@@ -580,8 +653,9 @@ class DUST:
         with self.phase('scalars'):
             gradients.update(self.scalar_gradients(8 // world))
 
-        valid_tokens = (y != -1).sum()
-        return gradients, valid_tokens, self.clean_loss[y != -1].mean().item()
+        with self.phase('readout', timed=False):
+            valid_tokens = (y != -1).sum()
+            return gradients, valid_tokens, self.clean_loss[y != -1].mean().item()
 
     @torch.no_grad()
     def apply(self, gradients, valid_tokens, optimizer):
@@ -673,11 +747,12 @@ def make_optimizer(model, settings):
 
 
 def make_allocator(model, optimizer, config, settings, *, world=1, batch_size=8, suffix=True,
-                   budget='draws', objective='update', **options):
+                   budget='draws', objective='update', multiplex=None, **options):
     """The adaptive allocator for a run (new_implementation/allocation.py, Track 2).
 
     budget: 'draws' keeps the number of reallocated draws fixed; 'flops' keeps their analytic cost
     fixed instead, so an expensive shallow draw has to earn more than a cheap deep one.
+    multiplex: the code kind, which ties each block's writer and hidden draws.
     objective: 'update' weighs each parameter's noise by its learning rate, i.e. the noise the SGD
     step actually injects (the token embedding's rate is 1000, the blocks' about 0.25); 'gradient'
     weighs the raw gradient noise equally. It matters to the 'variance' policy only; 'agreement' is
@@ -690,15 +765,37 @@ def make_allocator(model, optimizer, config, settings, *, world=1, batch_size=8,
         rates = {id(p): group['lr'] for group in optimizer.param_groups for p in group['params']}
         weights = {name: rates[id(p)] for name, p in model.named_parameters()}
     costs = draw_costs(config, batch_size, suffix) if budget == 'flops' else None
-    return Allocator(settings, world=world, weights=weights, costs=costs, **options)
+    order = None
+    if multiplex is not None:
+        if any(len(counts) != config.n_layer for counts in (settings.writers, settings.hidden, settings.hubs)):
+            raise ValueError('Need a writer, hidden and hub draw count for every block')
+        local_groups = settings.local.keys()
+        if local_groups != LOCAL_GROUPS:
+            missing = sorted(LOCAL_GROUPS - local_groups)
+            unexpected = sorted(local_groups - LOCAL_GROUPS, key=repr)
+            raise ValueError(f'Invalid local draw groups (missing {missing}, unexpected {unexpected})')
+        if any(type(count) is not int or count < 1 for count in [*settings.hubs, settings.head, *settings.local.values()]):
+            raise ValueError('Hub, head and local draw counts must be positive integers')
+        order = code_length(2)
+    return Allocator(settings, world=world, weights=weights, costs=costs, code_order=order, **options)
 
 
-def file_hash(path):
-    digest = hashlib.sha256()
-    with open(path, 'rb') as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b''):
-            digest.update(block)
-    return digest.hexdigest()
+def adaptive_multiplexing_metadata(allocator, settings, multiplex, objective):
+    return dict(
+        reward_centering=dict(
+            coded='code-column mean over the full code sequence',
+            uncoded_direct='per-token local draw-chunk mean, skipped at nrep=1',
+            rescaling=False,
+        ),
+        adaptive_multiplexing=dict(
+            **allocator.layout(), code_kind=multiplex, requested_recipe=asdict(settings),
+            effective_recipe=asdict(allocator.recipe(settings)), policy=allocator.policy, interval=allocator.interval,
+            ema=allocator.ema, rate=allocator.rate, objective=objective,
+            measurement=dict(coded_halves='equal numbers of complete code sequences',
+                             variance='row-equivalent', signal='squared norm of the mean',
+                             normalization='raw token sums before valid-token division'),
+        ),
+    )
 
 
 def data_hash(*tensors):
@@ -713,24 +810,53 @@ def snapshot(model):
     return {name: value.detach().cpu().clone() for name, value in model.state_dict().items()}
 
 
+def atomic_write_text(path, text):
+    pending = path.with_name(path.name + '.tmp')
+    pending.write_text(text)
+    pending.replace(path)
+
+
+def completed_distributed_result(output, extra, testing, world):
+    path = output / 'result.json'
+    if not path.is_file():
+        return None
+    result = json.loads(path.read_text())
+    validate_completed_result(result, extra, world=world, test_enabled=testing is not None)
+    if len(result['history']) < len(extra['history']):
+        return None  # A longer run committed its checkpoint before replacing an earlier result.
+    best = torch.load(output / 'best.pt', map_location='cpu', weights_only=True)
+    expected = extra['best_state']
+    if not isinstance(best, dict) or best.keys() != expected.keys() or any(
+        not isinstance(value, torch.Tensor) or value.dtype != expected[name].dtype
+        or not torch.equal(value, expected[name]) for name, value in best.items()
+    ):
+        raise ValueError('Completed best weights disagree with their checkpoint')
+    return result
+
+
 def train(config, settings, training, validation, testing, output, *, steps, eval_interval, seed=42,
           device=torch.device('cpu'), rank=0, world=1, suffix=True, batch_size=8, checkpoint_interval=0,
           resume=False, probe_interval=0, probe_seeds=(0,), allocation=None, multiplex=None, metadata=None,
-          wandb=None, echo=print):
+          wandb=None, echo=print, resume_payload=None):
     """Train with DUST and write the run to ``output``; returns result.json's contents (rank 0) or None.
 
     ``training`` rows are consumed in order, ``batch_size`` per step; every rank sees the same batch and
     only the perturbation population is split across ranks. Files written (rank 0 unless noted):
 
-    - config.json: ``metadata`` (written once, on a fresh run);
+    - config.json: ``metadata`` (written once, on a fresh run). For method D, the trainer also
+      records the adaptive multiplexing settings and the coded and uncoded direct reward centering.
     - metrics.jsonl: step 0's val loss, then one run_metrics record per step (cost, time, val loss on
       eval steps, the gradient probe on probe steps, and ``phase_seconds``: the estimate's wall time
       per phase -- clean, direct, embedding, hubs, head, local, scalars);
     - best.pt: weights at the best validation loss; result.json: best val, test at best val, history,
       timing summary;
-    - state.pt (every rank, every ``checkpoint_interval`` steps and at the end): resumable full state.
-      ``resume=True`` continues from it, refusing a different model, recipe, seed, world size or data,
-      and rewinds metrics.jsonl to the checkpoint so a crashed tail is not duplicated.
+    - state.pt (one process) or state.pt.distributed.json (multiple ranks): resumable full state.
+      Checkpoints are published every ``checkpoint_interval`` steps and at the end.
+      ``resume=True`` checks the accounting version, model, recipe, seed, world size and data before
+      rewinding metrics.jsonl to the checkpoint.
+
+    Pass ``testing=None`` to report validation metrics only. A campaign may pass a checked
+    ``resume_payload`` containing the checkpoint state and the committed metrics prefix.
 
     ``probe_interval`` > 0 scores the estimate against backprop on the first ``batch_size`` validation
     rows every that many steps (run_metrics.gradient_probe); it does not change the training run.
@@ -742,46 +868,113 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
     allocation (method B): ``settings`` is then only the starting allocation and the budget. Each
     step's noise is measured from its own draws, and the allocation it yields is used from the next
     step on. metrics.jsonl gets ``allocation`` on the first step run with a new allocation, and
-    ``allocation_noise`` (per-unit per-draw noise) and ``allocation_agreement`` (per-unit expected
-    half-to-half cosine) on the step that decided it. The measurement and the decision are inside the
-    timed step, so their overhead is in ``train_seconds``; the decision alone is also totalled as
+    ``allocation_noise`` and ``allocation_agreement`` on the step that decided it. Noise comes from
+    draws already used. Agreement is a moment-based proxy for the half-to-half cosine at the
+    chosen counts.
+    The measurement and the decision are inside the timed step, so their overhead is in ``train_seconds``; the decision alone is also totalled as
     ``allocation_seconds`` in result.json's timing.
 
     ``multiplex`` ('hadamard' or 'rademacher') turns on method C: each block's writers and hidden layer
     are estimated from shared sign-coded passes (DUST.multiplexed_errors). The logged cost charges the
-    shared passes once and still counts both groups' draws. It cannot be combined with ``allocation``
-    yet (that is variant D).
+    shared passes once and still counts both groups' draws. Combining ``multiplex`` with ``allocation``
+    selects method D, which ties the writer and hidden counts and measures whole code sequences.
     """
-    if allocation is not None and multiplex is not None:
-        raise ValueError('Adaptive allocation with multiplexing (variant D) is not built yet')
+    adaptive_multiplexing = allocation is not None and multiplex is not None
     output = Path(output)
     state_file, metrics_file = output / 'state.pt', output / 'metrics.jsonl'
     fingerprint = dict(model=asdict(config), recipe=asdict(settings), seed=seed, world=world,
                        suffix=suffix, batch_size=batch_size, data_sha256=data_hash(training, validation),
                        allocation=allocation, multiplex=multiplex)
+    if testing is None or (world == 1 and metadata is not None and metadata.get('test_enabled') is True):
+        fingerprint.update(campaign_checkpoint_identity(metadata, test_enabled=testing is not None))
+    if testing is not None and (world > 1 or 'test_enabled' in fingerprint):
+        fingerprint['test_sha256'] = data_hash(testing)
+    if resume_payload is not None and (not resume or world > 1):
+        raise ValueError('A resume payload requires single-process resume')
 
     model = make_model(config, device, seed)
     optimizer = make_optimizer(model, settings)
     allocator = None
     if allocation is not None:
         allocator = make_allocator(model, optimizer, config, settings, world=world, batch_size=batch_size,
-                                   suffix=suffix, **allocation)
+                                   suffix=suffix, multiplex=multiplex, **allocation)
     estimator = DUST(model, allocator.recipe(settings) if allocator else settings, seed, rank, world,
                      suffix=suffix, multiplex=multiplex)
     estimator.measure_split = allocator is not None
+    if adaptive_multiplexing:
+        metadata = dict(metadata or {}, **adaptive_multiplexing_metadata(
+            allocator, settings, multiplex, allocation.get('objective', 'update'),
+        ))
     cost = partial(dust_update_cost, config=config, world=world, batch=batch_size, suffix=suffix,
                    multiplex=multiplex is not None)
     run_log = TrainingLog(cost, world=world)
 
-    if resume:
-        if not checkpoint_path(state_file, rank, world).is_file():
-            raise FileNotFoundError(f'Nothing to resume: {checkpoint_path(state_file, rank, world)} does not exist')
-    elif output.exists() and any(output.iterdir()):
+    if not resume and output.exists() and any(output.iterdir()):
         raise FileExistsError(f'Choose an empty output directory: {output}')
-    if rank == 0:
-        output.mkdir(parents=True, exist_ok=True)
-    if world > 1:
-        torch.distributed.barrier()
+
+    def check_fingerprint(extra):
+        validate_checkpoint_accounting(extra)
+        saved = extra['fingerprint']
+        if world > 1:
+            missing = object()
+            changed = sorted(key for key in saved.keys() | fingerprint.keys()
+                             if saved.get(key, missing) != fingerprint.get(key, missing))
+        else:
+            changed = sorted(key for key in fingerprint if saved.get(key) != fingerprint[key])
+            if 'test_enabled' in saved and 'test_enabled' not in fingerprint:
+                changed.append('test_enabled')
+        if changed:
+            raise ValueError(f'Cannot resume {output}: the run differs from the checkpoint in {changed}')
+
+    if resume:
+        prefix = completed = None
+        state = None if resume_payload is None else resume_payload.state
+        if world == 1 and not state_file.is_file() and not descriptor_path(state_file).is_file():
+            raise FileNotFoundError(f'Nothing to resume: {state_file} does not exist')
+        if world > 1:
+            def validate(state):
+                nonlocal prefix, completed
+                extra = state['extra']
+                check_fingerprint(extra)
+                validate_distributed_training(state, model, optimizer, estimator, allocator, run_log, steps)
+                if rank == 0:
+                    records, prefix = read_metrics_prefix(metrics_file, state['step'])
+                    expected = [dict(step=0, val_loss=records[0]['val_loss']), *records[1:]]
+                    if extra['history'] != expected:
+                        raise ValueError('Checkpoint history differs from metrics.jsonl')
+                    if state['step'] == steps:
+                        completed = completed_distributed_result(output, extra, testing, world)
+                        if completed is not None and prefix != metrics_file.read_text():
+                            raise ValueError('Completed metrics contain records after the committed checkpoint')
+
+            state = read_distributed_state(state_file, rank=rank, world=world, validate=validate)
+            if state['step'] == steps:
+                reopen = [completed is not None]
+                torch.distributed.broadcast_object_list(reopen, src=0)
+                if reopen[0]:
+                    estimator.close()
+                    return completed
+        elif state is not None:
+            validate_training_state(state, model, optimizer)
+        restored_allocator = allocator if adaptive_multiplexing or state is not None else None
+        start, allocator_state, extra = load_state(state_file, model=model, optimizer=optimizer,
+                                                   estimator=estimator, rank=rank, world=world,
+                                                   allocator=restored_allocator, state=state)
+        if world == 1:
+            check_fingerprint(extra)
+        if allocator is not None and restored_allocator is None:
+            allocator.load_state_dict(allocator_state)
+            estimator.settings = allocator.recipe(settings)
+        best, best_step, best_state, history = extra['best'], extra['best_step'], extra['best_state'], extra['history']
+        run_log.load_state_dict(extra['log'])
+        if rank == 0 and world == 1:
+            prefix = (read_metrics_prefix(metrics_file, start)[1] if resume_payload is None
+                      else resume_payload.metrics_prefix)
+    else:
+        if rank == 0:
+            output.mkdir(parents=True, exist_ok=True)
+        if world > 1:
+            torch.distributed.barrier()
     tracker = WandbLogger(output, metadata, resume=resume, **wandb) if wandb and rank == 0 else None
 
     def save_best():
@@ -797,24 +990,13 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
                 tracker.log(record)
 
     if resume:
-        start, allocator_state, extra = load_state(state_file, model=model, optimizer=optimizer,
-                                                   estimator=estimator, rank=rank, world=world)
-        changed = sorted(k for k in fingerprint if extra['fingerprint'].get(k) != fingerprint[k])
-        if changed:
-            raise ValueError(f'Cannot resume {output}: the run differs from the checkpoint in {changed}')
-        if allocator is not None:
-            allocator.load_state_dict(allocator_state)
-            estimator.settings = allocator.recipe(settings)
-        best, best_step, best_state, history = extra['best'], extra['best_step'], extra['best_state'], extra['history']
-        run_log.load_state_dict(extra['log'])
         if rank == 0:
-            save_best()  # best.pt may hold a better step from after the checkpoint, which is about to rerun
-            kept = [line for line in metrics_file.read_text().splitlines() if json.loads(line)['step'] <= start]
-            metrics_file.write_text(''.join(line + '\n' for line in kept))
+            atomic_write_text(metrics_file, prefix)
+            save_best()
         echo(f'Resuming {output} at step {start} of {steps}, best val {best:.4f}')
     else:
         if rank == 0 and metadata is not None:
-            (output / 'config.json').write_text(json.dumps(metadata, indent=2) + '\n')
+            atomic_write_text(output / 'config.json', json.dumps(metadata, indent=2) + '\n')
         start = best_step = 0
         with run_log.timed('eval'):
             best = evaluate(model, validation, device)
@@ -863,20 +1045,26 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
                     state_file, model=model, optimizer=optimizer, estimator=estimator, step=step,
                     settings=asdict(estimator.settings), rank=rank, world=world,
                     allocator_state=allocator.state_dict() if allocator else None,
-                    extra=dict(fingerprint=fingerprint, best=best, best_step=best_step, best_state=best_state,
+                    extra=dict(accounting_version=ACCOUNTING_VERSION, fingerprint=fingerprint,
+                               best=best, best_step=best_step, best_state=best_state,
                                history=history, log=run_log.state_dict()),
                 )
 
     estimator.close()
     if rank != 0:
         return None
-    model.load_state_dict(torch.load(output / 'best.pt', map_location=device, weights_only=True))
-    result = dict(best_val=best, best_step=best_step, test_at_best_val=evaluate(model, testing, device),
-                  history=history, timing=run_log.summary())
-    (output / 'result.json').write_text(json.dumps(result, indent=2) + '\n')
+    message = f"Best validation: {best:.4f} (step {best_step})"
+    result = dict(best_val=best, best_step=best_step)
+    if testing is not None:
+        model.load_state_dict(torch.load(output / 'best.pt', map_location=device, weights_only=True))
+        test = evaluate(model, testing, device)
+        result['test_at_best_val'] = test
+        message += f"; test: {test:.4f}"
+    result.update(history=history, timing=run_log.summary())
+    atomic_write_text(output / 'result.json', json.dumps(result, indent=2) + '\n')
     if tracker is not None:
         tracker.finish(result)
-    echo(f"Best validation: {best:.4f} (step {best_step}); test: {result['test_at_best_val']:.4f}")
+    echo(message)
     return result
 
 
@@ -920,11 +1108,13 @@ def main():
         help='Tiny model, recipe and synthetic data (new_implementation/toy.py): a CPU smoke run in seconds. '
              'Ignores --tokens, --population and --data-dir.',
     )
+    parser.add_argument('--toy-scale', type=int,
+                        help='With --toy, multiply the direct-loss draw counts. Use 4 for adaptive multiplexing.')
     parser.add_argument('--device', help='cuda (default), cpu or mps. Only --toy runs are practical off CUDA.')
     parser.add_argument('--checkpoint-interval', type=int, default=0,
-                        help='Save resumable state to OUTPUT/state.pt every N steps and at the end (0: never).')
+                        help='Save resumable state every N steps and at the end (0: never).')
     parser.add_argument('--resume', action='store_true',
-                        help='Continue the run in --output from its state.pt (same settings and seed).')
+                        help='Continue the run in --output from its committed checkpoint.')
     parser.add_argument('--probe-interval', type=int, default=0,
                         help='Every N steps, log the cosine of the estimate to backprop on a held-out batch '
                              '(costs one backprop + one estimate per seed; 0: never).')
@@ -932,15 +1122,15 @@ def main():
     parser.add_argument('--probe-seeds', type=int, default=1,
                         help='Estimates per probe; 2 or more also log estimator variance and bias.')
     parser.add_argument('--adaptive', action='store_true',
-                        help='Adaptive allocation (method B): move the writer, hidden and embedding draws to '
-                             'where the estimate is noisiest. The recipe is the starting point and the budget.')
+                        help='Adapt the draw allocation (method B, or D with --multiplex). '
+                             'The recipe is the starting point and sets the budget.')
     parser.add_argument('--multiplex', choices=KINDS,
                         help='Structured multiplexing (method C): estimate each block\'s writers and hidden layer '
                              'from shared sign-coded passes. hadamard: exactly orthogonal codes; rademacher: '
                              'random signs, the comparison. Needs writer draws that are multiples of 4.')
     parser.add_argument('--allocation-policy', choices=('variance', 'agreement'), default='variance',
                         help='With --adaptive: draws in proportion to per-draw noise (variance), or to equalize '
-                             'the cosine between half-population estimates (agreement; also moves the hubs).')
+                             'a moment-based proxy for half-population cosine (agreement, also moves the hubs).')
     parser.add_argument('--allocation-interval', type=int, default=4,
                         help='With --adaptive: recompute the allocation every N steps (0: measure only).')
     parser.add_argument('--allocation-budget', choices=('draws', 'flops'), default='draws',
@@ -948,6 +1138,8 @@ def main():
     parser.add_argument('--allocation-objective', choices=('update', 'gradient'), default='update',
                         help='With --adaptive: weigh noise by learning rate (update) or not (gradient).')
     args = parser.parse_args()
+    if args.toy_scale is not None and (not args.toy or args.toy_scale < 1):
+        parser.error('--toy-scale needs --toy and a positive integer')
 
     rank, world = int(os.environ.get('RANK', 0)), int(os.environ.get('WORLD_SIZE', 1))
     if args.device is None:
@@ -963,13 +1155,11 @@ def main():
         device = torch.device(args.device)
     torch.set_float32_matmul_precision('high')
     if world > 1:
-        torch.distributed.init_process_group('nccl', device_id=device)
+        torch.distributed.init_process_group('nccl', device_id=device, timeout=timedelta(minutes=5))
     if min(args.checkpoint_interval, args.probe_interval) < 0 or args.probe_seeds < 1:
         parser.error('--checkpoint-interval and --probe-interval must be >= 0, --probe-seeds >= 1')
     if args.allocation_interval < 0:
         parser.error('--allocation-interval must be >= 0')
-    if args.adaptive and args.multiplex:
-        parser.error('--adaptive with --multiplex (variant D) is not built yet')
     allocation = None
     if args.adaptive:
         allocation = dict(policy=args.allocation_policy, interval=args.allocation_interval,
@@ -978,9 +1168,8 @@ def main():
 
     if args.toy:
         from toy import TOY_BATCH, TOY_CONFIG, TOY_EVAL_INTERVAL, TOY_STEPS, toy_data, toy_recipe
-        # The toy recipe has too few draws to keep two chunks per unit (adaptive) or to fill a code
-        # sequence of 4 passes (multiplexing); doubled, it has enough.
-        settings = toy_recipe(scale=2 if args.adaptive or args.multiplex else 1)
+        scale = args.toy_scale or (2 if args.adaptive or args.multiplex else 1)
+        settings = toy_recipe(scale=scale)
         config, steps, interval = TOY_CONFIG, TOY_STEPS, TOY_EVAL_INTERVAL
         training, validation, testing = toy_data(TOY_STEPS, TOY_BATCH)
         data = dict(source='toy (new_implementation/toy.py)')

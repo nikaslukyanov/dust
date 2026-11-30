@@ -1,0 +1,1 @@
+sbatch: Job 14176924 to start at 2026-11-29T23:21:36 a using 8 processors on nodes ins038 in partition short

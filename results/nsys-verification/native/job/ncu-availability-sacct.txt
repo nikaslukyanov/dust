@@ -1,0 +1,2 @@
+JobID|State|ExitCode|Start|End|Elapsed|NodeList|AllocTRES
+14177019|COMPLETED|0:0|2026-11-29T21:29:52|2026-11-29T21:29:52|00:00:00|ins057|billing=2,cpu=2,mem=1G,node=1

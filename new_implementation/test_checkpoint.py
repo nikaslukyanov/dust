@@ -136,18 +136,18 @@ def test_round_trip_keeps_dtypes_learning_rates_and_metadata(tmp_path):
         target.close()
 
 
-def test_per_rank_files_and_world_mismatch(tmp_path):
+def test_single_checkpoint_rejects_mismatched_world(tmp_path):
     base = tmp_path / 'state.pt'
     assert checkpoint_path(base) == base
     assert checkpoint_path(base, rank=1, world=2) == tmp_path / 'state.pt.rank1'
 
     run = Run()
     try:
-        for rank in range(2):
-            run.save(base, step=0, rank=rank, world=2)
-        assert {p.name for p in tmp_path.iterdir()} == {'state.pt.rank0', 'state.pt.rank1'}
-        assert run.load(base, rank=1, world=2)[0] == 0
+        run.save(base, step=0)
+        state = torch.load(base, weights_only=False)
+        state['world'] = 2
+        torch.save(state, base)
         with pytest.raises(ValueError, match='world=2'):
-            run.load(base, rank=0, world=4)  # state.pt.rank0 exists but was written by a 2-GPU run
+            run.load(base)
     finally:
         run.close()

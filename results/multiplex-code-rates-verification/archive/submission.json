@@ -1,0 +1,12 @@
+{
+  "status": "submitted",
+  "job": 14176900,
+  "source_commit": "4c0f9481b89b026498045158f89de0259f72e5a4",
+  "source_archive_sha256": "08339845bce86c44685196855c7c4073d113507cd88076ab507d876a81d95dd6",
+  "batch": "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/code-rates-4c0f948-20261130",
+  "cells": 42,
+  "retained_estimates": 336,
+  "warmup_estimates": 126,
+  "gpu": "one L40S",
+  "time_limit": "00:30:00"
+}

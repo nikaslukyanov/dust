@@ -1,0 +1,273 @@
+{
+  "profile": {
+    "runtime": {
+      "device": "cuda:0",
+      "python": "3.11.5",
+      "torch": "2.10.0+cu128",
+      "system": "Linux",
+      "architecture": "x86_64",
+      "torch_threads": 11,
+      "gpu": "NVIDIA L40S",
+      "gpu_memory_bytes": 47803596800,
+      "compute_capability": [
+        8,
+        9
+      ],
+      "cuda": "12.8",
+      "cuda_visible_devices": "0",
+      "float32_matmul_precision": "high",
+      "deterministic_algorithms": false,
+      "cuda_matmul_allow_tf32": true,
+      "cudnn": {
+        "enabled": true,
+        "deterministic": false,
+        "benchmark": false,
+        "allow_tf32": true
+      }
+    },
+    "data": {
+      "manifest_sha256": "72ef758235245db94b56c3958dca85d1f3b81cdc623b3ed17c82199bdda2d215",
+      "tokenizer_sha256": "a15168ae52f4a1b1c80b270a5e18a2ce3e038b5e3772a1ad3982044602da0ae7",
+      "files": {
+        "train_1M.pt": "f9996e06a0a617c5acf25e3454ccfbbe550db89f1ab0d587fe7d48b7d38efd7d"
+      },
+      "source": "train_1M.pt",
+      "first_row": 0,
+      "row_count": 8,
+      "tensor_sha256": "1e204526b83e3fa1e27e5f0aa50f35129fff84b34bbfb7d2e4993acb6a3e8951",
+      "shape": [
+        8,
+        2049
+      ],
+      "dtype": "torch.int64"
+    },
+    "source_files_verified": 19,
+    "model_state_sha256": "65daa6215b6ef81e805a1a7f4acf5240963639f6fcdd6f6c9396ebde6e6ef026",
+    "measurements": {
+      "cost": {
+        "nominal_population": 256,
+        "all_draws": 1616,
+        "needed_flops": 267762169544704,
+        "dense_executed_flops": 353561707806720
+      },
+      "ordinary_timing": {
+        "steps_kept": 5,
+        "warmup_discarded": 3,
+        "host_median_ms": 8005.546171916649,
+        "host_p10_ms": 7981.578694423661,
+        "host_p90_ms": 8027.647472079843,
+        "gpu_median_ms": 8005.52392578125,
+        "gpu_p10_ms": 7981.6013671875,
+        "gpu_p90_ms": 8027.64013671875,
+        "scope": "Estimate only. Host time ends before the final timing synchronization. CUDA event elapsed time can include idle gaps.",
+        "host_ms": [
+          7971.818884136155,
+          7996.218409854919,
+          8005.546171916649,
+          8012.178836157545,
+          8037.959896028042
+        ],
+        "cuda_event_ms": [
+          7971.84765625,
+          7996.23193359375,
+          8005.52392578125,
+          8012.1875,
+          8037.94189453125
+        ],
+        "peak_memory_gib_including_warmup": 6.3793535232543945
+      },
+      "mfu": {
+        "needed": 0.09238275439360137,
+        "executed": 0.12198513505783813,
+        "reason": null,
+        "dense_bf16_peak_flops_per_second": 362050000000000.0,
+        "scope": "Analytic FLOPs divided by the ordinary CUDA event median and L40S dense BF16 peak. Excludes apply, optimizer, and data. Hardware utilization was not measured."
+      },
+      "phases": {
+        "clean": 0.031054061139002442,
+        "direct": 5.808107872959226,
+        "embedding": 0.3036003541201353,
+        "hubs": 0.589098836062476,
+        "head": 0.28025742596946657,
+        "local": 0.5621418890077621,
+        "scalars": 0.45941629400476813
+      },
+      "profiler_phase_totals": {
+        "clean": {
+          "count": 1,
+          "cpu_total_us": 10491.697,
+          "device_span_us": 31363.549
+        },
+        "direct": {
+          "count": 1,
+          "cpu_total_us": 5677986.496,
+          "device_span_us": 5833151.848
+        },
+        "embedding": {
+          "count": 1,
+          "cpu_total_us": 338814.8200000003,
+          "device_span_us": 305258.7620000001
+        },
+        "hubs": {
+          "count": 1,
+          "cpu_total_us": 573352.4330000002,
+          "device_span_us": 590199.2590000005
+        },
+        "head": {
+          "count": 1,
+          "cpu_total_us": 484652.9799999995,
+          "device_span_us": 325915.0789999999
+        },
+        "local": {
+          "count": 1,
+          "cpu_total_us": 484357.88999999966,
+          "device_span_us": 568072.7199999997
+        },
+        "scalars": {
+          "count": 1,
+          "cpu_total_us": 549672.5070000002,
+          "device_span_us": 464568.50900000054
+        }
+      },
+      "sdpa": {
+        "operators": {
+          "aten::scaled_dot_product_attention": 1160,
+          "aten::_scaled_dot_product_efficient_attention": 1160,
+          "aten::_efficient_attention_forward": 1160
+        },
+        "observed_backends": [
+          "efficient"
+        ],
+        "trace_kernel_name_matches": {
+          "fmha_cutlassF_bf16_aligned_64x64_rf_sm80(PyTorchMemEffAttention::AttentionKernel<cutlass::bfloat16_t, cutlass::arch::Sm80, true, 64, 64, 64, true, true>::Params)": 1160
+        },
+        "trace_kernel_name_filter": [
+          "attention",
+          "fmha"
+        ]
+      },
+      "cpu_phase_differences": {},
+      "device_links": {
+        "clean": {
+          "result_span_us": 31363.549,
+          "trace_span_us": 31363.551,
+          "trace_linked_activity_us": 30544.56800000003
+        },
+        "direct": {
+          "result_span_us": 5833151.848,
+          "trace_span_us": 5833151.85,
+          "trace_linked_activity_us": 5802669.86700001
+        },
+        "embedding": {
+          "result_span_us": 305258.7620000001,
+          "trace_span_us": 305258.764,
+          "trace_linked_activity_us": 303594.2369999998
+        },
+        "hubs": {
+          "result_span_us": 590199.2590000005,
+          "trace_span_us": 590199.261,
+          "trace_linked_activity_us": 587105.462000002
+        },
+        "head": {
+          "result_span_us": 325915.0789999999,
+          "trace_span_us": 325915.081,
+          "trace_linked_activity_us": 271316.4839999916
+        },
+        "local": {
+          "result_span_us": 568072.7199999997,
+          "trace_span_us": 568072.722,
+          "trace_linked_activity_us": 562886.3709999978
+        },
+        "scalars": {
+          "result_span_us": 464568.50900000054,
+          "trace_span_us": 464568.511,
+          "trace_linked_activity_us": 455416.4730000014
+        }
+      },
+      "sdpa_count_differences": {},
+      "raw_trace_sdpa": {
+        "aten::_efficient_attention_forward": 1160,
+        "aten::_scaled_dot_product_efficient_attention": 1160,
+        "aten::scaled_dot_product_attention": 2124
+      },
+      "nested_trace_sdpa": {
+        "aten::scaled_dot_product_attention": 964
+      },
+      "trace_bytes": 206983747,
+      "trace_sha256": "1469ab9ce29110352bbfc02bacaa1859036bb745140ffbcfe89d117cefbcbe87"
+    }
+  },
+  "quality": {
+    "runtime": {
+      "device": "cuda:0",
+      "python": "3.11.5",
+      "torch": "2.10.0+cu128",
+      "system": "Linux",
+      "architecture": "x86_64",
+      "torch_threads": 11,
+      "gpu": "NVIDIA L40S",
+      "gpu_memory_bytes": 47803596800,
+      "compute_capability": [
+        8,
+        9
+      ],
+      "cuda": "12.8",
+      "cuda_visible_devices": "0",
+      "float32_matmul_precision": "high",
+      "deterministic_algorithms": false,
+      "cuda_matmul_allow_tf32": true,
+      "cudnn": {
+        "enabled": true,
+        "deterministic": false,
+        "benchmark": false,
+        "allow_tf32": true
+      }
+    },
+    "data": {
+      "manifest_sha256": "72ef758235245db94b56c3958dca85d1f3b81cdc623b3ed17c82199bdda2d215",
+      "tokenizer_sha256": "a15168ae52f4a1b1c80b270a5e18a2ce3e038b5e3772a1ad3982044602da0ae7",
+      "files": {
+        "train_1M.pt": "f9996e06a0a617c5acf25e3454ccfbbe550db89f1ab0d587fe7d48b7d38efd7d"
+      },
+      "source": "train_1M.pt",
+      "first_row": 0,
+      "row_count": 8,
+      "tensor_sha256": "1e204526b83e3fa1e27e5f0aa50f35129fff84b34bbfb7d2e4993acb6a3e8951",
+      "shape": [
+        8,
+        2049
+      ],
+      "dtype": "torch.int64"
+    },
+    "source_files_verified": 19,
+    "model_state_sha256": "65daa6215b6ef81e805a1a7f4acf5240963639f6fcdd6f6c9396ebde6e6ef026",
+    "measurements": {
+      "reference_loss": 8.318515539169312,
+      "population_audit": {
+        "256": {
+          "cost": {
+            "nominal_population": 256,
+            "all_draws": 1616,
+            "needed_flops": 267762169544704,
+            "dense_executed_flops": 353561707806720
+          },
+          "summary_metrics": 41,
+          "samples": [
+            {
+              "seed": 0,
+              "clean_loss": 8.318514823913574,
+              "host_ms": 8076.629515970126,
+              "cuda_event_ms": 8076.666015625
+            },
+            {
+              "seed": 1,
+              "clean_loss": 8.318514823913574,
+              "host_ms": 7976.251920918003,
+              "cuda_event_ms": 7976.27392578125
+            }
+          ]
+        }
+      }
+    }
+  }
+}

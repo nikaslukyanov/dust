@@ -1,0 +1,32 @@
+{
+  "argv": [
+    "/usr/local/cuda-12.3/bin/nsys",
+    "profile",
+    "--trace=cuda,nvtx",
+    "--sample=none",
+    "--cpuctxsw=none",
+    "--capture-range=cudaProfilerApi",
+    "--capture-range-end=stop",
+    "--output",
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/nsys-280c98c-20261130/hadamard/capture",
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/nsys-280c98c-20261130/source/scripts/gpu_diagnostics.py",
+    "capture-nsys",
+    "--output",
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/nsys-280c98c-20261130/hadamard/capture",
+    "--seed",
+    "42",
+    "--case",
+    "hadamard",
+    "--warmup",
+    "3",
+    "--repeats",
+    "5",
+    "--data-dir",
+    "/tmp/dust-nsys-14176898-6uXAJu"
+  ],
+  "cwd": "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/nsys-280c98c-20261130/source",
+  "returncode": 0,
+  "stdout": "commands/profile.stdout",
+  "stderr": "commands/profile.stderr"
+}

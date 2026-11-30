@@ -20,6 +20,9 @@ raises a clear error if asked to profile with no profiler available.
 """
 
 
+from contextlib import nullcontext
+
+
 def _require_torch():
     try:
         import torch
@@ -29,29 +32,39 @@ def _require_torch():
 
 
 def profile_estimate(estimator, x, y, warmup=2, active=1, sort_by='self_cuda_time_total',
-                     row_limit=25, trace_path=None, group_by_shape=False):
+                     row_limit=25, trace_path=None, group_by_shape=False, *,
+                     record_shapes=True, profile_memory=True, drained=False):
     """Profile DUST.estimate and return (table_str, prof).
 
     Runs ``warmup`` estimates first and discards them (allocator and autotune warmup, Lecture 3),
     then profiles ``active`` estimate() calls. ``sort_by='self_cuda_time_total'`` surfaces GPU hot
     spots; use 'self_cpu_time_total' to surface launch and dispatch overhead. ``trace_path`` exports a
-    Perfetto / chrome trace. The dust/<phase> rows give the per-phase breakdown.
+    Perfetto / chrome trace. The dust/<phase> rows give the per-phase breakdown. Disable shape
+    and memory recording to reduce collector overhead and trace size. With ``drained``, each
+    dust/estimate window starts after a CUDA synchronization and includes a final labeled drain.
     """
     torch = _require_torch()
-    from torch.profiler import profile, ProfilerActivity
+    from torch.profiler import profile, ProfilerActivity, record_function
 
     for _ in range(warmup):
         estimator.estimate(x, y)
-    if torch.cuda.is_available():
+    is_cuda = torch.cuda.is_available()
+    if is_cuda and not drained:
         torch.cuda.synchronize()
 
     activities = [ProfilerActivity.CPU]
-    if torch.cuda.is_available():
+    if is_cuda:
         activities.append(ProfilerActivity.CUDA)
-    with profile(activities=activities, record_shapes=True, profile_memory=True) as prof:
+    with profile(activities=activities, record_shapes=record_shapes, profile_memory=profile_memory) as prof:
         for _ in range(active):
-            estimator.estimate(x, y)
-        if torch.cuda.is_available():
+            if drained and is_cuda:
+                torch.cuda.synchronize()
+            with record_function('dust/estimate') if drained else nullcontext():
+                estimator.estimate(x, y)
+                if drained and is_cuda:
+                    with record_function('dust/capture_drain'):
+                        torch.cuda.synchronize()
+        if is_cuda and not drained:
             torch.cuda.synchronize()
 
     table = prof.key_averages(group_by_input_shape=group_by_shape).table(

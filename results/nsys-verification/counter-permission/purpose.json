@@ -1,0 +1,7 @@
+{
+  "purpose": "Check real Nsight Compute counter permission with one bounded synthetic matmul capture; no performance conclusions.",
+  "depends_afterany": "14176925",
+  "gpu": "one L40S",
+  "time_limit": "00:03:00",
+  "script_origin": "Existing verified Nsight capability probe.py"
+}

@@ -1,0 +1,19 @@
+{
+  "status": "submitted",
+  "source_commit": "280c98c73295c045c5dbc5eec9948738984f470c",
+  "source_archive_sha256": "ff4c8fe078d8ae3cba3843832db31e1632d9d9c56538e5fdc9a276b908063384",
+  "cases": [
+    "stock",
+    "matched",
+    "split",
+    "hadamard",
+    "rademacher"
+  ],
+  "warmup": 3,
+  "repeats": 5,
+  "captures_per_case": 1,
+  "nsys": "/usr/local/cuda-12.3/bin/nsys",
+  "gate": "Code independently accepted;155integration tests andfive native dryruns passed;Slurm feasibility checked",
+  "job": 14176898,
+  "batch": "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/nsys-280c98c-20261130"
+}

@@ -1,0 +1,24 @@
+{
+  "reviewed_commit": "334bf93a57f594b14a778321a0ab82bd5ee9893d",
+  "integration_commit": "e863c78",
+  "scope": "CPU audit of full B/C saved native model and optimizer states; source, data, timing/history, RNG bytes, best tensors and exact saved selections; no loss reevaluation.",
+  "matrices": [
+    "b-optimizer",
+    "c-retune"
+  ],
+  "requires": [
+    "independent acceptance",
+    "parent integration tests",
+    "complete native summary and selection"
+  ],
+  "parent_integration": {
+    "tests": 2,
+    "seconds": 182.7,
+    "meaning": "Two real CPU campaigns and embedded checkpoint checks"
+  },
+  "jobs": {
+    "b-optimizer": 14177024,
+    "c-retune": 14177025
+  },
+  "c_dependency": "afterok:14176938"
+}

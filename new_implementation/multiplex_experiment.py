@@ -22,9 +22,12 @@ sqrt(variance / seeds)), ``variance`` (summed over coordinates, relative to |bac
 Run on CPU in seconds: python new_implementation/multiplex_experiment.py [--layer 0 --passes 16 --seeds 16 --nrep 2]
 """
 import argparse
+from itertools import groupby
 import json
+import math
 import sys
 from pathlib import Path
+from statistics import mean
 
 import torch
 
@@ -32,14 +35,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import gradient_check as gc  # noqa: E402  (imports after the sys.path shim above)
+from accounting import RunMeters, block_flops, head_flops, measure, window_sizes  # noqa: E402
 from dust import DUST, Recipe, make_model  # noqa: E402
+from multiplexing import KINDS, code_length  # noqa: E402
+from quality_metrics import MatrixStatistics, compare_matrices, summarize_matrix_samples  # noqa: E402
 
 METHODS = ('separate', 'separate/2', 'joint', 'hadamard', 'rademacher')
 
 
-def experiment_recipe(nrep):
+def experiment_recipe(nrep, n_layer=4):
     """A Recipe whose only job here is to set the chunk size: every count the smallest valid multiple."""
-    return Recipe(writers=[nrep] * 4, hidden=[nrep] * 4, hubs=[nrep] * 4, embedding=nrep, head=16 * nrep,
+    return Recipe(writers=[nrep] * n_layer, hidden=[nrep] * n_layer, hubs=[nrep] * n_layer,
+                  embedding=nrep, head=16 * nrep,
                   local=dict(q=nrep, v=nrep, gate=nrep, k=nrep, ve=nrep), nrep=nrep, lr=0.25, momentum=0.95)
 
 
@@ -117,6 +124,186 @@ def table(report):
             lines.append(f"{method:12s}{row['forwards']:9d}{row['draws_per_group']:10d}  {name:8s}{s['cosine']:8.3f}"
                          f"{s['mean_cosine']:9.3f}{s['rel_bias']:9.2f}{s['variance']:10.1f}{s['rel_norm']:9.2f}")
     return '\n'.join(lines)
+
+
+def _forward_flops(config, batch, start):
+    tokens = batch * config.sequence_len
+    windows = window_sizes(config)[start:]
+    return {
+        label: head_flops(tokens, config) + sum(block_flops(tokens, window, config, count) for window in windows)
+        for label, count in (('needed', 'needed'), ('dense_executed', 'executed'))
+    }
+
+
+def work_counts(config, batch, layer, nrep, passes, method):
+    """Count the selected suffix work for one estimate, per logical draw and per batched call."""
+    draws = passes // 2 if method == 'separate/2' else passes
+    suffix_rows = 2 * draws if method in ('separate', 'separate/2') else draws
+    order = code_length(len(block_groups(layer))) if method in KINDS else None
+    directions = draws // order if order else draws
+    if order:
+        shrinkage = 1.0 if method == 'hadamard' else (order - 1) / order
+    else:
+        shrinkage = (nrep - 1) / nrep if nrep > 1 else 1.0
+    return dict(
+        logical_suffix_rows=suffix_rows,
+        batched_suffix_calls=suffix_rows // nrep,
+        suffix_sequence_rows=suffix_rows * batch,
+        suffix_flops={label: cost * suffix_rows for label, cost in _forward_flops(config, batch, layer).items()},
+        code_length=order,
+        per_group={
+            group: dict(
+                applied_draw_rows=draws,
+                independent_gaussian_directions=directions,
+                independent_gaussian_site_fields=directions * len(sites),
+                independent_code_sequences=directions if order else 0,
+                random_code_sequences=directions if method == 'rademacher' else 0,
+                centering_shrinkage=shrinkage,
+                centering_shrinkage_basis='ideal_iid_sign_expectation' if method == 'rademacher' else 'exact',
+            )
+            for group, sites in block_groups(layer).items()
+        },
+    )
+
+
+def strict_matrix_reference(model, x, y, names, chunk):
+    settings = dict(precision='fp32', chunk=chunk)
+    with torch.inference_mode(False):
+        gradients, loss = gc.reference_gradients(model, x, y, precision='fp32', chunk=chunk,
+                                                 precision_settings=settings)
+    reference = {name: gradients[name] for name in names}
+    if not math.isfinite(loss) or any(not torch.isfinite(value).all() for value in reference.values()):
+        raise FloatingPointError('Non-finite FP32 reference loss or selected gradient')
+    return reference, dict(**settings, loss=loss)
+
+
+def strict_reference(model, x, y, layers, chunk):
+    names = [site + '.weight' for layer in layers for group in block_groups(layer).values() for site in group]
+    return strict_matrix_reference(model, x, y, names, chunk)
+
+
+def sample_quality(reference, gradients, layer):
+    matrices, layer_types = compare_matrices(reference, gradients)
+    for scores in matrices.values():
+        if not all(math.isfinite(scores[key]) for key in ('ref_norm', 'est_norm')):
+            raise FloatingPointError('Non-finite selected matrix norm')
+        if scores['cosine'] is not None and not math.isfinite(scores['cosine']):
+            raise FloatingPointError('Non-finite selected matrix cosine')
+
+    groups = block_groups(layer)
+    equal_means = {}
+    concatenated = {}
+    for group, sites in groups.items():
+        rows = [matrices[site + '.weight'] for site in sites]
+        dot = sum((row['cosine'] or 0) * row['ref_norm'] * row['est_norm'] for row in rows)
+        norm_product = math.hypot(*(row['ref_norm'] for row in rows)) * math.hypot(*(row['est_norm'] for row in rows))
+        concatenated[group] = max(-1.0, min(1.0, dot / norm_product)) if norm_product else None
+    for name, sites in dict(**groups, layer=[site for sites in groups.values() for site in sites]).items():
+        cosines = [matrices[site + '.weight']['cosine'] for site in sites]
+        defined = [value for value in cosines if value is not None]
+        equal_means[name] = dict(cosine=mean(defined) if defined else None, defined_matrices=len(defined),
+                                 total_matrices=len(cosines))
+    return dict(per_matrix=matrices, per_layer_type=layer_types, per_group=equal_means,
+                legacy_concatenated_group_cosine=concatenated)
+
+
+def _timed_estimate(estimator, cell, seed, valid, meters):
+    with measure(meters):
+        gc.reseed(estimator, seed)
+        gradients, forwards = estimate(estimator, cell['method'], cell['layer'], cell['passes'], cell['sigma'])
+        gradients = {name: gradient / valid for name, gradient in gradients.items()}
+    if forwards != cell['work']['logical_suffix_rows']:
+        raise RuntimeError(f'Unexpected suffix rows for {cell["method"]}: {forwards}')
+    return gradients
+
+
+def _timing_summary(meters):
+    summary = meters.summary()
+
+    def distribution(name, raw):
+        kept = raw[meters.warmup:]
+        return dict(min_ms=min(kept), max_ms=max(kept), **{
+            f'{key}_ms': summary[f'{name}_{key}_ms'] for key in ('p10', 'median', 'p90')
+        })
+
+    return dict(warmup_discarded=summary['warmup_discarded'],
+                host=distribution('host', meters.step_host_ms),
+                cuda_event=distribution('gpu', meters.step_gpu_ms) if meters.step_gpu_ms else None)
+
+
+def _run_matched_methods(estimator, cells, reference, seeds, warmup):
+    measurements = [(cell, RunMeters(warmup=warmup), MatrixStatistics(reference)) for cell in cells]
+    active = None
+    try:
+        valid = cells[0]['reference']['valid_targets']
+        for index, seed in enumerate([seeds[0]] * warmup + seeds):
+            warm = index < warmup
+            offset = (index if warm else index - warmup) % len(cells)
+            for position, (active, meters, stats) in enumerate(measurements[offset:] + measurements[:offset]):
+                gradients = _timed_estimate(estimator, active, seed, valid, meters)
+                if not warm:
+                    metrics = sample_quality(reference, gradients, active['layer'])
+                    stats.add(gradients)
+                    active['samples'].append(dict(
+                        seed=seed, method_position=position, host_ms=meters.step_host_ms[-1],
+                        cuda_event_ms=meters.step_gpu_ms[-1] if meters.step_gpu_ms else None, **metrics,
+                    ))
+                del gradients
+
+        for active, meters, stats in measurements:
+            samples = active['samples']
+            summary = summarize_matrix_samples(samples)
+            summary['per_group'] = {}
+            for name in samples[0]['per_group']:
+                values = [sample['per_group'][name]['cosine'] for sample in samples]
+                defined = [value for value in values if value is not None]
+                summary['per_group'][name] = dict(cosine=mean(defined) if defined else None, n=len(defined))
+            active.update(status='complete', timing=_timing_summary(meters),
+                          matrix_statistics=stats.summary(), summary=summary)
+    except (Exception, KeyboardInterrupt) as error:
+        if active is not None:
+            active.update(status='failed', error=dict(type=type(error).__name__, message=str(error)))
+        raise
+
+
+def frozen_capture(estimator, x, y):
+    meters = RunMeters(warmup=0)
+    with measure(meters):
+        estimator.capture(x, y)
+    clean_loss = estimator.clean_loss[y != -1].mean().item()
+    if not math.isfinite(clean_loss):
+        raise FloatingPointError('Non-finite clean capture loss')
+    return dict(
+        batched_forward_calls=1, sequence_rows=len(x), loss=clean_loss,
+        full_forward_flops=_forward_flops(estimator.model.config, len(x), 0),
+        host_ms=meters.step_host_ms[0], cuda_event_ms=meters.step_gpu_ms[0] if x.is_cuda else None,
+    )
+
+
+def run_frozen_comparison(model, x, y, cells, state, *, seeds, warmup, reference_chunk, persist):
+    """Share one reference and one cached capture across all cells of a frozen model and batch."""
+    layers = list(dict.fromkeys(cell['layer'] for cell in cells))
+    reference, state['reference'] = strict_reference(model, x, y, layers, reference_chunk)
+    estimator = DUST(model, experiment_recipe(cells[0]['nrep'], model.config.n_layer))
+    try:
+        with torch.inference_mode(), torch.autocast(x.device.type, enabled=False):
+            state['capture'] = frozen_capture(estimator, x, y)
+            for (nrep, layer, _), matching in groupby(cells, lambda c: (c['nrep'], c['layer'], c['sigma'])):
+                matched_cells = list(matching)
+                estimator.settings = experiment_recipe(nrep, model.config.n_layer)
+                sites = [site + '.weight' for sites in block_groups(layer).values() for site in sites]
+                selected = {name: reference[name] for name in sites}
+                for cell in matched_cells:
+                    cell.update(
+                        status='partial', reference=state['reference'],
+                        checkpoint_sha256=state['checkpoint']['sha256'] if state['checkpoint'] else None,
+                        model_state_sha256=state['model_state_sha256'], batch_sha256=state['batch_sha256'],
+                    )
+                persist()
+                _run_matched_methods(estimator, matched_cells, selected, seeds, warmup)
+                persist()
+    finally:
+        estimator.close()
 
 
 def main():

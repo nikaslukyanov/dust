@@ -1,0 +1,4 @@
+source.tar: OK
+capture.sbatch: OK
+launch.json: OK
+sbatch: Job 14176897 to start at 2026-11-29T23:20:36 a using 8 processors on nodes ins038 in partition short

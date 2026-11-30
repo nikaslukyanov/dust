@@ -1,0 +1,6 @@
+JobID|JobName|State|ExitCode|Elapsed|Start|End|NodeList|AllocTRES
+14176892|dust-gpu-env|COMPLETED|0:0|00:03:58|2026-11-29T20:24:40|2026-11-29T20:28:38|ins041|billing=4,cpu=4,mem=16G,node=1
+14176893|dust-ab|COMPLETED|0:0|00:12:27|2026-11-29T20:50:32|2026-11-29T21:02:59|ins057|billing=8,cpu=8,gres/gpu:l40s=1,gres/gpu=1,mem=32G,node=1
+14176894|dust-ab|COMPLETED|0:0|00:12:22|2026-11-29T20:50:32|2026-11-29T21:02:54|ins057|billing=8,cpu=8,gres/gpu:l40s=1,gres/gpu=1,mem=32G,node=1
+14176937|dust-tuning-summary|COMPLETED|0:0|00:00:38|2026-11-29T21:03:25|2026-11-29T21:04:03|ins041|billing=4,cpu=4,mem=16G,node=1
+14177024|dust-tuning-audit|COMPLETED|0:0|00:01:02|2026-11-29T21:36:28|2026-11-29T21:37:30|ins053|billing=6,cpu=6,mem=32G,node=1

@@ -1,0 +1,17 @@
+{
+  "jobs": [
+    14163885,
+    14163886,
+    14163887
+  ],
+  "status": "FAILED 2:0",
+  "cause": "GPFS home user quota 50 GiB reached (49.98 GiB used plus in-doubt blocks); torch checkpoint writes failed with unexpected pos",
+  "completed_cases_per_seed": 3,
+  "resume_cases": {
+    "42": "fixed-variance",
+    "43": "measure-variance",
+    "44": "fixed-agreement"
+  },
+  "preserved_checkpoint": "state.pt from prior successful checkpoint; partial state.pt.tmp from failed save",
+  "action": "Copy task-owned stopped A/B campaign to writable education user storage, hash every file, preserve original path with symlink and resume via unchanged source snapshot. No user data cleanup."
+}

@@ -1,0 +1,7 @@
+{
+  "config.json": "eff65eb7a8ab004d8d583785b8fad1b097d1e1a40db4f5dcee7a326cffea064b",
+  "metrics.jsonl": "cb8a18d4123dfe6551bc4bc3236f5dd18abd80ebd46184d341918ffd1ef99358",
+  "result.json": "157ddadeeb0f2bf991ff6221550702b20027576ed660d229bc012fa7c73e7cc6",
+  "best.pt": "1e397dce6b825989efd51ce191a70ce2d6e165b0323843bf7a5364c4e63ca204",
+  "state.pt": "cce11ae0adc4f23cae1ed779332ac8aa821235d4406904eea957680bdf4af289"
+}

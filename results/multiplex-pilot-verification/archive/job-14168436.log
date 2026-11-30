@@ -1,0 +1,4 @@
+source.tar: OK
+launch.json: OK
+diagnostics.sbatch: OK
+/insomnia001/home/pts2125/hpml/dust/runs/baseline-gpu-20261118-172822/seed-42/backprop/best.pt: OK

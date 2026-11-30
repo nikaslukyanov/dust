@@ -1,0 +1,380 @@
+{
+  "status": "pass",
+  "arithmetic_checks": 3359,
+  "source_files": 20,
+  "manifest_sha256": "fc18fc5d7016aeb46002ed767297022a3f4ac3f214dff13c44abd36f5963e5d3",
+  "result_sha256": "c3462452c140106da2ad5fdc717890b197b62476156b35fd0bbc37993a733fb1",
+  "model_state": {
+    "sha256": "6ac8a655d816624a37871b5c3b1ce7b0220c1a264fa39e3f431d51788ece6063",
+    "initialization": "checkpoint",
+    "model_seed": 42,
+    "checkpoint": {
+      "path": "/insomnia001/home/pts2125/hpml/dust/runs/baseline-gpu-20261118-172822/seed-42/backprop/best.pt",
+      "sha256": "cb38f3c9d6a05e572968cf263447d382e8206f2b9c82b76b955ca46de3416e1d"
+    },
+    "scope": "Model state dict in sorted key order with dtype and shape."
+  },
+  "populations": [
+    {
+      "population": 256,
+      "timing": {
+        "host_median_ms": 7957.240569172427,
+        "host_p10_ms": 7955.36569613032,
+        "host_p90_ms": 7958.523217914626,
+        "gpu_median_ms": 7957.27978515625,
+        "gpu_p10_ms": 7955.39697265625,
+        "gpu_p90_ms": 7958.54697265625
+      },
+      "per_layer_type": {
+        "head": {
+          "cosine": {
+            "mean": 0.7364891380496325,
+            "sample_sd": 0.003459229468467957,
+            "n": 3
+          }
+        },
+        "k": {
+          "cosine": {
+            "mean": -0.0009006330730596332,
+            "sample_sd": 0.005804370988793164,
+            "n": 3
+          }
+        },
+        "attn_out": {
+          "cosine": {
+            "mean": 0.2238051074804908,
+            "sample_sd": 0.008787104664955052,
+            "n": 3
+          }
+        },
+        "q": {
+          "cosine": {
+            "mean": 0.011983773971650562,
+            "sample_sd": 0.010977404534050376,
+            "n": 3
+          }
+        },
+        "v": {
+          "cosine": {
+            "mean": 0.0070126621618975295,
+            "sample_sd": 0.007008622379267562,
+            "n": 3
+          }
+        },
+        "mlp_in": {
+          "cosine": {
+            "mean": 0.10159845357887627,
+            "sample_sd": 0.006159464950922276,
+            "n": 3
+          }
+        },
+        "mlp_out": {
+          "cosine": {
+            "mean": 0.16570426953898387,
+            "sample_sd": 0.018341842750075173,
+            "n": 3
+          }
+        },
+        "gate": {
+          "cosine": {
+            "mean": 0.025146813513935627,
+            "sample_sd": 0.0491748341041445,
+            "n": 3
+          }
+        },
+        "embedding": {
+          "cosine": {
+            "mean": 0.14945435670124024,
+            "sample_sd": 0.00038756937430096326,
+            "n": 3
+          }
+        },
+        "ve": {
+          "cosine": {
+            "mean": 0.005916928876273278,
+            "sample_sd": 0.005511014832633806,
+            "n": 3
+          }
+        },
+        "mlp": {
+          "cosine": {
+            "mean": 0.13365136155893007,
+            "sample_sd": 0.006405094440047771,
+            "n": 3
+          }
+        }
+      }
+    },
+    {
+      "population": 1024,
+      "timing": {
+        "host_median_ms": 33361.56338802539,
+        "host_p10_ms": 33358.46822070889,
+        "host_p90_ms": 33362.455264804885,
+        "gpu_median_ms": 33361.35546875,
+        "gpu_p10_ms": 33358.26171875,
+        "gpu_p90_ms": 33362.25234375
+      },
+      "per_layer_type": {
+        "head": {
+          "cosine": {
+            "mean": 0.9099972949882276,
+            "sample_sd": 0.0008171752793652093,
+            "n": 3
+          }
+        },
+        "k": {
+          "cosine": {
+            "mean": 0.010759808578322325,
+            "sample_sd": 0.005426368193543441,
+            "n": 3
+          }
+        },
+        "attn_out": {
+          "cosine": {
+            "mean": 0.3841227621548644,
+            "sample_sd": 0.021829890178445364,
+            "n": 3
+          }
+        },
+        "q": {
+          "cosine": {
+            "mean": 0.05645409322322944,
+            "sample_sd": 0.003964297536744722,
+            "n": 3
+          }
+        },
+        "v": {
+          "cosine": {
+            "mean": 0.047385603051128954,
+            "sample_sd": 0.009585514745029281,
+            "n": 3
+          }
+        },
+        "mlp_in": {
+          "cosine": {
+            "mean": 0.22783169865606992,
+            "sample_sd": 0.002386456922498223,
+            "n": 3
+          }
+        },
+        "mlp_out": {
+          "cosine": {
+            "mean": 0.3285249505441515,
+            "sample_sd": 0.0025243998846610637,
+            "n": 3
+          }
+        },
+        "gate": {
+          "cosine": {
+            "mean": 0.04954991315621596,
+            "sample_sd": 0.06265430756387953,
+            "n": 3
+          }
+        },
+        "embedding": {
+          "cosine": {
+            "mean": 0.36905474319727494,
+            "sample_sd": 0.0017732584656622288,
+            "n": 3
+          }
+        },
+        "ve": {
+          "cosine": {
+            "mean": 0.0066123144681245576,
+            "sample_sd": 0.0036264856818249594,
+            "n": 3
+          }
+        },
+        "mlp": {
+          "cosine": {
+            "mean": 0.2781783246001107,
+            "sample_sd": 0.0024494369797265062,
+            "n": 3
+          }
+        }
+      }
+    },
+    {
+      "population": 4096,
+      "timing": {
+        "host_median_ms": 131754.15621395223,
+        "host_p10_ms": 131739.1109171789,
+        "host_p90_ms": 131758.80092266016,
+        "gpu_median_ms": 131753.109375,
+        "gpu_p10_ms": 131738.046875,
+        "gpu_p90_ms": 131757.771875
+      },
+      "per_layer_type": {
+        "head": {
+          "cosine": {
+            "mean": 0.9746806415562675,
+            "sample_sd": 0.0002733538293038065,
+            "n": 3
+          }
+        },
+        "k": {
+          "cosine": {
+            "mean": 0.03126100262082534,
+            "sample_sd": 0.0048498567480489835,
+            "n": 3
+          }
+        },
+        "attn_out": {
+          "cosine": {
+            "mean": 0.48439981122534087,
+            "sample_sd": 0.01005928713729342,
+            "n": 3
+          }
+        },
+        "q": {
+          "cosine": {
+            "mean": 0.1813764894989925,
+            "sample_sd": 0.005067218217616778,
+            "n": 3
+          }
+        },
+        "v": {
+          "cosine": {
+            "mean": 0.14451444178129094,
+            "sample_sd": 0.006090229072968895,
+            "n": 3
+          }
+        },
+        "mlp_in": {
+          "cosine": {
+            "mean": 0.35532922540761436,
+            "sample_sd": 0.003963627477906486,
+            "n": 3
+          }
+        },
+        "mlp_out": {
+          "cosine": {
+            "mean": 0.43996947805667286,
+            "sample_sd": 0.003672053673387276,
+            "n": 3
+          }
+        },
+        "gate": {
+          "cosine": {
+            "mean": 0.16210257498050545,
+            "sample_sd": 0.019867329163223507,
+            "n": 3
+          }
+        },
+        "embedding": {
+          "cosine": {
+            "mean": 0.6227007375876981,
+            "sample_sd": 0.0008491338941122551,
+            "n": 3
+          }
+        },
+        "ve": {
+          "cosine": {
+            "mean": 0.03310065805267415,
+            "sample_sd": 0.001119208954889964,
+            "n": 3
+          }
+        },
+        "mlp": {
+          "cosine": {
+            "mean": 0.3976493517321436,
+            "sample_sd": 0.0009764412090628807,
+            "n": 3
+          }
+        }
+      }
+    },
+    {
+      "population": 16384,
+      "timing": {
+        "host_median_ms": 523259.730048012,
+        "host_p10_ms": 523252.53954967484,
+        "host_p90_ms": 523389.5176352002,
+        "gpu_median_ms": 523254.71875,
+        "gpu_p10_ms": 523247.96875,
+        "gpu_p90_ms": 523384.91875
+      },
+      "per_layer_type": {
+        "head": {
+          "cosine": {
+            "mean": 0.993596486138949,
+            "sample_sd": 4.674611938692404e-05,
+            "n": 3
+          }
+        },
+        "k": {
+          "cosine": {
+            "mean": 0.10168641104882394,
+            "sample_sd": 0.005479681387764609,
+            "n": 3
+          }
+        },
+        "attn_out": {
+          "cosine": {
+            "mean": 0.5704155609951033,
+            "sample_sd": 0.009983466785926353,
+            "n": 3
+          }
+        },
+        "q": {
+          "cosine": {
+            "mean": 0.4053562444298264,
+            "sample_sd": 0.010682272766987988,
+            "n": 3
+          }
+        },
+        "v": {
+          "cosine": {
+            "mean": 0.3372473578897923,
+            "sample_sd": 0.00792630583649576,
+            "n": 3
+          }
+        },
+        "mlp_in": {
+          "cosine": {
+            "mean": 0.481737291025517,
+            "sample_sd": 0.001815444750899778,
+            "n": 3
+          }
+        },
+        "mlp_out": {
+          "cosine": {
+            "mean": 0.5477267695514637,
+            "sample_sd": 0.002670321375534732,
+            "n": 3
+          }
+        },
+        "gate": {
+          "cosine": {
+            "mean": 0.22882197029061027,
+            "sample_sd": 0.05552232303443857,
+            "n": 3
+          }
+        },
+        "embedding": {
+          "cosine": {
+            "mean": 0.8532856887872946,
+            "sample_sd": 5.923235425726695e-05,
+            "n": 3
+          }
+        },
+        "ve": {
+          "cosine": {
+            "mean": 0.10468906357332186,
+            "sample_sd": 0.0014078086885860428,
+            "n": 3
+          }
+        },
+        "mlp": {
+          "cosine": {
+            "mean": 0.5147320302884903,
+            "sample_sd": 0.0022027788883459904,
+            "n": 3
+          }
+        }
+      }
+    }
+  ],
+  "limits": "Checks archived input and source identities and saved scalar arithmetic. The archive lacks the raw gradient vectors and input tensors required to recompute empirical bias vectors or reference gradients for either ladder. The separate CUDA audit checks strict reference precision and restoration and no-grad/inference estimate equivalence for initialized K=256 with five masked targets."
+}

@@ -1,0 +1,9 @@
+{
+  "README.md": "903cad2b3c1cbfdd395e4e6195a3da0fdf56a3ae24d6e4ffe204fac035ee1aad",
+  "ab-tests.log": "80580155ee6a0b5ec2eb7ebc25af6bdee8343ec0bd593f70689438084fd0f01f",
+  "budget-invariants.log": "40fd50bd8a9179964d49c8d200b513e0f9511e30d70fe6fa699bf921dadd5254",
+  "legacy-resume.log": "a83369eea08011d173cadae56c54524d30df7c87202aae6333485cb491136036",
+  "process-recovery.log": "902b97312ed8e2b4f50fc40c072d61790f04857654a18ef038b33a26fd68b97b",
+  "verification.json": "d78ff102e4a8bc06bd3c63f6f70830bee3a44df471d82c142018b3f14745316d",
+  "verify_cpu_cli.py": "21ea9a88a97b05ba3b4cc82e18565aaeace2dc1df6639ab74e009ff36891a247"
+}

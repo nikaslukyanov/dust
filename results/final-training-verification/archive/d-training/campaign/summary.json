@@ -1,0 +1,3892 @@
+{
+  "matrix": "d-training",
+  "mode": "l40s",
+  "warmup_steps": 3,
+  "source": {
+    "commit": "1ac39b7e5390fb95c14bc2e0f1e85a7f218903ad",
+    "files": {
+      "dust.py": "9fe6417e4010a43a9186bba450b35ff5013efd2731e2abac5e157cd2c676ffe2",
+      "model.py": "96c83b63457035db87dd9bedba7935c0a15a0a0ed987a899e09d4a566ec35212",
+      "requirements.txt": "1dbe24f35ad8d47aeeff3b482d0fe2d5115cd1c879a153caf53caffb14830f98",
+      "scripts/ab_experiment.py": "58f9bb7a6ad3e212293dd517b2d76bf2fd4f3463a2fedf52960eef66daaab47b",
+      "scripts/ab_results.py": "379e4ab3e341b89319d274be2d39221b9206ec650171dd648460b7451b255098",
+      "scripts/campaign_matrix.py": "a66abb16d39d859aa6d6e9cd70523793c8c2ffb493917d136e503fb34c197321",
+      "scripts/check_baseline_results.py": "db5e58edeaa3e7ead1d9556640d540081100f0ba5f0f2001e8779a4ebb665dca",
+      "scripts/verify_data.py": "802d428d88cb763ecc99c34f67590b90ff85b4887b1fdac2d73bd28582e4b246",
+      "scripts/launch_ab.py": "f37dd1f8db37a3680ac94ec024acb76a737fc21fff8c044a2836fad3fec1845f",
+      "scripts/ab_gpu.sbatch": "8002334e59043d762fb366302be7901cce4f94cb75589b8c5d8f7be530257869",
+      "scripts/setup_baseline_gpu.sbatch": "3c93ccfbb99899e83c790f410b142ef26c3429e9a3d1758797a7f8db0ecbb6f4",
+      "scripts/optimizer_selection.py": "a8d04267ea27f40b213ab8357438648b71711d0ef53734f0d7e3c72a0c94cf40",
+      "new_implementation/accounting.py": "66b5acbb26719f70f9eb02bb19c228bf985e7b74d05a6099768db4f9f47acdbc",
+      "new_implementation/allocation.py": "02975b866bff7e1c2c20641d0d771be3aee2df89227ead5a213273bd76bef21a",
+      "new_implementation/checkpoint.py": "7a51f87a812b5e8f5eec39a225c08b03c4b0776d1752a491fb6a3bdb7e2ab66b",
+      "new_implementation/groups.py": "7ae9ca2f732edaef49f35b1ef552bb96ec1812a6d5be47c9c084ab7dd210487d",
+      "new_implementation/multiplexing.py": "d60a593ce79c534f5cf68078a37e800fe25123e01c2a2f61bcaf835d41fb17ee",
+      "new_implementation/run_metrics.py": "b31dcd6cea4206cf234f978d658b00d4376058e494185c9009e56da4789e25bd",
+      "new_implementation/toy.py": "52172035502fb7550341def02c0bd88e2c4658f4505af5a89f578f02ec9c0125",
+      "new_implementation/tracking.py": "be370755cb3f5bc60df294b370685c63d1ad8b9666bdf9c179177603b8e9875d"
+    }
+  },
+  "data": {
+    "manifest_sha256": "72ef758235245db94b56c3958dca85d1f3b81cdc623b3ed17c82199bdda2d215",
+    "tokenizer_sha256": "a15168ae52f4a1b1c80b270a5e18a2ce3e038b5e3772a1ad3982044602da0ae7",
+    "files": {
+      "train_1M.pt": "f9996e06a0a617c5acf25e3454ccfbbe550db89f1ab0d587fe7d48b7d38efd7d",
+      "val.pt": "8d123afe426b7789a47e7959a17f912ee58436941fa02e32bf4662373cf1e52c",
+      "test.pt": "cf7185682b3cae85d35024890f94fe6dd8192cad9122815a43fcccb6e61b9483"
+    }
+  },
+  "runtime": {
+    "device": "cuda:0",
+    "python": "3.11.5",
+    "torch": "2.10.0+cu128",
+    "system": "Linux",
+    "architecture": "x86_64",
+    "torch_threads": 8,
+    "gpu": "NVIDIA L40S",
+    "gpu_memory_bytes": 47803596800,
+    "compute_capability": [
+      8,
+      9
+    ],
+    "cuda": "12.8",
+    "matmul_precision": "high",
+    "autocast": "bfloat16",
+    "deterministic_algorithms": false,
+    "deterministic_warn_only": false,
+    "cuda_matmul_tf32": true,
+    "cudnn_deterministic": false,
+    "cudnn_benchmark": false,
+    "cublas_workspace_config": null
+  },
+  "seeds": [
+    {
+      "seed": 95,
+      "runtime": {
+        "device": "cuda:0",
+        "python": "3.11.5",
+        "torch": "2.10.0+cu128",
+        "system": "Linux",
+        "architecture": "x86_64",
+        "torch_threads": 8,
+        "gpu": "NVIDIA L40S",
+        "gpu_memory_bytes": 47803596800,
+        "compute_capability": [
+          8,
+          9
+        ],
+        "cuda": "12.8",
+        "matmul_precision": "high",
+        "autocast": "bfloat16",
+        "deterministic_algorithms": false,
+        "deterministic_warn_only": false,
+        "cuda_matmul_tf32": true,
+        "cudnn_deterministic": false,
+        "cudnn_benchmark": false,
+        "cublas_workspace_config": null
+      },
+      "order": [
+        "a-fixed",
+        "b-agreement",
+        "c-hadamard",
+        "d-hadamard-agreement"
+      ],
+      "cases": {
+        "a-fixed": {
+          "metrics": {
+            "best_val": 6.869389646193561,
+            "best_step": 16,
+            "test_at_best_val": 6.857397107517018,
+            "training_seconds": 117.81152714602649,
+            "draws": 25856,
+            "population": 256,
+            "analytic_needed_flops": 3834972272066560.0,
+            "analytic_executed_flops": 5081942743580672.0,
+            "allocation_seconds": 0.0,
+            "host_median_ms": 7358.93601202406,
+            "host_p10_ms": 7318.853960232809,
+            "host_p90_ms": 7372.7591779548675,
+            "gpu_median_ms": 7360.13134765625,
+            "gpu_p10_ms": 7320.0615234375,
+            "gpu_p90_ms": 7373.97578125,
+            "elapsed_seconds": 144.93726959591731
+          },
+          "allocation_history": [
+            {
+              "step": 1,
+              "writers": [
+                28,
+                24,
+                12,
+                8,
+                8,
+                8,
+                8,
+                8
+              ],
+              "hidden": [
+                28,
+                24,
+                12,
+                8,
+                8,
+                8,
+                8,
+                8
+              ],
+              "hubs": [
+                6,
+                6,
+                6,
+                4,
+                4,
+                4,
+                4,
+                4
+              ],
+              "embedding": 10,
+              "head": 1024,
+              "local": {
+                "q": 2,
+                "v": 20,
+                "gate": 6,
+                "k": 12,
+                "ve": 8
+              },
+              "nrep": 2
+            }
+          ],
+          "validation_checkpoints": [
+            {
+              "step": 0,
+              "val_loss": 8.318400439094095,
+              "flops_executed": 0.0
+            },
+            {
+              "step": 1,
+              "val_loss": 8.133727298063391,
+              "flops_executed": 317621421473792.0
+            },
+            {
+              "step": 2,
+              "val_loss": 7.794831640580121,
+              "flops_executed": 635242842947584.0
+            },
+            {
+              "step": 4,
+              "val_loss": 7.466553295359892,
+              "flops_executed": 1270485685895168.0
+            },
+            {
+              "step": 6,
+              "val_loss": 7.393517241758459,
+              "flops_executed": 1905728528842752.0
+            },
+            {
+              "step": 8,
+              "val_loss": 7.200370283687816,
+              "flops_executed": 2540971371790336.0
+            },
+            {
+              "step": 10,
+              "val_loss": 7.112768173217773,
+              "flops_executed": 3176214214737920.0
+            },
+            {
+              "step": 12,
+              "val_loss": 6.9919833575978,
+              "flops_executed": 3811457057685504.0
+            },
+            {
+              "step": 14,
+              "val_loss": 6.936786090626436,
+              "flops_executed": 4446699900633088.0
+            },
+            {
+              "step": 16,
+              "val_loss": 6.869389646193561,
+              "flops_executed": 5081942743580672.0
+            }
+          ]
+        },
+        "b-agreement": {
+          "metrics": {
+            "best_val": 6.892704234403722,
+            "best_step": 16,
+            "test_at_best_val": 6.879637465757482,
+            "training_seconds": 110.701687712688,
+            "draws": 25856,
+            "population": 256,
+            "analytic_needed_flops": 3559631985049600.0,
+            "analytic_executed_flops": 4719103906414592.0,
+            "allocation_seconds": 0.00514574907720089,
+            "host_median_ms": 6715.329293860123,
+            "host_p10_ms": 6675.03977403976,
+            "host_p90_ms": 6874.2657688912,
+            "gpu_median_ms": 6715.30712890625,
+            "gpu_p10_ms": 6674.9986328125,
+            "gpu_p90_ms": 6874.24111328125,
+            "elapsed_seconds": 136.85316510498524
+          },
+          "allocation_history": [
+            {
+              "step": 1,
+              "writers": [
+                28,
+                24,
+                12,
+                8,
+                8,
+                8,
+                8,
+                8
+              ],
+              "hidden": [
+                28,
+                24,
+                12,
+                8,
+                8,
+                8,
+                8,
+                8
+              ],
+              "hubs": [
+                6,
+                6,
+                6,
+                4,
+                4,
+                4,
+                4,
+                4
+              ],
+              "embedding": 10,
+              "head": 1024,
+              "local": {
+                "q": 2,
+                "v": 20,
+                "gate": 6,
+                "k": 12,
+                "ve": 8
+              },
+              "nrep": 2
+            },
+            {
+              "step": 5,
+              "writers": [
+                16,
+                14,
+                8,
+                6,
+                6,
+                6,
+                6,
+                6
+              ],
+              "hidden": [
+                16,
+                14,
+                8,
+                6,
+                6,
+                6,
+                6,
+                6
+              ],
+              "hubs": [
+                16,
+                12,
+                14,
+                14,
+                14,
+                12,
+                20,
+                12
+              ],
+              "embedding": 6,
+              "head": 1024,
+              "local": {
+                "q": 2,
+                "v": 20,
+                "gate": 6,
+                "k": 12,
+                "ve": 8
+              },
+              "nrep": 2
+            },
+            {
+              "step": 9,
+              "writers": [
+                10,
+                10,
+                6,
+                6,
+                6,
+                6,
+                6,
+                6
+              ],
+              "hidden": [
+                14,
+                10,
+                6,
+                4,
+                4,
+                4,
+                4,
+                4
+              ],
+              "hubs": [
+                20,
+                18,
+                18,
+                18,
+                18,
+                16,
+                20,
+                18
+              ],
+              "embedding": 4,
+              "head": 1024,
+              "local": {
+                "q": 2,
+                "v": 20,
+                "gate": 6,
+                "k": 12,
+                "ve": 8
+              },
+              "nrep": 2
+            },
+            {
+              "step": 13,
+              "writers": [
+                8,
+                8,
+                6,
+                6,
+                6,
+                6,
+                4,
+                4
+              ],
+              "hidden": [
+                14,
+                6,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4
+              ],
+              "hubs": [
+                22,
+                20,
+                20,
+                20,
+                20,
+                18,
+                20,
+                20
+              ],
+              "embedding": 4,
+              "head": 1024,
+              "local": {
+                "q": 2,
+                "v": 20,
+                "gate": 6,
+                "k": 12,
+                "ve": 8
+              },
+              "nrep": 2
+            }
+          ],
+          "validation_checkpoints": [
+            {
+              "step": 0,
+              "val_loss": 8.318400439094095,
+              "flops_executed": 0.0
+            },
+            {
+              "step": 1,
+              "val_loss": 8.133727298063391,
+              "flops_executed": 317621421473792.0
+            },
+            {
+              "step": 2,
+              "val_loss": 7.794831640580121,
+              "flops_executed": 635242842947584.0
+            },
+            {
+              "step": 4,
+              "val_loss": 7.466553295359892,
+              "flops_executed": 1270485685895168.0
+            },
+            {
+              "step": 6,
+              "val_loss": 7.397407784181483,
+              "flops_executed": 1854876116058112.0
+            },
+            {
+              "step": 8,
+              "val_loss": 7.208641529083252,
+              "flops_executed": 2439266546221056.0
+            },
+            {
+              "step": 10,
+              "val_loss": 7.112925669726203,
+              "flops_executed": 3010600275804160.0
+            },
+            {
+              "step": 12,
+              "val_loss": 7.004101921530331,
+              "flops_executed": 3581934005387264.0
+            },
+            {
+              "step": 14,
+              "val_loss": 6.918396164389217,
+              "flops_executed": 4150518955900928.0
+            },
+            {
+              "step": 16,
+              "val_loss": 6.892704234403722,
+              "flops_executed": 4719103906414592.0
+            }
+          ]
+        },
+        "c-hadamard": {
+          "metrics": {
+            "best_val": 6.892984418308034,
+            "best_step": 16,
+            "test_at_best_val": 6.883241457097671,
+            "training_seconds": 80.15100820083171,
+            "draws": 25856,
+            "population": 256,
+            "analytic_needed_flops": 2492257047412736.0,
+            "analytic_executed_flops": 3362306557739008.0,
+            "allocation_seconds": 0.0,
+            "host_median_ms": 5008.946717949584,
+            "host_p10_ms": 5002.553902799264,
+            "host_p90_ms": 5015.4990777838975,
+            "gpu_median_ms": 5010.1669921875,
+            "gpu_p10_ms": 5003.77939453125,
+            "gpu_p90_ms": 5016.71552734375,
+            "elapsed_seconds": 106.12004271405749
+          },
+          "allocation_history": [
+            {
+              "step": 1,
+              "writers": [
+                28,
+                24,
+                12,
+                8,
+                8,
+                8,
+                8,
+                8
+              ],
+              "hidden": [
+                28,
+                24,
+                12,
+                8,
+                8,
+                8,
+                8,
+                8
+              ],
+              "hubs": [
+                6,
+                6,
+                6,
+                4,
+                4,
+                4,
+                4,
+                4
+              ],
+              "embedding": 10,
+              "head": 1024,
+              "local": {
+                "q": 2,
+                "v": 20,
+                "gate": 6,
+                "k": 12,
+                "ve": 8
+              },
+              "nrep": 2
+            }
+          ],
+          "validation_checkpoints": [
+            {
+              "step": 0,
+              "val_loss": 8.318400439094095,
+              "flops_executed": 0.0
+            },
+            {
+              "step": 1,
+              "val_loss": 8.132146891425638,
+              "flops_executed": 210144159858688.0
+            },
+            {
+              "step": 2,
+              "val_loss": 7.778439858380486,
+              "flops_executed": 420288319717376.0
+            },
+            {
+              "step": 4,
+              "val_loss": 7.494382661931655,
+              "flops_executed": 840576639434752.0
+            },
+            {
+              "step": 6,
+              "val_loss": 7.491086875691133,
+              "flops_executed": 1260864959152128.0
+            },
+            {
+              "step": 8,
+              "val_loss": 7.175819593317368,
+              "flops_executed": 1681153278869504.0
+            },
+            {
+              "step": 10,
+              "val_loss": 7.17876916773179,
+              "flops_executed": 2101441598586880.0
+            },
+            {
+              "step": 12,
+              "val_loss": 7.098221161786248,
+              "flops_executed": 2521729918304256.0
+            },
+            {
+              "step": 14,
+              "val_loss": 7.086292042451746,
+              "flops_executed": 2942018238021632.0
+            },
+            {
+              "step": 16,
+              "val_loss": 6.892984418308034,
+              "flops_executed": 3362306557739008.0
+            }
+          ]
+        },
+        "d-hadamard-agreement": {
+          "metrics": {
+            "best_val": 6.909353228176341,
+            "best_step": 16,
+            "test_at_best_val": 6.897438273710363,
+            "training_seconds": 82.47432707669213,
+            "draws": 25856,
+            "population": 256,
+            "analytic_needed_flops": 2539126280683520.0,
+            "analytic_executed_flops": 3415083115872256.0,
+            "allocation_seconds": 0.004635261371731758,
+            "host_median_ms": 5161.374912131578,
+            "host_p10_ms": 5144.414887344465,
+            "host_p90_ms": 5236.128896707669,
+            "gpu_median_ms": 5161.3427734375,
+            "gpu_p10_ms": 5144.38271484375,
+            "gpu_p90_ms": 5236.09560546875,
+            "elapsed_seconds": 108.47288069897331
+          },
+          "allocation_history": [
+            {
+              "step": 1,
+              "writers": [
+                28,
+                24,
+                12,
+                8,
+                8,
+                8,
+                8,
+                8
+              ],
+              "hidden": [
+                28,
+                24,
+                12,
+                8,
+                8,
+                8,
+                8,
+                8
+              ],
+              "hubs": [
+                6,
+                6,
+                6,
+                4,
+                4,
+                4,
+                4,
+                4
+              ],
+              "embedding": 10,
+              "head": 1024,
+              "local": {
+                "q": 2,
+                "v": 20,
+                "gate": 6,
+                "k": 12,
+                "ve": 8
+              },
+              "nrep": 2
+            },
+            {
+              "step": 5,
+              "writers": [
+                20,
+                16,
+                12,
+                8,
+                8,
+                8,
+                8,
+                8
+              ],
+              "hidden": [
+                20,
+                16,
+                12,
+                8,
+                8,
+                8,
+                8,
+                8
+              ],
+              "hubs": [
+                10,
+                10,
+                10,
+                12,
+                8,
+                8,
+                8,
+                8
+              ],
+              "embedding": 6,
+              "head": 1024,
+              "local": {
+                "q": 2,
+                "v": 20,
+                "gate": 6,
+                "k": 12,
+                "ve": 8
+              },
+              "nrep": 2
+            },
+            {
+              "step": 9,
+              "writers": [
+                16,
+                12,
+                12,
+                8,
+                8,
+                8,
+                8,
+                8
+              ],
+              "hidden": [
+                16,
+                12,
+                12,
+                8,
+                8,
+                8,
+                8,
+                8
+              ],
+              "hubs": [
+                12,
+                12,
+                12,
+                14,
+                10,
+                10,
+                10,
+                12
+              ],
+              "embedding": 4,
+              "head": 1024,
+              "local": {
+                "q": 2,
+                "v": 20,
+                "gate": 6,
+                "k": 12,
+                "ve": 8
+              },
+              "nrep": 2
+            },
+            {
+              "step": 13,
+              "writers": [
+                12,
+                12,
+                8,
+                8,
+                8,
+                8,
+                8,
+                8
+              ],
+              "hidden": [
+                12,
+                12,
+                8,
+                8,
+                8,
+                8,
+                8,
+                8
+              ],
+              "hubs": [
+                14,
+                14,
+                14,
+                16,
+                12,
+                12,
+                12,
+                14
+              ],
+              "embedding": 4,
+              "head": 1024,
+              "local": {
+                "q": 2,
+                "v": 20,
+                "gate": 6,
+                "k": 12,
+                "ve": 8
+              },
+              "nrep": 2
+            }
+          ],
+          "validation_checkpoints": [
+            {
+              "step": 0,
+              "val_loss": 8.318400439094095,
+              "flops_executed": 0.0
+            },
+            {
+              "step": 1,
+              "val_loss": 8.132146891425638,
+              "flops_executed": 210144159858688.0
+            },
+            {
+              "step": 2,
+              "val_loss": 7.778439858380486,
+              "flops_executed": 420288319717376.0
+            },
+            {
+              "step": 4,
+              "val_loss": 7.494382661931655,
+              "flops_executed": 840576639434752.0
+            },
+            {
+              "step": 6,
+              "val_loss": 7.494115689221551,
+              "flops_executed": 1267187151011840.0
+            },
+            {
+              "step": 8,
+              "val_loss": 7.1732216722825,
+              "flops_executed": 1693797662588928.0
+            },
+            {
+              "step": 10,
+              "val_loss": 7.18067247727338,
+              "flops_executed": 2120820491026432.0
+            },
+            {
+              "step": 12,
+              "val_loss": 7.147774303660674,
+              "flops_executed": 2547843319463936.0
+            },
+            {
+              "step": 14,
+              "val_loss": 7.057824948254754,
+              "flops_executed": 2981463217668096.0
+            },
+            {
+              "step": 16,
+              "val_loss": 6.909353228176341,
+              "flops_executed": 3415083115872256.0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "seed": 96,
+      "runtime": {
+        "device": "cuda:0",
+        "python": "3.11.5",
+        "torch": "2.10.0+cu128",
+        "system": "Linux",
+        "architecture": "x86_64",
+        "torch_threads": 8,
+        "gpu": "NVIDIA L40S",
+        "gpu_memory_bytes": 47803596800,
+        "compute_capability": [
+          8,
+          9
+        ],
+        "cuda": "12.8",
+        "matmul_precision": "high",
+        "autocast": "bfloat16",
+        "deterministic_algorithms": false,
+        "deterministic_warn_only": false,
+        "cuda_matmul_tf32": true,
+        "cudnn_deterministic": false,
+        "cudnn_benchmark": false,
+        "cublas_workspace_config": null
+      },
+      "order": [
+        "b-agreement",
+        "c-hadamard",
+        "d-hadamard-agreement",
+        "a-fixed"
+      ],
+      "cases": {
+        "a-fixed": {
+          "metrics": {
+            "best_val": 6.839323745054357,
+            "best_step": 16,
+            "test_at_best_val": 6.824746131896973,
+            "training_seconds": 115.80168019770645,
+            "draws": 25856,
+            "population": 256,
+            "analytic_needed_flops": 3834972272066560.0,
+            "analytic_executed_flops": 5081942743580672.0,
+            "allocation_seconds": 0.0,
+            "host_median_ms": 7236.973896855488,
+            "host_p10_ms": 7234.261796902865,
+            "host_p90_ms": 7244.155781203881,
+            "gpu_median_ms": 7238.134765625,
+            "gpu_p10_ms": 7235.42822265625,
+            "gpu_p90_ms": 7245.31474609375,
+            "elapsed_seconds": 142.0616807739716
+          },
+          "allocation_history": [
+            {
+              "step": 1,
+              "writers": [
+                28,
+                24,
+                12,
+                8,
+                8,
+                8,
+                8,
+                8
+              ],
+              "hidden": [
+                28,
+                24,
+                12,
+                8,
+                8,
+                8,
+                8,
+                8
+              ],
+              "hubs": [
+                6,
+                6,
+                6,
+                4,
+                4,
+                4,
+                4,
+                4
+              ],
+              "embedding": 10,
+              "head": 1024,
+              "local": {
+                "q": 2,
+                "v": 20,
+                "gate": 6,
+                "k": 12,
+                "ve": 8
+              },
+              "nrep": 2
+            }
+          ],
+          "validation_checkpoints": [
+            {
+              "step": 0,
+              "val_loss": 8.316543915692497,
+              "flops_executed": 0.0
+            },
+            {
+              "step": 1,
+              "val_loss": 8.163451475255629,
+              "flops_executed": 317621421473792.0
+            },
+            {
+              "step": 2,
+              "val_loss": 7.856449015000287,
+              "flops_executed": 635242842947584.0
+            },
+            {
+              "step": 4,
+              "val_loss": 7.541440262514002,
+              "flops_executed": 1270485685895168.0
+            },
+            {
+              "step": 6,
+              "val_loss": 7.449864864349365,
+              "flops_executed": 1905728528842752.0
+            },
+            {
+              "step": 8,
+              "val_loss": 7.294766005347757,
+              "flops_executed": 2540971371790336.0
+            },
+            {
+              "step": 10,
+              "val_loss": 7.135436647078571,
+              "flops_executed": 3176214214737920.0
+            },
+            {
+              "step": 12,
+              "val_loss": 6.983211040496826,
+              "flops_executed": 3811457057685504.0
+            },
+            {
+              "step": 14,
+              "val_loss": 6.9610569336835075,
+              "flops_executed": 4446699900633088.0
+            },
+            {
+              "step": 16,
+              "val_loss": 6.839323745054357,
+              "flops_executed": 5081942743580672.0
+            }
+          ]
+        },
+        "b-agreement": {
+          "metrics": {
+            "best_val": 6.875989493201761,
+            "best_step": 16,
+            "test_at_best_val": 6.860541399787454,
+            "training_seconds": 109.78802826628089,
+            "draws": 25856,
+            "population": 256,
+            "analytic_needed_flops": 3581557457551360.0,
+            "analytic_executed_flops": 4747966086643712.0,
+            "allocation_seconds": 0.005469765048474073,
+            "host_median_ms": 6657.542426837608,
+            "host_p10_ms": 6571.419869083911,
+            "host_p90_ms": 6874.150201259181,
+            "gpu_median_ms": 6657.48583984375,
+            "gpu_p10_ms": 6571.36552734375,
+            "gpu_p90_ms": 6874.0982421875,
+            "elapsed_seconds": 136.7361160009168
+          },
+          "allocation_history": [
+            {
+              "step": 1,
+              "writers": [
+                28,
+                24,
+                12,
+                8,
+                8,
+                8,
+                8,
+                8
+              ],
+              "hidden": [
+                28,
+                24,
+                12,
+                8,
+                8,
+                8,
+                8,
+                8
+              ],
+              "hubs": [
+                6,
+                6,
+                6,
+                4,
+                4,
+                4,
+                4,
+                4
+              ],
+              "embedding": 10,
+              "head": 1024,
+              "local": {
+                "q": 2,
+                "v": 20,
+                "gate": 6,
+                "k": 12,
+                "ve": 8
+              },
+              "nrep": 2
+            },
+            {
+              "step": 5,
+              "writers": [
+                16,
+                14,
+                8,
+                6,
+                6,
+                6,
+                6,
+                6
+              ],
+              "hidden": [
+                16,
+                14,
+                8,
+                6,
+                6,
+                6,
+                6,
+                6
+              ],
+              "hubs": [
+                20,
+                12,
+                12,
+                16,
+                16,
+                12,
+                10,
+                14
+              ],
+              "embedding": 8,
+              "head": 1024,
+              "local": {
+                "q": 2,
+                "v": 20,
+                "gate": 6,
+                "k": 12,
+                "ve": 8
+              },
+              "nrep": 2
+            },
+            {
+              "step": 9,
+              "writers": [
+                10,
+                10,
+                6,
+                6,
+                6,
+                6,
+                6,
+                4
+              ],
+              "hidden": [
+                12,
+                8,
+                6,
+                4,
+                4,
+                4,
+                4,
+                4
+              ],
+              "hubs": [
+                22,
+                18,
+                18,
+                20,
+                20,
+                16,
+                16,
+                20
+              ],
+              "embedding": 6,
+              "head": 1024,
+              "local": {
+                "q": 2,
+                "v": 20,
+                "gate": 6,
+                "k": 12,
+                "ve": 8
+              },
+              "nrep": 2
+            },
+            {
+              "step": 13,
+              "writers": [
+                8,
+                8,
+                6,
+                4,
+                4,
+                4,
+                4,
+                4
+              ],
+              "hidden": [
+                12,
+                6,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4
+              ],
+              "hubs": [
+                24,
+                20,
+                20,
+                22,
+                20,
+                20,
+                20,
+                22
+              ],
+              "embedding": 4,
+              "head": 1024,
+              "local": {
+                "q": 2,
+                "v": 20,
+                "gate": 6,
+                "k": 12,
+                "ve": 8
+              },
+              "nrep": 2
+            }
+          ],
+          "validation_checkpoints": [
+            {
+              "step": 0,
+              "val_loss": 8.316543915692497,
+              "flops_executed": 0.0
+            },
+            {
+              "step": 1,
+              "val_loss": 8.163451475255629,
+              "flops_executed": 317621421473792.0
+            },
+            {
+              "step": 2,
+              "val_loss": 7.856449015000287,
+              "flops_executed": 635242842947584.0
+            },
+            {
+              "step": 4,
+              "val_loss": 7.541440262514002,
+              "flops_executed": 1270485685895168.0
+            },
+            {
+              "step": 6,
+              "val_loss": 7.447682577020982,
+              "flops_executed": 1867245621870592.0
+            },
+            {
+              "step": 8,
+              "val_loss": 7.288871372447295,
+              "flops_executed": 2464005557846016.0
+            },
+            {
+              "step": 10,
+              "val_loss": 7.143389870138729,
+              "flops_executed": 3039462456033280.0
+            },
+            {
+              "step": 12,
+              "val_loss": 7.006203427034266,
+              "flops_executed": 3614919354220544.0
+            },
+            {
+              "step": 14,
+              "val_loss": 6.959847927093506,
+              "flops_executed": 4181442720432128.0
+            },
+            {
+              "step": 16,
+              "val_loss": 6.875989493201761,
+              "flops_executed": 4747966086643712.0
+            }
+          ]
+        },
+        "c-hadamard": {
+          "metrics": {
+            "best_val": 7.008888160481172,
+            "best_step": 12,
+            "test_at_best_val": 6.998798370361328,
+            "training_seconds": 79.2626741649583,
+            "draws": 25856,
+            "population": 256,
+            "analytic_needed_flops": 2492257047412736.0,
+            "analytic_executed_flops": 3362306557739008.0,
+            "allocation_seconds": 0.0,
+            "host_median_ms": 4955.304530914873,
+            "host_p10_ms": 4947.306908480823,
+            "host_p90_ms": 4963.634102931246,
+            "gpu_median_ms": 4956.49609375,
+            "gpu_p10_ms": 4948.52080078125,
+            "gpu_p90_ms": 4964.83369140625,
+            "elapsed_seconds": 105.4323053250555
+          },
+          "allocation_history": [
+            {
+              "step": 1,
+              "writers": [
+                28,
+                24,
+                12,
+                8,
+                8,
+                8,
+                8,
+                8
+              ],
+              "hidden": [
+                28,
+                24,
+                12,
+                8,
+                8,
+                8,
+                8,
+                8
+              ],
+              "hubs": [
+                6,
+                6,
+                6,
+                4,
+                4,
+                4,
+                4,
+                4
+              ],
+              "embedding": 10,
+              "head": 1024,
+              "local": {
+                "q": 2,
+                "v": 20,
+                "gate": 6,
+                "k": 12,
+                "ve": 8
+              },
+              "nrep": 2
+            }
+          ],
+          "validation_checkpoints": [
+            {
+              "step": 0,
+              "val_loss": 8.316543915692497,
+              "flops_executed": 0.0
+            },
+            {
+              "step": 1,
+              "val_loss": 8.164759355432848,
+              "flops_executed": 210144159858688.0
+            },
+            {
+              "step": 2,
+              "val_loss": 7.840605399187873,
+              "flops_executed": 420288319717376.0
+            },
+            {
+              "step": 4,
+              "val_loss": 7.500653379103717,
+              "flops_executed": 840576639434752.0
+            },
+            {
+              "step": 6,
+              "val_loss": 7.458786768071792,
+              "flops_executed": 1260864959152128.0
+            },
+            {
+              "step": 8,
+              "val_loss": 7.189871030695298,
+              "flops_executed": 1681153278869504.0
+            },
+            {
+              "step": 10,
+              "val_loss": 7.095212515662698,
+              "flops_executed": 2101441598586880.0
+            },
+            {
+              "step": 12,
+              "val_loss": 7.008888160481172,
+              "flops_executed": 2521729918304256.0
+            },
+            {
+              "step": 14,
+              "val_loss": 7.063802578869988,
+              "flops_executed": 2942018238021632.0
+            },
+            {
+              "step": 16,
+              "val_loss": 7.027483238893397,
+              "flops_executed": 3362306557739008.0
+            }
+          ]
+        },
+        "d-hadamard-agreement": {
+          "metrics": {
+            "best_val": 7.062304076026468,
+            "best_step": 14,
+            "test_at_best_val": 7.053255389718449,
+            "training_seconds": 80.73654677323066,
+            "draws": 25856,
+            "population": 256,
+            "analytic_needed_flops": 2507647391629312.0,
+            "analytic_executed_flops": 3374126307737600.0,
+            "allocation_seconds": 0.0054066788870841265,
+            "host_median_ms": 5051.675325958058,
+            "host_p10_ms": 5036.324166180566,
+            "host_p90_ms": 5079.95705222711,
+            "gpu_median_ms": 5051.6474609375,
+            "gpu_p10_ms": 5036.2947265625,
+            "gpu_p90_ms": 5079.9150390625,
+            "elapsed_seconds": 106.92674650787376
+          },
+          "allocation_history": [
+            {
+              "step": 1,
+              "writers": [
+                28,
+                24,
+                12,
+                8,
+                8,
+                8,
+                8,
+                8
+              ],
+              "hidden": [
+                28,
+                24,
+                12,
+                8,
+                8,
+                8,
+                8,
+                8
+              ],
+              "hubs": [
+                6,
+                6,
+                6,
+                4,
+                4,
+                4,
+                4,
+                4
+              ],
+              "embedding": 10,
+              "head": 1024,
+              "local": {
+                "q": 2,
+                "v": 20,
+                "gate": 6,
+                "k": 12,
+                "ve": 8
+              },
+              "nrep": 2
+            },
+            {
+              "step": 5,
+              "writers": [
+                20,
+                16,
+                12,
+                8,
+                8,
+                8,
+                8,
+                8
+              ],
+              "hidden": [
+                20,
+                16,
+                12,
+                8,
+                8,
+                8,
+                8,
+                8
+              ],
+              "hubs": [
+                8,
+                8,
+                12,
+                12,
+                8,
+                8,
+                8,
+                10
+              ],
+              "embedding": 6,
+              "head": 1024,
+              "local": {
+                "q": 2,
+                "v": 20,
+                "gate": 6,
+                "k": 12,
+                "ve": 8
+              },
+              "nrep": 2
+            },
+            {
+              "step": 9,
+              "writers": [
+                16,
+                12,
+                12,
+                8,
+                8,
+                8,
+                8,
+                8
+              ],
+              "hidden": [
+                16,
+                12,
+                12,
+                8,
+                8,
+                8,
+                8,
+                8
+              ],
+              "hubs": [
+                10,
+                12,
+                12,
+                12,
+                10,
+                12,
+                12,
+                12
+              ],
+              "embedding": 4,
+              "head": 1024,
+              "local": {
+                "q": 2,
+                "v": 20,
+                "gate": 6,
+                "k": 12,
+                "ve": 8
+              },
+              "nrep": 2
+            },
+            {
+              "step": 13,
+              "writers": [
+                12,
+                12,
+                12,
+                8,
+                8,
+                8,
+                8,
+                8
+              ],
+              "hidden": [
+                12,
+                12,
+                12,
+                8,
+                8,
+                8,
+                8,
+                8
+              ],
+              "hubs": [
+                12,
+                12,
+                12,
+                14,
+                12,
+                12,
+                14,
+                12
+              ],
+              "embedding": 4,
+              "head": 1024,
+              "local": {
+                "q": 2,
+                "v": 20,
+                "gate": 6,
+                "k": 12,
+                "ve": 8
+              },
+              "nrep": 2
+            }
+          ],
+          "validation_checkpoints": [
+            {
+              "step": 0,
+              "val_loss": 8.316543915692497,
+              "flops_executed": 0.0
+            },
+            {
+              "step": 1,
+              "val_loss": 8.164759355432848,
+              "flops_executed": 210144159858688.0
+            },
+            {
+              "step": 2,
+              "val_loss": 7.840605399187873,
+              "flops_executed": 420288319717376.0
+            },
+            {
+              "step": 4,
+              "val_loss": 7.500653379103717,
+              "flops_executed": 840576639434752.0
+            },
+            {
+              "step": 6,
+              "val_loss": 7.460370708914364,
+              "flops_executed": 1261689592872960.0
+            },
+            {
+              "step": 8,
+              "val_loss": 7.19010841145235,
+              "flops_executed": 1682802546311168.0
+            },
+            {
+              "step": 10,
+              "val_loss": 7.099732903873219,
+              "flops_executed": 2104327816609792.0
+            },
+            {
+              "step": 12,
+              "val_loss": 7.094919709598317,
+              "flops_executed": 2525853086908416.0
+            },
+            {
+              "step": 14,
+              "val_loss": 7.062304076026468,
+              "flops_executed": 2949989697323008.0
+            },
+            {
+              "step": 16,
+              "val_loss": 7.083543749416576,
+              "flops_executed": 3374126307737600.0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "seed": 97,
+      "runtime": {
+        "device": "cuda:0",
+        "python": "3.11.5",
+        "torch": "2.10.0+cu128",
+        "system": "Linux",
+        "architecture": "x86_64",
+        "torch_threads": 8,
+        "gpu": "NVIDIA L40S",
+        "gpu_memory_bytes": 47803596800,
+        "compute_capability": [
+          8,
+          9
+        ],
+        "cuda": "12.8",
+        "matmul_precision": "high",
+        "autocast": "bfloat16",
+        "deterministic_algorithms": false,
+        "deterministic_warn_only": false,
+        "cuda_matmul_tf32": true,
+        "cudnn_deterministic": false,
+        "cudnn_benchmark": false,
+        "cublas_workspace_config": null
+      },
+      "order": [
+        "c-hadamard",
+        "d-hadamard-agreement",
+        "a-fixed",
+        "b-agreement"
+      ],
+      "cases": {
+        "a-fixed": {
+          "metrics": {
+            "best_val": 6.866614453932819,
+            "best_step": 16,
+            "test_at_best_val": 6.850139197181253,
+            "training_seconds": 115.58965519233607,
+            "draws": 25856,
+            "population": 256,
+            "analytic_needed_flops": 3834972272066560.0,
+            "analytic_executed_flops": 5081942743580672.0,
+            "allocation_seconds": 0.0,
+            "host_median_ms": 7227.73353708908,
+            "host_p10_ms": 7216.865588957444,
+            "host_p90_ms": 7234.732490265742,
+            "gpu_median_ms": 7228.90966796875,
+            "gpu_p10_ms": 7218.03701171875,
+            "gpu_p90_ms": 7235.91044921875,
+            "elapsed_seconds": 141.61167530110106
+          },
+          "allocation_history": [
+            {
+              "step": 1,
+              "writers": [
+                28,
+                24,
+                12,
+                8,
+                8,
+                8,
+                8,
+                8
+              ],
+              "hidden": [
+                28,
+                24,
+                12,
+                8,
+                8,
+                8,
+                8,
+                8
+              ],
+              "hubs": [
+                6,
+                6,
+                6,
+                4,
+                4,
+                4,
+                4,
+                4
+              ],
+              "embedding": 10,
+              "head": 1024,
+              "local": {
+                "q": 2,
+                "v": 20,
+                "gate": 6,
+                "k": 12,
+                "ve": 8
+              },
+              "nrep": 2
+            }
+          ],
+          "validation_checkpoints": [
+            {
+              "step": 0,
+              "val_loss": 8.318048925960765,
+              "flops_executed": 0.0
+            },
+            {
+              "step": 1,
+              "val_loss": 8.141907411463121,
+              "flops_executed": 317621421473792.0
+            },
+            {
+              "step": 2,
+              "val_loss": 7.809940282036276,
+              "flops_executed": 635242842947584.0
+            },
+            {
+              "step": 4,
+              "val_loss": 7.508906168096206,
+              "flops_executed": 1270485685895168.0
+            },
+            {
+              "step": 6,
+              "val_loss": 7.416516921099494,
+              "flops_executed": 1905728528842752.0
+            },
+            {
+              "step": 8,
+              "val_loss": 7.234402067521039,
+              "flops_executed": 2540971371790336.0
+            },
+            {
+              "step": 10,
+              "val_loss": 7.127814292907715,
+              "flops_executed": 3176214214737920.0
+            },
+            {
+              "step": 12,
+              "val_loss": 6.992008209228516,
+              "flops_executed": 3811457057685504.0
+            },
+            {
+              "step": 14,
+              "val_loss": 6.929408886853387,
+              "flops_executed": 4446699900633088.0
+            },
+            {
+              "step": 16,
+              "val_loss": 6.866614453932819,
+              "flops_executed": 5081942743580672.0
+            }
+          ]
+        },
+        "b-agreement": {
+          "metrics": {
+            "best_val": 6.8878991463605095,
+            "best_step": 16,
+            "test_at_best_val": 6.8710996683906105,
+            "training_seconds": 108.19408182427287,
+            "draws": 25856,
+            "population": 256,
+            "analytic_needed_flops": 3533719843373056.0,
+            "analytic_executed_flops": 4684744168046592.0,
+            "allocation_seconds": 0.004750189604237676,
+            "host_median_ms": 6534.253815887496,
+            "host_p10_ms": 6516.710313688964,
+            "host_p90_ms": 6708.02500853315,
+            "gpu_median_ms": 6534.1923828125,
+            "gpu_p10_ms": 6516.6482421875,
+            "gpu_p90_ms": 6707.96435546875,
+            "elapsed_seconds": 134.1409006321337
+          },
+          "allocation_history": [
+            {
+              "step": 1,
+              "writers": [
+                28,
+                24,
+                12,
+                8,
+                8,
+                8,
+                8,
+                8
+              ],
+              "hidden": [
+                28,
+                24,
+                12,
+                8,
+                8,
+                8,
+                8,
+                8
+              ],
+              "hubs": [
+                6,
+                6,
+                6,
+                4,
+                4,
+                4,
+                4,
+                4
+              ],
+              "embedding": 10,
+              "head": 1024,
+              "local": {
+                "q": 2,
+                "v": 20,
+                "gate": 6,
+                "k": 12,
+                "ve": 8
+              },
+              "nrep": 2
+            },
+            {
+              "step": 5,
+              "writers": [
+                16,
+                14,
+                8,
+                6,
+                6,
+                6,
+                6,
+                6
+              ],
+              "hidden": [
+                16,
+                14,
+                8,
+                6,
+                6,
+                6,
+                6,
+                6
+              ],
+              "hubs": [
+                14,
+                12,
+                12,
+                18,
+                12,
+                12,
+                20,
+                14
+              ],
+              "embedding": 6,
+              "head": 1024,
+              "local": {
+                "q": 2,
+                "v": 20,
+                "gate": 6,
+                "k": 12,
+                "ve": 8
+              },
+              "nrep": 2
+            },
+            {
+              "step": 9,
+              "writers": [
+                10,
+                10,
+                6,
+                6,
+                6,
+                6,
+                6,
+                6
+              ],
+              "hidden": [
+                12,
+                8,
+                6,
+                4,
+                4,
+                4,
+                4,
+                4
+              ],
+              "hubs": [
+                18,
+                18,
+                18,
+                22,
+                18,
+                18,
+                20,
+                18
+              ],
+              "embedding": 4,
+              "head": 1024,
+              "local": {
+                "q": 2,
+                "v": 20,
+                "gate": 6,
+                "k": 12,
+                "ve": 8
+              },
+              "nrep": 2
+            },
+            {
+              "step": 13,
+              "writers": [
+                8,
+                8,
+                6,
+                6,
+                6,
+                6,
+                4,
+                4
+              ],
+              "hidden": [
+                12,
+                6,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4
+              ],
+              "hubs": [
+                20,
+                20,
+                20,
+                22,
+                20,
+                20,
+                20,
+                20
+              ],
+              "embedding": 4,
+              "head": 1024,
+              "local": {
+                "q": 2,
+                "v": 20,
+                "gate": 6,
+                "k": 12,
+                "ve": 8
+              },
+              "nrep": 2
+            }
+          ],
+          "validation_checkpoints": [
+            {
+              "step": 0,
+              "val_loss": 8.318048925960765,
+              "flops_executed": 0.0
+            },
+            {
+              "step": 1,
+              "val_loss": 8.141907411463121,
+              "flops_executed": 317621421473792.0
+            },
+            {
+              "step": 2,
+              "val_loss": 7.809940282036276,
+              "flops_executed": 635242842947584.0
+            },
+            {
+              "step": 4,
+              "val_loss": 7.508906168096206,
+              "flops_executed": 1270485685895168.0
+            },
+            {
+              "step": 6,
+              "val_loss": 7.422148648430319,
+              "flops_executed": 1850065752686592.0
+            },
+            {
+              "step": 8,
+              "val_loss": 7.236838256611543,
+              "flops_executed": 2429645819478016.0
+            },
+            {
+              "step": 10,
+              "val_loss": 7.142012624179616,
+              "flops_executed": 2994107601387520.0
+            },
+            {
+              "step": 12,
+              "val_loss": 6.999729408937342,
+              "flops_executed": 3558569383297024.0
+            },
+            {
+              "step": 14,
+              "val_loss": 6.926687380846809,
+              "flops_executed": 4121656775671808.0
+            },
+            {
+              "step": 16,
+              "val_loss": 6.8878991463605095,
+              "flops_executed": 4684744168046592.0
+            }
+          ]
+        },
+        "c-hadamard": {
+          "metrics": {
+            "best_val": 6.930593855240765,
+            "best_step": 16,
+            "test_at_best_val": 6.915736394770005,
+            "training_seconds": 79.34453589795157,
+            "draws": 25856,
+            "population": 256,
+            "analytic_needed_flops": 2492257047412736.0,
+            "analytic_executed_flops": 3362306557739008.0,
+            "allocation_seconds": 0.0,
+            "host_median_ms": 4942.526997998357,
+            "host_p10_ms": 4912.504553003237,
+            "host_p90_ms": 4956.347851129249,
+            "gpu_median_ms": 4943.74169921875,
+            "gpu_p10_ms": 4913.71708984375,
+            "gpu_p90_ms": 4957.56376953125,
+            "elapsed_seconds": 106.23202682100236
+          },
+          "allocation_history": [
+            {
+              "step": 1,
+              "writers": [
+                28,
+                24,
+                12,
+                8,
+                8,
+                8,
+                8,
+                8
+              ],
+              "hidden": [
+                28,
+                24,
+                12,
+                8,
+                8,
+                8,
+                8,
+                8
+              ],
+              "hubs": [
+                6,
+                6,
+                6,
+                4,
+                4,
+                4,
+                4,
+                4
+              ],
+              "embedding": 10,
+              "head": 1024,
+              "local": {
+                "q": 2,
+                "v": 20,
+                "gate": 6,
+                "k": 12,
+                "ve": 8
+              },
+              "nrep": 2
+            }
+          ],
+          "validation_checkpoints": [
+            {
+              "step": 0,
+              "val_loss": 8.318048925960765,
+              "flops_executed": 0.0
+            },
+            {
+              "step": 1,
+              "val_loss": 8.139736792620491,
+              "flops_executed": 210144159858688.0
+            },
+            {
+              "step": 2,
+              "val_loss": 7.791337209589341,
+              "flops_executed": 420288319717376.0
+            },
+            {
+              "step": 4,
+              "val_loss": 7.479661156149471,
+              "flops_executed": 840576639434752.0
+            },
+            {
+              "step": 6,
+              "val_loss": 7.465215823229621,
+              "flops_executed": 1260864959152128.0
+            },
+            {
+              "step": 8,
+              "val_loss": 7.186549102558809,
+              "flops_executed": 1681153278869504.0
+            },
+            {
+              "step": 10,
+              "val_loss": 7.096863858840045,
+              "flops_executed": 2101441598586880.0
+            },
+            {
+              "step": 12,
+              "val_loss": 7.053711049696979,
+              "flops_executed": 2521729918304256.0
+            },
+            {
+              "step": 14,
+              "val_loss": 7.011608937207391,
+              "flops_executed": 2942018238021632.0
+            },
+            {
+              "step": 16,
+              "val_loss": 6.930593855240765,
+              "flops_executed": 3362306557739008.0
+            }
+          ]
+        },
+        "d-hadamard-agreement": {
+          "metrics": {
+            "best_val": 7.03726656296674,
+            "best_step": 12,
+            "test_at_best_val": 7.02546111275168,
+            "training_seconds": 80.87805529823527,
+            "draws": 25856,
+            "population": 256,
+            "analytic_needed_flops": 2515826687082496.0,
+            "analytic_executed_flops": 3385121424015360.0,
+            "allocation_seconds": 0.005349337821826339,
+            "host_median_ms": 5068.842277862132,
+            "host_p10_ms": 5058.6116125341505,
+            "host_p90_ms": 5082.99154243432,
+            "gpu_median_ms": 5068.80615234375,
+            "gpu_p10_ms": 5058.58076171875,
+            "gpu_p90_ms": 5082.96845703125,
+            "elapsed_seconds": 106.89357374189422
+          },
+          "allocation_history": [
+            {
+              "step": 1,
+              "writers": [
+                28,
+                24,
+                12,
+                8,
+                8,
+                8,
+                8,
+                8
+              ],
+              "hidden": [
+                28,
+                24,
+                12,
+                8,
+                8,
+                8,
+                8,
+                8
+              ],
+              "hubs": [
+                6,
+                6,
+                6,
+                4,
+                4,
+                4,
+                4,
+                4
+              ],
+              "embedding": 10,
+              "head": 1024,
+              "local": {
+                "q": 2,
+                "v": 20,
+                "gate": 6,
+                "k": 12,
+                "ve": 8
+              },
+              "nrep": 2
+            },
+            {
+              "step": 5,
+              "writers": [
+                20,
+                16,
+                12,
+                8,
+                8,
+                8,
+                8,
+                8
+              ],
+              "hidden": [
+                20,
+                16,
+                12,
+                8,
+                8,
+                8,
+                8,
+                8
+              ],
+              "hubs": [
+                10,
+                10,
+                8,
+                10,
+                10,
+                10,
+                8,
+                8
+              ],
+              "embedding": 6,
+              "head": 1024,
+              "local": {
+                "q": 2,
+                "v": 20,
+                "gate": 6,
+                "k": 12,
+                "ve": 8
+              },
+              "nrep": 2
+            },
+            {
+              "step": 9,
+              "writers": [
+                16,
+                12,
+                12,
+                8,
+                8,
+                8,
+                8,
+                8
+              ],
+              "hidden": [
+                16,
+                12,
+                12,
+                8,
+                8,
+                8,
+                8,
+                8
+              ],
+              "hubs": [
+                10,
+                14,
+                10,
+                12,
+                12,
+                12,
+                10,
+                12
+              ],
+              "embedding": 4,
+              "head": 1024,
+              "local": {
+                "q": 2,
+                "v": 20,
+                "gate": 6,
+                "k": 12,
+                "ve": 8
+              },
+              "nrep": 2
+            },
+            {
+              "step": 13,
+              "writers": [
+                12,
+                12,
+                12,
+                8,
+                8,
+                8,
+                8,
+                8
+              ],
+              "hidden": [
+                12,
+                12,
+                12,
+                8,
+                8,
+                8,
+                8,
+                8
+              ],
+              "hubs": [
+                12,
+                14,
+                10,
+                14,
+                12,
+                12,
+                14,
+                12
+              ],
+              "embedding": 4,
+              "head": 1024,
+              "local": {
+                "q": 2,
+                "v": 20,
+                "gate": 6,
+                "k": 12,
+                "ve": 8
+              },
+              "nrep": 2
+            }
+          ],
+          "validation_checkpoints": [
+            {
+              "step": 0,
+              "val_loss": 8.318048925960765,
+              "flops_executed": 0.0
+            },
+            {
+              "step": 1,
+              "val_loss": 8.139736792620491,
+              "flops_executed": 210144159858688.0
+            },
+            {
+              "step": 2,
+              "val_loss": 7.791337209589341,
+              "flops_executed": 420288319717376.0
+            },
+            {
+              "step": 4,
+              "val_loss": 7.479661156149471,
+              "flops_executed": 840576639434752.0
+            },
+            {
+              "step": 6,
+              "val_loss": 7.466413497924805,
+              "flops_executed": 1264438371942400.0
+            },
+            {
+              "step": 8,
+              "val_loss": 7.1856058625613946,
+              "flops_executed": 1688300104450048.0
+            },
+            {
+              "step": 10,
+              "val_loss": 7.125406854292926,
+              "flops_executed": 2111886959050752.0
+            },
+            {
+              "step": 12,
+              "val_loss": 7.03726656296674,
+              "flops_executed": 2535473813651456.0
+            },
+            {
+              "step": 14,
+              "val_loss": 7.092950344085693,
+              "flops_executed": 2960297618833408.0
+            },
+            {
+              "step": 16,
+              "val_loss": 7.330563180586871,
+              "flops_executed": 3385121424015360.0
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "cases": {
+    "a-fixed": {
+      "best_val": {
+        "n": 3,
+        "mean": 6.8584426150602456,
+        "sample_std": 0.01661546917025112,
+        "minimum": 6.839323745054357,
+        "maximum": 6.869389646193561
+      },
+      "best_step": {
+        "n": 3,
+        "mean": 16,
+        "sample_std": 0.0,
+        "minimum": 16,
+        "maximum": 16
+      },
+      "test_at_best_val": {
+        "n": 3,
+        "mean": 6.844094145531748,
+        "sample_std": 0.017144344237068083,
+        "minimum": 6.824746131896973,
+        "maximum": 6.857397107517018
+      },
+      "training_seconds": {
+        "n": 3,
+        "mean": 116.40095417868967,
+        "sample_std": 1.2261833969115858,
+        "minimum": 115.58965519233607,
+        "maximum": 117.81152714602649
+      },
+      "draws": {
+        "n": 3,
+        "mean": 25856,
+        "sample_std": 0.0,
+        "minimum": 25856,
+        "maximum": 25856
+      },
+      "population": {
+        "n": 3,
+        "mean": 256,
+        "sample_std": 0.0,
+        "minimum": 256,
+        "maximum": 256
+      },
+      "analytic_needed_flops": {
+        "n": 3,
+        "mean": 3834972272066560.0,
+        "sample_std": 0.0,
+        "minimum": 3834972272066560.0,
+        "maximum": 3834972272066560.0
+      },
+      "analytic_executed_flops": {
+        "n": 3,
+        "mean": 5081942743580672.0,
+        "sample_std": 0.0,
+        "minimum": 5081942743580672.0,
+        "maximum": 5081942743580672.0
+      },
+      "allocation_seconds": {
+        "n": 3,
+        "mean": 0.0,
+        "sample_std": 0.0,
+        "minimum": 0.0,
+        "maximum": 0.0
+      },
+      "host_median_ms": {
+        "n": 3,
+        "mean": 7274.547815322876,
+        "sample_std": 73.22821771019316,
+        "minimum": 7227.73353708908,
+        "maximum": 7358.93601202406
+      },
+      "host_p10_ms": {
+        "n": 3,
+        "mean": 7256.660448697706,
+        "sample_std": 54.558974243659854,
+        "minimum": 7216.865588957444,
+        "maximum": 7318.853960232809
+      },
+      "host_p90_ms": {
+        "n": 3,
+        "mean": 7283.882483141497,
+        "sample_std": 77.11355110314905,
+        "minimum": 7234.732490265742,
+        "maximum": 7372.7591779548675
+      },
+      "gpu_median_ms": {
+        "n": 3,
+        "mean": 7275.725260416667,
+        "sample_std": 73.24319954107652,
+        "minimum": 7228.90966796875,
+        "maximum": 7360.13134765625
+      },
+      "gpu_p10_ms": {
+        "n": 3,
+        "mean": 7257.842252604167,
+        "sample_std": 54.58059913322593,
+        "minimum": 7218.03701171875,
+        "maximum": 7320.0615234375
+      },
+      "gpu_p90_ms": {
+        "n": 3,
+        "mean": 7285.0669921875,
+        "sample_std": 77.14071414855067,
+        "minimum": 7235.91044921875,
+        "maximum": 7373.97578125
+      },
+      "elapsed_seconds": {
+        "n": 3,
+        "mean": 142.87020855699666,
+        "sample_std": 1.8042123587236527,
+        "minimum": 141.61167530110106,
+        "maximum": 144.93726959591731
+      }
+    },
+    "b-agreement": {
+      "best_val": {
+        "n": 3,
+        "mean": 6.8855309579886645,
+        "sample_std": 0.00860534023066749,
+        "minimum": 6.875989493201761,
+        "maximum": 6.892704234403722
+      },
+      "best_step": {
+        "n": 3,
+        "mean": 16,
+        "sample_std": 0.0,
+        "minimum": 16,
+        "maximum": 16
+      },
+      "test_at_best_val": {
+        "n": 3,
+        "mean": 6.870426177978516,
+        "sample_std": 0.009565831165366764,
+        "minimum": 6.860541399787454,
+        "maximum": 6.879637465757482
+      },
+      "training_seconds": {
+        "n": 3,
+        "mean": 109.56126593441392,
+        "sample_std": 1.269089314929751,
+        "minimum": 108.19408182427287,
+        "maximum": 110.701687712688
+      },
+      "draws": {
+        "n": 3,
+        "mean": 25856,
+        "sample_std": 0.0,
+        "minimum": 25856,
+        "maximum": 25856
+      },
+      "population": {
+        "n": 3,
+        "mean": 256,
+        "sample_std": 0.0,
+        "minimum": 256,
+        "maximum": 256
+      },
+      "analytic_needed_flops": {
+        "n": 3,
+        "mean": 3558303095324672.0,
+        "sample_std": 23946477684491.145,
+        "minimum": 3533719843373056.0,
+        "maximum": 3581557457551360.0
+      },
+      "analytic_executed_flops": {
+        "n": 3,
+        "mean": 4717271387034965.0,
+        "sample_std": 31650771605645.688,
+        "minimum": 4684744168046592.0,
+        "maximum": 4747966086643712.0
+      },
+      "allocation_seconds": {
+        "n": 3,
+        "mean": 0.005121901243304213,
+        "sample_std": 0.0003603799999627822,
+        "minimum": 0.004750189604237676,
+        "maximum": 0.005469765048474073
+      },
+      "host_median_ms": {
+        "n": 3,
+        "mean": 6635.708512195076,
+        "sample_std": 92.4911998636457,
+        "minimum": 6534.253815887496,
+        "maximum": 6715.329293860123
+      },
+      "host_p10_ms": {
+        "n": 3,
+        "mean": 6587.723318937545,
+        "sample_std": 80.41396869693152,
+        "minimum": 6516.710313688964,
+        "maximum": 6675.03977403976
+      },
+      "host_p90_ms": {
+        "n": 3,
+        "mean": 6818.813659561177,
+        "sample_std": 95.94580364157088,
+        "minimum": 6708.02500853315,
+        "maximum": 6874.2657688912
+      },
+      "gpu_median_ms": {
+        "n": 3,
+        "mean": 6635.661783854167,
+        "sample_std": 92.50867460961828,
+        "minimum": 6534.1923828125,
+        "maximum": 6715.30712890625
+      },
+      "gpu_p10_ms": {
+        "n": 3,
+        "mean": 6587.670800781249,
+        "sample_std": 80.42454854816556,
+        "minimum": 6516.6482421875,
+        "maximum": 6674.9986328125
+      },
+      "gpu_p90_ms": {
+        "n": 3,
+        "mean": 6818.767903645833,
+        "sample_std": 95.95871414056556,
+        "minimum": 6707.96435546875,
+        "maximum": 6874.24111328125
+      },
+      "elapsed_seconds": {
+        "n": 3,
+        "mean": 135.91006057934524,
+        "sample_std": 1.533254809972553,
+        "minimum": 134.1409006321337,
+        "maximum": 136.85316510498524
+      }
+    },
+    "c-hadamard": {
+      "best_val": {
+        "n": 3,
+        "mean": 6.94415547800999,
+        "sample_std": 0.05913000567846587,
+        "minimum": 6.892984418308034,
+        "maximum": 7.008888160481172
+      },
+      "best_step": {
+        "n": 3,
+        "mean": 14.666666666666666,
+        "sample_std": 2.309401076758503,
+        "minimum": 12,
+        "maximum": 16
+      },
+      "test_at_best_val": {
+        "n": 3,
+        "mean": 6.932592074076335,
+        "sample_std": 0.05959392162305212,
+        "minimum": 6.883241457097671,
+        "maximum": 6.998798370361328
+      },
+      "training_seconds": {
+        "n": 3,
+        "mean": 79.58607275458053,
+        "sample_std": 0.49095761492763673,
+        "minimum": 79.2626741649583,
+        "maximum": 80.15100820083171
+      },
+      "draws": {
+        "n": 3,
+        "mean": 25856,
+        "sample_std": 0.0,
+        "minimum": 25856,
+        "maximum": 25856
+      },
+      "population": {
+        "n": 3,
+        "mean": 256,
+        "sample_std": 0.0,
+        "minimum": 256,
+        "maximum": 256
+      },
+      "analytic_needed_flops": {
+        "n": 3,
+        "mean": 2492257047412736.0,
+        "sample_std": 0.0,
+        "minimum": 2492257047412736.0,
+        "maximum": 2492257047412736.0
+      },
+      "analytic_executed_flops": {
+        "n": 3,
+        "mean": 3362306557739008.0,
+        "sample_std": 0.0,
+        "minimum": 3362306557739008.0,
+        "maximum": 3362306557739008.0
+      },
+      "allocation_seconds": {
+        "n": 3,
+        "mean": 0.0,
+        "sample_std": 0.0,
+        "minimum": 0.0,
+        "maximum": 0.0
+      },
+      "host_median_ms": {
+        "n": 3,
+        "mean": 4968.926082287605,
+        "sample_std": 35.24279778834028,
+        "minimum": 4942.526997998357,
+        "maximum": 5008.946717949584
+      },
+      "host_p10_ms": {
+        "n": 3,
+        "mean": 4954.121788094441,
+        "sample_std": 45.40983690548651,
+        "minimum": 4912.504553003237,
+        "maximum": 5002.553902799264
+      },
+      "host_p90_ms": {
+        "n": 3,
+        "mean": 4978.493677281464,
+        "sample_std": 32.254024804505406,
+        "minimum": 4956.347851129249,
+        "maximum": 5015.4990777838975
+      },
+      "gpu_median_ms": {
+        "n": 3,
+        "mean": 4970.134928385417,
+        "sample_std": 35.25043608461104,
+        "minimum": 4943.74169921875,
+        "maximum": 5010.1669921875
+      },
+      "gpu_p10_ms": {
+        "n": 3,
+        "mean": 4955.339095052083,
+        "sample_std": 45.416643799148915,
+        "minimum": 4913.71708984375,
+        "maximum": 5003.77939453125
+      },
+      "gpu_p90_ms": {
+        "n": 3,
+        "mean": 4979.704329427083,
+        "sample_std": 32.25809230932855,
+        "minimum": 4957.56376953125,
+        "maximum": 5016.71552734375
+      },
+      "elapsed_seconds": {
+        "n": 3,
+        "mean": 105.92812495337178,
+        "sample_std": 0.43302764105751596,
+        "minimum": 105.4323053250555,
+        "maximum": 106.23202682100236
+      }
+    },
+    "d-hadamard-agreement": {
+      "best_val": {
+        "n": 3,
+        "mean": 7.00297462238985,
+        "sample_std": 0.08203927934785185,
+        "minimum": 6.909353228176341,
+        "maximum": 7.062304076026468
+      },
+      "best_step": {
+        "n": 3,
+        "mean": 14,
+        "sample_std": 2.0,
+        "minimum": 12,
+        "maximum": 16
+      },
+      "test_at_best_val": {
+        "n": 3,
+        "mean": 6.992051592060164,
+        "sample_std": 0.08310770400448407,
+        "minimum": 6.897438273710363,
+        "maximum": 7.053255389718449
+      },
+      "training_seconds": {
+        "n": 3,
+        "mean": 81.36297638271935,
+        "sample_std": 0.9650551483762895,
+        "minimum": 80.73654677323066,
+        "maximum": 82.47432707669213
+      },
+      "draws": {
+        "n": 3,
+        "mean": 25856,
+        "sample_std": 0.0,
+        "minimum": 25856,
+        "maximum": 25856
+      },
+      "population": {
+        "n": 3,
+        "mean": 256,
+        "sample_std": 0.0,
+        "minimum": 256,
+        "maximum": 256
+      },
+      "analytic_needed_flops": {
+        "n": 3,
+        "mean": 2520866786465109.5,
+        "sample_std": 16333464585376.506,
+        "minimum": 2507647391629312.0,
+        "maximum": 2539126280683520.0
+      },
+      "analytic_executed_flops": {
+        "n": 3,
+        "mean": 3391443615875072.0,
+        "sample_std": 21197703073163.668,
+        "minimum": 3374126307737600.0,
+        "maximum": 3415083115872256.0
+      },
+      "allocation_seconds": {
+        "n": 3,
+        "mean": 0.005130426026880741,
+        "sample_std": 0.00042978253364094835,
+        "minimum": 0.004635261371731758,
+        "maximum": 0.0054066788870841265
+      },
+      "host_median_ms": {
+        "n": 3,
+        "mean": 5093.964171983923,
+        "sample_std": 59.00705021317548,
+        "minimum": 5051.675325958058,
+        "maximum": 5161.374912131578
+      },
+      "host_p10_ms": {
+        "n": 3,
+        "mean": 5079.78355535306,
+        "sample_std": 57.07091529385452,
+        "minimum": 5036.324166180566,
+        "maximum": 5144.414887344465
+      },
+      "host_p90_ms": {
+        "n": 3,
+        "mean": 5133.025830456366,
+        "sample_std": 89.30276443380579,
+        "minimum": 5079.95705222711,
+        "maximum": 5236.128896707669
+      },
+      "gpu_median_ms": {
+        "n": 3,
+        "mean": 5093.93212890625,
+        "sample_std": 59.006367620644454,
+        "minimum": 5051.6474609375,
+        "maximum": 5161.3427734375
+      },
+      "gpu_p10_ms": {
+        "n": 3,
+        "mean": 5079.752734375,
+        "sample_std": 57.06962959656988,
+        "minimum": 5036.2947265625,
+        "maximum": 5144.38271484375
+      },
+      "gpu_p90_ms": {
+        "n": 3,
+        "mean": 5132.993033854167,
+        "sample_std": 89.30249742016296,
+        "minimum": 5079.9150390625,
+        "maximum": 5236.09560546875
+      },
+      "elapsed_seconds": {
+        "n": 3,
+        "mean": 107.43106698291376,
+        "sample_std": 0.9023895901039866,
+        "minimum": 106.89357374189422,
+        "maximum": 108.47288069897331
+      }
+    }
+  },
+  "comparisons": [
+    {
+      "case": "b-agreement",
+      "control": "a-fixed",
+      "match": "identical-start",
+      "seeds": [
+        {
+          "seed": 95,
+          "delta": {
+            "best_val": 0.023314588210161524,
+            "test_at_best_val": 0.022240358240463998,
+            "training_seconds": -7.109839433338493,
+            "draws": 0,
+            "population": 0,
+            "analytic_needed_flops": -275340287016960.0,
+            "analytic_executed_flops": -362838837166080.0,
+            "allocation_seconds": 0.00514574907720089,
+            "host_median_ms": -643.6067181639373,
+            "host_p10_ms": -643.814186193049,
+            "host_p90_ms": -498.49340906366706,
+            "gpu_median_ms": -644.82421875,
+            "gpu_p10_ms": -645.0628906250004,
+            "gpu_p90_ms": -499.7346679687498,
+            "elapsed_seconds": -8.084104490932077
+          },
+          "reduction_percent": {
+            "training_seconds": 6.034926806886986,
+            "analytic_needed_flops": 7.179720412126656,
+            "analytic_executed_flops": 7.13976633491995,
+            "host_median_ms": 8.745920838451681,
+            "host_p10_ms": 8.796652996373899,
+            "host_p90_ms": 6.761287016592132,
+            "gpu_median_ms": 8.76104227345531,
+            "gpu_p10_ms": 8.812260505729718,
+            "gpu_p90_ms": 6.777004465344705
+          }
+        },
+        {
+          "seed": 96,
+          "delta": {
+            "best_val": 0.036665748147403754,
+            "test_at_best_val": 0.0357952678904816,
+            "training_seconds": -6.0136519314255565,
+            "draws": 0,
+            "population": 0,
+            "analytic_needed_flops": -253414814515200.0,
+            "analytic_executed_flops": -333976656936960.0,
+            "allocation_seconds": 0.005469765048474073,
+            "host_median_ms": -579.4314700178802,
+            "host_p10_ms": -662.841927818954,
+            "host_p90_ms": -370.0055799447,
+            "gpu_median_ms": -580.64892578125,
+            "gpu_p10_ms": -664.0626953125002,
+            "gpu_p90_ms": -371.2165039062502,
+            "elapsed_seconds": -5.3255647730547935
+          },
+          "reduction_percent": {
+            "training_seconds": 5.193061034311885,
+            "analytic_needed_flops": 6.60799600458758,
+            "analytic_executed_flops": 6.571830376460408,
+            "host_median_ms": 8.006543595101911,
+            "host_p10_ms": 9.162537193535492,
+            "host_p90_ms": 5.107642506870691,
+            "gpu_median_ms": 8.022079507815183,
+            "gpu_p10_ms": 9.177932181444703,
+            "gpu_p90_ms": 5.123538685553841
+          }
+        },
+        {
+          "seed": 97,
+          "delta": {
+            "best_val": 0.02128469242769082,
+            "test_at_best_val": 0.0209604712093574,
+            "training_seconds": -7.3955733680631965,
+            "draws": 0,
+            "population": 0,
+            "analytic_needed_flops": -301252428693504.0,
+            "analytic_executed_flops": -397198575534080.0,
+            "allocation_seconds": 0.004750189604237676,
+            "host_median_ms": -693.4797212015837,
+            "host_p10_ms": -700.1552752684802,
+            "host_p90_ms": -526.707481732592,
+            "gpu_median_ms": -694.71728515625,
+            "gpu_p10_ms": -701.3887695312505,
+            "gpu_p90_ms": -527.9460937499998,
+            "elapsed_seconds": -7.470774668967351
+          },
+          "reduction_percent": {
+            "training_seconds": 6.39812737200166,
+            "analytic_needed_flops": 7.855400438949389,
+            "analytic_executed_flops": 7.81588057118131,
+            "host_median_ms": 9.594705140179782,
+            "host_p10_ms": 9.701653254285226,
+            "host_p90_ms": 7.2802620199333035,
+            "gpu_median_ms": 9.610263747443648,
+            "gpu_p10_ms": 9.717167817129779,
+            "gpu_p90_ms": 7.296194410573465
+          }
+        }
+      ],
+      "delta": {
+        "best_val": {
+          "n": 3,
+          "mean": 0.0270883429284187,
+          "sample_std": 0.008356143684044973,
+          "minimum": 0.02128469242769082,
+          "maximum": 0.036665748147403754
+        },
+        "test_at_best_val": {
+          "n": 3,
+          "mean": 0.026332032446767666,
+          "sample_std": 0.008220349536392684,
+          "minimum": 0.0209604712093574,
+          "maximum": 0.0357952678904816
+        },
+        "training_seconds": {
+          "n": 3,
+          "mean": -6.839688244275749,
+          "sample_std": 0.7294950054480639,
+          "minimum": -7.3955733680631965,
+          "maximum": -6.0136519314255565
+        },
+        "draws": {
+          "n": 3,
+          "mean": 0,
+          "sample_std": 0.0,
+          "minimum": 0,
+          "maximum": 0
+        },
+        "population": {
+          "n": 3,
+          "mean": 0,
+          "sample_std": 0.0,
+          "minimum": 0,
+          "maximum": 0
+        },
+        "analytic_needed_flops": {
+          "n": 3,
+          "mean": -276669176741888.0,
+          "sample_std": 23946477684491.145,
+          "minimum": -301252428693504.0,
+          "maximum": -253414814515200.0
+        },
+        "analytic_executed_flops": {
+          "n": 3,
+          "mean": -364671356545706.7,
+          "sample_std": 31650771605645.688,
+          "minimum": -397198575534080.0,
+          "maximum": -333976656936960.0
+        },
+        "allocation_seconds": {
+          "n": 3,
+          "mean": 0.005121901243304213,
+          "sample_std": 0.0003603799999627822,
+          "minimum": 0.004750189604237676,
+          "maximum": 0.005469765048474073
+        },
+        "host_median_ms": {
+          "n": 3,
+          "mean": -638.8393031278005,
+          "sample_std": 57.17339489754279,
+          "minimum": -693.4797212015837,
+          "maximum": -579.4314700178802
+        },
+        "host_p10_ms": {
+          "n": 3,
+          "mean": -668.937129760161,
+          "sample_std": 28.66083031908688,
+          "minimum": -700.1552752684802,
+          "maximum": -643.814186193049
+        },
+        "host_p90_ms": {
+          "n": 3,
+          "mean": -465.0688235803197,
+          "sample_std": 83.52708358392344,
+          "minimum": -526.707481732592,
+          "maximum": -370.0055799447
+        },
+        "gpu_median_ms": {
+          "n": 3,
+          "mean": -640.0634765625,
+          "sample_std": 57.1830057994324,
+          "minimum": -694.71728515625,
+          "maximum": -580.64892578125
+        },
+        "gpu_p10_ms": {
+          "n": 3,
+          "mean": -670.171451822917,
+          "sample_std": 28.65552020498075,
+          "minimum": -701.3887695312505,
+          "maximum": -645.0628906250004
+        },
+        "gpu_p90_ms": {
+          "n": 3,
+          "mean": -466.2990885416666,
+          "sample_std": 83.54336934710074,
+          "minimum": -527.9460937499998,
+          "maximum": -371.2165039062502
+        },
+        "elapsed_seconds": {
+          "n": 3,
+          "mean": -6.960147977651407,
+          "sample_std": 1.4484267524420495,
+          "minimum": -8.084104490932077,
+          "maximum": -5.3255647730547935
+        }
+      },
+      "reduction_percent": {
+        "training_seconds": {
+          "n": 3,
+          "mean": 5.87537173773351,
+          "sample_std": 0.618174396612873,
+          "minimum": 5.193061034311885,
+          "maximum": 6.39812737200166
+        },
+        "analytic_needed_flops": {
+          "n": 3,
+          "mean": 7.214372285221208,
+          "sample_std": 0.6244237503075111,
+          "minimum": 6.60799600458758,
+          "maximum": 7.855400438949389
+        },
+        "analytic_executed_flops": {
+          "n": 3,
+          "mean": 7.17582576085389,
+          "sample_std": 0.6228085045945444,
+          "minimum": 6.571830376460408,
+          "maximum": 7.81588057118131
+        },
+        "host_median_ms": {
+          "n": 3,
+          "mean": 8.782389857911125,
+          "sample_std": 0.7947086040501148,
+          "minimum": 8.006543595101911,
+          "maximum": 9.594705140179782
+        },
+        "host_p10_ms": {
+          "n": 3,
+          "mean": 9.220281148064872,
+          "sample_std": 0.45525502734007295,
+          "minimum": 8.796652996373899,
+          "maximum": 9.701653254285226
+        },
+        "host_p90_ms": {
+          "n": 3,
+          "mean": 6.383063847798709,
+          "sample_std": 1.1346182006270695,
+          "minimum": 5.107642506870691,
+          "maximum": 7.2802620199333035
+        },
+        "gpu_median_ms": {
+          "n": 3,
+          "mean": 8.797795176238047,
+          "sample_std": 0.7947297507003743,
+          "minimum": 8.022079507815183,
+          "maximum": 9.610263747443648
+        },
+        "gpu_p10_ms": {
+          "n": 3,
+          "mean": 9.235786834768067,
+          "sample_std": 0.45521937704770066,
+          "minimum": 8.812260505729718,
+          "maximum": 9.717167817129779
+        },
+        "gpu_p90_ms": {
+          "n": 3,
+          "mean": 6.39891252049067,
+          "sample_std": 1.1346027339724536,
+          "minimum": 5.123538685553841,
+          "maximum": 7.296194410573465
+        }
+      }
+    },
+    {
+      "case": "c-hadamard",
+      "control": "a-fixed",
+      "match": "direct-draws",
+      "seeds": [
+        {
+          "seed": 95,
+          "delta": {
+            "best_val": 0.023594772114472917,
+            "test_at_best_val": 0.025844349580652626,
+            "training_seconds": -37.66051894519478,
+            "draws": 0,
+            "population": 0,
+            "analytic_needed_flops": -1342715224653824.0,
+            "analytic_executed_flops": -1719636185841664.0,
+            "allocation_seconds": 0.0,
+            "host_median_ms": -2349.9892940744758,
+            "host_p10_ms": -2316.3000574335456,
+            "host_p90_ms": -2357.26010017097,
+            "gpu_median_ms": -2349.96435546875,
+            "gpu_p10_ms": -2316.2821289062504,
+            "gpu_p90_ms": -2357.26025390625,
+            "elapsed_seconds": -38.817226881859824
+          },
+          "reduction_percent": {
+            "training_seconds": 31.966752199481174,
+            "analytic_needed_flops": 35.01238416856328,
+            "analytic_executed_flops": 33.838165296408484,
+            "host_median_ms": 31.93381883243358,
+            "host_p10_ms": 31.648398369734178,
+            "host_p90_ms": 31.9725633683976,
+            "gpu_median_ms": 31.928293728305125,
+            "gpu_p10_ms": 31.642932528503188,
+            "gpu_p90_ms": 31.967290425608898
+          }
+        },
+        {
+          "seed": 96,
+          "delta": {
+            "best_val": 0.169564415426815,
+            "test_at_best_val": 0.17405223846435547,
+            "training_seconds": -36.53900603274815,
+            "draws": 0,
+            "population": 0,
+            "analytic_needed_flops": -1342715224653824.0,
+            "analytic_executed_flops": -1719636185841664.0,
+            "allocation_seconds": 0.0,
+            "host_median_ms": -2281.6693659406155,
+            "host_p10_ms": -2286.954888422042,
+            "host_p90_ms": -2280.5216782726347,
+            "gpu_median_ms": -2281.638671875,
+            "gpu_p10_ms": -2286.907421875,
+            "gpu_p90_ms": -2280.4810546874996,
+            "elapsed_seconds": -36.62937544891611
+          },
+          "reduction_percent": {
+            "training_seconds": 31.553087977968598,
+            "analytic_needed_flops": 35.01238416856328,
+            "analytic_executed_flops": 33.838165296408484,
+            "host_median_ms": 31.527947985718384,
+            "host_p10_ms": 31.612830066519493,
+            "host_p90_ms": 31.480848109172534,
+            "gpu_median_ms": 31.522467400176744,
+            "gpu_p10_ms": 31.60707772228355,
+            "gpu_p90_ms": 31.475251726186247
+          }
+        },
+        {
+          "seed": 97,
+          "delta": {
+            "best_val": 0.06397940130794666,
+            "test_at_best_val": 0.06559719758875193,
+            "training_seconds": -36.245119294384494,
+            "draws": 0,
+            "population": 0,
+            "analytic_needed_flops": -1342715224653824.0,
+            "analytic_executed_flops": -1719636185841664.0,
+            "allocation_seconds": 0.0,
+            "host_median_ms": -2285.206539090723,
+            "host_p10_ms": -2304.361035954207,
+            "host_p90_ms": -2278.384639136493,
+            "gpu_median_ms": -2285.16796875,
+            "gpu_p10_ms": -2304.3199218750005,
+            "gpu_p90_ms": -2278.3466796875,
+            "elapsed_seconds": -35.379648480098695
+          },
+          "reduction_percent": {
+            "training_seconds": 31.356715472569086,
+            "analytic_needed_flops": 35.01238416856328,
+            "analytic_executed_flops": 33.838165296408484,
+            "host_median_ms": 31.61719406732687,
+            "host_p10_ms": 31.93021967154438,
+            "host_p90_ms": 31.492313533389606,
+            "gpu_median_ms": 31.61151644867778,
+            "gpu_p10_ms": 31.92446808091801,
+            "gpu_p90_ms": 31.486662192364335
+          }
+        }
+      ],
+      "delta": {
+        "best_val": {
+          "n": 3,
+          "mean": 0.08571286294974485,
+          "sample_std": 0.07537268542638459,
+          "minimum": 0.023594772114472917,
+          "maximum": 0.169564415426815
+        },
+        "test_at_best_val": {
+          "n": 3,
+          "mean": 0.08849792854458667,
+          "sample_std": 0.07671197553560101,
+          "minimum": 0.025844349580652626,
+          "maximum": 0.17405223846435547
+        },
+        "training_seconds": {
+          "n": 3,
+          "mean": -36.81488142410914,
+          "sample_std": 0.746940068912765,
+          "minimum": -37.66051894519478,
+          "maximum": -36.245119294384494
+        },
+        "draws": {
+          "n": 3,
+          "mean": 0,
+          "sample_std": 0.0,
+          "minimum": 0,
+          "maximum": 0
+        },
+        "population": {
+          "n": 3,
+          "mean": 0,
+          "sample_std": 0.0,
+          "minimum": 0,
+          "maximum": 0
+        },
+        "analytic_needed_flops": {
+          "n": 3,
+          "mean": -1342715224653824.0,
+          "sample_std": 0.0,
+          "minimum": -1342715224653824.0,
+          "maximum": -1342715224653824.0
+        },
+        "analytic_executed_flops": {
+          "n": 3,
+          "mean": -1719636185841664.0,
+          "sample_std": 0.0,
+          "minimum": -1719636185841664.0,
+          "maximum": -1719636185841664.0
+        },
+        "allocation_seconds": {
+          "n": 3,
+          "mean": 0.0,
+          "sample_std": 0.0,
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "host_median_ms": {
+          "n": 3,
+          "mean": -2305.6217330352715,
+          "sample_std": 38.46411643206049,
+          "minimum": -2349.9892940744758,
+          "maximum": -2281.6693659406155
+        },
+        "host_p10_ms": {
+          "n": 3,
+          "mean": -2302.538660603265,
+          "sample_std": 14.757219420277556,
+          "minimum": -2316.3000574335456,
+          "maximum": -2286.954888422042
+        },
+        "host_p90_ms": {
+          "n": 3,
+          "mean": -2305.388805860033,
+          "sample_std": 44.934564804683035,
+          "minimum": -2357.26010017097,
+          "maximum": -2278.384639136493
+        },
+        "gpu_median_ms": {
+          "n": 3,
+          "mean": -2305.59033203125,
+          "sample_std": 38.46952626601763,
+          "minimum": -2349.96435546875,
+          "maximum": -2281.638671875
+        },
+        "gpu_p10_ms": {
+          "n": 3,
+          "mean": -2302.503157552084,
+          "sample_std": 14.771385437619328,
+          "minimum": -2316.2821289062504,
+          "maximum": -2286.907421875
+        },
+        "gpu_p90_ms": {
+          "n": 3,
+          "mean": -2305.3626627604167,
+          "sample_std": 44.957300455156606,
+          "minimum": -2357.26025390625,
+          "maximum": -2278.3466796875
+        },
+        "elapsed_seconds": {
+          "n": 3,
+          "mean": -36.94208360362487,
+          "sample_std": 1.7399931349231446,
+          "minimum": -38.817226881859824,
+          "maximum": -35.379648480098695
+        }
+      },
+      "reduction_percent": {
+        "training_seconds": {
+          "n": 3,
+          "mean": 31.625518550006287,
+          "sample_std": 0.31140141757815365,
+          "minimum": 31.356715472569086,
+          "maximum": 31.966752199481174
+        },
+        "analytic_needed_flops": {
+          "n": 3,
+          "mean": 35.01238416856328,
+          "sample_std": 0.0,
+          "minimum": 35.01238416856328,
+          "maximum": 35.01238416856328
+        },
+        "analytic_executed_flops": {
+          "n": 3,
+          "mean": 33.838165296408484,
+          "sample_std": 0.0,
+          "minimum": 33.838165296408484,
+          "maximum": 33.838165296408484
+        },
+        "host_median_ms": {
+          "n": 3,
+          "mean": 31.69298696182628,
+          "sample_std": 0.21328668077443627,
+          "minimum": 31.527947985718384,
+          "maximum": 31.93381883243358
+        },
+        "host_p10_ms": {
+          "n": 3,
+          "mean": 31.73048270259935,
+          "sample_std": 0.17388909862582957,
+          "minimum": 31.612830066519493,
+          "maximum": 31.93021967154438
+        },
+        "host_p90_ms": {
+          "n": 3,
+          "mean": 31.648575003653246,
+          "sample_std": 0.28064071222010883,
+          "minimum": 31.480848109172534,
+          "maximum": 31.9725633683976
+        },
+        "gpu_median_ms": {
+          "n": 3,
+          "mean": 31.687425859053217,
+          "sample_std": 0.21329658011370195,
+          "minimum": 31.522467400176744,
+          "maximum": 31.928293728305125
+        },
+        "gpu_p10_ms": {
+          "n": 3,
+          "mean": 31.724826110568248,
+          "sample_std": 0.17382197509553657,
+          "minimum": 31.60707772228355,
+          "maximum": 31.92446808091801
+        },
+        "gpu_p90_ms": {
+          "n": 3,
+          "mean": 31.643068114719828,
+          "sample_std": 0.2808427137087366,
+          "minimum": 31.475251726186247,
+          "maximum": 31.967290425608898
+        }
+      }
+    },
+    {
+      "case": "d-hadamard-agreement",
+      "control": "c-hadamard",
+      "match": "identical-start",
+      "seeds": [
+        {
+          "seed": 95,
+          "delta": {
+            "best_val": 0.016368809868307466,
+            "test_at_best_val": 0.014196816612692231,
+            "training_seconds": 2.323318875860423,
+            "draws": 0,
+            "population": 0,
+            "analytic_needed_flops": 46869233270784.0,
+            "analytic_executed_flops": 52776558133248.0,
+            "allocation_seconds": 0.004635261371731758,
+            "host_median_ms": 152.4281941819936,
+            "host_p10_ms": 141.86098454520106,
+            "host_p90_ms": 220.62981892377138,
+            "gpu_median_ms": 151.17578125,
+            "gpu_p10_ms": 140.60332031250073,
+            "gpu_p90_ms": 219.38007812500018,
+            "elapsed_seconds": 2.3528379849158227
+          },
+          "reduction_percent": {
+            "training_seconds": -2.8986770447590127,
+            "analytic_needed_flops": -1.8805938705014347,
+            "analytic_executed_flops": -1.5696533682145297,
+            "host_median_ms": -3.0431186987029957,
+            "host_p10_ms": -2.8357712340854713,
+            "host_p90_ms": -4.398960412554942,
+            "gpu_median_ms": -3.017380089041599,
+            "gpu_p10_ms": -2.8099424300393805,
+            "gpu_p90_ms": -4.372982221719823
+          }
+        },
+        {
+          "seed": 96,
+          "delta": {
+            "best_val": 0.05341591554529579,
+            "test_at_best_val": 0.05445701935712055,
+            "training_seconds": 1.4738726082723588,
+            "draws": 0,
+            "population": 0,
+            "analytic_needed_flops": 15390344216576.0,
+            "analytic_executed_flops": 11819749998592.0,
+            "allocation_seconds": 0.0054066788870841265,
+            "host_median_ms": 96.37079504318535,
+            "host_p10_ms": 89.01725769974291,
+            "host_p90_ms": 116.32294929586351,
+            "gpu_median_ms": 95.1513671875,
+            "gpu_p10_ms": 87.77392578125,
+            "gpu_p90_ms": 115.08134765624982,
+            "elapsed_seconds": 1.4944411828182638
+          },
+          "reduction_percent": {
+            "training_seconds": -1.8594787821629488,
+            "analytic_needed_flops": -0.6175263595925351,
+            "analytic_executed_flops": -0.3515369522563816,
+            "host_median_ms": -1.9448006563865583,
+            "host_p10_ms": -1.7993073675527826,
+            "host_p90_ms": -2.3435037088485267,
+            "gpu_median_ms": -1.9197304988797015,
+            "gpu_p10_ms": -1.773740665440715,
+            "gpu_p90_ms": -2.3179295583545256
+          }
+        },
+        {
+          "seed": 97,
+          "delta": {
+            "best_val": 0.10667270772597437,
+            "test_at_best_val": 0.10972471798167494,
+            "training_seconds": 1.5335194002836943,
+            "draws": 0,
+            "population": 0,
+            "analytic_needed_flops": 23569639669760.0,
+            "analytic_executed_flops": 22814866276352.0,
+            "allocation_seconds": 0.005349337821826339,
+            "host_median_ms": 126.31527986377478,
+            "host_p10_ms": 146.10705953091383,
+            "host_p90_ms": 126.64369130507112,
+            "gpu_median_ms": 125.064453125,
+            "gpu_p10_ms": 144.86367187500036,
+            "gpu_p90_ms": 125.40468750000036,
+            "elapsed_seconds": 0.6615469208918512
+          },
+          "reduction_percent": {
+            "training_seconds": -1.9327347282691587,
+            "analytic_needed_flops": -0.945714636226147,
+            "analytic_executed_flops": -0.6785480706344105,
+            "host_median_ms": -2.5556821422509257,
+            "host_p10_ms": -2.974186750454866,
+            "host_p90_ms": -2.5551816601455224,
+            "gpu_median_ms": -2.5297529833478993,
+            "gpu_p10_ms": -2.948148402243622,
+            "gpu_p90_ms": -2.5295627717534686
+          }
+        }
+      ],
+      "delta": {
+        "best_val": {
+          "n": 3,
+          "mean": 0.05881914437985921,
+          "sample_std": 0.04539377328941688,
+          "minimum": 0.016368809868307466,
+          "maximum": 0.10667270772597437
+        },
+        "test_at_best_val": {
+          "n": 3,
+          "mean": 0.05945951798382924,
+          "sample_std": 0.04796002219946514,
+          "minimum": 0.014196816612692231,
+          "maximum": 0.10972471798167494
+        },
+        "training_seconds": {
+          "n": 3,
+          "mean": 1.7769036281388253,
+          "sample_std": 0.4741483440404511,
+          "minimum": 1.4738726082723588,
+          "maximum": 2.323318875860423
+        },
+        "draws": {
+          "n": 3,
+          "mean": 0,
+          "sample_std": 0.0,
+          "minimum": 0,
+          "maximum": 0
+        },
+        "population": {
+          "n": 3,
+          "mean": 0,
+          "sample_std": 0.0,
+          "minimum": 0,
+          "maximum": 0
+        },
+        "analytic_needed_flops": {
+          "n": 3,
+          "mean": 28609739052373.332,
+          "sample_std": 16333464585376.506,
+          "minimum": 15390344216576.0,
+          "maximum": 46869233270784.0
+        },
+        "analytic_executed_flops": {
+          "n": 3,
+          "mean": 29137058136064.0,
+          "sample_std": 21197703073163.668,
+          "minimum": 11819749998592.0,
+          "maximum": 52776558133248.0
+        },
+        "allocation_seconds": {
+          "n": 3,
+          "mean": 0.005130426026880741,
+          "sample_std": 0.00042978253364094835,
+          "minimum": 0.004635261371731758,
+          "maximum": 0.0054066788870841265
+        },
+        "host_median_ms": {
+          "n": 3,
+          "mean": 125.03808969631791,
+          "sample_std": 28.05051533563691,
+          "minimum": 96.37079504318535,
+          "maximum": 152.4281941819936
+        },
+        "host_p10_ms": {
+          "n": 3,
+          "mean": 125.66176725861926,
+          "sample_std": 31.80601120549399,
+          "minimum": 89.01725769974291,
+          "maximum": 146.10705953091383
+        },
+        "host_p90_ms": {
+          "n": 3,
+          "mean": 154.532153174902,
+          "sample_std": 57.47438987925057,
+          "minimum": 116.32294929586351,
+          "maximum": 220.62981892377138
+        },
+        "gpu_median_ms": {
+          "n": 3,
+          "mean": 123.79720052083333,
+          "sample_std": 28.033697394986756,
+          "minimum": 95.1513671875,
+          "maximum": 151.17578125
+        },
+        "gpu_p10_ms": {
+          "n": 3,
+          "mean": 124.41363932291704,
+          "sample_std": 31.80234433450759,
+          "minimum": 87.77392578125,
+          "maximum": 144.86367187500036
+        },
+        "gpu_p90_ms": {
+          "n": 3,
+          "mean": 153.28870442708345,
+          "sample_std": 57.46907946313958,
+          "minimum": 115.08134765624982,
+          "maximum": 219.38007812500018
+        },
+        "elapsed_seconds": {
+          "n": 3,
+          "mean": 1.5029420295419793,
+          "sample_std": 0.8456775769216656,
+          "minimum": 0.6615469208918512,
+          "maximum": 2.3528379849158227
+        }
+      },
+      "reduction_percent": {
+        "training_seconds": {
+          "n": 3,
+          "mean": -2.2302968517303734,
+          "sample_std": 0.5799919570431384,
+          "minimum": -2.8986770447590127,
+          "maximum": -1.8594787821629488
+        },
+        "analytic_needed_flops": {
+          "n": 3,
+          "mean": -1.147944955440039,
+          "sample_std": 0.655368377926045,
+          "minimum": -1.8805938705014347,
+          "maximum": -0.6175263595925351
+        },
+        "analytic_executed_flops": {
+          "n": 3,
+          "mean": -0.866579463701774,
+          "sample_std": 0.6304512306997434,
+          "minimum": -1.5696533682145297,
+          "maximum": -0.3515369522563816
+        },
+        "host_median_ms": {
+          "n": 3,
+          "mean": -2.5145338324468267,
+          "sample_std": 0.5503140176928564,
+          "minimum": -3.0431186987029957,
+          "maximum": -1.9448006563865583
+        },
+        "host_p10_ms": {
+          "n": 3,
+          "mean": -2.53642178403104,
+          "sample_std": 0.642100429082564,
+          "minimum": -2.974186750454866,
+          "maximum": -1.7993073675527826
+        },
+        "host_p90_ms": {
+          "n": 3,
+          "mean": -3.0992152605163303,
+          "sample_std": 1.1305772790712842,
+          "minimum": -4.398960412554942,
+          "maximum": -2.3435037088485267
+        },
+        "gpu_median_ms": {
+          "n": 3,
+          "mean": -2.4889545237564,
+          "sample_std": 0.5499609453628729,
+          "minimum": -3.017380089041599,
+          "maximum": -1.9197304988797015
+        },
+        "gpu_p10_ms": {
+          "n": 3,
+          "mean": -2.5106104992412392,
+          "sample_std": 0.6418785606811767,
+          "minimum": -2.948148402243622,
+          "maximum": -1.773740665440715
+        },
+        "gpu_p90_ms": {
+          "n": 3,
+          "mean": -3.073491517275939,
+          "sample_std": 1.1303557946308045,
+          "minimum": -4.372982221719823,
+          "maximum": -2.3179295583545256
+        }
+      }
+    },
+    {
+      "case": "d-hadamard-agreement",
+      "control": "b-agreement",
+      "match": "direct-draws",
+      "seeds": [
+        {
+          "seed": 95,
+          "delta": {
+            "best_val": 0.01664899377261886,
+            "test_at_best_val": 0.01780080795288086,
+            "training_seconds": -28.227360635995865,
+            "draws": 0,
+            "population": 0,
+            "analytic_needed_flops": -1020505704366080.0,
+            "analytic_executed_flops": -1304020790542336.0,
+            "allocation_seconds": -0.0005104877054691315,
+            "host_median_ms": -1553.9543817285448,
+            "host_p10_ms": -1530.6248866952956,
+            "host_p90_ms": -1638.1368721835315,
+            "gpu_median_ms": -1553.96435546875,
+            "gpu_p10_ms": -1530.6159179687493,
+            "gpu_p90_ms": -1638.1455078125,
+            "elapsed_seconds": -28.380284406011924
+          },
+          "reduction_percent": {
+            "training_seconds": 25.498582017336858,
+            "analytic_needed_flops": 28.668854214485894,
+            "analytic_executed_flops": 27.632805219012113,
+            "host_median_ms": 23.140404792201885,
+            "host_p10_ms": 22.93057327760244,
+            "host_p90_ms": 23.829990391072098,
+            "gpu_median_ms": 23.1406296933116,
+            "gpu_p10_ms": 22.930580246783162,
+            "gpu_p90_ms": 23.830201484314408
+          }
+        },
+        {
+          "seed": 96,
+          "delta": {
+            "best_val": 0.18631458282470703,
+            "test_at_best_val": 0.19271398993099442,
+            "training_seconds": -29.051481493050233,
+            "draws": 0,
+            "population": 0,
+            "analytic_needed_flops": -1073910065922048.0,
+            "analytic_executed_flops": -1373839778906112.0,
+            "allocation_seconds": -6.308616138994694e-05,
+            "host_median_ms": -1605.86710087955,
+            "host_p10_ms": -1535.0957029033452,
+            "host_p90_ms": -1794.1931490320712,
+            "gpu_median_ms": -1605.83837890625,
+            "gpu_p10_ms": -1535.07080078125,
+            "gpu_p90_ms": -1794.1832031249996,
+            "elapsed_seconds": -29.80936949304305
+          },
+          "reduction_percent": {
+            "training_seconds": 26.461429312300343,
+            "analytic_needed_flops": 29.98444332249409,
+            "analytic_executed_flops": 28.935332600011577,
+            "host_median_ms": 24.121019408093368,
+            "host_p10_ms": 23.360182935888783,
+            "host_p90_ms": 26.10058111187936,
+            "gpu_median_ms": 24.120793007108198,
+            "gpu_p10_ms": 23.35999716335594,
+            "gpu_p90_ms": 26.100633710961464
+          }
+        },
+        {
+          "seed": 97,
+          "delta": {
+            "best_val": 0.1493674166062302,
+            "test_at_best_val": 0.15436144436106947,
+            "training_seconds": -27.316026526037604,
+            "draws": 0,
+            "population": 0,
+            "analytic_needed_flops": -1017893156290560.0,
+            "analytic_executed_flops": -1299622744031232.0,
+            "allocation_seconds": 0.0005991482175886631,
+            "host_median_ms": -1465.4115380253643,
+            "host_p10_ms": -1458.0987011548132,
+            "host_p90_ms": -1625.03346609883,
+            "gpu_median_ms": -1465.38623046875,
+            "gpu_p10_ms": -1458.0674804687496,
+            "gpu_p90_ms": -1624.9958984374998,
+            "elapsed_seconds": -27.247326890239492
+          },
+          "reduction_percent": {
+            "training_seconds": 25.247246490250607,
+            "analytic_needed_flops": 28.805145891784857,
+            "analytic_executed_flops": 27.741594789649714,
+            "host_median_ms": 22.42660875006627,
+            "host_p10_ms": 22.374766269599856,
+            "host_p90_ms": 24.22521478425701,
+            "gpu_median_ms": 22.426432290596352,
+            "gpu_p10_ms": 22.374500299548274,
+            "gpu_p90_ms": 24.224873781756195
+          }
+        }
+      ],
+      "delta": {
+        "best_val": {
+          "n": 3,
+          "mean": 0.11744366440118537,
+          "sample_std": 0.08922414187446605,
+          "minimum": 0.01664899377261886,
+          "maximum": 0.18631458282470703
+        },
+        "test_at_best_val": {
+          "n": 3,
+          "mean": 0.12162541408164824,
+          "sample_std": 0.09193688632028255,
+          "minimum": 0.01780080795288086,
+          "maximum": 0.19271398993099442
+        },
+        "training_seconds": {
+          "n": 3,
+          "mean": -28.198289551694568,
+          "sample_std": 0.8680926399809188,
+          "minimum": -29.051481493050233,
+          "maximum": -27.316026526037604
+        },
+        "draws": {
+          "n": 3,
+          "mean": 0,
+          "sample_std": 0.0,
+          "minimum": 0,
+          "maximum": 0
+        },
+        "population": {
+          "n": 3,
+          "mean": 0,
+          "sample_std": 0.0,
+          "minimum": 0,
+          "maximum": 0
+        },
+        "analytic_needed_flops": {
+          "n": 3,
+          "mean": -1037436308859562.6,
+          "sample_std": 31614198828242.11,
+          "minimum": -1073910065922048.0,
+          "maximum": -1017893156290560.0
+        },
+        "analytic_executed_flops": {
+          "n": 3,
+          "mean": -1325827771159893.2,
+          "sample_std": 41637727713525.38,
+          "minimum": -1373839778906112.0,
+          "maximum": -1299622744031232.0
+        },
+        "allocation_seconds": {
+          "n": 3,
+          "mean": 8.52478357652823e-06,
+          "sample_std": 0.0005582732897195823,
+          "minimum": -0.0005104877054691315,
+          "maximum": 0.0005991482175886631
+        },
+        "host_median_ms": {
+          "n": 3,
+          "mean": -1541.744340211153,
+          "sample_std": 71.01939960013638,
+          "minimum": -1605.86710087955,
+          "maximum": -1465.4115380253643
+        },
+        "host_p10_ms": {
+          "n": 3,
+          "mean": -1507.9397635844846,
+          "sample_std": 43.22147241222061,
+          "minimum": -1535.0957029033452,
+          "maximum": -1458.0987011548132
+        },
+        "host_p90_ms": {
+          "n": 3,
+          "mean": -1685.787829104811,
+          "sample_std": 94.11009432655929,
+          "minimum": -1794.1931490320712,
+          "maximum": -1625.03346609883
+        },
+        "gpu_median_ms": {
+          "n": 3,
+          "mean": -1541.7296549479167,
+          "sample_std": 71.02089426924476,
+          "minimum": -1605.83837890625,
+          "maximum": -1465.38623046875
+        },
+        "gpu_p10_ms": {
+          "n": 3,
+          "mean": -1507.9180664062496,
+          "sample_std": 43.22929774993266,
+          "minimum": -1535.07080078125,
+          "maximum": -1458.0674804687496
+        },
+        "gpu_p90_ms": {
+          "n": 3,
+          "mean": -1685.7748697916666,
+          "sample_std": 94.11430873550566,
+          "minimum": -1794.1832031249996,
+          "maximum": -1624.9958984374998
+        },
+        "elapsed_seconds": {
+          "n": 3,
+          "mean": -28.47899359643149,
+          "sample_std": 1.2838703995536591,
+          "minimum": -29.80936949304305,
+          "maximum": -27.247326890239492
+        }
+      },
+      "reduction_percent": {
+        "training_seconds": {
+          "n": 3,
+          "mean": 25.73575260662927,
+          "sample_std": 0.6408957775326245,
+          "minimum": 25.247246490250607,
+          "maximum": 26.461429312300343
+        },
+        "analytic_needed_flops": {
+          "n": 3,
+          "mean": 29.152814476254946,
+          "sample_std": 0.723428475212324,
+          "minimum": 28.668854214485894,
+          "maximum": 29.98444332249409
+        },
+        "analytic_executed_flops": {
+          "n": 3,
+          "mean": 28.103244202891133,
+          "sample_std": 0.7226597526753022,
+          "minimum": 27.632805219012113,
+          "maximum": 28.935332600011577
+        },
+        "host_median_ms": {
+          "n": 3,
+          "mean": 23.229344316787174,
+          "sample_std": 0.8506994467989559,
+          "minimum": 22.42660875006627,
+          "maximum": 24.121019408093368
+        },
+        "host_p10_ms": {
+          "n": 3,
+          "mean": 22.888507494363694,
+          "sample_std": 0.4940532857289916,
+          "minimum": 22.374766269599856,
+          "maximum": 23.360182935888783
+        },
+        "host_p90_ms": {
+          "n": 3,
+          "mean": 24.718595429069488,
+          "sample_std": 1.2130391176135646,
+          "minimum": 23.829990391072098,
+          "maximum": 26.10058111187936
+        },
+        "gpu_median_ms": {
+          "n": 3,
+          "mean": 23.229284997005383,
+          "sample_std": 0.850652327081641,
+          "minimum": 22.426432290596352,
+          "maximum": 24.120793007108198
+        },
+        "gpu_p10_ms": {
+          "n": 3,
+          "mean": 22.888359236562458,
+          "sample_std": 0.4941032052332067,
+          "minimum": 22.374500299548274,
+          "maximum": 23.35999716335594
+        },
+        "gpu_p90_ms": {
+          "n": 3,
+          "mean": 24.71856965901069,
+          "sample_std": 1.2130611437033754,
+          "minimum": 23.830201484314408,
+          "maximum": 26.100633710961464
+        }
+      }
+    }
+  ]
+}

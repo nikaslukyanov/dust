@@ -1,0 +1,13 @@
+{
+  "purpose": "Package completed immutable calibration evidence on a CPU node",
+  "sbatch_argv": [
+    "sbatch",
+    "--parsable",
+    "--dependency=afterok:14167477",
+    "--output=/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/calibration-archive-77e0ca3-20261129/job-%j.log",
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/calibration-archive-77e0ca3-20261129/pack.sbatch",
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/calibration-archive-77e0ca3-20261129",
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/calibration-77e0ca3-20261129"
+  ],
+  "output": "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/calibration-archive-77e0ca3-20261129"
+}

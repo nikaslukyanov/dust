@@ -1,0 +1,6 @@
+Capture range started in the application.
+Capture range ended in the application.
+Generating '/local/slurm-job-14176898/nsys-report-0941.qdstrm'
+[1/1] [0%                          ] capture.nsys-rep[1/1] [0%                          ] capture.nsys-rep[1/1] [6%                          ] capture.nsys-rep[1/1] [13%                         ] capture.nsys-rep[1/1] [9%                          ] capture.nsys-rep[1/1] [7%                          ] capture.nsys-rep[1/1] [5%                          ] capture.nsys-rep[1/1] [12%                         ] capture.nsys-rep[1/1] [==21%                       ] capture.nsys-rep[1/1] [=====29%                    ] capture.nsys-rep[1/1] [=======38%                  ] capture.nsys-rep[1/1] [==========47%               ] capture.nsys-rep[1/1] [============55%             ] capture.nsys-rep[1/1] [==============64%           ] capture.nsys-rep[1/1] [=================73%        ] capture.nsys-rep[1/1] [==================77%       ] capture.nsys-rep[1/1] [========================100%] capture.nsys-rep[1/1] [========================100%] capture.nsys-rep
+Generated:
+    /insomnia001/depts/edu/users/pts2125/dust-todo-20261129/nsys-280c98c-20261130/stock/capture.nsys-rep

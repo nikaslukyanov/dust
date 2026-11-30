@@ -1,0 +1,18 @@
+{
+  "scope": "full-six-case-10M-controls",
+  "training_source": "43ad4c7898ee80d5a01c8423db213b027368029b",
+  "audit_source": "32b51667ddb9bf77f3c2972b33c58b5894a99a28",
+  "parent_integration": "6088c5f",
+  "dependencies": [
+    14177063,
+    14177064,
+    14177065
+  ],
+  "gate": "Independent clock-corrected audit PASS; parent33integrationchecks passed. Writes separate auditreceipt before official original-trainer summary.",
+  "steps": 610,
+  "seeds": [
+    42,
+    43,
+    44
+  ]
+}

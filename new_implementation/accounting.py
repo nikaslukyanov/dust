@@ -27,13 +27,15 @@ elementwise are ignored as lower order. Numbers are estimates for comparison, no
 Attention is counted two ways (``count``), because model.attention passes an explicit mask to SDPA:
 - ``'needed'`` (default; the compute axis for comparisons): only the keys a query may see, causal and
   inside its window. What any implementation must spend.
-- ``'executed'``: what today's dense masked kernel actually runs, every query against all T keys.
-  Equals the FLOPs FlopCounterMode sees (test_accounting) and the roofline's attention ops.
+- ``'executed'``: every query against all T keys, as in the dense masked kernel. The modeled
+  forward matmuls and local SDPA matmuls match PyTorch's FLOP counter in test_accounting.
 Projections, MLP and head are the same in both. analytic_cost reports both totals.
+Local group costs cover the SDPA matmuls alone. The roofline ledger also counts local score,
+credit, and weight-gradient contractions.
 """
 from dataclasses import dataclass, field, asdict
 
-from groups import group_draw_count, suffix_start_block
+from groups import group_draw_count, group_layers, suffix_start_block
 
 
 def window_sizes(config):
@@ -53,6 +55,12 @@ def _padded_vocab(config, pad_to=64):
 
 
 COUNTS = ('needed', 'executed')
+ACCOUNTING_VERSION = 'local-attention-baselines-v1'
+
+
+def validate_checkpoint_accounting(extra):
+    if extra is None or extra.get('accounting_version') != ACCOUNTING_VERSION:
+        raise ValueError('Incompatible checkpoint accounting version. Resume with the original source snapshot.')
 
 
 def _keys_per_sequence(window, sequence_len, count):
@@ -98,7 +106,7 @@ class CostRecord:
     draws: dict                       # group -> total draws across all GPUs
     total_draws: int
     population_K: int                 # direct-loss draws only (writers + hidden + hubs + embedding)
-    flops_total: float                # whole update, summed over all GPUs
+    flops_total: float                # group FLOPs across ranks plus one clean capture
     flops_per_group: dict
     flops_clean_forward: float
     forward_equivalents: float        # flops_total / flops_clean_forward
@@ -113,6 +121,7 @@ class CostRecord:
         'DUST issues many tiny forwards through Python hooks, so confirm with profiling.launch_bound_test '
         'before reading forward_equivalents as time.'
     )
+    accounting_version: str = ACCOUNTING_VERSION
 
     def as_dict(self):
         return asdict(self)
@@ -133,8 +142,9 @@ def analytic_cost(recipe, config, world=1, batch=8, suffix=True, multiplex=False
     counted in ``draws`` and ``population_K`` (each perturbed group in a shared evaluation counts
     separately); ``direct_forwards`` counts the forward evaluations actually run.
 
-    Costs are population-wide (summed over GPUs). forward_equivalents_per_gpu divides the parallel
-    draw work by ``world`` (the clean forward runs once per GPU, so it is not divided).
+    The population-wide total sums group costs across all ranks and adds one clean capture pass.
+    ``forward_equivalents_per_gpu`` uses one clean capture plus the group costs divided by ``world``.
+    Local attention baselines run on every rank; perturbation draws are split.
     """
     if count not in COUNTS:
         raise ValueError(f'count must be one of {COUNTS}')
@@ -176,16 +186,12 @@ def analytic_cost(recipe, config, world=1, batch=8, suffix=True, multiplex=False
     draws['head'] = head_draws
     flops_per_group['head'] = head_draws * head_full * slab_fraction
 
-    # Attention-internal draws recompute one block's attention from cached q/k/v: no projections,
-    # no other block, no head.
     for group in ('q', 'v', 'gate', 'k', 've'):
         total_draws, total_flops = 0, 0.0
-        for layer in range(config.n_layer):
-            if group in ('gate', 've') and not _has_ve(layer, config.n_layer):
-                continue
+        for layer in group_layers(group, config.n_layer):
             draws_here = group_draw_count(recipe, group, layer)
             total_draws += draws_here
-            total_flops += draws_here * attention_flops(tokens, windows[layer], config, count)
+            total_flops += (draws_here + world) * attention_flops(tokens, windows[layer], config, count)
         draws[group], flops_per_group[group] = total_draws, total_flops
 
     # Residual scalars: 8 two-sided draws = 16 full forwards (scalar_gradients reruns the whole model).

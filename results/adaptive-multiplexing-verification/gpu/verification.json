@@ -1,0 +1,84 @@
+{
+  "status": "pass",
+  "job": "14167997",
+  "source_commit": "641104c419ed27e42cb03987d17343f3dcb006df",
+  "source_sha256": "3c681e60550665351414abdecb527fce1aba8837503c551f04e0300f4a2b0876",
+  "inventory_sha256": "2755854cbe87dd9bcb109186bde2940451311b176b4afdbd9f3c9ba99574a014",
+  "files": 57,
+  "checks": [
+    "agreement-flops",
+    "bad-next-recipe",
+    "bad-tied-count",
+    "frozen",
+    "hadamard-d0",
+    "rademacher-d0",
+    "variance-draws"
+  ],
+  "child_exits": {
+    "agreement-flops-interrupted": -15,
+    "agreement-flops-reopened": 0,
+    "agreement-flops-resumed": 0,
+    "agreement-flops-straight": 0,
+    "bad-next-recipe": 1,
+    "bad-tied-count": 1,
+    "frozen": 0,
+    "hadamard-c": 0,
+    "hadamard-d0": 0,
+    "rademacher-c": 0,
+    "rademacher-d0": 0,
+    "variance-draws-interrupted": -15,
+    "variance-draws-reopened": 0,
+    "variance-draws-resumed": 0,
+    "variance-draws-straight": 0
+  },
+  "runtime": {
+    "device": "cuda:0",
+    "node": "ins061",
+    "job": "14167997",
+    "python": "3.11.5",
+    "torch": "2.10.0+cu128",
+    "gpu": "NVIDIA L40S",
+    "cuda": "12.8",
+    "deterministic": true,
+    "warn_only": false,
+    "matmul_precision": "high",
+    "autocast": "bfloat16",
+    "cublas_workspace_config": ":4096:8",
+    "matmul_tf32": true,
+    "cudnn_tf32": true,
+    "thread_environment": {
+      "OMP_NUM_THREADS": "11",
+      "MKL_NUM_THREADS": "11"
+    },
+    "torch_threads": {
+      "intra_op": 11,
+      "inter_op": 80
+    }
+  },
+  "final_work": {
+    "hadamard-d0": {
+      "flops": 467298196389888.0,
+      "flops_executed": 630432479576064.0,
+      "forward_equivalents": 418.3975454777606,
+      "draws": 4848
+    },
+    "rademacher-d0": {
+      "flops": 467298196389888.0,
+      "flops_executed": 630432479576064.0,
+      "forward_equivalents": 418.3975454777606,
+      "draws": 4848
+    },
+    "variance-draws": {
+      "flops": 462074576633856.0,
+      "flops_executed": 623560531902464.0,
+      "forward_equivalents": 413.7205539949828,
+      "draws": 4848
+    },
+    "agreement-flops": {
+      "flops": 466798487011328.0,
+      "flops_executed": 627752419983360.0,
+      "forward_equivalents": 417.9501284343032,
+      "draws": 4900
+    }
+  }
+}

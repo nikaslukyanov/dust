@@ -1,0 +1,6212 @@
+{
+  "archive_members": 105,
+  "archive_sha256": "f5f0ce3003a1b35433f2acc40fba647e3b7534891174845aa32c0ac6ef0e6747",
+  "checkpoint_audit_sha256": "6bc877aabb29b62996bd5a9a8b51a42dc75ae5e4b551f3a25d8f43d0638ab5f9",
+  "completed_cases": 21,
+  "recovery": {
+    "completed": [
+      [
+        42,
+        "fixed"
+      ],
+      [
+        42,
+        "adaptive-variance"
+      ],
+      [
+        42,
+        "adaptive-agreement"
+      ],
+      [
+        43,
+        "adaptive-variance"
+      ],
+      [
+        43,
+        "adaptive-agreement"
+      ],
+      [
+        43,
+        "fixed-variance"
+      ],
+      [
+        44,
+        "adaptive-agreement"
+      ],
+      [
+        44,
+        "fixed-variance"
+      ],
+      [
+        44,
+        "measure-variance"
+      ]
+    ],
+    "interrupted": [
+      {
+        "case": "fixed-variance",
+        "metric_tail": 20,
+        "saved_step": 10,
+        "seed": 42,
+        "state_bytes": 390150414
+      },
+      {
+        "case": "measure-variance",
+        "metric_tail": 20,
+        "saved_step": 10,
+        "seed": 43,
+        "state_bytes": 390151694
+      },
+      {
+        "case": "fixed-agreement",
+        "metric_tail": 20,
+        "saved_step": 10,
+        "seed": 44,
+        "state_bytes": 390150414
+      }
+    ]
+  },
+  "resources": {
+    "allocated_gpu_hours": 3.3991666666666664,
+    "failed_gpu_hours": 1.5869444444444445,
+    "jobs": [
+      {
+        "elapsed_seconds": 145,
+        "end": "2026-11-28T22:02:47",
+        "exit_code": "0:0",
+        "job": 14163884,
+        "l40s_gpus": 0,
+        "name": "dust-gpu-env",
+        "node": "ins011",
+        "partition": "short",
+        "qos": "free",
+        "start": "2026-11-28T22:00:22",
+        "status": "COMPLETED"
+      },
+      {
+        "elapsed_seconds": 1921,
+        "end": "2026-11-28T22:59:52",
+        "exit_code": "2:0",
+        "job": 14163885,
+        "l40s_gpus": 1,
+        "name": "dust-ab",
+        "node": "ins038",
+        "partition": "short",
+        "qos": "free",
+        "start": "2026-11-28T22:27:51",
+        "status": "FAILED"
+      },
+      {
+        "elapsed_seconds": 1913,
+        "end": "2026-11-28T22:59:44",
+        "exit_code": "2:0",
+        "job": 14163886,
+        "l40s_gpus": 1,
+        "name": "dust-ab",
+        "node": "ins038",
+        "partition": "short",
+        "qos": "free",
+        "start": "2026-11-28T22:27:51",
+        "status": "FAILED"
+      },
+      {
+        "elapsed_seconds": 1879,
+        "end": "2026-11-28T22:59:22",
+        "exit_code": "2:0",
+        "job": 14163887,
+        "l40s_gpus": 1,
+        "name": "dust-ab",
+        "node": "ins039",
+        "partition": "short",
+        "qos": "free",
+        "start": "2026-11-28T22:28:03",
+        "status": "FAILED"
+      },
+      {
+        "elapsed_seconds": 19,
+        "end": "2026-11-28T23:11:18",
+        "exit_code": "0:0",
+        "job": 14165622,
+        "l40s_gpus": 0,
+        "name": "dust-recovery-check",
+        "node": "ins096",
+        "partition": "short",
+        "qos": "free",
+        "start": "2026-11-28T23:10:59",
+        "status": "COMPLETED"
+      },
+      {
+        "elapsed_seconds": 2162,
+        "end": "2026-11-28T23:56:14",
+        "exit_code": "0:0",
+        "job": 14165624,
+        "l40s_gpus": 1,
+        "name": "dust-ab",
+        "node": "ins057",
+        "partition": "short",
+        "qos": "free",
+        "start": "2026-11-28T23:20:12",
+        "status": "COMPLETED"
+      },
+      {
+        "elapsed_seconds": 2154,
+        "end": "2026-11-28T23:56:06",
+        "exit_code": "0:0",
+        "job": 14165626,
+        "l40s_gpus": 1,
+        "name": "dust-ab",
+        "node": "ins057",
+        "partition": "short",
+        "qos": "free",
+        "start": "2026-11-28T23:20:12",
+        "status": "COMPLETED"
+      },
+      {
+        "elapsed_seconds": 2208,
+        "end": "2026-11-28T23:59:17",
+        "exit_code": "0:0",
+        "job": 14165628,
+        "l40s_gpus": 1,
+        "name": "dust-ab",
+        "node": "ins059",
+        "partition": "short",
+        "qos": "free",
+        "start": "2026-11-28T23:22:29",
+        "status": "COMPLETED"
+      },
+      {
+        "elapsed_seconds": 88,
+        "end": "2026-11-29T00:08:01",
+        "exit_code": "0:0",
+        "job": 14166896,
+        "l40s_gpus": 0,
+        "name": "dust-ab-summary",
+        "node": "ins022",
+        "partition": "short",
+        "qos": "free",
+        "start": "2026-11-29T00:06:33",
+        "status": "COMPLETED"
+      }
+    ],
+    "replacement_gpu_hours": 1.8122222222222222,
+    "restored_training_gpu_hours": 2.7602578930970694
+  },
+  "status": "pass",
+  "summary": {
+    "cases": {
+      "adaptive-agreement": {
+        "allocation_seconds": {
+          "maximum": 0.01861689263023436,
+          "mean": 0.017001314942414563,
+          "minimum": 0.016028121346607804,
+          "n": 3,
+          "sample_std": 0.0014088744376224364
+        },
+        "analytic_executed_flops": {
+          "maximum": 17568958861279232,
+          "mean": 1.7375971664112298e+16,
+          "minimum": 17020921034309632,
+          "n": 3,
+          "sample_std": 307871372647162.44
+        },
+        "analytic_needed_flops": {
+          "maximum": 13250814042701824,
+          "mean": 13104575070339072,
+          "minimum": 12835878023987200,
+          "n": 3,
+          "sample_std": 233002059691602.9
+        },
+        "best_step": {
+          "maximum": 61,
+          "mean": 60.666666666666664,
+          "minimum": 60,
+          "n": 3,
+          "sample_std": 0.5773502691896257
+        },
+        "best_val": {
+          "maximum": 6.339178393868839,
+          "mean": 6.288017562791413,
+          "minimum": 6.257649477790384,
+          "n": 3,
+          "sample_std": 0.044564501077428154
+        },
+        "draws": {
+          "maximum": 98576,
+          "mean": 98576,
+          "minimum": 98576,
+          "n": 3,
+          "sample_std": 0.0
+        },
+        "elapsed_seconds": {
+          "maximum": 567.3366353588644,
+          "mean": 512.2013225339664,
+          "minimum": 478.78438529907726,
+          "n": 3,
+          "sample_std": 48.10552074725201
+        },
+        "gpu_median_ms": {
+          "maximum": 6646.053466796875,
+          "mean": 6598.438232421875,
+          "minimum": 6550.77783203125,
+          "n": 3,
+          "sample_std": 47.63783344123574
+        },
+        "gpu_p10_ms": {
+          "maximum": 6524.64111328125,
+          "mean": 6229.740315755208,
+          "minimum": 5705.377587890625,
+          "n": 3,
+          "sample_std": 455.2886602089776
+        },
+        "gpu_p90_ms": {
+          "maximum": 6864.03779296875,
+          "mean": 6807.863639322916,
+          "minimum": 6778.98349609375,
+          "n": 3,
+          "sample_std": 48.654707970493625
+        },
+        "host_median_ms": {
+          "maximum": 6646.14334597718,
+          "mean": 6598.498187338312,
+          "minimum": 6550.805445527658,
+          "n": 3,
+          "sample_std": 47.66896803633798
+        },
+        "host_p10_ms": {
+          "maximum": 6524.701482919045,
+          "mean": 6229.798172716983,
+          "minimum": 5705.401642504148,
+          "n": 3,
+          "sample_std": 455.31682447407246
+        },
+        "host_p90_ms": {
+          "maximum": 6864.109495235607,
+          "mean": 6807.921299703109,
+          "minimum": 6778.9948385208845,
+          "n": 3,
+          "sample_std": 48.66752322396268
+        },
+        "population": {
+          "maximum": 256,
+          "mean": 256,
+          "minimum": 256,
+          "n": 3,
+          "sample_std": 0.0
+        },
+        "test_at_best_val": {
+          "maximum": 6.327988344080308,
+          "mean": 6.277091334847843,
+          "minimum": 6.246012631584616,
+          "n": 3,
+          "sample_std": 0.044436227319742456
+        },
+        "training_seconds": {
+          "maximum": 409.9803869277239,
+          "mean": 405.5033779403505,
+          "minimum": 397.92315668449737,
+          "n": 3,
+          "sample_std": 6.600503395346194
+        }
+      },
+      "adaptive-variance": {
+        "allocation_seconds": {
+          "maximum": 0.017690590117126703,
+          "mean": 0.01687618267411987,
+          "minimum": 0.01577472290955484,
+          "n": 3,
+          "sample_std": 0.0009896646228628495
+        },
+        "analytic_executed_flops": {
+          "maximum": 22576890728415232,
+          "mean": 22576890728415232,
+          "minimum": 22576890728415232,
+          "n": 3,
+          "sample_std": 0.0
+        },
+        "analytic_needed_flops": {
+          "maximum": 17043384552128512,
+          "mean": 17043384552128512,
+          "minimum": 17043384552128512,
+          "n": 3,
+          "sample_std": 0.0
+        },
+        "best_step": {
+          "maximum": 61,
+          "mean": 61,
+          "minimum": 61,
+          "n": 3,
+          "sample_std": 0.0
+        },
+        "best_val": {
+          "maximum": 6.203556930317598,
+          "mean": 6.171996789820054,
+          "minimum": 6.148801018210018,
+          "n": 3,
+          "sample_std": 0.02832003668514554
+        },
+        "draws": {
+          "maximum": 98576,
+          "mean": 98576,
+          "minimum": 98576,
+          "n": 3,
+          "sample_std": 0.0
+        },
+        "elapsed_seconds": {
+          "maximum": 664.7211340230424,
+          "mean": 611.8222611846868,
+          "minimum": 584.5051837998908,
+          "n": 3,
+          "sample_std": 45.8199832117124
+        },
+        "gpu_median_ms": {
+          "maximum": 8286.02783203125,
+          "mean": 8276.466796875,
+          "minimum": 8258.12353515625,
+          "n": 3,
+          "sample_std": 15.890502621639888
+        },
+        "gpu_p10_ms": {
+          "maximum": 8226.42763671875,
+          "mean": 8194.084684244792,
+          "minimum": 8160.592236328125,
+          "n": 3,
+          "sample_std": 32.932749520471084
+        },
+        "gpu_p90_ms": {
+          "maximum": 8302.9703125,
+          "mean": 8296.368782552083,
+          "minimum": 8289.2248046875,
+          "n": 3,
+          "sample_std": 6.888790428123013
+        },
+        "host_median_ms": {
+          "maximum": 8286.107897059992,
+          "mean": 8276.558097878782,
+          "minimum": 8258.228488499299,
+          "n": 3,
+          "sample_std": 15.878575369401958
+        },
+        "host_p10_ms": {
+          "maximum": 8226.495140627958,
+          "mean": 8194.174913091896,
+          "minimum": 8160.704826540314,
+          "n": 3,
+          "sample_std": 32.91022620333075
+        },
+        "host_p90_ms": {
+          "maximum": 8303.058823035099,
+          "mean": 8296.462595152358,
+          "minimum": 8289.329839870334,
+          "n": 3,
+          "sample_std": 6.880199192046459
+        },
+        "population": {
+          "maximum": 256,
+          "mean": 256,
+          "minimum": 256,
+          "n": 3,
+          "sample_std": 0.0
+        },
+        "test_at_best_val": {
+          "maximum": 6.192205372978659,
+          "mean": 6.159914633807014,
+          "minimum": 6.138210521024816,
+          "n": 3,
+          "sample_std": 0.028511725712619694
+        },
+        "training_seconds": {
+          "maximum": 503.55883732647635,
+          "mean": 502.67822076644126,
+          "minimum": 501.3234631062951,
+          "n": 3,
+          "sample_std": 1.1907274302600357
+        }
+      },
+      "fixed": {
+        "allocation_seconds": {
+          "maximum": 0.0,
+          "mean": 0.0,
+          "minimum": 0.0,
+          "n": 3,
+          "sample_std": 0.0
+        },
+        "analytic_executed_flops": {
+          "maximum": 21701404594798592,
+          "mean": 21701404594798592,
+          "minimum": 21701404594798592,
+          "n": 3,
+          "sample_std": 0.0
+        },
+        "analytic_needed_flops": {
+          "maximum": 16389078865936384,
+          "mean": 16389078865936384,
+          "minimum": 16389078865936384,
+          "n": 3,
+          "sample_std": 0.0
+        },
+        "best_step": {
+          "maximum": 61,
+          "mean": 61,
+          "minimum": 61,
+          "n": 3,
+          "sample_std": 0.0
+        },
+        "best_val": {
+          "maximum": 6.098752554725198,
+          "mean": 6.0815305522843905,
+          "minimum": 6.070716970107135,
+          "n": 3,
+          "sample_std": 0.015076451469920855
+        },
+        "draws": {
+          "maximum": 98576,
+          "mean": 98576,
+          "minimum": 98576,
+          "n": 3,
+          "sample_std": 0.0
+        },
+        "elapsed_seconds": {
+          "maximum": 571.6789631200954,
+          "mean": 570.9704392672671,
+          "minimum": 570.1800258518197,
+          "n": 3,
+          "sample_std": 0.7528164842150985
+        },
+        "gpu_median_ms": {
+          "maximum": 8052.09033203125,
+          "mean": 8025.533121744792,
+          "minimum": 8004.117919921875,
+          "n": 3,
+          "sample_std": 24.396070773329008
+        },
+        "gpu_p10_ms": {
+          "maximum": 8045.02060546875,
+          "mean": 8018.163802083333,
+          "minimum": 7996.58037109375,
+          "n": 3,
+          "sample_std": 24.64691499752212
+        },
+        "gpu_p90_ms": {
+          "maximum": 8057.026318359375,
+          "mean": 8038.884912109375,
+          "minimum": 8011.679052734375,
+          "n": 3,
+          "sample_std": 23.994100478192234
+        },
+        "host_median_ms": {
+          "maximum": 8050.905215088278,
+          "mean": 8024.353049928322,
+          "minimum": 8002.915819641203,
+          "n": 3,
+          "sample_std": 24.400152415691156
+        },
+        "host_p10_ms": {
+          "maximum": 8043.837949912995,
+          "mean": 8016.986333136447,
+          "minimum": 7995.382569823414,
+          "n": 3,
+          "sample_std": 24.650272602698347
+        },
+        "host_p90_ms": {
+          "maximum": 8055.849165911786,
+          "mean": 8037.710553361103,
+          "minimum": 8010.473995516077,
+          "n": 3,
+          "sample_std": 24.01678534991855
+        },
+        "population": {
+          "maximum": 256,
+          "mean": 256,
+          "minimum": 256,
+          "n": 3,
+          "sample_std": 0.0
+        },
+        "test_at_best_val": {
+          "maximum": 6.083277225494385,
+          "mean": 6.067320243985045,
+          "minimum": 6.058531536775477,
+          "n": 3,
+          "sample_std": 0.013842882462509176
+        },
+        "training_seconds": {
+          "maximum": 491.0556811748538,
+          "mean": 489.650740850484,
+          "minimum": 488.26080852677114,
+          "n": 3,
+          "sample_std": 1.397496765582287
+        }
+      },
+      "fixed-agreement": {
+        "allocation_seconds": {
+          "maximum": 0.0,
+          "mean": 0.0,
+          "minimum": 0.0,
+          "n": 3,
+          "sample_std": 0.0
+        },
+        "analytic_executed_flops": {
+          "maximum": 20758229776596992,
+          "mean": 20758229776596992,
+          "minimum": 20758229776596992,
+          "n": 3,
+          "sample_std": 0.0
+        },
+        "analytic_needed_flops": {
+          "maximum": 15673184003031040,
+          "mean": 15673184003031040,
+          "minimum": 15673184003031040,
+          "n": 3,
+          "sample_std": 0.0
+        },
+        "best_step": {
+          "maximum": 61,
+          "mean": 60.666666666666664,
+          "minimum": 60,
+          "n": 3,
+          "sample_std": 0.5773502691896257
+        },
+        "best_val": {
+          "maximum": 6.124221409068388,
+          "mean": 6.094814992418476,
+          "minimum": 6.076311504139619,
+          "n": 3,
+          "sample_std": 0.025748691867145377
+        },
+        "draws": {
+          "maximum": 98576,
+          "mean": 98576,
+          "minimum": 98576,
+          "n": 3,
+          "sample_std": 0.0
+        },
+        "elapsed_seconds": {
+          "maximum": 555.8756251758896,
+          "mean": 554.2796573070033,
+          "minimum": 551.5349695950281,
+          "n": 3,
+          "sample_std": 2.387465324637355
+        },
+        "gpu_median_ms": {
+          "maximum": 7786.81884765625,
+          "mean": 7755.177408854167,
+          "minimum": 7722.115966796875,
+          "n": 3,
+          "sample_std": 32.374805092992
+        },
+        "gpu_p10_ms": {
+          "maximum": 7781.02353515625,
+          "mean": 7724.1099609375,
+          "minimum": 7687.359326171875,
+          "n": 3,
+          "sample_std": 49.98153765851877
+        },
+        "gpu_p90_ms": {
+          "maximum": 7798.2525390625,
+          "mean": 7772.854703776042,
+          "minimum": 7738.108349609375,
+          "n": 3,
+          "sample_std": 31.14284805831891
+        },
+        "host_median_ms": {
+          "maximum": 7785.644547548145,
+          "mean": 7754.001134657301,
+          "minimum": 7720.935333985835,
+          "n": 3,
+          "sample_std": 32.37804765905442
+        },
+        "host_p10_ms": {
+          "maximum": 7779.84976337757,
+          "mean": 7722.920534876175,
+          "minimum": 7686.145041906275,
+          "n": 3,
+          "sample_std": 49.99773493277756
+        },
+        "host_p90_ms": {
+          "maximum": 7797.083672857843,
+          "mean": 7771.674579467314,
+          "minimum": 7736.913760169409,
+          "n": 3,
+          "sample_std": 31.155989493489912
+        },
+        "population": {
+          "maximum": 256,
+          "mean": 256,
+          "minimum": 256,
+          "n": 3,
+          "sample_std": 0.0
+        },
+        "test_at_best_val": {
+          "maximum": 6.109776384690228,
+          "mean": 6.082679159501019,
+          "minimum": 6.064711879281437,
+          "n": 3,
+          "sample_std": 0.02387926576124243
+        },
+        "training_seconds": {
+          "maximum": 475.013345976593,
+          "mean": 473.4100748388252,
+          "minimum": 470.9608873152174,
+          "n": 3,
+          "sample_std": 2.154596528219129
+        }
+      },
+      "fixed-variance": {
+        "allocation_seconds": {
+          "maximum": 0.0,
+          "mean": 0.0,
+          "minimum": 0.0,
+          "n": 3,
+          "sample_std": 0.0
+        },
+        "analytic_executed_flops": {
+          "maximum": 21198378025091072,
+          "mean": 21198378025091072,
+          "minimum": 21198378025091072,
+          "n": 3,
+          "sample_std": 0.0
+        },
+        "analytic_needed_flops": {
+          "maximum": 16007547458682880,
+          "mean": 16007547458682880,
+          "minimum": 16007547458682880,
+          "n": 3,
+          "sample_std": 0.0
+        },
+        "best_step": {
+          "maximum": 61,
+          "mean": 60.666666666666664,
+          "minimum": 60,
+          "n": 3,
+          "sample_std": 0.5773502691896257
+        },
+        "best_val": {
+          "maximum": 6.086127197041231,
+          "mean": 6.075424072789211,
+          "minimum": 6.068477294024299,
+          "n": 3,
+          "sample_std": 0.009405443513767089
+        },
+        "draws": {
+          "maximum": 98576,
+          "mean": 98576,
+          "minimum": 98576,
+          "n": 3,
+          "sample_std": 0.0
+        },
+        "elapsed_seconds": {
+          "maximum": 640.266307095997,
+          "mean": 589.0253785264213,
+          "minimum": 562.8132421521004,
+          "n": 3,
+          "sample_std": 44.37989011214209
+        },
+        "gpu_median_ms": {
+          "maximum": 7931.493896484375,
+          "mean": 7876.720540364583,
+          "minimum": 7816.115234375,
+          "n": 3,
+          "sample_std": 57.90999608875961
+        },
+        "gpu_p10_ms": {
+          "maximum": 7873.29775390625,
+          "mean": 7845.89892578125,
+          "minimum": 7802.23193359375,
+          "n": 3,
+          "sample_std": 38.22404447001195
+        },
+        "gpu_p90_ms": {
+          "maximum": 7950.825390625,
+          "mean": 7890.04365234375,
+          "minimum": 7826.920703125,
+          "n": 3,
+          "sample_std": 61.985513207592206
+        },
+        "host_median_ms": {
+          "maximum": 7930.330432020128,
+          "mean": 7875.538465760958,
+          "minimum": 7814.900536090136,
+          "n": 3,
+          "sample_std": 57.93657467230873
+        },
+        "host_p10_ms": {
+          "maximum": 7872.133285691962,
+          "mean": 7844.6722611784935,
+          "minimum": 7801.026653358713,
+          "n": 3,
+          "sample_std": 38.21640803428792
+        },
+        "host_p90_ms": {
+          "maximum": 7949.650298175402,
+          "mean": 7888.858580154677,
+          "minimum": 7825.703398697078,
+          "n": 3,
+          "sample_std": 62.00724104598998
+        },
+        "population": {
+          "maximum": 256,
+          "mean": 256,
+          "minimum": 256,
+          "n": 3,
+          "sample_std": 0.0
+        },
+        "test_at_best_val": {
+          "maximum": 6.073009519016042,
+          "mean": 6.062347122267181,
+          "minimum": 6.054266873527975,
+          "n": 3,
+          "sample_std": 0.00963443336323711
+        },
+        "training_seconds": {
+          "maximum": 482.9255572708789,
+          "mean": 480.08388657177176,
+          "minimum": 476.6040584112052,
+          "n": 3,
+          "sample_std": 3.20870233387679
+        }
+      },
+      "measure-agreement": {
+        "allocation_seconds": {
+          "maximum": 0.01616483088582754,
+          "mean": 0.015887628852700193,
+          "minimum": 0.015748409554362297,
+          "n": 3,
+          "sample_std": 0.00024006479885606654
+        },
+        "analytic_executed_flops": {
+          "maximum": 20758229776596992,
+          "mean": 20758229776596992,
+          "minimum": 20758229776596992,
+          "n": 3,
+          "sample_std": 0.0
+        },
+        "analytic_needed_flops": {
+          "maximum": 15673184003031040,
+          "mean": 15673184003031040,
+          "minimum": 15673184003031040,
+          "n": 3,
+          "sample_std": 0.0
+        },
+        "best_step": {
+          "maximum": 61,
+          "mean": 60.666666666666664,
+          "minimum": 60,
+          "n": 3,
+          "sample_std": 0.5773502691896257
+        },
+        "best_val": {
+          "maximum": 6.121897613300996,
+          "mean": 6.092975728652056,
+          "minimum": 6.076311504139619,
+          "n": 3,
+          "sample_std": 0.025143806615839932
+        },
+        "draws": {
+          "maximum": 98576,
+          "mean": 98576,
+          "minimum": 98576,
+          "n": 3,
+          "sample_std": 0.0
+        },
+        "elapsed_seconds": {
+          "maximum": 560.101929847151,
+          "mean": 558.1220575620731,
+          "minimum": 555.5168501860462,
+          "n": 3,
+          "sample_std": 2.355636189365483
+        },
+        "gpu_median_ms": {
+          "maximum": 7853.108642578125,
+          "mean": 7826.930745442708,
+          "minimum": 7789.52685546875,
+          "n": 3,
+          "sample_std": 33.24421903750655
+        },
+        "gpu_p10_ms": {
+          "maximum": 7843.514404296875,
+          "mean": 7813.364501953125,
+          "minimum": 7779.41474609375,
+          "n": 3,
+          "sample_std": 32.218328797355575
+        },
+        "gpu_p90_ms": {
+          "maximum": 7861.227880859375,
+          "mean": 7836.357275390625,
+          "minimum": 7798.492529296875,
+          "n": 3,
+          "sample_std": 33.325168444500385
+        },
+        "host_median_ms": {
+          "maximum": 7853.189386543818,
+          "mean": 7827.00680452399,
+          "minimum": 7789.591164560989,
+          "n": 3,
+          "sample_std": 33.25386673622053
+        },
+        "host_p10_ms": {
+          "maximum": 7843.589998083189,
+          "mean": 7813.439359508145,
+          "minimum": 7779.4799281982705,
+          "n": 3,
+          "sample_std": 32.22429893318011
+        },
+        "host_p90_ms": {
+          "maximum": 7861.305537074804,
+          "mean": 7836.432793441539,
+          "minimum": 7798.556066001765,
+          "n": 3,
+          "sample_std": 33.33469253070265
+        },
+        "population": {
+          "maximum": 256,
+          "mean": 256,
+          "minimum": 256,
+          "n": 3,
+          "sample_std": 0.0
+        },
+        "test_at_best_val": {
+          "maximum": 6.107725143432617,
+          "mean": 6.080789210749607,
+          "minimum": 6.064711879281437,
+          "n": 3,
+          "sample_std": 0.023472689204519736
+        },
+        "training_seconds": {
+          "maximum": 478.99929432035424,
+          "mean": 477.32304734387435,
+          "minimum": 475.1490963669494,
+          "n": 3,
+          "sample_std": 1.9727615223703598
+        }
+      },
+      "measure-variance": {
+        "allocation_seconds": {
+          "maximum": 0.015802520094439387,
+          "mean": 0.015333340891326467,
+          "minimum": 0.014634566381573677,
+          "n": 3,
+          "sample_std": 0.0006168990780285633
+        },
+        "analytic_executed_flops": {
+          "maximum": 21198378025091072,
+          "mean": 21198378025091072,
+          "minimum": 21198378025091072,
+          "n": 3,
+          "sample_std": 0.0
+        },
+        "analytic_needed_flops": {
+          "maximum": 16007547458682880,
+          "mean": 16007547458682880,
+          "minimum": 16007547458682880,
+          "n": 3,
+          "sample_std": 0.0
+        },
+        "best_step": {
+          "maximum": 61,
+          "mean": 60.666666666666664,
+          "minimum": 60,
+          "n": 3,
+          "sample_std": 0.5773502691896257
+        },
+        "best_val": {
+          "maximum": 6.090336098390467,
+          "mean": 6.076667075063668,
+          "minimum": 6.067997399498434,
+          "n": 3,
+          "sample_std": 0.011979126661740697
+        },
+        "draws": {
+          "maximum": 98576,
+          "mean": 98576,
+          "minimum": 98576,
+          "n": 3,
+          "sample_std": 0.0
+        },
+        "elapsed_seconds": {
+          "maximum": 568.383259536,
+          "mean": 564.4151710519412,
+          "minimum": 561.1430263950024,
+          "n": 3,
+          "sample_std": 3.669945141535462
+        },
+        "gpu_median_ms": {
+          "maximum": 7991.34619140625,
+          "mean": 7929.429524739583,
+          "minimum": 7879.24609375,
+          "n": 3,
+          "sample_std": 56.96366902004893
+        },
+        "gpu_p10_ms": {
+          "maximum": 7983.805615234375,
+          "mean": 7917.999072265625,
+          "minimum": 7865.916357421875,
+          "n": 3,
+          "sample_std": 60.130914434248915
+        },
+        "gpu_p90_ms": {
+          "maximum": 7995.766015625,
+          "mean": 7939.38984375,
+          "minimum": 7886.78486328125,
+          "n": 3,
+          "sample_std": 54.58836235874688
+        },
+        "host_median_ms": {
+          "maximum": 7991.433036513627,
+          "mean": 7929.495043974991,
+          "minimum": 7879.298800369725,
+          "n": 3,
+          "sample_std": 56.98177980639787
+        },
+        "host_p10_ms": {
+          "maximum": 7983.893040032126,
+          "mean": 7918.061906658113,
+          "minimum": 7865.9518426749855,
+          "n": 3,
+          "sample_std": 60.15590010490336
+        },
+        "host_p90_ms": {
+          "maximum": 7995.853976462968,
+          "mean": 7939.4215275843935,
+          "minimum": 7886.834596702829,
+          "n": 3,
+          "sample_std": 54.61132938612944
+        },
+        "population": {
+          "maximum": 256,
+          "mean": 256,
+          "minimum": 256,
+          "n": 3,
+          "sample_std": 0.0
+        },
+        "test_at_best_val": {
+          "maximum": 6.077911012312946,
+          "mean": 6.063820315342324,
+          "minimum": 6.0537849594565,
+          "n": 3,
+          "sample_std": 0.01256387480411745
+        },
+        "training_seconds": {
+          "maximum": 487.38562995707616,
+          "mean": 483.66012340473634,
+          "minimum": 480.53457271982916,
+          "n": 3,
+          "sample_std": 3.464708732225382
+        }
+      }
+    },
+    "comparisons": [
+      {
+        "case": "adaptive-variance",
+        "control": "fixed",
+        "delta": {
+          "allocation_seconds": {
+            "maximum": 0.017690590117126703,
+            "mean": 0.01687618267411987,
+            "minimum": 0.01577472290955484,
+            "n": 3,
+            "sample_std": 0.0009896646228628495
+          },
+          "analytic_executed_flops": {
+            "maximum": 875486133616640,
+            "mean": 875486133616640,
+            "minimum": 875486133616640,
+            "n": 3,
+            "sample_std": 0.0
+          },
+          "analytic_needed_flops": {
+            "maximum": 654305686192128,
+            "mean": 654305686192128,
+            "minimum": 654305686192128,
+            "n": 3,
+            "sample_std": 0.0
+          },
+          "best_val": {
+            "maximum": 0.10480437559239952,
+            "mean": 0.0904662375356633,
+            "minimum": 0.07808404810288305,
+            "n": 3,
+            "sample_std": 0.013467118346232014
+          },
+          "draws": {
+            "maximum": 0,
+            "mean": 0,
+            "minimum": 0,
+            "n": 3,
+            "sample_std": 0.0
+          },
+          "elapsed_seconds": {
+            "maximum": 93.668805193156,
+            "mean": 40.851821917419635,
+            "minimum": 12.82622067979537,
+            "n": 3,
+            "sample_std": 45.76942576895285
+          },
+          "gpu_median_ms": {
+            "maximum": 281.909912109375,
+            "mean": 250.93367513020834,
+            "minimum": 233.15869140625,
+            "n": 3,
+            "sample_std": 26.923506377184832
+          },
+          "gpu_p10_ms": {
+            "maximum": 229.84726562500055,
+            "mean": 175.920882161459,
+            "minimum": 147.70180664062536,
+            "n": 3,
+            "sample_std": 46.71850135850171
+          },
+          "gpu_p90_ms": {
+            "maximum": 285.232177734375,
+            "mean": 257.48387044270777,
+            "minimum": 241.2754394531239,
+            "n": 3,
+            "sample_std": 24.14384536237216
+          },
+          "host_median_ms": {
+            "maximum": 283.19207741878927,
+            "mean": 252.20504795045903,
+            "minimum": 234.43269298877567,
+            "n": 3,
+            "sample_std": 26.932138965108777
+          },
+          "host_p10_ms": {
+            "maximum": 231.1125708045438,
+            "mean": 177.18857995544872,
+            "minimum": 148.96634686738253,
+            "n": 3,
+            "sample_std": 46.71654729096018
+          },
+          "host_p90_ms": {
+            "maximum": 286.5251270355657,
+            "mean": 258.7520417912553,
+            "minimum": 242.5213412148878,
+            "n": 3,
+            "sample_std": 24.166159697086663
+          },
+          "population": {
+            "maximum": 0,
+            "mean": 0,
+            "minimum": 0,
+            "n": 3,
+            "sample_std": 0.0
+          },
+          "test_at_best_val": {
+            "maximum": 0.10892814748427426,
+            "mean": 0.09259438982196884,
+            "minimum": 0.07967898424933928,
+            "n": 3,
+            "sample_std": 0.014921200881387245
+          },
+          "training_seconds": {
+            "maximum": 15.298028799705207,
+            "mean": 13.027479915957278,
+            "minimum": 11.687730256468058,
+            "n": 3,
+            "sample_std": 1.976955813804531
+          }
+        },
+        "reduction_percent": {
+          "analytic_executed_flops": {
+            "maximum": -4.034237184013789,
+            "mean": -4.034237184013789,
+            "minimum": -4.034237184013789,
+            "n": 3,
+            "sample_std": 0.0
+          },
+          "analytic_needed_flops": {
+            "maximum": -3.9923274001204545,
+            "mean": -3.9923274001204545,
+            "minimum": -3.9923274001204545,
+            "n": 3,
+            "sample_std": 0.0
+          },
+          "gpu_median_ms": {
+            "maximum": -2.8956293557555357,
+            "mean": -3.127263474098744,
+            "minimum": -3.522060955745232,
+            "n": 3,
+            "sample_std": 0.3436143910108266
+          },
+          "gpu_p10_ms": {
+            "maximum": -1.8433024629089578,
+            "mean": -2.1949280010884107,
+            "minimum": -2.874319458550789,
+            "n": 3,
+            "sample_std": 0.5884911933989438
+          },
+          "gpu_p90_ms": {
+            "maximum": -2.9979741236368707,
+            "mean": -3.203573133724517,
+            "minimum": -3.5602047443104468,
+            "n": 3,
+            "sample_std": 0.3100547572860385
+          },
+          "host_median_ms": {
+            "maximum": -2.911879928103289,
+            "mean": -3.143568036633352,
+            "minimum": -3.5386112237212775,
+            "n": 3,
+            "sample_std": 0.343819270103836
+          },
+          "host_p10_ms": {
+            "maximum": -1.8593510914682865,
+            "mean": -2.211064023546161,
+            "minimum": -2.8905755138824762,
+            "n": 3,
+            "sample_std": 0.5885956790897332
+          },
+          "host_p90_ms": {
+            "maximum": -3.013882351685271,
+            "mean": -3.2198203661199263,
+            "minimum": -3.576881058423642,
+            "n": 3,
+            "sample_std": 0.310435877069656
+          },
+          "training_seconds": {
+            "maximum": -2.387025593177605,
+            "mean": -2.661198707277442,
+            "minimum": -3.133167465532183,
+            "n": 3,
+            "sample_std": 0.4105170654859415
+          }
+        },
+        "seeds": [
+          {
+            "delta": {
+              "allocation_seconds": 0.01577472290955484,
+              "analytic_executed_flops": 875486133616640,
+              "analytic_needed_flops": 654305686192128,
+              "best_val": 0.08851028891170731,
+              "draws": 0,
+              "elapsed_seconds": 93.668805193156,
+              "gpu_median_ms": 237.732421875,
+              "gpu_p10_ms": 147.70180664062536,
+              "gpu_p90_ms": 241.2754394531239,
+              "host_median_ms": 238.99037344381213,
+              "host_p10_ms": 148.96634686738253,
+              "host_p90_ms": 242.5213412148878,
+              "population": 0,
+              "test_at_best_val": 0.08917603773229299,
+              "training_seconds": 11.687730256468058
+            },
+            "reduction_percent": {
+              "analytic_executed_flops": -4.034237184013789,
+              "analytic_needed_flops": -3.9923274001204545,
+              "gpu_median_ms": -2.9641001107954645,
+              "gpu_p10_ms": -1.8433024629089578,
+              "gpu_p90_ms": -2.9979741236368707,
+              "host_median_ms": -2.98021295807549,
+              "host_p10_ms": -1.8593510914682865,
+              "host_p90_ms": -3.013882351685271,
+              "training_seconds": -2.387025593177605
+            },
+            "seed": 42
+          },
+          {
+            "delta": {
+              "allocation_seconds": 0.017163234995678067,
+              "analytic_executed_flops": 875486133616640,
+              "analytic_needed_flops": 654305686192128,
+              "best_val": 0.10480437559239952,
+              "draws": 0,
+              "elapsed_seconds": 16.060439879307523,
+              "gpu_median_ms": 281.909912109375,
+              "gpu_p10_ms": 229.84726562500055,
+              "gpu_p90_ms": 285.232177734375,
+              "host_median_ms": 283.19207741878927,
+              "host_p10_ms": 231.1125708045438,
+              "host_p90_ms": 286.5251270355657,
+              "population": 0,
+              "test_at_best_val": 0.10892814748427426,
+              "training_seconds": 15.298028799705207
+            },
+            "reduction_percent": {
+              "analytic_executed_flops": -4.034237184013789,
+              "analytic_needed_flops": -3.9923274001204545,
+              "gpu_median_ms": -3.522060955745232,
+              "gpu_p10_ms": -2.874319458550789,
+              "gpu_p90_ms": -3.5602047443104468,
+              "host_median_ms": -3.5386112237212775,
+              "host_p10_ms": -2.8905755138824762,
+              "host_p90_ms": -3.576881058423642,
+              "training_seconds": -3.133167465532183
+            },
+            "seed": 43
+          },
+          {
+            "delta": {
+              "allocation_seconds": 0.017690590117126703,
+              "analytic_executed_flops": 875486133616640,
+              "analytic_needed_flops": 654305686192128,
+              "best_val": 0.07808404810288305,
+              "draws": 0,
+              "elapsed_seconds": 12.82622067979537,
+              "gpu_median_ms": 233.15869140625,
+              "gpu_p10_ms": 150.2135742187511,
+              "gpu_p90_ms": 245.94399414062445,
+              "host_median_ms": 234.43269298877567,
+              "host_p10_ms": 151.4868221944198,
+              "host_p90_ms": 247.20965712331235,
+              "population": 0,
+              "test_at_best_val": 0.07967898424933928,
+              "training_seconds": 12.096680691698566
+            },
+            "reduction_percent": {
+              "analytic_executed_flops": -4.034237184013789,
+              "analytic_needed_flops": -3.9923274001204545,
+              "gpu_median_ms": -2.8956293557555357,
+              "gpu_p10_ms": -1.8671620818054846,
+              "gpu_p90_ms": -3.0525405332262334,
+              "host_median_ms": -2.911879928103289,
+              "host_p10_ms": -1.88326546528772,
+              "host_p90_ms": -3.0686976882508654,
+              "training_seconds": -2.463403063122538
+            },
+            "seed": 44
+          }
+        ]
+      },
+      {
+        "case": "adaptive-agreement",
+        "control": "fixed",
+        "delta": {
+          "allocation_seconds": {
+            "maximum": 0.01861689263023436,
+            "mean": 0.017001314942414563,
+            "minimum": 0.016028121346607804,
+            "n": 3,
+            "sample_std": 0.0014088744376224364
+          },
+          "analytic_executed_flops": {
+            "maximum": -4132445733519360,
+            "mean": -4325432930686293.5,
+            "minimum": -4680483560488960,
+            "n": 3,
+            "sample_std": 307871372647162.44
+          },
+          "analytic_needed_flops": {
+            "maximum": -3138264823234560,
+            "mean": -3284503795597312,
+            "minimum": -3553200841949184,
+            "n": 3,
+            "sample_std": 233002059691602.9
+          },
+          "best_val": {
+            "maximum": 0.26405626184800113,
+            "mean": 0.2064870105070226,
+            "minimum": 0.1684722619898178,
+            "n": 3,
+            "sample_std": 0.05070364082327845
+          },
+          "draws": {
+            "maximum": 0,
+            "mean": 0,
+            "minimum": 0,
+            "n": 3,
+            "sample_std": 0.0
+          },
+          "elapsed_seconds": {
+            "maximum": -2.8433904929552227,
+            "mean": -58.76911673330081,
+            "minimum": -92.89457782101817,
+            "n": 3,
+            "sample_std": 48.82358810392927
+          },
+          "gpu_median_ms": {
+            "maximum": -1374.337646484375,
+            "mean": -1427.0948893229167,
+            "minimum": -1501.3125,
+            "n": 3,
+            "sample_std": 66.15182459428267
+          },
+          "gpu_p10_ms": {
+            "maximum": -1471.9392578124998,
+            "mean": -1788.4234863281247,
+            "minimum": -2339.6430175781243,
+            "n": 3,
+            "sample_std": 479.11684424595114
+          },
+          "gpu_p90_ms": {
+            "maximum": -1147.6412597656245,
+            "mean": -1231.0212727864584,
+            "minimum": -1278.0428222656255,
+            "n": 3,
+            "sample_std": 72.40576827120523
+          },
+          "host_median_ms": {
+            "maximum": -1373.0947690783069,
+            "mean": -1425.85486259001,
+            "minimum": -1500.0997695606202,
+            "n": 3,
+            "sample_std": 66.1722407350781
+          },
+          "host_p10_ms": {
+            "maximum": -1470.6810869043693,
+            "mean": -1787.188160419464,
+            "minimum": -2338.436307408847,
+            "n": 3,
+            "sample_std": 479.14226421814374
+          },
+          "host_p90_ms": {
+            "maximum": -1146.3645002804697,
+            "mean": -1229.789253657994,
+            "minimum": -1276.8543273909017,
+            "n": 3,
+            "sample_std": 72.44596933385593
+          },
+          "population": {
+            "maximum": 0,
+            "mean": 0,
+            "minimum": 0,
+            "n": 3,
+            "sample_std": 0.0
+          },
+          "test_at_best_val": {
+            "maximum": 0.26783637439503405,
+            "mean": 0.2097710908627978,
+            "minimum": 0.17399580338422016,
+            "n": 3,
+            "sample_std": 0.05073604374567441
+          },
+          "training_seconds": {
+            "maximum": -78.28042159904726,
+            "mean": -84.14736291013348,
+            "minimum": -93.13252449035645,
+            "n": 3,
+            "sample_std": 7.901817089040351
+          }
+        },
+        "reduction_percent": {
+          "analytic_executed_flops": {
+            "maximum": 21.567652637612134,
+            "mean": 19.931580519553172,
+            "minimum": 19.042296158608217,
+            "n": 3,
+            "sample_std": 1.4186702584262825
+          },
+          "analytic_needed_flops": {
+            "maximum": 21.68029619611067,
+            "mean": 20.04080779929576,
+            "minimum": 19.14851254854375,
+            "n": 3,
+            "sample_std": 1.4216910028780327
+          },
+          "gpu_median_ms": {
+            "maximum": 18.645003199079525,
+            "mean": 17.78064638188602,
+            "minimum": 17.135543978753866,
+            "n": 3,
+            "sample_std": 0.7782487764337165
+          },
+          "gpu_p10_ms": {
+            "maximum": 29.081877254456124,
+            "mean": 22.292948501644556,
+            "minimum": 18.407108907868974,
+            "n": 3,
+            "sample_std": 5.8998826100447905
+          },
+          "gpu_p90_ms": {
+            "maximum": 15.862463044875208,
+            "mean": 15.311641929788681,
+            "minimum": 14.324603522078638,
+            "n": 3,
+            "sample_std": 0.8567188119516613
+          },
+          "host_median_ms": {
+            "maximum": 18.63268451787594,
+            "mean": 17.767807737197312,
+            "minimum": 17.12250901367338,
+            "n": 3,
+            "sample_std": 0.7786645014133095
+          },
+          "host_p10_ms": {
+            "maximum": 29.071151382831385,
+            "mean": 22.280812654358794,
+            "minimum": 18.394130287837505,
+            "n": 3,
+            "sample_std": 5.901110918035796
+          },
+          "host_p90_ms": {
+            "maximum": 15.850027738775118,
+            "mean": 15.298547983755247,
+            "minimum": 14.310819820676723,
+            "n": 3,
+            "sample_std": 0.8573358495563331
+          },
+          "training_seconds": {
+            "maximum": 18.965776807130364,
+            "mean": 17.182380174368248,
+            "minimum": 16.03250153032817,
+            "n": 3,
+            "sample_std": 1.565897424450453
+          }
+        },
+        "seeds": [
+          {
+            "delta": {
+              "allocation_seconds": 0.01635893085040152,
+              "analytic_executed_flops": -4163369498050560,
+              "analytic_needed_flops": -3162045721608192,
+              "best_val": 0.26405626184800113,
+              "draws": 0,
+              "elapsed_seconds": -80.56938188592903,
+              "gpu_median_ms": -1374.337646484375,
+              "gpu_p10_ms": -1553.6881835937502,
+              "gpu_p90_ms": -1267.3797363281255,
+              "host_median_ms": -1373.0947690783069,
+              "host_p10_ms": -1552.4470869451761,
+              "host_p90_ms": -1266.148933302611,
+              "population": 0,
+              "test_at_best_val": 0.26783637439503405,
+              "training_seconds": -81.02914264099672
+            },
+            "reduction_percent": {
+              "analytic_executed_flops": 19.184792762439162,
+              "analytic_needed_flops": 19.29361465323286,
+              "gpu_median_ms": 17.135543978753866,
+              "gpu_p10_ms": 19.389859342608574,
+              "gpu_p90_ms": 15.747859222412197,
+              "host_median_ms": 17.12250901367338,
+              "host_p10_ms": 19.377156292407495,
+              "host_p90_ms": 15.734796391813898,
+              "training_seconds": 16.548862185646207
+            },
+            "seed": 42
+          },
+          {
+            "delta": {
+              "allocation_seconds": 0.016028121346607804,
+              "analytic_executed_flops": -4132445733519360,
+              "analytic_needed_flops": -3138264823234560,
+              "best_val": 0.1684722619898178,
+              "draws": 0,
+              "elapsed_seconds": -2.8433904929552227,
+              "gpu_median_ms": -1405.634521484375,
+              "gpu_p10_ms": -1471.9392578124998,
+              "gpu_p90_ms": -1147.6412597656245,
+              "host_median_ms": -1404.3700491311029,
+              "host_p10_ms": -1470.6810869043693,
+              "host_p90_ms": -1146.3645002804697,
+              "population": 0,
+              "test_at_best_val": 0.17399580338422016,
+              "training_seconds": -78.28042159904726
+            },
+            "reduction_percent": {
+              "analytic_executed_flops": 19.042296158608217,
+              "analytic_needed_flops": 19.14851254854375,
+              "gpu_median_ms": 17.56139196782467,
+              "gpu_p10_ms": 18.407108907868974,
+              "gpu_p90_ms": 14.324603522078638,
+              "host_median_ms": 17.548229680042617,
+              "host_p10_ms": 18.394130287837505,
+              "host_p90_ms": 14.310819820676723,
+              "training_seconds": 16.03250153032817
+            },
+            "seed": 43
+          },
+          {
+            "delta": {
+              "allocation_seconds": 0.01861689263023436,
+              "analytic_executed_flops": -4680483560488960,
+              "analytic_needed_flops": -3553200841949184,
+              "best_val": 0.18693250768324887,
+              "draws": 0,
+              "elapsed_seconds": -92.89457782101817,
+              "gpu_median_ms": -1501.3125,
+              "gpu_p10_ms": -2339.6430175781243,
+              "gpu_p90_ms": -1278.0428222656255,
+              "host_median_ms": -1500.0997695606202,
+              "host_p10_ms": -2338.436307408847,
+              "host_p90_ms": -1276.8543273909017,
+              "population": 0,
+              "test_at_best_val": 0.18748109480913921,
+              "training_seconds": -93.13252449035645
+            },
+            "reduction_percent": {
+              "analytic_executed_flops": 21.567652637612134,
+              "analytic_needed_flops": 21.68029619611067,
+              "gpu_median_ms": 18.645003199079525,
+              "gpu_p10_ms": 29.081877254456124,
+              "gpu_p90_ms": 15.862463044875208,
+              "host_median_ms": 18.63268451787594,
+              "host_p10_ms": 29.071151382831385,
+              "host_p90_ms": 15.850027738775118,
+              "training_seconds": 18.965776807130364
+            },
+            "seed": 44
+          }
+        ]
+      },
+      {
+        "case": "measure-variance",
+        "control": "fixed-variance",
+        "delta": {
+          "allocation_seconds": {
+            "maximum": 0.015802520094439387,
+            "mean": 0.015333340891326467,
+            "minimum": 0.014634566381573677,
+            "n": 3,
+            "sample_std": 0.0006168990780285633
+          },
+          "analytic_executed_flops": {
+            "maximum": 0,
+            "mean": 0,
+            "minimum": 0,
+            "n": 3,
+            "sample_std": 0.0
+          },
+          "analytic_needed_flops": {
+            "maximum": 0,
+            "mean": 0,
+            "minimum": 0,
+            "n": 3,
+            "sample_std": 0.0
+          },
+          "best_val": {
+            "maximum": 0.004208901349236349,
+            "mean": 0.0012430022744573204,
+            "minimum": -0.0004798945258643883,
+            "n": 3,
+            "sample_std": 0.0025797272492106556
+          },
+          "draws": {
+            "maximum": 0,
+            "mean": 0,
+            "minimum": 0,
+            "n": 3,
+            "sample_std": 0.0
+          },
+          "elapsed_seconds": {
+            "maximum": 4.386673204833642,
+            "mean": -24.610207474480074,
+            "minimum": -79.12328070099466,
+            "n": 3,
+            "sample_std": 47.24177348404443
+          },
+          "gpu_median_ms": {
+            "maximum": 63.130859375,
+            "mean": 52.708984375,
+            "minimum": 35.143798828125,
+            "n": 3,
+            "sample_std": 15.299969074819515
+          },
+          "gpu_p10_ms": {
+            "maximum": 121.63852539062555,
+            "mean": 72.10014648437482,
+            "minimum": 30.977490234374272,
+            "n": 3,
+            "sample_std": 45.91267923755865
+          },
+          "gpu_p90_ms": {
+            "maximum": 59.864160156250364,
+            "mean": 49.346191406250306,
+            "minimum": 43.233789062500364,
+            "n": 3,
+            "sample_std": 9.148719702716255
+          },
+          "host_median_ms": {
+            "maximum": 64.39826427958906,
+            "mean": 53.95657821403196,
+            "minimum": 36.368865869008005,
+            "n": 3,
+            "sample_std": 15.320282716219502
+          },
+          "host_p10_ms": {
+            "maximum": 123.03619554731995,
+            "mean": 73.3896454796195,
+            "minimum": 32.207551575265825,
+            "n": 3,
+            "sample_std": 46.002129353503356
+          },
+          "host_p90_ms": {
+            "maximum": 61.131198005750775,
+            "mean": 50.56294742971659,
+            "minimum": 44.35396599583328,
+            "n": 3,
+            "sample_std": 9.198983588904358
+          },
+          "population": {
+            "maximum": 0,
+            "mean": 0,
+            "minimum": 0,
+            "n": 3,
+            "sample_std": 0.0
+          },
+          "test_at_best_val": {
+            "maximum": 0.004901493296904036,
+            "mean": 0.0014731930751429683,
+            "minimum": -0.0004819140714751313,
+            "n": 3,
+            "sample_std": 0.002978756804602664
+          },
+          "training_seconds": {
+            "maximum": 4.460072686197236,
+            "mean": 3.5762368329645446,
+            "minimum": 2.3381235040724277,
+            "n": 3,
+            "sample_std": 1.1044462323715658
+          }
+        },
+        "reduction_percent": {
+          "analytic_executed_flops": {
+            "maximum": 0.0,
+            "mean": 0.0,
+            "minimum": 0.0,
+            "n": 3,
+            "sample_std": 0.0
+          },
+          "analytic_needed_flops": {
+            "maximum": 0.0,
+            "mean": 0.0,
+            "minimum": 0.0,
+            "n": 3,
+            "sample_std": 0.0
+          },
+          "gpu_median_ms": {
+            "maximum": -0.4458428773124412,
+            "mean": -0.6693865907978639,
+            "minimum": -0.8077012362529334,
+            "n": 3,
+            "sample_std": 0.1954056383827459
+          },
+          "gpu_p10_ms": {
+            "maximum": -0.39345000281496567,
+            "mean": -0.9189402622641637,
+            "minimum": -1.5471373732028226,
+            "n": 3,
+            "sample_std": 0.5836609976307058
+          },
+          "gpu_p90_ms": {
+            "maximum": -0.5477911912740385,
+            "mean": -0.6259576134902985,
+            "minimum": -0.7648494526378613,
+            "n": 3,
+            "sample_std": 0.12059956219937873
+          },
+          "host_median_ms": {
+            "maximum": -0.4614527586598971,
+            "mean": -0.6853299599596685,
+            "minimum": -0.8240445797382812,
+            "n": 3,
+            "sample_std": 0.1957235452027827
+          },
+          "host_p10_ms": {
+            "maximum": -0.4091337177154264,
+            "mean": -0.9355245898658696,
+            "minimum": -1.5651753744077235,
+            "n": 3,
+            "sample_std": 0.5848974569377773
+          },
+          "host_p90_ms": {
+            "maximum": -0.5620671392950305,
+            "mean": -0.6414767321587375,
+            "minimum": -0.781159148146715,
+            "n": 3,
+            "sample_std": 0.12134635137157554
+          },
+          "training_seconds": {
+            "maximum": -0.48637742601851386,
+            "mean": -0.7448740015522093,
+            "minimum": -0.9235528372948609,
+            "n": 3,
+            "sample_std": 0.22925692736572625
+          }
+        },
+        "seeds": [
+          {
+            "delta": {
+              "allocation_seconds": 0.015562936197966337,
+              "analytic_executed_flops": 0,
+              "analytic_needed_flops": 0,
+              "best_val": -0.0004798945258643883,
+              "draws": 0,
+              "elapsed_seconds": 4.386673204833642,
+              "gpu_median_ms": 59.852294921875,
+              "gpu_p10_ms": 121.63852539062555,
+              "gpu_p90_ms": 44.94062500000018,
+              "host_median_ms": 61.1026044934988,
+              "host_p10_ms": 123.03619554731995,
+              "host_p90_ms": 46.20367828756571,
+              "population": 0,
+              "test_at_best_val": -0.0004819140714751313,
+              "training_seconds": 4.460072686197236
+            },
+            "reduction_percent": {
+              "analytic_executed_flops": 0.0,
+              "analytic_needed_flops": 0.0,
+              "gpu_median_ms": -0.7546156588282171,
+              "gpu_p10_ms": -1.5471373732028226,
+              "gpu_p90_ms": -0.5652321965589957,
+              "host_median_ms": -0.7704925414808272,
+              "host_p10_ms": -1.5651753744077235,
+              "host_p90_ms": -0.5812039090344667,
+              "training_seconds": -0.9235528372948609
+            },
+            "seed": 42
+          },
+          {
+            "delta": {
+              "allocation_seconds": 0.015802520094439387,
+              "analytic_executed_flops": 0,
+              "analytic_needed_flops": 0,
+              "best_val": 0.004208901349236349,
+              "draws": 0,
+              "elapsed_seconds": 0.9059850727207959,
+              "gpu_median_ms": 35.143798828125,
+              "gpu_p10_ms": 30.977490234374272,
+              "gpu_p90_ms": 43.233789062500364,
+              "host_median_ms": 36.368865869008005,
+              "host_p10_ms": 32.207551575265825,
+              "host_p90_ms": 44.35396599583328,
+              "population": 0,
+              "test_at_best_val": 0.004901493296904036,
+              "training_seconds": 2.3381235040724277
+            },
+            "reduction_percent": {
+              "analytic_executed_flops": 0.0,
+              "analytic_needed_flops": 0.0,
+              "gpu_median_ms": -0.4458428773124412,
+              "gpu_p10_ms": -0.39345000281496567,
+              "gpu_p90_ms": -0.5477911912740385,
+              "host_median_ms": -0.4614527586598971,
+              "host_p10_ms": -0.4091337177154264,
+              "host_p90_ms": -0.5620671392950305,
+              "training_seconds": -0.48637742601851386
+            },
+            "seed": 43
+          },
+          {
+            "delta": {
+              "allocation_seconds": 0.014634566381573677,
+              "analytic_executed_flops": 0,
+              "analytic_needed_flops": 0,
+              "best_val": 0.0,
+              "draws": 0,
+              "elapsed_seconds": -79.12328070099466,
+              "gpu_median_ms": 63.130859375,
+              "gpu_p10_ms": 63.684423828124636,
+              "gpu_p90_ms": 59.864160156250364,
+              "host_median_ms": 64.39826427958906,
+              "host_p10_ms": 64.92518931627274,
+              "host_p90_ms": 61.131198005750775,
+              "population": 0,
+              "test_at_best_val": 0.0,
+              "training_seconds": 3.9305143086239696
+            },
+            "reduction_percent": {
+              "analytic_executed_flops": 0.0,
+              "analytic_needed_flops": 0.0,
+              "gpu_median_ms": -0.8077012362529334,
+              "gpu_p10_ms": -0.8162334107747027,
+              "gpu_p90_ms": -0.7648494526378613,
+              "host_median_ms": -0.8240445797382812,
+              "host_p10_ms": -0.8322646774744591,
+              "host_p90_ms": -0.781159148146715,
+              "training_seconds": -0.8246917413432531
+            },
+            "seed": 44
+          }
+        ]
+      },
+      {
+        "case": "measure-agreement",
+        "control": "fixed-agreement",
+        "delta": {
+          "allocation_seconds": {
+            "maximum": 0.01616483088582754,
+            "mean": 0.015887628852700193,
+            "minimum": 0.015748409554362297,
+            "n": 3,
+            "sample_std": 0.00024006479885606654
+          },
+          "analytic_executed_flops": {
+            "maximum": 0,
+            "mean": 0,
+            "minimum": 0,
+            "n": 3,
+            "sample_std": 0.0
+          },
+          "analytic_needed_flops": {
+            "maximum": 0,
+            "mean": 0,
+            "minimum": 0,
+            "n": 3,
+            "sample_std": 0.0
+          },
+          "best_val": {
+            "maximum": 0.0,
+            "mean": -0.0018392637664197409,
+            "minimum": -0.0031939955318671664,
+            "n": 3,
+            "sample_std": 0.0016512057138259705
+          },
+          "draws": {
+            "maximum": 0,
+            "mean": 0,
+            "minimum": 0,
+            "n": 3,
+            "sample_std": 0.0
+          },
+          "elapsed_seconds": {
+            "maximum": 4.22630467126146,
+            "mean": 3.8424002550697574,
+            "minimum": 3.3190155029296875,
+            "n": 3,
+            "sample_std": 0.4694512560748366
+          },
+          "gpu_median_ms": {
+            "maximum": 81.559326171875,
+            "mean": 71.75333658854167,
+            "minimum": 66.289794921875,
+            "n": 3,
+            "sample_std": 8.51071598518031
+          },
+          "gpu_p10_ms": {
+            "maximum": 129.80502929687464,
+            "mean": 89.25454101562507,
+            "minimum": 62.490869140625364,
+            "n": 3,
+            "sample_std": 35.71213056301773
+          },
+          "gpu_p90_ms": {
+            "maximum": 67.148193359375,
+            "mean": 63.502571614583154,
+            "minimum": 60.384179687499454,
+            "n": 3,
+            "sample_std": 3.4126893645393883
+          },
+          "host_median_ms": {
+            "maximum": 82.81634002923965,
+            "mean": 73.00566986668855,
+            "minimum": 67.54483899567276,
+            "n": 3,
+            "sample_std": 8.514429655073616
+          },
+          "host_p10_ms": {
+            "maximum": 131.1031103366986,
+            "mean": 90.51882463196914,
+            "minimum": 63.740234705619514,
+            "n": 3,
+            "sample_std": 35.7405537207517
+          },
+          "host_p90_ms": {
+            "maximum": 68.41047187335789,
+            "mean": 64.75821397422503,
+            "minimum": 61.642305832356215,
+            "n": 3,
+            "sample_std": 3.4158119366016026
+          },
+          "population": {
+            "maximum": 0,
+            "mean": 0,
+            "minimum": 0,
+            "n": 3,
+            "sample_std": 0.0
+          },
+          "test_at_best_val": {
+            "maximum": 0.0,
+            "mean": -0.0018899487514119073,
+            "minimum": -0.003618604996624697,
+            "n": 3,
+            "sample_std": 0.0018146864701144108
+          },
+          "training_seconds": {
+            "maximum": 4.188209051731974,
+            "mean": 3.9129725050491593,
+            "minimum": 3.5647601196542382,
+            "n": 3,
+            "sample_std": 0.31806641995661655
+          }
+        },
+        "reduction_percent": {
+          "analytic_executed_flops": {
+            "maximum": 0.0,
+            "mean": 0.0,
+            "minimum": 0.0,
+            "n": 3,
+            "sample_std": 0.0
+          },
+          "analytic_needed_flops": {
+            "maximum": 0.0,
+            "mean": 0.0,
+            "minimum": 0.0,
+            "n": 3,
+            "sample_std": 0.0
+          },
+          "gpu_median_ms": {
+            "maximum": -0.851307783303934,
+            "mean": -0.9252499504393219,
+            "minimum": -1.0514832965875964,
+            "n": 3,
+            "sample_std": 0.10985597198838462
+          },
+          "gpu_p10_ms": {
+            "maximum": -0.8031188809322964,
+            "mean": -1.1570895544949906,
+            "minimum": -1.6885516051649674,
+            "n": 3,
+            "sample_std": 0.4686418344494033
+          },
+          "gpu_p90_ms": {
+            "maximum": -0.7803480768080462,
+            "mean": -0.8169160475818504,
+            "minimum": -0.8628429692492112,
+            "n": 3,
+            "sample_std": 0.042036225937765265
+          },
+          "host_median_ms": {
+            "maximum": -0.8675561616403815,
+            "mean": -0.9415411002869764,
+            "minimum": -1.0678506439994795,
+            "n": 3,
+            "sample_std": 0.10992210031359578
+          },
+          "host_p10_ms": {
+            "maximum": -0.8192990436096448,
+            "mean": -1.173640846403745,
+            "minimum": -1.7057069522094626,
+            "n": 3,
+            "sample_std": 0.4691686168295995
+          },
+          "host_p90_ms": {
+            "maximum": -0.7967299073397882,
+            "mean": -0.8331970324708745,
+            "minimum": -0.8791959979123076,
+            "n": 3,
+            "sample_std": 0.04205123075910156
+          },
+          "training_seconds": {
+            "maximum": -0.7516531547548722,
+            "mean": -0.8266889350830494,
+            "minimum": -0.8892902074326026,
+            "n": 3,
+            "sample_std": 0.06965595673706544
+          }
+        },
+        "seeds": [
+          {
+            "delta": {
+              "allocation_seconds": 0.01616483088582754,
+              "analytic_executed_flops": 0,
+              "analytic_needed_flops": 0,
+              "best_val": -0.002323795767392056,
+              "draws": 0,
+              "elapsed_seconds": 4.22630467126146,
+              "gpu_median_ms": 66.289794921875,
+              "gpu_p10_ms": 62.490869140625364,
+              "gpu_p90_ms": 62.975341796875,
+              "host_median_ms": 67.54483899567276,
+              "host_p10_ms": 63.740234705619514,
+              "host_p90_ms": 64.22186421696097,
+              "population": 0,
+              "test_at_best_val": -0.002051241257611025,
+              "training_seconds": 3.9859483437612653
+            },
+            "reduction_percent": {
+              "analytic_executed_flops": 0.0,
+              "analytic_needed_flops": 0.0,
+              "gpu_median_ms": -0.851307783303934,
+              "gpu_p10_ms": -0.8031188809322964,
+              "gpu_p90_ms": -0.8075570966882939,
+              "host_median_ms": -0.8675561616403815,
+              "host_p10_ms": -0.8192990436096448,
+              "host_p90_ms": -0.8236651921605276,
+              "training_seconds": -0.8391234430616734
+            },
+            "seed": 42
+          },
+          {
+            "delta": {
+              "allocation_seconds": 0.015748409554362297,
+              "analytic_executed_flops": 0,
+              "analytic_needed_flops": 0,
+              "best_val": 0.0,
+              "draws": 0,
+              "elapsed_seconds": 3.9818805910181254,
+              "gpu_median_ms": 67.410888671875,
+              "gpu_p10_ms": 75.46772460937518,
+              "gpu_p90_ms": 60.384179687499454,
+              "host_median_ms": 68.65583057515323,
+              "host_p10_ms": 76.7131288535893,
+              "host_p90_ms": 61.642305832356215,
+              "population": 0,
+              "test_at_best_val": 0.0,
+              "training_seconds": 4.188209051731974
+            },
+            "reduction_percent": {
+              "analytic_executed_flops": 0.0,
+              "analytic_needed_flops": 0.0,
+              "gpu_median_ms": -0.8729587714264353,
+              "gpu_p10_ms": -0.9795981773877083,
+              "gpu_p90_ms": -0.7803480768080462,
+              "host_median_ms": -0.8892164952210679,
+              "host_p10_ms": -0.995916543392128,
+              "host_p90_ms": -0.7967299073397882,
+              "training_seconds": -0.8892902074326026
+            },
+            "seed": 43
+          },
+          {
+            "delta": {
+              "allocation_seconds": 0.015749646117910743,
+              "analytic_executed_flops": 0,
+              "analytic_needed_flops": 0,
+              "best_val": -0.0031939955318671664,
+              "draws": 0,
+              "elapsed_seconds": 3.3190155029296875,
+              "gpu_median_ms": 81.559326171875,
+              "gpu_p10_ms": 129.80502929687464,
+              "gpu_p90_ms": 67.148193359375,
+              "host_median_ms": 82.81634002923965,
+              "host_p10_ms": 131.1031103366986,
+              "host_p90_ms": 68.41047187335789,
+              "population": 0,
+              "test_at_best_val": -0.003618604996624697,
+              "training_seconds": 3.5647601196542382
+            },
+            "reduction_percent": {
+              "analytic_executed_flops": 0.0,
+              "analytic_needed_flops": 0.0,
+              "gpu_median_ms": -1.0514832965875964,
+              "gpu_p10_ms": -1.6885516051649674,
+              "gpu_p90_ms": -0.8628429692492112,
+              "host_median_ms": -1.0678506439994795,
+              "host_p10_ms": -1.7057069522094626,
+              "host_p90_ms": -0.8791959979123076,
+              "training_seconds": -0.7516531547548722
+            },
+            "seed": 44
+          }
+        ]
+      }
+    ],
+    "data": {
+      "files": {
+        "test.pt": "cf7185682b3cae85d35024890f94fe6dd8192cad9122815a43fcccb6e61b9483",
+        "train_1M.pt": "f9996e06a0a617c5acf25e3454ccfbbe550db89f1ab0d587fe7d48b7d38efd7d",
+        "val.pt": "8d123afe426b7789a47e7959a17f912ee58436941fa02e32bf4662373cf1e52c"
+      },
+      "manifest_sha256": "72ef758235245db94b56c3958dca85d1f3b81cdc623b3ed17c82199bdda2d215",
+      "tokenizer_sha256": "a15168ae52f4a1b1c80b270a5e18a2ce3e038b5e3772a1ad3982044602da0ae7"
+    },
+    "mode": "l40s",
+    "runtime": {
+      "architecture": "x86_64",
+      "compute_capability": [
+        8,
+        9
+      ],
+      "cuda": "12.8",
+      "device": "cuda:0",
+      "gpu": "NVIDIA L40S",
+      "gpu_memory_bytes": 47803596800,
+      "python": "3.11.5",
+      "system": "Linux",
+      "torch": "2.10.0+cu128",
+      "torch_threads": 8
+    },
+    "seeds": [
+      {
+        "cases": {
+          "adaptive-agreement": {
+            "allocation_history": [
+              {
+                "embedding": 8,
+                "head": 1024,
+                "hidden": [
+                  34,
+                  30,
+                  14,
+                  10,
+                  6,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  6,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 1,
+                "writers": [
+                  34,
+                  30,
+                  14,
+                  10,
+                  6,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 6,
+                "head": 1024,
+                "hidden": [
+                  20,
+                  16,
+                  8,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  12,
+                  16,
+                  10,
+                  12,
+                  18,
+                  10,
+                  18,
+                  14
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 5,
+                "writers": [
+                  20,
+                  18,
+                  10,
+                  8,
+                  6,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 4,
+                "head": 1024,
+                "hidden": [
+                  16,
+                  10,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  18,
+                  20,
+                  16,
+                  18,
+                  20,
+                  14,
+                  20,
+                  18
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 9,
+                "writers": [
+                  12,
+                  12,
+                  8,
+                  6,
+                  6,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 4,
+                "head": 1024,
+                "hidden": [
+                  14,
+                  6,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  22,
+                  22,
+                  18,
+                  20,
+                  20,
+                  18,
+                  20,
+                  20
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 13,
+                "writers": [
+                  8,
+                  8,
+                  6,
+                  6,
+                  6,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 6,
+                "head": 1024,
+                "hidden": [
+                  18,
+                  6,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  22,
+                  22,
+                  20,
+                  20,
+                  20,
+                  18,
+                  20,
+                  20
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 17,
+                "writers": [
+                  8,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 8,
+                "head": 1024,
+                "hidden": [
+                  20,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  22,
+                  20,
+                  20,
+                  20,
+                  20,
+                  20,
+                  20,
+                  20
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 21,
+                "writers": [
+                  6,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 8,
+                "head": 1024,
+                "hidden": [
+                  18,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  22,
+                  20,
+                  20,
+                  22,
+                  20,
+                  20,
+                  20,
+                  20
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 29,
+                "writers": [
+                  6,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 8,
+                "head": 1024,
+                "hidden": [
+                  18,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  22,
+                  20,
+                  20,
+                  22,
+                  20,
+                  20,
+                  20,
+                  22
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 33,
+                "writers": [
+                  6,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 8,
+                "head": 1024,
+                "hidden": [
+                  14,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  22,
+                  22,
+                  22,
+                  22,
+                  20,
+                  22,
+                  22,
+                  22
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 37,
+                "writers": [
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 8,
+                "head": 1024,
+                "hidden": [
+                  12,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  22,
+                  22,
+                  22,
+                  22,
+                  22,
+                  22,
+                  22,
+                  22
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 41,
+                "writers": [
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 6,
+                "head": 1024,
+                "hidden": [
+                  12,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  20,
+                  22,
+                  22,
+                  24,
+                  22,
+                  22,
+                  24,
+                  22
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 45,
+                "writers": [
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 6,
+                "head": 1024,
+                "hidden": [
+                  12,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  18,
+                  20,
+                  22,
+                  26,
+                  22,
+                  24,
+                  24,
+                  22
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 53,
+                "writers": [
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 6,
+                "head": 1024,
+                "hidden": [
+                  14,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  18,
+                  20,
+                  22,
+                  26,
+                  22,
+                  24,
+                  24,
+                  20
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 57,
+                "writers": [
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 8,
+                "head": 1024,
+                "hidden": [
+                  14,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  16,
+                  20,
+                  22,
+                  26,
+                  22,
+                  24,
+                  24,
+                  20
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 61,
+                "writers": [
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ]
+              }
+            ],
+            "metrics": {
+              "allocation_seconds": 0.01635893085040152,
+              "analytic_executed_flops": 17538035096748032,
+              "analytic_needed_flops": 13227033144328192,
+              "best_step": 60,
+              "best_val": 6.339178393868839,
+              "draws": 98576,
+              "elapsed_seconds": 490.48294694395736,
+              "gpu_median_ms": 6646.053466796875,
+              "gpu_p10_ms": 6459.20224609375,
+              "gpu_p90_ms": 6780.56962890625,
+              "host_median_ms": 6646.14334597718,
+              "host_p10_ms": 6459.291392727755,
+              "host_p90_ms": 6780.659565352835,
+              "population": 256,
+              "test_at_best_val": 6.327988344080308,
+              "training_seconds": 408.6065902088303
+            }
+          },
+          "adaptive-variance": {
+            "allocation_history": [
+              {
+                "embedding": 10,
+                "head": 1024,
+                "hidden": [
+                  36,
+                  30,
+                  16,
+                  10,
+                  6,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  6,
+                  6,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2,
+                  2
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 1,
+                "writers": [
+                  36,
+                  30,
+                  16,
+                  10,
+                  6,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 88,
+                "head": 1024,
+                "hidden": [
+                  20,
+                  16,
+                  10,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  6,
+                  6,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2,
+                  2
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 5,
+                "writers": [
+                  20,
+                  18,
+                  10,
+                  8,
+                  6,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 126,
+                "head": 1024,
+                "hidden": [
+                  12,
+                  10,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  6,
+                  6,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2,
+                  2
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 9,
+                "writers": [
+                  12,
+                  12,
+                  8,
+                  6,
+                  6,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 146,
+                "head": 1024,
+                "hidden": [
+                  8,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  6,
+                  6,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2,
+                  2
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 13,
+                "writers": [
+                  8,
+                  8,
+                  6,
+                  6,
+                  6,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 156,
+                "head": 1024,
+                "hidden": [
+                  6,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  6,
+                  6,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2,
+                  2
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 17,
+                "writers": [
+                  6,
+                  6,
+                  6,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 160,
+                "head": 1024,
+                "hidden": [
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  6,
+                  6,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2,
+                  2
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 21,
+                "writers": [
+                  6,
+                  6,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 162,
+                "head": 1024,
+                "hidden": [
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  6,
+                  6,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2,
+                  2
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 25,
+                "writers": [
+                  6,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 164,
+                "head": 1024,
+                "hidden": [
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  6,
+                  6,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2,
+                  2
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 29,
+                "writers": [
+                  6,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ]
+              }
+            ],
+            "metrics": {
+              "allocation_seconds": 0.01577472290955484,
+              "analytic_executed_flops": 22576890728415232,
+              "analytic_needed_flops": 17043384552128512,
+              "best_step": 61,
+              "best_val": 6.1636324209325455,
+              "draws": 98576,
+              "elapsed_seconds": 664.7211340230424,
+              "gpu_median_ms": 8258.12353515625,
+              "gpu_p10_ms": 8160.592236328125,
+              "gpu_p90_ms": 8289.2248046875,
+              "host_median_ms": 8258.228488499299,
+              "host_p10_ms": 8160.704826540314,
+              "host_p90_ms": 8289.329839870334,
+              "population": 256,
+              "test_at_best_val": 6.149328007417567,
+              "training_seconds": 501.3234631062951
+            }
+          },
+          "fixed": {
+            "allocation_history": [
+              {
+                "embedding": 10,
+                "head": 1024,
+                "hidden": [
+                  38,
+                  32,
+                  16,
+                  10,
+                  6,
+                  4,
+                  2,
+                  2
+                ],
+                "hubs": [
+                  6,
+                  6,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2,
+                  2
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 1,
+                "writers": [
+                  38,
+                  32,
+                  16,
+                  10,
+                  6,
+                  4,
+                  2,
+                  2
+                ]
+              }
+            ],
+            "metrics": {
+              "allocation_seconds": 0.0,
+              "analytic_executed_flops": 21701404594798592,
+              "analytic_needed_flops": 16389078865936384,
+              "best_step": 61,
+              "best_val": 6.075122132020838,
+              "draws": 98576,
+              "elapsed_seconds": 571.0523288298864,
+              "gpu_median_ms": 8020.39111328125,
+              "gpu_p10_ms": 8012.8904296875,
+              "gpu_p90_ms": 8047.949365234375,
+              "host_median_ms": 8019.238115055487,
+              "host_p10_ms": 8011.738479672931,
+              "host_p90_ms": 8046.808498655446,
+              "population": 256,
+              "test_at_best_val": 6.060151969685274,
+              "training_seconds": 489.63573284982704
+            }
+          },
+          "fixed-agreement": {
+            "allocation_history": [
+              {
+                "embedding": 8,
+                "head": 1024,
+                "hidden": [
+                  34,
+                  30,
+                  14,
+                  10,
+                  6,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  6,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 1,
+                "writers": [
+                  34,
+                  30,
+                  14,
+                  10,
+                  6,
+                  4,
+                  4,
+                  4
+                ]
+              }
+            ],
+            "metrics": {
+              "allocation_seconds": 0.0,
+              "analytic_executed_flops": 20758229776596992,
+              "analytic_needed_flops": 15673184003031040,
+              "best_step": 61,
+              "best_val": 6.124221409068388,
+              "draws": 98576,
+              "elapsed_seconds": 555.8756251758896,
+              "gpu_median_ms": 7786.81884765625,
+              "gpu_p10_ms": 7781.02353515625,
+              "gpu_p90_ms": 7798.2525390625,
+              "host_median_ms": 7785.644547548145,
+              "host_p10_ms": 7779.84976337757,
+              "host_p90_ms": 7797.083672857843,
+              "population": 256,
+              "test_at_best_val": 6.109776384690228,
+              "training_seconds": 475.013345976593
+            }
+          },
+          "fixed-variance": {
+            "allocation_history": [
+              {
+                "embedding": 10,
+                "head": 1024,
+                "hidden": [
+                  36,
+                  30,
+                  16,
+                  10,
+                  6,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  6,
+                  6,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2,
+                  2
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 1,
+                "writers": [
+                  36,
+                  30,
+                  16,
+                  10,
+                  6,
+                  4,
+                  4,
+                  4
+                ]
+              }
+            ],
+            "metrics": {
+              "allocation_seconds": 0.0,
+              "analytic_executed_flops": 21198378025091072,
+              "analytic_needed_flops": 16007547458682880,
+              "best_step": 61,
+              "best_val": 6.068477294024299,
+              "draws": 98576,
+              "elapsed_seconds": 563.9965863311663,
+              "gpu_median_ms": 7931.493896484375,
+              "gpu_p10_ms": 7862.16708984375,
+              "gpu_p90_ms": 7950.825390625,
+              "host_median_ms": 7930.330432020128,
+              "host_p10_ms": 7860.856844484806,
+              "host_p90_ms": 7949.650298175402,
+              "population": 256,
+              "test_at_best_val": 6.054266873527975,
+              "training_seconds": 482.9255572708789
+            }
+          },
+          "measure-agreement": {
+            "allocation_history": [
+              {
+                "embedding": 8,
+                "head": 1024,
+                "hidden": [
+                  34,
+                  30,
+                  14,
+                  10,
+                  6,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  6,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 1,
+                "writers": [
+                  34,
+                  30,
+                  14,
+                  10,
+                  6,
+                  4,
+                  4,
+                  4
+                ]
+              }
+            ],
+            "metrics": {
+              "allocation_seconds": 0.01616483088582754,
+              "analytic_executed_flops": 20758229776596992,
+              "analytic_needed_flops": 15673184003031040,
+              "best_step": 61,
+              "best_val": 6.121897613300996,
+              "draws": 98576,
+              "elapsed_seconds": 560.101929847151,
+              "gpu_median_ms": 7853.108642578125,
+              "gpu_p10_ms": 7843.514404296875,
+              "gpu_p90_ms": 7861.227880859375,
+              "host_median_ms": 7853.189386543818,
+              "host_p10_ms": 7843.589998083189,
+              "host_p90_ms": 7861.305537074804,
+              "population": 256,
+              "test_at_best_val": 6.107725143432617,
+              "training_seconds": 478.99929432035424
+            }
+          },
+          "measure-variance": {
+            "allocation_history": [
+              {
+                "embedding": 10,
+                "head": 1024,
+                "hidden": [
+                  36,
+                  30,
+                  16,
+                  10,
+                  6,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  6,
+                  6,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2,
+                  2
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 1,
+                "writers": [
+                  36,
+                  30,
+                  16,
+                  10,
+                  6,
+                  4,
+                  4,
+                  4
+                ]
+              }
+            ],
+            "metrics": {
+              "allocation_seconds": 0.015562936197966337,
+              "analytic_executed_flops": 21198378025091072,
+              "analytic_needed_flops": 16007547458682880,
+              "best_step": 61,
+              "best_val": 6.067997399498434,
+              "draws": 98576,
+              "elapsed_seconds": 568.383259536,
+              "gpu_median_ms": 7991.34619140625,
+              "gpu_p10_ms": 7983.805615234375,
+              "gpu_p90_ms": 7995.766015625,
+              "host_median_ms": 7991.433036513627,
+              "host_p10_ms": 7983.893040032126,
+              "host_p90_ms": 7995.853976462968,
+              "population": 256,
+              "test_at_best_val": 6.0537849594565,
+              "training_seconds": 487.38562995707616
+            }
+          }
+        },
+        "order": [
+          "fixed",
+          "adaptive-variance",
+          "adaptive-agreement",
+          "fixed-variance",
+          "measure-variance",
+          "fixed-agreement",
+          "measure-agreement"
+        ],
+        "runtime": {
+          "architecture": "x86_64",
+          "compute_capability": [
+            8,
+            9
+          ],
+          "cuda": "12.8",
+          "device": "cuda:0",
+          "gpu": "NVIDIA L40S",
+          "gpu_memory_bytes": 47803596800,
+          "python": "3.11.5",
+          "system": "Linux",
+          "torch": "2.10.0+cu128",
+          "torch_threads": 8
+        },
+        "seed": 42
+      },
+      {
+        "cases": {
+          "adaptive-agreement": {
+            "allocation_history": [
+              {
+                "embedding": 8,
+                "head": 1024,
+                "hidden": [
+                  34,
+                  30,
+                  14,
+                  10,
+                  6,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  6,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 1,
+                "writers": [
+                  34,
+                  30,
+                  14,
+                  10,
+                  6,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 6,
+                "head": 1024,
+                "hidden": [
+                  18,
+                  16,
+                  8,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  22,
+                  16,
+                  14,
+                  10,
+                  12,
+                  14,
+                  12,
+                  14
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 5,
+                "writers": [
+                  20,
+                  18,
+                  10,
+                  8,
+                  4,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 4,
+                "head": 1024,
+                "hidden": [
+                  14,
+                  10,
+                  6,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  22,
+                  20,
+                  20,
+                  16,
+                  18,
+                  16,
+                  18,
+                  16
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 9,
+                "writers": [
+                  12,
+                  12,
+                  8,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 4,
+                "head": 1024,
+                "hidden": [
+                  12,
+                  8,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  22,
+                  22,
+                  22,
+                  20,
+                  20,
+                  18,
+                  20,
+                  20
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 13,
+                "writers": [
+                  8,
+                  8,
+                  6,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 4,
+                "head": 1024,
+                "hidden": [
+                  12,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  22,
+                  22,
+                  22,
+                  22,
+                  22,
+                  20,
+                  22,
+                  20
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 17,
+                "writers": [
+                  6,
+                  6,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 6,
+                "head": 1024,
+                "hidden": [
+                  16,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  22,
+                  22,
+                  22,
+                  22,
+                  22,
+                  20,
+                  22,
+                  20
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 21,
+                "writers": [
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 6,
+                "head": 1024,
+                "hidden": [
+                  18,
+                  8,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  20,
+                  22,
+                  20,
+                  22,
+                  22,
+                  20,
+                  22,
+                  20
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 25,
+                "writers": [
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 6,
+                "head": 1024,
+                "hidden": [
+                  20,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  20,
+                  22,
+                  20,
+                  22,
+                  22,
+                  20,
+                  22,
+                  20
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 29,
+                "writers": [
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 6,
+                "head": 1024,
+                "hidden": [
+                  18,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  20,
+                  22,
+                  20,
+                  24,
+                  22,
+                  20,
+                  22,
+                  20
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 37,
+                "writers": [
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 6,
+                "head": 1024,
+                "hidden": [
+                  18,
+                  4,
+                  4,
+                  8,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  20,
+                  20,
+                  20,
+                  24,
+                  22,
+                  20,
+                  22,
+                  20
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 41,
+                "writers": [
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 6,
+                "head": 1024,
+                "hidden": [
+                  16,
+                  4,
+                  4,
+                  10,
+                  8,
+                  10,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  18,
+                  18,
+                  20,
+                  22,
+                  20,
+                  20,
+                  20,
+                  20
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 45,
+                "writers": [
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 6,
+                "head": 1024,
+                "hidden": [
+                  18,
+                  4,
+                  4,
+                  8,
+                  6,
+                  8,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  18,
+                  18,
+                  20,
+                  24,
+                  20,
+                  20,
+                  20,
+                  22
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 49,
+                "writers": [
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 8,
+                "head": 1024,
+                "hidden": [
+                  18,
+                  4,
+                  4,
+                  6,
+                  6,
+                  6,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  18,
+                  18,
+                  20,
+                  26,
+                  20,
+                  20,
+                  20,
+                  22
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 53,
+                "writers": [
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 8,
+                "head": 1024,
+                "hidden": [
+                  16,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  18,
+                  20,
+                  22,
+                  26,
+                  22,
+                  22,
+                  20,
+                  22
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 57,
+                "writers": [
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ]
+              }
+            ],
+            "metrics": {
+              "allocation_seconds": 0.016028121346607804,
+              "analytic_executed_flops": 17568958861279232,
+              "analytic_needed_flops": 13250814042701824,
+              "best_step": 61,
+              "best_val": 6.267224816715016,
+              "draws": 98576,
+              "elapsed_seconds": 567.3366353588644,
+              "gpu_median_ms": 6598.4833984375,
+              "gpu_p10_ms": 6524.64111328125,
+              "gpu_p90_ms": 6864.03779296875,
+              "host_median_ms": 6598.5457705101,
+              "host_p10_ms": 6524.701482919045,
+              "host_p90_ms": 6864.109495235607,
+              "population": 256,
+              "test_at_best_val": 6.257273028878605,
+              "training_seconds": 409.9803869277239
+            }
+          },
+          "adaptive-variance": {
+            "allocation_history": [
+              {
+                "embedding": 10,
+                "head": 1024,
+                "hidden": [
+                  36,
+                  30,
+                  16,
+                  10,
+                  6,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  6,
+                  6,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2,
+                  2
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 1,
+                "writers": [
+                  36,
+                  30,
+                  16,
+                  10,
+                  6,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 88,
+                "head": 1024,
+                "hidden": [
+                  20,
+                  16,
+                  10,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  6,
+                  6,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2,
+                  2
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 5,
+                "writers": [
+                  20,
+                  18,
+                  10,
+                  8,
+                  6,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 126,
+                "head": 1024,
+                "hidden": [
+                  12,
+                  10,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  6,
+                  6,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2,
+                  2
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 9,
+                "writers": [
+                  12,
+                  12,
+                  8,
+                  6,
+                  6,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 146,
+                "head": 1024,
+                "hidden": [
+                  8,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  6,
+                  6,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2,
+                  2
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 13,
+                "writers": [
+                  8,
+                  8,
+                  6,
+                  6,
+                  6,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 156,
+                "head": 1024,
+                "hidden": [
+                  6,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  6,
+                  6,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2,
+                  2
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 17,
+                "writers": [
+                  6,
+                  6,
+                  6,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 160,
+                "head": 1024,
+                "hidden": [
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  6,
+                  6,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2,
+                  2
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 21,
+                "writers": [
+                  6,
+                  6,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 162,
+                "head": 1024,
+                "hidden": [
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  6,
+                  6,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2,
+                  2
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 25,
+                "writers": [
+                  6,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 164,
+                "head": 1024,
+                "hidden": [
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  6,
+                  6,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2,
+                  2
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 29,
+                "writers": [
+                  6,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ]
+              }
+            ],
+            "metrics": {
+              "allocation_seconds": 0.017163234995678067,
+              "analytic_executed_flops": 22576890728415232,
+              "analytic_needed_flops": 17043384552128512,
+              "best_step": 61,
+              "best_val": 6.203556930317598,
+              "draws": 98576,
+              "elapsed_seconds": 586.2404657311272,
+              "gpu_median_ms": 8286.02783203125,
+              "gpu_p10_ms": 8226.42763671875,
+              "gpu_p90_ms": 8296.91123046875,
+              "host_median_ms": 8286.107897059992,
+              "host_p10_ms": 8226.495140627958,
+              "host_p90_ms": 8296.999122551642,
+              "population": 256,
+              "test_at_best_val": 6.192205372978659,
+              "training_seconds": 503.55883732647635
+            }
+          },
+          "fixed": {
+            "allocation_history": [
+              {
+                "embedding": 10,
+                "head": 1024,
+                "hidden": [
+                  38,
+                  32,
+                  16,
+                  10,
+                  6,
+                  4,
+                  2,
+                  2
+                ],
+                "hubs": [
+                  6,
+                  6,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2,
+                  2
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 1,
+                "writers": [
+                  38,
+                  32,
+                  16,
+                  10,
+                  6,
+                  4,
+                  2,
+                  2
+                ]
+              }
+            ],
+            "metrics": {
+              "allocation_seconds": 0.0,
+              "analytic_executed_flops": 21701404594798592,
+              "analytic_needed_flops": 16389078865936384,
+              "best_step": 61,
+              "best_val": 6.098752554725198,
+              "draws": 98576,
+              "elapsed_seconds": 570.1800258518197,
+              "gpu_median_ms": 8004.117919921875,
+              "gpu_p10_ms": 7996.58037109375,
+              "gpu_p90_ms": 8011.679052734375,
+              "host_median_ms": 8002.915819641203,
+              "host_p10_ms": 7995.382569823414,
+              "host_p90_ms": 8010.473995516077,
+              "population": 256,
+              "test_at_best_val": 6.083277225494385,
+              "training_seconds": 488.26080852677114
+            }
+          },
+          "fixed-agreement": {
+            "allocation_history": [
+              {
+                "embedding": 8,
+                "head": 1024,
+                "hidden": [
+                  34,
+                  30,
+                  14,
+                  10,
+                  6,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  6,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 1,
+                "writers": [
+                  34,
+                  30,
+                  14,
+                  10,
+                  6,
+                  4,
+                  4,
+                  4
+                ]
+              }
+            ],
+            "metrics": {
+              "allocation_seconds": 0.0,
+              "analytic_executed_flops": 20758229776596992,
+              "analytic_needed_flops": 15673184003031040,
+              "best_step": 60,
+              "best_val": 6.076311504139619,
+              "draws": 98576,
+              "elapsed_seconds": 551.5349695950281,
+              "gpu_median_ms": 7722.115966796875,
+              "gpu_p10_ms": 7703.947021484375,
+              "gpu_p90_ms": 7738.108349609375,
+              "host_median_ms": 7720.935333985835,
+              "host_p10_ms": 7702.766799344681,
+              "host_p90_ms": 7736.913760169409,
+              "population": 256,
+              "test_at_best_val": 6.064711879281437,
+              "training_seconds": 470.9608873152174
+            }
+          },
+          "fixed-variance": {
+            "allocation_history": [
+              {
+                "embedding": 10,
+                "head": 1024,
+                "hidden": [
+                  36,
+                  30,
+                  16,
+                  10,
+                  6,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  6,
+                  6,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2,
+                  2
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 1,
+                "writers": [
+                  36,
+                  30,
+                  16,
+                  10,
+                  6,
+                  4,
+                  4,
+                  4
+                ]
+              }
+            ],
+            "metrics": {
+              "allocation_seconds": 0.0,
+              "analytic_executed_flops": 21198378025091072,
+              "analytic_needed_flops": 16007547458682880,
+              "best_step": 60,
+              "best_val": 6.086127197041231,
+              "draws": 98576,
+              "elapsed_seconds": 562.8132421521004,
+              "gpu_median_ms": 7882.552490234375,
+              "gpu_p10_ms": 7873.29775390625,
+              "gpu_p90_ms": 7892.38486328125,
+              "host_median_ms": 7881.384429172613,
+              "host_p10_ms": 7872.133285691962,
+              "host_p90_ms": 7891.2220435915515,
+              "population": 256,
+              "test_at_best_val": 6.073009519016042,
+              "training_seconds": 480.7220440332312
+            }
+          },
+          "measure-agreement": {
+            "allocation_history": [
+              {
+                "embedding": 8,
+                "head": 1024,
+                "hidden": [
+                  34,
+                  30,
+                  14,
+                  10,
+                  6,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  6,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 1,
+                "writers": [
+                  34,
+                  30,
+                  14,
+                  10,
+                  6,
+                  4,
+                  4,
+                  4
+                ]
+              }
+            ],
+            "metrics": {
+              "allocation_seconds": 0.015748409554362297,
+              "analytic_executed_flops": 20758229776596992,
+              "analytic_needed_flops": 15673184003031040,
+              "best_step": 60,
+              "best_val": 6.076311504139619,
+              "draws": 98576,
+              "elapsed_seconds": 555.5168501860462,
+              "gpu_median_ms": 7789.52685546875,
+              "gpu_p10_ms": 7779.41474609375,
+              "gpu_p90_ms": 7798.492529296875,
+              "host_median_ms": 7789.591164560989,
+              "host_p10_ms": 7779.4799281982705,
+              "host_p90_ms": 7798.556066001765,
+              "population": 256,
+              "test_at_best_val": 6.064711879281437,
+              "training_seconds": 475.1490963669494
+            }
+          },
+          "measure-variance": {
+            "allocation_history": [
+              {
+                "embedding": 10,
+                "head": 1024,
+                "hidden": [
+                  36,
+                  30,
+                  16,
+                  10,
+                  6,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  6,
+                  6,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2,
+                  2
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 1,
+                "writers": [
+                  36,
+                  30,
+                  16,
+                  10,
+                  6,
+                  4,
+                  4,
+                  4
+                ]
+              }
+            ],
+            "metrics": {
+              "allocation_seconds": 0.015802520094439387,
+              "analytic_executed_flops": 21198378025091072,
+              "analytic_needed_flops": 16007547458682880,
+              "best_step": 60,
+              "best_val": 6.090336098390467,
+              "draws": 98576,
+              "elapsed_seconds": 563.7192272248212,
+              "gpu_median_ms": 7917.6962890625,
+              "gpu_p10_ms": 7904.275244140625,
+              "gpu_p90_ms": 7935.61865234375,
+              "host_median_ms": 7917.753295041621,
+              "host_p10_ms": 7904.3408372672275,
+              "host_p90_ms": 7935.576009587385,
+              "population": 256,
+              "test_at_best_val": 6.077911012312946,
+              "training_seconds": 483.06016753730364
+            }
+          }
+        },
+        "order": [
+          "adaptive-variance",
+          "adaptive-agreement",
+          "fixed-variance",
+          "measure-variance",
+          "fixed-agreement",
+          "measure-agreement",
+          "fixed"
+        ],
+        "runtime": {
+          "architecture": "x86_64",
+          "compute_capability": [
+            8,
+            9
+          ],
+          "cuda": "12.8",
+          "device": "cuda:0",
+          "gpu": "NVIDIA L40S",
+          "gpu_memory_bytes": 47803596800,
+          "python": "3.11.5",
+          "system": "Linux",
+          "torch": "2.10.0+cu128",
+          "torch_threads": 8
+        },
+        "seed": 43
+      },
+      {
+        "cases": {
+          "adaptive-agreement": {
+            "allocation_history": [
+              {
+                "embedding": 8,
+                "head": 1024,
+                "hidden": [
+                  34,
+                  30,
+                  14,
+                  10,
+                  6,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  6,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 1,
+                "writers": [
+                  34,
+                  30,
+                  14,
+                  10,
+                  6,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 6,
+                "head": 1024,
+                "hidden": [
+                  20,
+                  16,
+                  8,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  18,
+                  12,
+                  14,
+                  16,
+                  18,
+                  12,
+                  8,
+                  12
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 5,
+                "writers": [
+                  20,
+                  18,
+                  10,
+                  8,
+                  6,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 4,
+                "head": 1024,
+                "hidden": [
+                  16,
+                  10,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  20,
+                  18,
+                  18,
+                  20,
+                  20,
+                  18,
+                  16,
+                  18
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 9,
+                "writers": [
+                  12,
+                  12,
+                  6,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 4,
+                "head": 1024,
+                "hidden": [
+                  14,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  22,
+                  20,
+                  20,
+                  22,
+                  22,
+                  20,
+                  18,
+                  20
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 13,
+                "writers": [
+                  8,
+                  8,
+                  6,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 4,
+                "head": 1024,
+                "hidden": [
+                  14,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  22,
+                  20,
+                  22,
+                  22,
+                  22,
+                  22,
+                  20,
+                  20
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 17,
+                "writers": [
+                  6,
+                  6,
+                  6,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 4,
+                "head": 1024,
+                "hidden": [
+                  14,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  22,
+                  22,
+                  22,
+                  22,
+                  22,
+                  22,
+                  22,
+                  20
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 21,
+                "writers": [
+                  6,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 6,
+                "head": 1024,
+                "hidden": [
+                  16,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  22,
+                  22,
+                  22,
+                  22,
+                  22,
+                  22,
+                  22,
+                  20
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 25,
+                "writers": [
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 8,
+                "head": 1024,
+                "hidden": [
+                  18,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  22,
+                  22,
+                  22,
+                  22,
+                  20,
+                  20,
+                  22,
+                  20
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 29,
+                "writers": [
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 8,
+                "head": 1024,
+                "hidden": [
+                  18,
+                  4,
+                  4,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  20,
+                  22,
+                  22,
+                  22,
+                  20,
+                  20,
+                  22,
+                  20
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 37,
+                "writers": [
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 8,
+                "head": 1024,
+                "hidden": [
+                  18,
+                  4,
+                  4,
+                  6,
+                  4,
+                  4,
+                  4,
+                  6
+                ],
+                "hubs": [
+                  20,
+                  20,
+                  22,
+                  22,
+                  20,
+                  20,
+                  22,
+                  20
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 41,
+                "writers": [
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 8,
+                "head": 1024,
+                "hidden": [
+                  18,
+                  4,
+                  4,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  20,
+                  20,
+                  22,
+                  24,
+                  20,
+                  20,
+                  22,
+                  20
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 45,
+                "writers": [
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 6,
+                "head": 1024,
+                "hidden": [
+                  12,
+                  4,
+                  4,
+                  6,
+                  4,
+                  4,
+                  4,
+                  82
+                ],
+                "hubs": [
+                  12,
+                  12,
+                  12,
+                  14,
+                  12,
+                  12,
+                  12,
+                  12
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 49,
+                "writers": [
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 6,
+                "head": 1024,
+                "hidden": [
+                  16,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  44
+                ],
+                "hubs": [
+                  14,
+                  16,
+                  18,
+                  18,
+                  16,
+                  18,
+                  16,
+                  16
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 53,
+                "writers": [
+                  4,
+                  4,
+                  4,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 4,
+                "head": 1024,
+                "hidden": [
+                  10,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  24
+                ],
+                "hubs": [
+                  10,
+                  10,
+                  12,
+                  10,
+                  10,
+                  10,
+                  10,
+                  10
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 57,
+                "writers": [
+                  4,
+                  4,
+                  4,
+                  6,
+                  4,
+                  4,
+                  4,
+                  82
+                ]
+              },
+              {
+                "embedding": 6,
+                "head": 1024,
+                "hidden": [
+                  16,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  14
+                ],
+                "hubs": [
+                  12,
+                  16,
+                  18,
+                  20,
+                  14,
+                  16,
+                  14,
+                  16
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 61,
+                "writers": [
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  42
+                ]
+              }
+            ],
+            "metrics": {
+              "allocation_seconds": 0.01861689263023436,
+              "analytic_executed_flops": 17020921034309632,
+              "analytic_needed_flops": 12835878023987200,
+              "best_step": 61,
+              "best_val": 6.257649477790384,
+              "draws": 98576,
+              "elapsed_seconds": 478.78438529907726,
+              "gpu_median_ms": 6550.77783203125,
+              "gpu_p10_ms": 5705.377587890625,
+              "gpu_p90_ms": 6778.98349609375,
+              "host_median_ms": 6550.805445527658,
+              "host_p10_ms": 5705.401642504148,
+              "host_p90_ms": 6778.9948385208845,
+              "population": 256,
+              "test_at_best_val": 6.246012631584616,
+              "training_seconds": 397.92315668449737
+            }
+          },
+          "adaptive-variance": {
+            "allocation_history": [
+              {
+                "embedding": 10,
+                "head": 1024,
+                "hidden": [
+                  36,
+                  30,
+                  16,
+                  10,
+                  6,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  6,
+                  6,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2,
+                  2
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 1,
+                "writers": [
+                  36,
+                  30,
+                  16,
+                  10,
+                  6,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 88,
+                "head": 1024,
+                "hidden": [
+                  20,
+                  16,
+                  10,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  6,
+                  6,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2,
+                  2
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 5,
+                "writers": [
+                  20,
+                  18,
+                  10,
+                  8,
+                  6,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 126,
+                "head": 1024,
+                "hidden": [
+                  12,
+                  10,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  6,
+                  6,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2,
+                  2
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 9,
+                "writers": [
+                  12,
+                  12,
+                  8,
+                  6,
+                  6,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 146,
+                "head": 1024,
+                "hidden": [
+                  8,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  6,
+                  6,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2,
+                  2
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 13,
+                "writers": [
+                  8,
+                  8,
+                  6,
+                  6,
+                  6,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 156,
+                "head": 1024,
+                "hidden": [
+                  6,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  6,
+                  6,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2,
+                  2
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 17,
+                "writers": [
+                  6,
+                  6,
+                  6,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 160,
+                "head": 1024,
+                "hidden": [
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  6,
+                  6,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2,
+                  2
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 21,
+                "writers": [
+                  6,
+                  6,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 162,
+                "head": 1024,
+                "hidden": [
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  6,
+                  6,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2,
+                  2
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 25,
+                "writers": [
+                  6,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ]
+              },
+              {
+                "embedding": 164,
+                "head": 1024,
+                "hidden": [
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  6,
+                  6,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2,
+                  2
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 29,
+                "writers": [
+                  6,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ]
+              }
+            ],
+            "metrics": {
+              "allocation_seconds": 0.017690590117126703,
+              "analytic_executed_flops": 22576890728415232,
+              "analytic_needed_flops": 17043384552128512,
+              "best_step": 61,
+              "best_val": 6.148801018210018,
+              "draws": 98576,
+              "elapsed_seconds": 584.5051837998908,
+              "gpu_median_ms": 8285.2490234375,
+              "gpu_p10_ms": 8195.2341796875,
+              "gpu_p90_ms": 8302.9703125,
+              "host_median_ms": 8285.337908077054,
+              "host_p10_ms": 8195.324772107415,
+              "host_p90_ms": 8303.058823035099,
+              "population": 256,
+              "test_at_best_val": 6.138210521024816,
+              "training_seconds": 503.1523618665524
+            }
+          },
+          "fixed": {
+            "allocation_history": [
+              {
+                "embedding": 10,
+                "head": 1024,
+                "hidden": [
+                  38,
+                  32,
+                  16,
+                  10,
+                  6,
+                  4,
+                  2,
+                  2
+                ],
+                "hubs": [
+                  6,
+                  6,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2,
+                  2
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 1,
+                "writers": [
+                  38,
+                  32,
+                  16,
+                  10,
+                  6,
+                  4,
+                  2,
+                  2
+                ]
+              }
+            ],
+            "metrics": {
+              "allocation_seconds": 0.0,
+              "analytic_executed_flops": 21701404594798592,
+              "analytic_needed_flops": 16389078865936384,
+              "best_step": 61,
+              "best_val": 6.070716970107135,
+              "draws": 98576,
+              "elapsed_seconds": 571.6789631200954,
+              "gpu_median_ms": 8052.09033203125,
+              "gpu_p10_ms": 8045.02060546875,
+              "gpu_p90_ms": 8057.026318359375,
+              "host_median_ms": 8050.905215088278,
+              "host_p10_ms": 8043.837949912995,
+              "host_p90_ms": 8055.849165911786,
+              "population": 256,
+              "test_at_best_val": 6.058531536775477,
+              "training_seconds": 491.0556811748538
+            }
+          },
+          "fixed-agreement": {
+            "allocation_history": [
+              {
+                "embedding": 8,
+                "head": 1024,
+                "hidden": [
+                  34,
+                  30,
+                  14,
+                  10,
+                  6,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  6,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 1,
+                "writers": [
+                  34,
+                  30,
+                  14,
+                  10,
+                  6,
+                  4,
+                  4,
+                  4
+                ]
+              }
+            ],
+            "metrics": {
+              "allocation_seconds": 0.0,
+              "analytic_executed_flops": 20758229776596992,
+              "analytic_needed_flops": 15673184003031040,
+              "best_step": 61,
+              "best_val": 6.0839120640474205,
+              "draws": 98576,
+              "elapsed_seconds": 555.4283771500923,
+              "gpu_median_ms": 7756.597412109375,
+              "gpu_p10_ms": 7687.359326171875,
+              "gpu_p90_ms": 7782.20322265625,
+              "host_median_ms": 7755.423522437923,
+              "host_p10_ms": 7686.145041906275,
+              "host_p90_ms": 7781.026305374689,
+              "population": 256,
+              "test_at_best_val": 6.073549214531393,
+              "training_seconds": 474.2559912246652
+            }
+          },
+          "fixed-variance": {
+            "allocation_history": [
+              {
+                "embedding": 10,
+                "head": 1024,
+                "hidden": [
+                  36,
+                  30,
+                  16,
+                  10,
+                  6,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  6,
+                  6,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2,
+                  2
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 1,
+                "writers": [
+                  36,
+                  30,
+                  16,
+                  10,
+                  6,
+                  4,
+                  4,
+                  4
+                ]
+              }
+            ],
+            "metrics": {
+              "allocation_seconds": 0.0,
+              "analytic_executed_flops": 21198378025091072,
+              "analytic_needed_flops": 16007547458682880,
+              "best_step": 61,
+              "best_val": 6.071667727302103,
+              "draws": 98576,
+              "elapsed_seconds": 640.266307095997,
+              "gpu_median_ms": 7816.115234375,
+              "gpu_p10_ms": 7802.23193359375,
+              "gpu_p90_ms": 7826.920703125,
+              "host_median_ms": 7814.900536090136,
+              "host_p10_ms": 7801.026653358713,
+              "host_p90_ms": 7825.703398697078,
+              "population": 256,
+              "test_at_best_val": 6.059764974257526,
+              "training_seconds": 476.6040584112052
+            }
+          },
+          "measure-agreement": {
+            "allocation_history": [
+              {
+                "embedding": 8,
+                "head": 1024,
+                "hidden": [
+                  34,
+                  30,
+                  14,
+                  10,
+                  6,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  6,
+                  6,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4,
+                  4
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 1,
+                "writers": [
+                  34,
+                  30,
+                  14,
+                  10,
+                  6,
+                  4,
+                  4,
+                  4
+                ]
+              }
+            ],
+            "metrics": {
+              "allocation_seconds": 0.015749646117910743,
+              "analytic_executed_flops": 20758229776596992,
+              "analytic_needed_flops": 15673184003031040,
+              "best_step": 61,
+              "best_val": 6.080718068515553,
+              "draws": 98576,
+              "elapsed_seconds": 558.747392653022,
+              "gpu_median_ms": 7838.15673828125,
+              "gpu_p10_ms": 7817.16435546875,
+              "gpu_p90_ms": 7849.351416015625,
+              "host_median_ms": 7838.239862467162,
+              "host_p10_ms": 7817.248152242973,
+              "host_p90_ms": 7849.436777248047,
+              "population": 256,
+              "test_at_best_val": 6.069930609534769,
+              "training_seconds": 477.82075134431943
+            }
+          },
+          "measure-variance": {
+            "allocation_history": [
+              {
+                "embedding": 10,
+                "head": 1024,
+                "hidden": [
+                  36,
+                  30,
+                  16,
+                  10,
+                  6,
+                  4,
+                  4,
+                  4
+                ],
+                "hubs": [
+                  6,
+                  6,
+                  4,
+                  2,
+                  2,
+                  2,
+                  2,
+                  2
+                ],
+                "local": {
+                  "gate": 6,
+                  "k": 12,
+                  "q": 2,
+                  "v": 20,
+                  "ve": 8
+                },
+                "nrep": 2,
+                "step": 1,
+                "writers": [
+                  36,
+                  30,
+                  16,
+                  10,
+                  6,
+                  4,
+                  4,
+                  4
+                ]
+              }
+            ],
+            "metrics": {
+              "allocation_seconds": 0.014634566381573677,
+              "analytic_executed_flops": 21198378025091072,
+              "analytic_needed_flops": 16007547458682880,
+              "best_step": 61,
+              "best_val": 6.071667727302103,
+              "draws": 98576,
+              "elapsed_seconds": 561.1430263950024,
+              "gpu_median_ms": 7879.24609375,
+              "gpu_p10_ms": 7865.916357421875,
+              "gpu_p90_ms": 7886.78486328125,
+              "host_median_ms": 7879.298800369725,
+              "host_p10_ms": 7865.9518426749855,
+              "host_p90_ms": 7886.834596702829,
+              "population": 256,
+              "test_at_best_val": 6.059764974257526,
+              "training_seconds": 480.53457271982916
+            }
+          }
+        },
+        "order": [
+          "adaptive-agreement",
+          "fixed-variance",
+          "measure-variance",
+          "fixed-agreement",
+          "measure-agreement",
+          "fixed",
+          "adaptive-variance"
+        ],
+        "runtime": {
+          "architecture": "x86_64",
+          "compute_capability": [
+            8,
+            9
+          ],
+          "cuda": "12.8",
+          "device": "cuda:0",
+          "gpu": "NVIDIA L40S",
+          "gpu_memory_bytes": 47803596800,
+          "python": "3.11.5",
+          "system": "Linux",
+          "torch": "2.10.0+cu128",
+          "torch_threads": 8
+        },
+        "seed": 44
+      }
+    ],
+    "source": {
+      "commit": "f145cd2c1ff6a127932bb56a5b3b230b73902581",
+      "files": {
+        "dust.py": "02c7efbe2dc48fda10d47b6e03535faa1bd96f11a78f2e43a49b8e55fe054c1d",
+        "model.py": "96c83b63457035db87dd9bedba7935c0a15a0a0ed987a899e09d4a566ec35212",
+        "new_implementation/accounting.py": "66b5acbb26719f70f9eb02bb19c228bf985e7b74d05a6099768db4f9f47acdbc",
+        "new_implementation/allocation.py": "dd62c526b2dbb8f795944776191a8986b7578ad4f6c07863e61dc8a15f20a02b",
+        "new_implementation/checkpoint.py": "8490b4ab2aeb1fa0841d62d7ea41efe38b68562f9fd10c03f2625b1a28b53e2e",
+        "new_implementation/groups.py": "f57dc40e507e7262cc40f592b7f5884cba9f18b5bc4e963c5ae03cc61f4bec61",
+        "new_implementation/multiplexing.py": "65c859122452850609672e7189b8045502cd68d4efa5f1f621ff8aa38df71140",
+        "new_implementation/run_metrics.py": "127b4f7bacbb4b6d797be7f12156435ac81782d68f67e05d3748dc091efb782f",
+        "new_implementation/toy.py": "972db49bcc40fa48b40c432957b270dd02acc72b5eb3316da7a686a179aa4395",
+        "new_implementation/tracking.py": "be370755cb3f5bc60df294b370685c63d1ad8b9666bdf9c179177603b8e9875d",
+        "requirements.txt": "1dbe24f35ad8d47aeeff3b482d0fe2d5115cd1c879a153caf53caffb14830f98",
+        "scripts/ab_experiment.py": "46686915dca570015b4005c7d644eabc9d4d353bede3d4a1430698583bfc8e40",
+        "scripts/ab_gpu.sbatch": "445199b21f0c92ff39546d5554d51f6c052e41fed9200279c92f54103249d308",
+        "scripts/ab_results.py": "8d2bda427ca4cabce5c0a09597f01f7f28b4f91c4f7f35ab0edc7862f7fd929b",
+        "scripts/check_baseline_results.py": "db5e58edeaa3e7ead1d9556640d540081100f0ba5f0f2001e8779a4ebb665dca",
+        "scripts/launch_ab.py": "2cc9e00bfac5bae9a8b23dca558c8279732690607a2807825acd8c5ab990abfb",
+        "scripts/setup_baseline_gpu.sbatch": "f5769c2ea984c21d49c1abff024db73e3e43c1d97b4feee8af0ac4e850a32ea3",
+        "scripts/verify_data.py": "802d428d88cb763ecc99c34f67590b90ff85b4887b1fdac2d73bd28582e4b246"
+      }
+    },
+    "warmup_steps": 3
+  },
+  "updates": 1281,
+  "validation_evaluations": 693,
+  "verified_cluster_checkpoint_receipts": 21
+}

@@ -1,0 +1,22 @@
+{
+  "source_commit": "eb278224501933a12c7d822f8f59d5953f5ab5f5",
+  "unit1_red": "77ffff1",
+  "unit1_green": "b275a7e",
+  "unit2_allocator": "c00cd8a",
+  "unit2_training": "4a95f1f",
+  "review_fix_red": "0bcdd4f",
+  "review_fix_green": "eb278224",
+  "cpu": {
+    "core_passed": 152,
+    "ab_passed": 23,
+    "optional_wandb_skipped": 1,
+    "review_fix_passed": 72,
+    "independent_fix_passed": 12
+  },
+  "gpu": "pending",
+  "live_nccl": "pending",
+  "limitations": [
+    "Direct resume still rejects a torn metrics tail; tracked for the next campaign/recovery unit.",
+    "Quality and speed comparisons require real-model GPU evidence."
+  ]
+}

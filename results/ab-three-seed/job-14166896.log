@@ -1,0 +1,25 @@
+audit.py: OK
+audit.sbatch: OK
+Wrote /insomnia001/home/pts2125/hpml/runs/ab-three-seed-f145cd2-20261129/summary.json
+Verified full checkpoint 42 fixed
+Verified full checkpoint 42 adaptive-variance
+Verified full checkpoint 42 adaptive-agreement
+Verified full checkpoint 42 fixed-variance
+Verified full checkpoint 42 measure-variance
+Verified full checkpoint 42 fixed-agreement
+Verified full checkpoint 42 measure-agreement
+Verified full checkpoint 43 adaptive-variance
+Verified full checkpoint 43 adaptive-agreement
+Verified full checkpoint 43 fixed-variance
+Verified full checkpoint 43 measure-variance
+Verified full checkpoint 43 fixed-agreement
+Verified full checkpoint 43 measure-agreement
+Verified full checkpoint 43 fixed
+Verified full checkpoint 44 adaptive-agreement
+Verified full checkpoint 44 fixed-variance
+Verified full checkpoint 44 measure-variance
+Verified full checkpoint 44 fixed-agreement
+Verified full checkpoint 44 measure-agreement
+Verified full checkpoint 44 fixed
+Verified full checkpoint 44 adaptive-variance
+All 21 full checkpoints verified

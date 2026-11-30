@@ -381,3 +381,136 @@ def test_adaptive_resume_matches_an_uninterrupted_run(tmp_path):
         run(tmp_path / 'resumed', steps=6, allocation=dict(interval=1), resume=True)
     with pytest.raises(ValueError, match='allocation'):
         run(tmp_path / 'resumed', steps=6, resume=True)  # a fixed-allocation run cannot continue it
+
+
+def tied_recipe():
+    return replace(recipe(), writers=[12], hidden=[12], embedding=16, hubs=[4])
+
+
+def test_tied_variance_minimizes_joint_error_with_counted_draws():
+    start = tied_recipe()
+    allocator = Allocator(start, code_order=4, interval=1, rate=1.0)
+    allocator.observe(statistics({'writers.0': 20, 'hidden.0': 12, 'embedding': 4}))
+
+    assert allocator.budget == 40
+    assert allocator.target() == pytest.approx({'coded.0': 16, 'embedding': 8})
+    assert allocator.update(1)
+    expected = replace(start, writers=[16], hidden=[16], embedding=8)
+    assert allocator.recipe(start) == expected
+
+
+def test_tied_agreement_divides_summed_weighted_variance_by_summed_weighted_signal():
+    start = tied_recipe()
+    allocator = Allocator(start, code_order=4, policy='agreement',
+                          weights={parameter_of('writers.0'): 2.0}, interval=1, rate=1.0)
+    allocator.observe(statistics(
+        {'writers.0': 5, 'hidden.0': 12, 'embedding': 4, 'hubs.0': 2},
+        {'writers.0': 0.25, 'hidden.0': 15, 'embedding': 4, 'hubs.0': 4},
+    ))
+
+    assert allocator.relative_noise() == pytest.approx({'coded.0': 2, 'embedding': 1, 'hubs.0': 0.5})
+    assert allocator.target() == pytest.approx({'coded.0': 16, 'embedding': 8, 'hubs.0': 4})
+    assert allocator.update(1)
+    assert allocator.recipe(start) == replace(start, writers=[16], hidden=[16], embedding=8)
+
+
+def test_tied_update_waits_for_every_member():
+    start = tied_recipe()
+    allocator = Allocator(start, code_order=4, interval=1, rate=1.0)
+    allocator.observe(statistics({'writers.0': 20, 'embedding': 4}))
+    assert not allocator.update(1)
+    assert allocator.recipe(start) == start
+    assert 'coded.0' not in allocator.variance
+    allocator.observe(statistics({'hidden.0': 12}))
+    assert not allocator.update(2)
+    allocator.observe(statistics({'writers.0': 20, 'hidden.0': 12}))
+    assert allocator.update(3)
+
+
+def test_mixed_floor_and_quantum_known_answers():
+    floors = dict(coded=16, embedding=8)
+    quanta = dict(coded=8, embedding=4)
+    costs = dict(coded=2, embedding=1)
+    assert proportional(dict(coded=0, embedding=0), 40, floors, costs) == floors
+    assert apportion(floors, 40, quanta, floors, costs) == floors
+    assert proportional(dict(coded=0, embedding=0), 60, floors, costs) == dict(coded=20, embedding=20)
+    assert proportional(dict(coded=0, embedding=1), 52, floors, costs) == dict(coded=16, embedding=20)
+    assert apportion(dict(coded=18, embedding=16), 52, quanta, floors, costs) == dict(coded=16, embedding=20)
+    with pytest.raises(ValueError, match='budget'):
+        proportional(dict(coded=1, embedding=1), 39, floors, costs)
+    with pytest.raises(ValueError, match='budget'):
+        apportion(floors, 39, quanta, floors, costs)
+
+
+@pytest.mark.parametrize('world,nrep,count,embedding,minimum,expected', [
+    (1, 2, 8, 4, None, (4, 8, 2, 4)),
+    (2, 2, 16, 8, None, (8, 16, 4, 8)),
+    (1, 8, 8, 16, None, (8, 8, 8, 16)),
+    (1, 2, 12, 10, 10, (4, 12, 2, 10)),
+])
+def test_tied_recipe_keeps_legal_start_even_at_exact_floors(world, nrep, count, embedding, minimum, expected):
+    start = replace(tied_recipe(), nrep=nrep, writers=[count], hidden=[count], embedding=embedding)
+    allocator = Allocator(start, code_order=4, world=world, minimum=minimum, interval=0)
+    coded, token = allocator.units['coded.0'], allocator.units['embedding']
+    assert (coded.quantum, coded.minimum, token.quantum, token.minimum) == expected
+    assert allocator.recipe(start) == start
+
+
+@pytest.mark.parametrize('change,match', [
+    (dict(writers=[16]), 'equal'),
+    (dict(writers=[10], hidden=[10]), 'multiple'),
+    (dict(writers=[4], hidden=[4]), 'minimum'),
+    (dict(embedding=2), 'minimum'),
+    (dict(nrep=6), 'Chunk size'),
+])
+def test_tied_recipe_rejects_illegal_starts_without_projection(change, match):
+    with pytest.raises(ValueError, match=match):
+        Allocator(replace(tied_recipe(), **change), code_order=4, interval=0)
+
+
+@pytest.mark.parametrize('suffix', [True, False])
+def test_tied_flops_charge_one_replay_of_the_common_suffix(suffix):
+    start = toy_recipe(scale=4)
+    costs = draw_costs(TOY_CONFIG, batch=8, suffix=suffix)
+    allocator = Allocator(start, code_order=4, costs=costs, interval=1, rate=1.0)
+    allocator.observe(statistics(flat(start, **{'hidden.3': 400.0})))
+    assert allocator.update(1)
+    actual = allocator.recipe(start)
+    old_cost = analytic_cost(start, TOY_CONFIG, batch=8, suffix=suffix, multiplex=True).flops_total
+    new_cost = analytic_cost(actual, TOY_CONFIG, batch=8, suffix=suffix, multiplex=True).flops_total
+    assert actual.writers == actual.hidden
+    assert actual.head == start.head and actual.local == start.local and actual.hubs == start.hubs
+    assert new_cost <= old_cost
+    assert old_cost - new_cost < min(2 * costs['embedding'], 4 * costs['writers.3'])
+    assert allocator.budget == sum(k * costs[f'writers.{layer}'] for layer, k in enumerate(start.writers)) + (
+        start.embedding * costs['embedding']
+    )
+
+
+@pytest.mark.parametrize('mutate', [
+    lambda state: state.update(layout={}),
+    lambda state: state.update(counts=None),
+    lambda state: state.update(unexpected=True),
+    lambda state: state['counts'].update({'embedding': True}),
+    lambda state: state['counts'].update({'embedding': 8.0}),
+    lambda state: state['counts'].update({'embedding': 2}),
+    lambda state: state['counts'].update({'embedding': 15}),
+    lambda state: state['counts'].update({'embedding': 14}),
+    lambda state: state['variance'].update({'coded.0': float('nan')}),
+    lambda state: state['signal'].update({'hidden.0': 1.0}),
+    lambda state: state['signal'].pop('coded.0'),
+])
+def test_tied_state_validates_layout_counts_and_measurements_before_restoring(mutate):
+    start = tied_recipe()
+    allocator = Allocator(start, code_order=4, interval=1, rate=1.0)
+    allocator.observe(statistics({'writers.0': 20, 'hidden.0': 12, 'embedding': 4}))
+    assert allocator.update(1)
+    saved = json.loads(json.dumps(allocator.state_dict()))
+    restored = Allocator(start, code_order=4)
+    restored.load_state_dict(saved)
+    assert restored.state_dict() == saved
+    invalid = json.loads(json.dumps(saved))
+    mutate(invalid)
+    with pytest.raises(ValueError, match='checkpoint'):
+        restored.load_state_dict(invalid)
+    assert restored.state_dict() == saved

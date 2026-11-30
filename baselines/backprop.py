@@ -9,7 +9,8 @@ import sys
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from dust import GPTConfig, evaluate, file_hash, load_sequences, make_model, wandb_arguments, wandb_options
+from dust import (GPTConfig, atomic_write_text, evaluate, file_hash, load_sequences, make_model,
+                  wandb_arguments, wandb_options)
 from run_metrics import TrainingLog, backprop_update_cost  # new_implementation/, put on the path by dust
 from tracking import WandbLogger  # noqa: E402
 
@@ -50,6 +51,7 @@ def train(config, training, validation, testing, output, *, steps, eval_interval
     Writes config.json, metrics.jsonl (step 0's val loss, then one record per step), best.pt and
     result.json to ``output``; returns result.json's contents. Compute is charged as forward + backward
     = 3 forwards per update (run_metrics.backprop_update_cost), on the same axis as DUST's.
+    Pass ``testing=None`` to report validation metrics only.
     ``wandb``: tracking.WandbLogger options, as in dust.train.
     """
     output = Path(output)
@@ -63,7 +65,7 @@ def train(config, training, validation, testing, output, *, steps, eval_interval
         metadata = dict(metadata, parameter_groups=[
             dict(lr=g['lr'], momentum=g['momentum'], parameters=sum(p.numel() for p in g['params']))
             for g in optimizer.param_groups])
-        (output / 'config.json').write_text(json.dumps(metadata, indent=2) + '\n')
+        atomic_write_text(output / 'config.json', json.dumps(metadata, indent=2) + '\n')
     tracker = WandbLogger(output, metadata, **wandb) if wandb else None
 
     def save_best():
@@ -102,13 +104,18 @@ def train(config, training, validation, testing, output, *, steps, eval_interval
         history.append(record)
         write(record)
 
-    model.load_state_dict(torch.load(output / 'best.pt', map_location=device, weights_only=True))
-    result = dict(best_val=best, best_step=best_step, test_at_best_val=evaluate(model, testing, device),
-                  history=history, timing=run_log.summary())
-    (output / 'result.json').write_text(json.dumps(result, indent=2) + '\n')
+    message = f"Best validation: {best:.4f} (step {best_step})"
+    result = dict(best_val=best, best_step=best_step)
+    if testing is not None:
+        model.load_state_dict(torch.load(output / 'best.pt', map_location=device, weights_only=True))
+        test = evaluate(model, testing, device)
+        result['test_at_best_val'] = test
+        message += f"; test: {test:.4f}"
+    result.update(history=history, timing=run_log.summary())
+    atomic_write_text(output / 'result.json', json.dumps(result, indent=2) + '\n')
     if tracker is not None:
         tracker.finish(result)
-    echo(f"Best validation: {best:.4f} (step {best_step}); test: {result['test_at_best_val']:.4f}")
+    echo(message)
     return result
 
 

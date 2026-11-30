@@ -1,0 +1,1 @@
+/insomnia001/home/pts2125/hpml/dust/.venv/baseline-cu128/bin/python scripts/gpu_diagnostics.py profile --output /insomnia001/home/pts2125/hpml/runs/gpu-diagnostics-87ac6d3-20261129T012652Z/profile/diagnostics --seed 42 --warmup 3 --repeats 5 --active 1 --data-dir \$scratch 

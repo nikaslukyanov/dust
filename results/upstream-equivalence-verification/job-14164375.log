@@ -1,0 +1,6 @@
+source.tar: OK
+upstream.tar: OK
+upstream.sbatch: OK
+Running upstream on cuda...
+Running split on cuda...
+PASS /insomnia001/home/pts2125/hpml/runs/upstream-equivalence-db6a248-20261129/check/result.json

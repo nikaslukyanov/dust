@@ -1,0 +1,24 @@
+{
+  "backend": "nccl",
+  "device": "cuda:1",
+  "node": "ins057",
+  "job": "14175534",
+  "local_rank": 1,
+  "rank": 1,
+  "world": 2,
+  "python": "3.11.5",
+  "torch": "2.10.0+cu128",
+  "cuda": "12.8",
+  "cuda_visible_devices": "0,1",
+  "thread_environment": {
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1"
+  },
+  "intra_op": 1,
+  "inter_op": 1,
+  "deterministic": true,
+  "matmul_precision": "high",
+  "cublas_workspace_config": ":4096:8",
+  "gpu": "NVIDIA L40S",
+  "gpu_uuid": "ee957e62-e667-0679-9122-bb217acbca28"
+}

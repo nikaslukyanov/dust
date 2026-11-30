@@ -29,8 +29,8 @@ ALPHABET = 64
 def toy_recipe(lr=0.25, momentum=0.95, scale=1):
     """Every draw count a multiple of nrep; head a multiple of nrep * 16 vocabulary slabs.
 
-    ``scale`` multiplies the direct draws. Adaptive allocation needs scale >= 2: every reallocated
-    unit must keep two chunks (4 draws), which the scale-1 recipe cannot afford.
+    ``scale`` multiplies the direct draws. Scale 2 supports separate adaptive allocation.
+    Scale 4 also gives each coded block at least two complete four-row sequences.
     """
     return Recipe(
         writers=[4 * scale, 4 * scale, 2 * scale, 2 * scale], hidden=[4 * scale, 4 * scale, 2 * scale, 2 * scale],

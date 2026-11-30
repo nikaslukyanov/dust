@@ -1,0 +1,29 @@
+{
+  "status": "submitted",
+  "source_commit": "a6993a7ed943b7de8af4fb3609def49dccccb03c",
+  "source_archive_sha256": "2fa2c08d107e507a4a2181089a2d803aabb8f8d7443f2562d83f3dd3f5abf03a",
+  "source_checkout": "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/quality-10m-source-a6993a7",
+  "batch": "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/quality-10m-a6993a7-20261130",
+  "candidate_checkpoint": "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/controls-10m-43ad4c7-20261130/seed-43/backprop/best.pt",
+  "candidate_seed": 43,
+  "gate": "CPUjob14177317 completed0:0; independently reviewed seed43backprop-only verifier checked610updates,selectedbestweights,source,data,testidentity,metrics and clocks; not wholecontrolcampaign acceptance.",
+  "populations": [
+    256,
+    1024,
+    4096,
+    16384
+  ],
+  "perturbation_seeds": [
+    0,
+    1,
+    2
+  ],
+  "warmup": 1,
+  "recipe_tokens": "10M",
+  "planned_time_limit": "01:30:00",
+  "limits": "One selected model checkpoint and fixed eight-row training batch; this does not reproduce every paper Figure5 condition.",
+  "job": 14177318,
+  "checkpoint_audit_job": 14177317,
+  "checkpoint_audit_receipt_sha256": "0dacaad7187a213dedcbee0f4bd3d97daaaca9dc467f3cc420836c76577be144",
+  "checkpoint_sha256": "feef79e687079a00a8c78694523bc0ef8c0b136b3fe49c332fc8f449f12a5f63"
+}

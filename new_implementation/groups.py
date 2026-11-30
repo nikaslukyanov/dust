@@ -27,7 +27,7 @@ PER_BLOCK_GROUPS = frozenset({'writers', 'hidden', 'hubs', 'q', 'v', 'gate', 'k'
 SCALAR_GROUPS = frozenset({'embedding', 'head', 'scalars'})
 
 # The five attention-internal groups share Recipe.local; the rest name their own Recipe field.
-_LOCAL_GROUPS = frozenset({'q', 'v', 'gate', 'k', 've'})
+LOCAL_GROUPS = frozenset({'q', 'v', 'gate', 'k', 've'})
 
 # Noise scale each group is perturbed with (DUST.estimate / *_errors defaults).
 # hubs uses 0.2 on the first half of the blocks and 0.4 on the second half.
@@ -109,7 +109,7 @@ def group_draw_count(recipe, group, layer=None, n_layer=None):
     """
     if group == 'scalars':
         return 8
-    if group in _LOCAL_GROUPS:
+    if group in LOCAL_GROUPS:
         per_block = recipe.local[group]
         if layer is not None:
             return per_block

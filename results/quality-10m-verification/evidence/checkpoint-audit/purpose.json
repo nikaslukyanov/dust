@@ -1,0 +1,9 @@
+{
+  "scope": "single-backprop-checkpoint-provenance",
+  "seed": 43,
+  "method": "backprop",
+  "source": "43ad4c7898ee80d5a01c8423db213b027368029b",
+  "gate": "Independent helper review; DUST phase-clock issues in whole-campaign audit are not exercised. Does not accept full controls campaign.",
+  "audit_source": "b7d028646046e3cb2f7136011e1085bcf741cae3",
+  "checkpoint": "controls-10m-43ad4c7-20261130/seed-43/backprop/best.pt"
+}

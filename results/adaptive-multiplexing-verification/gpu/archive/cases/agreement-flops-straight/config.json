@@ -1,0 +1,321 @@
+{
+  "spec": {
+    "device": "cuda",
+    "data_dir": "/insomnia001/home/pts2125/hpml/dust/data",
+    "seed": 42,
+    "steps": 3,
+    "eval_interval": 2,
+    "batch_size": 8,
+    "real_eval_rows": 8
+  },
+  "case": {
+    "name": "agreement-flops",
+    "code": "hadamard",
+    "policy": "agreement",
+    "budget": "flops",
+    "interval": 1
+  },
+  "recipe": {
+    "writers": [
+      28,
+      24,
+      12,
+      8,
+      8,
+      8,
+      8,
+      8
+    ],
+    "hidden": [
+      28,
+      24,
+      12,
+      8,
+      8,
+      8,
+      8,
+      8
+    ],
+    "hubs": [
+      6,
+      6,
+      6,
+      4,
+      4,
+      4,
+      4,
+      4
+    ],
+    "embedding": 10,
+    "head": 1024,
+    "local": {
+      "q": 2,
+      "v": 20,
+      "gate": 6,
+      "k": 12,
+      "ve": 8
+    },
+    "nrep": 2,
+    "lr": 0.25,
+    "momentum": 0.95,
+    "gamma": 0.98
+  },
+  "reward_centering": {
+    "coded": "code-column mean over the full code sequence",
+    "uncoded_direct": "per-token local draw-chunk mean, skipped at nrep=1",
+    "rescaling": false
+  },
+  "adaptive_multiplexing": {
+    "code_order": 4,
+    "budget": 122185293234176,
+    "budget_kind": "flops",
+    "units": {
+      "coded.0": {
+        "members": [
+          "writers.0",
+          "hidden.0"
+        ],
+        "quantum": 4,
+        "minimum": 8,
+        "cost": 1116876046336
+      },
+      "coded.1": {
+        "members": [
+          "writers.1",
+          "hidden.1"
+        ],
+        "quantum": 4,
+        "minimum": 8,
+        "cost": 988001861632
+      },
+      "coded.2": {
+        "members": [
+          "writers.2",
+          "hidden.2"
+        ],
+        "quantum": 4,
+        "minimum": 8,
+        "cost": 859127676928
+      },
+      "coded.3": {
+        "members": [
+          "writers.3",
+          "hidden.3"
+        ],
+        "quantum": 4,
+        "minimum": 8,
+        "cost": 730253492224
+      },
+      "coded.4": {
+        "members": [
+          "writers.4",
+          "hidden.4"
+        ],
+        "quantum": 4,
+        "minimum": 8,
+        "cost": 592797761536
+      },
+      "coded.5": {
+        "members": [
+          "writers.5",
+          "hidden.5"
+        ],
+        "quantum": 4,
+        "minimum": 8,
+        "cost": 463923576832
+      },
+      "coded.6": {
+        "members": [
+          "writers.6",
+          "hidden.6"
+        ],
+        "quantum": 4,
+        "minimum": 8,
+        "cost": 335049392128
+      },
+      "coded.7": {
+        "members": [
+          "writers.7",
+          "hidden.7"
+        ],
+        "quantum": 4,
+        "minimum": 8,
+        "cost": 206175207424
+      },
+      "hubs.0": {
+        "members": [
+          "hubs.0"
+        ],
+        "quantum": 2,
+        "minimum": 4,
+        "cost": 1116876046336
+      },
+      "hubs.1": {
+        "members": [
+          "hubs.1"
+        ],
+        "quantum": 2,
+        "minimum": 4,
+        "cost": 988001861632
+      },
+      "hubs.2": {
+        "members": [
+          "hubs.2"
+        ],
+        "quantum": 2,
+        "minimum": 4,
+        "cost": 859127676928
+      },
+      "hubs.3": {
+        "members": [
+          "hubs.3"
+        ],
+        "quantum": 2,
+        "minimum": 4,
+        "cost": 730253492224
+      },
+      "hubs.4": {
+        "members": [
+          "hubs.4"
+        ],
+        "quantum": 2,
+        "minimum": 4,
+        "cost": 592797761536
+      },
+      "hubs.5": {
+        "members": [
+          "hubs.5"
+        ],
+        "quantum": 2,
+        "minimum": 4,
+        "cost": 463923576832
+      },
+      "hubs.6": {
+        "members": [
+          "hubs.6"
+        ],
+        "quantum": 2,
+        "minimum": 4,
+        "cost": 335049392128
+      },
+      "hubs.7": {
+        "members": [
+          "hubs.7"
+        ],
+        "quantum": 2,
+        "minimum": 4,
+        "cost": 206175207424
+      },
+      "embedding": {
+        "members": [
+          "embedding"
+        ],
+        "quantum": 2,
+        "minimum": 4,
+        "cost": 1116876046336
+      }
+    },
+    "code_kind": "hadamard",
+    "requested_recipe": {
+      "writers": [
+        28,
+        24,
+        12,
+        8,
+        8,
+        8,
+        8,
+        8
+      ],
+      "hidden": [
+        28,
+        24,
+        12,
+        8,
+        8,
+        8,
+        8,
+        8
+      ],
+      "hubs": [
+        6,
+        6,
+        6,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "embedding": 10,
+      "head": 1024,
+      "local": {
+        "q": 2,
+        "v": 20,
+        "gate": 6,
+        "k": 12,
+        "ve": 8
+      },
+      "nrep": 2,
+      "lr": 0.25,
+      "momentum": 0.95,
+      "gamma": 0.98
+    },
+    "effective_recipe": {
+      "writers": [
+        28,
+        24,
+        12,
+        8,
+        8,
+        8,
+        8,
+        8
+      ],
+      "hidden": [
+        28,
+        24,
+        12,
+        8,
+        8,
+        8,
+        8,
+        8
+      ],
+      "hubs": [
+        6,
+        6,
+        6,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "embedding": 10,
+      "head": 1024,
+      "local": {
+        "q": 2,
+        "v": 20,
+        "gate": 6,
+        "k": 12,
+        "ve": 8
+      },
+      "nrep": 2,
+      "lr": 0.25,
+      "momentum": 0.95,
+      "gamma": 0.98
+    },
+    "policy": "agreement",
+    "interval": 1,
+    "ema": 0.7,
+    "rate": 1.0,
+    "objective": "gradient",
+    "measurement": {
+      "coded_halves": "equal numbers of complete code sequences",
+      "variance": "row-equivalent",
+      "signal": "squared norm of the mean",
+      "normalization": "raw token sums before valid-token division"
+    }
+  }
+}

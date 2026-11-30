@@ -1,0 +1,63 @@
+{
+  "spec": {
+    "device": "cuda",
+    "data_dir": "/insomnia001/home/pts2125/hpml/dust/data",
+    "seed": 42,
+    "steps": 3,
+    "eval_interval": 2,
+    "batch_size": 8,
+    "real_eval_rows": 8
+  },
+  "case": {
+    "name": "hadamard-c",
+    "code": "hadamard",
+    "policy": null,
+    "budget": "draws",
+    "interval": 0
+  },
+  "recipe": {
+    "writers": [
+      28,
+      24,
+      12,
+      8,
+      8,
+      8,
+      8,
+      8
+    ],
+    "hidden": [
+      28,
+      24,
+      12,
+      8,
+      8,
+      8,
+      8,
+      8
+    ],
+    "hubs": [
+      6,
+      6,
+      6,
+      4,
+      4,
+      4,
+      4,
+      4
+    ],
+    "embedding": 10,
+    "head": 1024,
+    "local": {
+      "q": 2,
+      "v": 20,
+      "gate": 6,
+      "k": 12,
+      "ve": 8
+    },
+    "nrep": 2,
+    "lr": 0.25,
+    "momentum": 0.95,
+    "gamma": 0.98
+  }
+}

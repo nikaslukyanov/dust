@@ -33,15 +33,33 @@ Two consequences drive everything in this folder:
   costs), so variants A/B/C/D are comparable on paper before any GPU time, and memory can be sized.
   *Measured:* times real steps the right way (CUDA events, warmup discarded, median/p10/p90) and flags
   launch-bound steps.
+  Local attention costs include the clean baseline on every rank plus the split perturbation draws.
+  Native math SDPA is checked separately from local score, credit, and weight-gradient contractions,
+  which remain outside this analytic estimate. Serialized costs name their `accounting_version`.
 - **`roofline.py`** — the **roofline**: accounting's FLOPs paired with bytes moved, kernel launches and
   host syncs, per op and per phase, placed on an L40S (default; the GPU every run uses), A100 or H100
   roofline to name each phase's regime
   (compute / bandwidth / launch) and the best-case MFU; plus `mfu()` and `amdahl()` for measured
   numbers. `python roofline.py --population 256 [--attention math] [--full-replay] [--json]`.
   `test_roofline.py` pins its matmul FLOPs to a real `DUST.estimate` under `FlopCounterMode`.
+  The stock CLI reports a fixed update. See [the Python API](#model-estimate-costs) for split
+  measurement, coded passes, and estimate scope.
+- **`trace_summary.py`** reduces exported Kineto activity to per-device GPU interval unions and
+  attributes the activity to the issuing CUDA API's phase. See the
+  [offline CLI and timing scopes](../README.md#offline-profile-analysis).
 - **`profiling.py`** — the **torch.profiler harness**: the per-op / per-phase table and a Perfetto
   trace, plus a double-batch test that says whether the step is GPU-bound or launch-bound before we
   trust any savings number.
+- **`../scripts/gpu_diagnostics.py`** runs profiling and gradient quality checks on one frozen model
+  and batch. It records source and data identities, observed SDPA operators, separate timing scopes,
+  analytic costs, and raw perturbation-seed metrics. The optional checkpoint selects saved model
+  weights. See the [CPU and L40S commands](../README.md#frozen-model-diagnostics).
+- **`quality_metrics.py`** supplies per-matrix and equally weighted layer-type cosines, online
+  perturbation-seed variance and empirical bias, and a bounded signed population fit. The frozen
+  diagnostic keeps its legacy pooled metrics and reports warm-up timing and separate cost axes.
+  Completed L40S ladders cover initialization, 1M backprop weights, and 10M backprop weights.
+  [Initialized and 1M ladders](../results/gradient-quality-verification/README.md) ·
+  [10M ladder and paper comparison](../results/quality-10m-verification/README.md)
 - **`checkpoint.py`** — **full-state save/resume**: weights, optimizer momentum, the perturbation RNG,
   the step counter, and the adaptive-allocator state, written atomically, one file per worker. (The
   stock code saves weights only, which cannot resume a run cleanly.)
@@ -61,15 +79,30 @@ Two consequences drive everything in this folder:
 - **`allocation.py`** — **adaptive allocation (method B)**: re-decides during training how many draws
   each part of the model gets, on a fixed budget (draws or FLOPs), from a measurement that costs no
   extra forward pass (`DUST.direct_errors(split=True)` compares two halves of the draws already run).
-  Two policies: `variance` (draws in proportion to per-draw noise) and `agreement` (equalize the
-  cosine between half-population estimates). `python dust.py --adaptive [--allocation-policy ...]`.
+  Two policies: `variance` (draws in proportion to per-draw noise) and `agreement` (target a shared
+  moment-based proxy for cosine between half-population estimates).
+  `python dust.py --adaptive [--allocation-policy ...]`.
   No torch dependency.
 - **`multiplexing.py`** — **structured multiplexing (method C)**: the sign codes (Hadamard columns
   chosen so that the baseline, each group's own curvature and every second-order cross term cancel;
   random signs for comparison) and the decoder. `DUST.multiplexed_errors` uses them to estimate a
   block's writers and hidden layer from shared forward passes: `python dust.py --multiplex hadamard`.
+- **Method D** combines `--adaptive` with `--multiplex`. The allocator gives
+  `writers.L` and `hidden.L` one shared count. The two halves contain the same number of complete
+  code sequences. An odd final sequence still contributes to the full estimate. Variance is per
+  row, equal to per-sequence variance times the code order. The variance policy sums the weighted
+  member variances. The agreement policy divides the summed variance by the summed signal and
+  also reallocates uncoded hubs.
+  Counts span all ranks. With `world` ranks and chunk size `nrep`, coded counts use a quantum of
+  `world * lcm(nrep, code_order)` and need at least two sequences per rank. Embedding and reallocated
+  hubs need at least two chunks per rank. The starting recipe must already meet these floors and
+  divisibility constraints. `config.json` records them under `adaptive_multiplexing`. Its
+  `reward_centering` field records centering across the full code sequence for coded draws and
+  across the local chunk for uncoded direct draws.
+  [Run the matched CPU example](../README.md#adaptive-multiplexing-on-cpu).
 - **`multiplex_experiment.py`** — method C's comparison on one block: separate vs joint vs Hadamard vs
-  Rademacher, scored against backprop over seeds. Runs on CPU in seconds.
+  Rademacher, scored against backprop over seeds. The [frozen-model runner](../README.md#two-group-multiplexing-diagnostics)
+  adds a strict reference, per-seed results, warmed timing, and a suffix work ledger.
 - **`toy.py`** — a **toy setup** (4×64 model, tiny recipe, synthetic data with a learnable next-token
   rule) so the full training path runs on a CPU in seconds: `python dust.py --toy`,
   `python baselines/backprop.py --toy`. For checking plumbing, not for results.
@@ -80,11 +113,51 @@ Two consequences drive everything in this folder:
 - **`compare_runs.py`** — side-by-side table of finished runs (loss, FLOPs, step time, per-phase time,
   peak memory), the first run as the reference.
 - **`test_upstream.py`** — checks the original public code out of git history (commit `b20f7c0`) and
-  shows `DUST(suffix=False)` trains to bit-identical weights: `--full-replay` *is* the upstream code
-  with our logging.
+  proves exact CPU losses and final weights for full replay and cached suffix. It also checks the
+  public comparison command and rejects a real normalization error with matching RNG.
+- **`upstream_check.py`** — compares the original fused update with explicit `estimate` and `apply`
+  on two batches, including gradients, momentum, weights, and RNG. Verified original source files
+  let it run from a Git-free archive. See the [CPU and L40S commands](../README.md#upstream-update-check).
+  The [L40S run](../results/upstream-equivalence-verification/README.md) matched the original fused
+  step exactly across two updates with the 1M-token recipe and population 256.
 - **`test_*.py`** — CPU tests (pytest): `python -m pytest new_implementation/` from the repo root.
   Each checks against an independent truth (an uninterrupted run, finite differences, a known
   curve) on a tiny model, so they need no GPU and run in seconds.
+
+## Model estimate costs
+
+Run this example from the repository root with PyTorch installed. All six reports use the
+same toy recipe and batch size.
+
+```bash
+PYTHONPATH=new_implementation python3 - <<'PYTHON'
+from new_implementation.roofline import format_report, roofline
+from new_implementation.toy import TOY_CONFIG, toy_recipe
+
+recipe = toy_recipe(scale=2)
+settings = dict(batch=2, scope='estimate')
+fixed = roofline(recipe, TOY_CONFIG, **settings)
+split = roofline(recipe, TOY_CONFIG, split=True, **settings)
+hadamard = roofline(recipe, TOY_CONFIG, multiplex='hadamard', **settings)
+rademacher = roofline(recipe, TOY_CONFIG, multiplex='rademacher', **settings)
+split_hadamard = roofline(recipe, TOY_CONFIG, split=True, multiplex='hadamard', **settings)
+split_rademacher = roofline(recipe, TOY_CONFIG, split=True, multiplex='rademacher', **settings)
+for report in (fixed, split, hadamard, rademacher, split_hadamard, split_rademacher):
+    print(format_report(report))
+PYTHON
+```
+
+`split=True` models the paired halves in B, including their extra reassemblies and statistics
+arithmetic. Each coded mode charges C's shared suffix forward once per chunk and counts the
+noise fields, centering, and reassembly. Combine both options to model D. Its halves contain
+whole four-row sequences. The ledger charges an extra contraction when a half uses only part
+of a replay chunk. An unpaired final sequence contributes to the full estimate.
+
+The estimate scope ends at the train-loss readout, before optimizer apply. Both scopes exclude
+communication, the split statistics host readout, and Python allocator decisions. Bytes are
+analytic logical operand traffic and kernel counts are approximate. At `nrep=1` the inherited
+ledger counts singleton noise contractions as matmul FLOPs. PyTorch can lower them to
+elementwise multiplies. See the [native CPU checks](../results/profile-calibration-verification/README.md#independent-checks).
 
 ## What changed in the original code
 
@@ -103,19 +176,24 @@ Two consequences drive everything in this folder:
 - **Training loop → `train()`, with logging and checkpoint/resume.** `../dust.py`'s loop moved out of
   `main()` into `train(config, settings, training, validation, testing, output, ...)` — same steps in
   the same order (`test_training.py` checks it ends at the weights of a bare `DUST.step` loop). It now
-  writes `run_metrics` records, saves `state.pt` every `--checkpoint-interval` steps, continues with
-  `--resume` (refusing a different model/recipe/seed/world/data, and rewinding `metrics.jsonl` to the
-  checkpoint), and probes gradient cosine every `--probe-interval` steps. `--toy` and `--device` allow
-  CPU smoke runs. `elapsed_seconds` used to include evaluation time; `train_seconds` now excludes it.
+  writes `run_metrics` records, saves a checkpoint every `--checkpoint-interval` steps, continues with
+  `--resume` (refusing a different accounting version/model/recipe/seed/world/data, and rewinding
+  `metrics.jsonl` to the checkpoint), and probes gradient cosine every `--probe-interval` steps.
+  `--toy` and `--device` allow CPU smoke runs. `elapsed_seconds` used to include evaluation time;
+  `train_seconds` now excludes it.
+  A single rank saves `state.pt`. In a distributed run, rank zero publishes `state.pt.distributed.json`
+  after all ranks stage matching payloads. Each rank validates the committed generation before rank
+  zero opens the tracker or rewrites the logs. Legacy `state.pt.rankN` sets require their original
+  source snapshot. See the [distributed recovery guide](../results/distributed-validation-verification/README.md).
 - **`../baselines/backprop.py`** — same refactor into `train()` and the same `run_metrics` records (an
   update charged as 3 forwards), plus `--toy` / `--device`. No checkpoint/resume (not needed yet).
 - **`--wandb PROJECT`** (and `--wandb-entity/-group/-name/-tags`) on both trainers → `tracking.py`.
 
 ## Running the baseline (upstream vs cached suffix)
 
-The baseline is the original public code; `--full-replay` reproduces it bit-for-bit (`test_upstream.py`)
-while writing the same records as every other variant. Both runs consume the same noise, so their loss
-curves agree up to bf16 rounding and the comparison is time, memory and FLOPs at equal quality.
+Use `--full-replay` for the upstream reference. The [CPU tests](test_upstream.py) compare it
+with the original code on a toy model. The [L40S run](../results/upstream-equivalence-verification/README.md)
+checks two FineWeb updates. Use the CUDA preflight below to compare full replay and cached suffix.
 
 ```bash
 python prepare_data.py --tokens 1M
@@ -126,8 +204,13 @@ python new_implementation/compare_runs.py runs/1m-p256-upstream runs/1m-p256-suf
 ```
 
 Run them one after the other on an otherwise idle GPU. A run that dies continues with the same command
-plus `--resume`. Analytic cost per update (forward-equivalents, full replay -> cached suffix):
-population 256: 288 -> 244 (15.5% fewer FLOPs); population 1024: 1102 -> 924 (16.2%).
+plus `--resume`. With accounting version `local-attention-baselines-v1`, needed forward equivalents
+per update on one GPU at batch 8, context 2,048, full replay -> cached suffix are
+286.067 -> 240.558 for population 256 (15.91% fewer needed FLOPs), and
+1,090.819 -> 908.784 for population 1,024 (16.69%). Dense-executed estimates are
+293.190 -> 246.524 and 1,117.190 -> 930.524 respectively. These are analytic estimates;
+the [accounting verification](../results/local-attention-accounting-verification/README.md)
+explains the correction and the boundary with historical results.
 
 For a multi-seed batch launched with `scripts/launch_baseline.sh`, aggregate the completed jobs with:
 

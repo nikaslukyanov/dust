@@ -1,0 +1,1072 @@
+{
+  "version": 2,
+  "seeds": [
+    93,
+    94
+  ],
+  "settings": {
+    "model": {
+      "sequence_len": 2048,
+      "vocab_size": 4096,
+      "n_layer": 8,
+      "n_head": 8,
+      "n_kv_head": 8,
+      "n_embd": 512,
+      "window_pattern": "SSSL"
+    },
+    "steps": 16,
+    "batch_size": 8,
+    "train_sequences": 488,
+    "training_tokens": 262144,
+    "evaluation_interval": 2,
+    "validation_sequences": 544,
+    "test_sequences": 0,
+    "checkpoint_interval": 10,
+    "warmup_steps": 3,
+    "execution": "cached-suffix",
+    "world": 1,
+    "probe_interval": 0,
+    "mode": "l40s",
+    "matmul_precision": "high"
+  },
+  "cases": [
+    {
+      "name": "stock-a",
+      "method": "dust",
+      "variant": "stock-a",
+      "requested_recipe": {
+        "writers": [
+          38,
+          32,
+          16,
+          10,
+          6,
+          4,
+          2,
+          2
+        ],
+        "hidden": [
+          38,
+          32,
+          16,
+          10,
+          6,
+          4,
+          2,
+          2
+        ],
+        "hubs": [
+          6,
+          6,
+          4,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_recipe": {
+        "writers": [
+          38,
+          32,
+          16,
+          10,
+          6,
+          4,
+          2,
+          2
+        ],
+        "hidden": [
+          38,
+          32,
+          16,
+          10,
+          6,
+          4,
+          2,
+          2
+        ],
+        "hubs": [
+          6,
+          6,
+          4,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "allocation": null,
+      "multiplex": null,
+      "control": null,
+      "direct_k": 256,
+      "total_draws": 1616
+    },
+    {
+      "name": "fixed-full-lr0.125",
+      "method": "dust",
+      "variant": "fixed-full",
+      "requested_recipe": {
+        "writers": [
+          36,
+          32,
+          16,
+          8,
+          8,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          36,
+          32,
+          16,
+          8,
+          8,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.125,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_recipe": {
+        "writers": [
+          36,
+          32,
+          16,
+          8,
+          8,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          36,
+          32,
+          16,
+          8,
+          8,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.125,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "allocation": null,
+      "multiplex": null,
+      "control": null,
+      "direct_k": 256,
+      "total_draws": 1616
+    },
+    {
+      "name": "fixed-half-lr0.125",
+      "method": "dust",
+      "variant": "fixed-half",
+      "requested_recipe": {
+        "writers": [
+          18,
+          16,
+          8,
+          4,
+          4,
+          2,
+          2,
+          2
+        ],
+        "hidden": [
+          18,
+          16,
+          8,
+          4,
+          4,
+          2,
+          2,
+          2
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.125,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_recipe": {
+        "writers": [
+          18,
+          16,
+          8,
+          4,
+          4,
+          2,
+          2,
+          2
+        ],
+        "hidden": [
+          18,
+          16,
+          8,
+          4,
+          4,
+          2,
+          2,
+          2
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.125,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "allocation": null,
+      "multiplex": null,
+      "control": "fixed-full-lr0.125",
+      "direct_k": 144,
+      "total_draws": 1504,
+      "match": "reduced-writer-hidden-draws"
+    },
+    {
+      "name": "hadamard-lr0.125",
+      "method": "dust",
+      "variant": "hadamard",
+      "requested_recipe": {
+        "writers": [
+          36,
+          32,
+          16,
+          8,
+          8,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          36,
+          32,
+          16,
+          8,
+          8,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.125,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_recipe": {
+        "writers": [
+          36,
+          32,
+          16,
+          8,
+          8,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          36,
+          32,
+          16,
+          8,
+          8,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.125,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "allocation": null,
+      "multiplex": "hadamard",
+      "control": "fixed-half-lr0.125",
+      "direct_k": 256,
+      "total_draws": 1616,
+      "match": "suffix-rows-and-modeled-flops"
+    },
+    {
+      "name": "rademacher-lr0.125",
+      "method": "dust",
+      "variant": "rademacher",
+      "requested_recipe": {
+        "writers": [
+          36,
+          32,
+          16,
+          8,
+          8,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          36,
+          32,
+          16,
+          8,
+          8,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.125,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_recipe": {
+        "writers": [
+          36,
+          32,
+          16,
+          8,
+          8,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          36,
+          32,
+          16,
+          8,
+          8,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.125,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "allocation": null,
+      "multiplex": "rademacher",
+      "control": "fixed-half-lr0.125",
+      "direct_k": 256,
+      "total_draws": 1616,
+      "match": "suffix-rows-and-modeled-flops"
+    },
+    {
+      "name": "fixed-full-lr0.25",
+      "method": "dust",
+      "variant": "fixed-full",
+      "requested_recipe": {
+        "writers": [
+          36,
+          32,
+          16,
+          8,
+          8,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          36,
+          32,
+          16,
+          8,
+          8,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_recipe": {
+        "writers": [
+          36,
+          32,
+          16,
+          8,
+          8,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          36,
+          32,
+          16,
+          8,
+          8,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "allocation": null,
+      "multiplex": null,
+      "control": null,
+      "direct_k": 256,
+      "total_draws": 1616
+    },
+    {
+      "name": "fixed-half-lr0.25",
+      "method": "dust",
+      "variant": "fixed-half",
+      "requested_recipe": {
+        "writers": [
+          18,
+          16,
+          8,
+          4,
+          4,
+          2,
+          2,
+          2
+        ],
+        "hidden": [
+          18,
+          16,
+          8,
+          4,
+          4,
+          2,
+          2,
+          2
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_recipe": {
+        "writers": [
+          18,
+          16,
+          8,
+          4,
+          4,
+          2,
+          2,
+          2
+        ],
+        "hidden": [
+          18,
+          16,
+          8,
+          4,
+          4,
+          2,
+          2,
+          2
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "allocation": null,
+      "multiplex": null,
+      "control": "fixed-full-lr0.25",
+      "direct_k": 144,
+      "total_draws": 1504,
+      "match": "reduced-writer-hidden-draws"
+    },
+    {
+      "name": "hadamard-lr0.25",
+      "method": "dust",
+      "variant": "hadamard",
+      "requested_recipe": {
+        "writers": [
+          36,
+          32,
+          16,
+          8,
+          8,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          36,
+          32,
+          16,
+          8,
+          8,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_recipe": {
+        "writers": [
+          36,
+          32,
+          16,
+          8,
+          8,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          36,
+          32,
+          16,
+          8,
+          8,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "allocation": null,
+      "multiplex": "hadamard",
+      "control": "fixed-half-lr0.25",
+      "direct_k": 256,
+      "total_draws": 1616,
+      "match": "suffix-rows-and-modeled-flops"
+    },
+    {
+      "name": "rademacher-lr0.25",
+      "method": "dust",
+      "variant": "rademacher",
+      "requested_recipe": {
+        "writers": [
+          36,
+          32,
+          16,
+          8,
+          8,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          36,
+          32,
+          16,
+          8,
+          8,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_recipe": {
+        "writers": [
+          36,
+          32,
+          16,
+          8,
+          8,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          36,
+          32,
+          16,
+          8,
+          8,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "allocation": null,
+      "multiplex": "rademacher",
+      "control": "fixed-half-lr0.25",
+      "direct_k": 256,
+      "total_draws": 1616,
+      "match": "suffix-rows-and-modeled-flops"
+    }
+  ],
+  "runs": [
+    {
+      "seed": 93,
+      "path": "seed-93",
+      "order": [
+        "stock-a",
+        "fixed-full-lr0.125",
+        "fixed-half-lr0.125",
+        "hadamard-lr0.125",
+        "rademacher-lr0.125",
+        "fixed-full-lr0.25",
+        "fixed-half-lr0.25",
+        "hadamard-lr0.25",
+        "rademacher-lr0.25"
+      ],
+      "paths": {
+        "stock-a": "seed-93/stock-a",
+        "fixed-full-lr0.125": "seed-93/fixed-full-lr0.125",
+        "fixed-half-lr0.125": "seed-93/fixed-half-lr0.125",
+        "hadamard-lr0.125": "seed-93/hadamard-lr0.125",
+        "rademacher-lr0.125": "seed-93/rademacher-lr0.125",
+        "fixed-full-lr0.25": "seed-93/fixed-full-lr0.25",
+        "fixed-half-lr0.25": "seed-93/fixed-half-lr0.25",
+        "hadamard-lr0.25": "seed-93/hadamard-lr0.25",
+        "rademacher-lr0.25": "seed-93/rademacher-lr0.25"
+      }
+    },
+    {
+      "seed": 94,
+      "path": "seed-94",
+      "order": [
+        "fixed-full-lr0.125",
+        "fixed-half-lr0.125",
+        "hadamard-lr0.125",
+        "rademacher-lr0.125",
+        "fixed-full-lr0.25",
+        "fixed-half-lr0.25",
+        "hadamard-lr0.25",
+        "rademacher-lr0.25",
+        "stock-a"
+      ],
+      "paths": {
+        "stock-a": "seed-94/stock-a",
+        "fixed-full-lr0.125": "seed-94/fixed-full-lr0.125",
+        "fixed-half-lr0.125": "seed-94/fixed-half-lr0.125",
+        "hadamard-lr0.125": "seed-94/hadamard-lr0.125",
+        "rademacher-lr0.125": "seed-94/rademacher-lr0.125",
+        "fixed-full-lr0.25": "seed-94/fixed-full-lr0.25",
+        "fixed-half-lr0.25": "seed-94/fixed-half-lr0.25",
+        "hadamard-lr0.25": "seed-94/hadamard-lr0.25",
+        "rademacher-lr0.25": "seed-94/rademacher-lr0.25"
+      }
+    }
+  ],
+  "summary_path": "summary.json",
+  "matrix": "c-retune",
+  "tokens": "1M",
+  "test_enabled": false,
+  "loaded_data": {
+    "tensors": {
+      "train": {
+        "shape": [
+          488,
+          2049
+        ],
+        "sha256": "c436f0aaa75aabdbf4c3aa432ada0f850d227928ea9474bfe3a1f3a42b0662ca"
+      },
+      "validation": {
+        "shape": [
+          544,
+          2049
+        ],
+        "sha256": "bb0c2193696a971a3c0642eeb6ea1f2e1996a553a25ba659762730e62a84c61f"
+      }
+    },
+    "orders": {
+      "93": {
+        "shape": [
+          488
+        ],
+        "sha256": "26c439751683698a8855d562723092f99fee76cc6a69b946ef40dc34b184b1f5"
+      },
+      "94": {
+        "shape": [
+          488
+        ],
+        "sha256": "9a457580cc6f1d924620bfa273af6c9fadfc15cbb5017df5c7b8f0802ae1b227"
+      }
+    }
+  },
+  "source": {
+    "commit": "3f451c35c90f1a8dfca812758050688f10f08762",
+    "files": {
+      "dust.py": "4c6f91527127d681c604d97cee9a4d000f06e7442828d7482d6751653b7c631d",
+      "model.py": "96c83b63457035db87dd9bedba7935c0a15a0a0ed987a899e09d4a566ec35212",
+      "requirements.txt": "1dbe24f35ad8d47aeeff3b482d0fe2d5115cd1c879a153caf53caffb14830f98",
+      "scripts/ab_experiment.py": "96506c3f8c634ce1710e0ba4cb9896acc915e5cb5b3a50ca37659e6d96d66929",
+      "scripts/ab_results.py": "5d6cc61276fc1b403a9b7b85e5b9a22e3a2c8848baf5db7500ecfab81e7519ee",
+      "scripts/campaign_matrix.py": "c918b161b1716bc9c3a33ab932502a48fa7e7f1aac59987f1152db5353beae22",
+      "scripts/check_baseline_results.py": "db5e58edeaa3e7ead1d9556640d540081100f0ba5f0f2001e8779a4ebb665dca",
+      "scripts/verify_data.py": "802d428d88cb763ecc99c34f67590b90ff85b4887b1fdac2d73bd28582e4b246",
+      "scripts/launch_ab.py": "eb224c257f80dc035bb978a6e9099b1609f8525ff368b43a777d361625af2b51",
+      "scripts/ab_gpu.sbatch": "445199b21f0c92ff39546d5554d51f6c052e41fed9200279c92f54103249d308",
+      "scripts/setup_baseline_gpu.sbatch": "c3eac42b36e1451b66245e560a0c7852430ffdfa92c6c60b0c89c14c588993cb",
+      "scripts/optimizer_selection.py": "a8d04267ea27f40b213ab8357438648b71711d0ef53734f0d7e3c72a0c94cf40",
+      "new_implementation/accounting.py": "66b5acbb26719f70f9eb02bb19c228bf985e7b74d05a6099768db4f9f47acdbc",
+      "new_implementation/allocation.py": "02975b866bff7e1c2c20641d0d771be3aee2df89227ead5a213273bd76bef21a",
+      "new_implementation/checkpoint.py": "cec09e6a231f5466b70cf2c47afa0ea625e4c413678ea4525ebdabddbd4ad463",
+      "new_implementation/groups.py": "7ae9ca2f732edaef49f35b1ef552bb96ec1812a6d5be47c9c084ab7dd210487d",
+      "new_implementation/multiplexing.py": "65c859122452850609672e7189b8045502cd68d4efa5f1f621ff8aa38df71140",
+      "new_implementation/run_metrics.py": "b31dcd6cea4206cf234f978d658b00d4376058e494185c9009e56da4789e25bd",
+      "new_implementation/toy.py": "52172035502fb7550341def02c0bd88e2c4658f4505af5a89f578f02ec9c0125",
+      "new_implementation/tracking.py": "be370755cb3f5bc60df294b370685c63d1ad8b9666bdf9c179177603b8e9875d"
+    }
+  },
+  "data": {
+    "manifest_sha256": "72ef758235245db94b56c3958dca85d1f3b81cdc623b3ed17c82199bdda2d215",
+    "tokenizer_sha256": "a15168ae52f4a1b1c80b270a5e18a2ce3e038b5e3772a1ad3982044602da0ae7",
+    "files": {
+      "train_1M.pt": "f9996e06a0a617c5acf25e3454ccfbbe550db89f1ab0d587fe7d48b7d38efd7d",
+      "val.pt": "8d123afe426b7789a47e7959a17f912ee58436941fa02e32bf4662373cf1e52c",
+      "test.pt": "cf7185682b3cae85d35024890f94fe6dd8192cad9122815a43fcccb6e61b9483"
+    }
+  },
+  "runtime_requirements": {
+    "device": "cuda:0",
+    "gpu": "NVIDIA L40S",
+    "gpus": 1,
+    "precision": "bfloat16 autocast",
+    "torch": "2.10.0",
+    "cuda": "12.8"
+  }
+}

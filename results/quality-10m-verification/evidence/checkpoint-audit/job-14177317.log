@@ -1,0 +1,7 @@
+audit.sbatch: OK
+seed43_backprop.py: OK
+results/final-controls-verification/audit.py: OK
+results/tuning-verification/audit.py: OK
+ins074
+Verified native seed 43 backprop checkpoint and wrote /insomnia001/depts/edu/users/pts2125/dust-todo-20261129/quality-10m-checkpoint-audit-20261130/receipt.json
+0dacaad7187a213dedcbee0f4bd3d97daaaca9dc467f3cc420836c76577be144  receipt.json

@@ -1,0 +1,117 @@
+{
+  "schema_version": 2,
+  "command": "calibrate",
+  "status": "complete",
+  "reason": null,
+  "artifacts": {
+    "manifest": "manifest.json",
+    "result": "result.json",
+    "trace": "trace.json",
+    "table": "profile.txt",
+    "trace_summary": "trace-summary.json",
+    "comparison": "comparison.json"
+  },
+  "calibration": {
+    "collector": "kineto",
+    "active": 1,
+    "record_shapes": false,
+    "profile_memory": false,
+    "ordinary_timing": {
+      "steps_kept": 5,
+      "warmup_discarded": 3,
+      "host_median_ms": 7823.516961885616,
+      "host_p10_ms": 7810.317423986271,
+      "host_p90_ms": 7836.40874014236,
+      "gpu_median_ms": 7823.47802734375,
+      "gpu_p10_ms": 7810.31171875,
+      "gpu_p90_ms": 7836.39501953125,
+      "scope": "Estimate only. Host time ends before the final timing synchronization. CUDA event elapsed time can include idle gaps.",
+      "host_ms": [
+        7802.7777939569205,
+        7827.157083898783,
+        7821.626869030297,
+        7823.516961885616,
+        7842.576510971412
+      ],
+      "cuda_event_ms": [
+        7802.763671875,
+        7827.16650390625,
+        7821.6337890625,
+        7823.47802734375,
+        7842.54736328125
+      ],
+      "peak_memory_gib_including_warmup": 6.379354000091553,
+      "host_range_ms": [
+        7802.7777939569205,
+        7842.576510971412
+      ],
+      "cuda_event_range_ms": [
+        7802.763671875,
+        7842.54736328125
+      ]
+    },
+    "pre_capture_rng_sha256": "3d489123fdbd457d657625d987ed25adf51370ea3538975c144b8b107bf733ad",
+    "annotation_cpu_total_us": {
+      "estimate": 7886392.769,
+      "clean": 9413.008,
+      "direct": 5576239.027,
+      "embedding": 348925.18200000003,
+      "hubs": 454690.8160000006,
+      "head": 472325.5490000006,
+      "local": 479932.02699999977,
+      "scalars": 544192.0580000002,
+      "readout": 238.42599999997765,
+      "capture_drain": 76.41500000003725
+    },
+    "sdpa": {
+      "operators": {
+        "aten::scaled_dot_product_attention": 1133,
+        "aten::_scaled_dot_product_efficient_attention": 1133,
+        "aten::_efficient_attention_forward": 1133
+      },
+      "observed_backends": [
+        "efficient"
+      ],
+      "trace_kernel_name_matches": {
+        "fmha_cutlassF_bf16_aligned_64x64_rf_sm80(PyTorchMemEffAttention::AttentionKernel<cutlass::bfloat16_t, cutlass::arch::Sm80, true, 64, 64, 64, true, true>::Params)": 1133
+      },
+      "trace_kernel_name_filter": [
+        "attention",
+        "fmha"
+      ],
+      "linked_backend_calls": {
+        "efficient": 1133
+      },
+      "linked_device_names": {
+        "efficient": {
+          "fmha_cutlassF_bf16_aligned_64x64_rf_sm80(PyTorchMemEffAttention::AttentionKernel<cutlass::bfloat16_t, cutlass::arch::Sm80, true, 64, 64, 64, true, true>::Params)": 1133
+        }
+      },
+      "root_coverage": {
+        "public_calls": 1133,
+        "by_backend": {
+          "efficient": 1133
+        },
+        "failures": {},
+        "orphan_backend_calls": 0
+      }
+    },
+    "trace_reducer": {
+      "argv": [
+        "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+        "-S",
+        "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/nsys-280c98c-20261130/source/scripts/summarize_trace.py",
+        "--kineto",
+        "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/nsys-280c98c-20261130/matched/ordinary/trace.json",
+        "--output",
+        "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/nsys-280c98c-20261130/matched/ordinary/trace-summary.json"
+      ],
+      "returncode": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    "comparison_status": "complete",
+    "comparison_reason": null
+  },
+  "model_state_sha256_after": "65daa6215b6ef81e805a1a7f4acf5240963639f6fcdd6f6c9396ebde6e6ef026"
+}

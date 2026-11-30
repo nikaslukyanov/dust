@@ -1,0 +1,278 @@
+{
+  "version": 2,
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "settings": {
+    "model": {
+      "sequence_len": 2048,
+      "vocab_size": 4096,
+      "n_layer": 8,
+      "n_head": 8,
+      "n_kv_head": 8,
+      "n_embd": 512,
+      "window_pattern": "SSSL"
+    },
+    "steps": 610,
+    "batch_size": 8,
+    "train_sequences": 4880,
+    "training_tokens": 9994240,
+    "evaluation_interval": 10,
+    "validation_sequences": 544,
+    "test_sequences": 544,
+    "checkpoint_interval": 10,
+    "warmup_steps": 3,
+    "execution": "cached-suffix",
+    "world": 1,
+    "probe_interval": 0,
+    "mode": "l40s",
+    "matmul_precision": "high"
+  },
+  "cases": [
+    {
+      "name": "fixed",
+      "method": "dust",
+      "requested_recipe": {
+        "writers": [
+          38,
+          32,
+          16,
+          10,
+          6,
+          4,
+          2,
+          2
+        ],
+        "hidden": [
+          38,
+          32,
+          16,
+          10,
+          6,
+          4,
+          2,
+          2
+        ],
+        "hubs": [
+          6,
+          6,
+          4,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.175,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_recipe": {
+        "writers": [
+          38,
+          32,
+          16,
+          10,
+          6,
+          4,
+          2,
+          2
+        ],
+        "hidden": [
+          38,
+          32,
+          16,
+          10,
+          6,
+          4,
+          2,
+          2
+        ],
+        "hubs": [
+          6,
+          6,
+          4,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.175,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "allocation": null,
+      "multiplex": null,
+      "control": "backprop",
+      "match": "same-model-data-updates",
+      "direct_k": 256,
+      "total_draws": 1616
+    },
+    {
+      "name": "backprop",
+      "method": "backprop",
+      "requested_recipe": null,
+      "initial_recipe": null,
+      "allocation": null,
+      "multiplex": null,
+      "control": null,
+      "optimizer": {
+        "lr": 0.2,
+        "momentum": 0.95
+      }
+    }
+  ],
+  "runs": [
+    {
+      "seed": 42,
+      "path": "seed-42",
+      "order": [
+        "fixed",
+        "backprop"
+      ],
+      "paths": {
+        "fixed": "seed-42/fixed",
+        "backprop": "seed-42/backprop"
+      }
+    },
+    {
+      "seed": 43,
+      "path": "seed-43",
+      "order": [
+        "backprop",
+        "fixed"
+      ],
+      "paths": {
+        "fixed": "seed-43/fixed",
+        "backprop": "seed-43/backprop"
+      }
+    },
+    {
+      "seed": 44,
+      "path": "seed-44",
+      "order": [
+        "fixed",
+        "backprop"
+      ],
+      "paths": {
+        "fixed": "seed-44/fixed",
+        "backprop": "seed-44/backprop"
+      }
+    }
+  ],
+  "summary_path": "summary.json",
+  "matrix": "controls-10m",
+  "tokens": "10M",
+  "test_enabled": true,
+  "loaded_data": {
+    "tensors": {
+      "train": {
+        "shape": [
+          4880,
+          2049
+        ],
+        "sha256": "f0072cf311afc0f10cd0cc9cdbf4556be2c0da5e8f6e502bfc5ce2f5d07bfba4"
+      },
+      "validation": {
+        "shape": [
+          544,
+          2049
+        ],
+        "sha256": "bb0c2193696a971a3c0642eeb6ea1f2e1996a553a25ba659762730e62a84c61f"
+      },
+      "test": {
+        "shape": [
+          544,
+          2049
+        ],
+        "sha256": "91ece088b168d12b417e4377884cb15569bd4d77a0cdeada8eee4a71ad862aa1"
+      }
+    },
+    "orders": {
+      "42": {
+        "shape": [
+          4880
+        ],
+        "sha256": "15ee12a9958febfdee14f0730b6c323bb9ca04105d8918a2f5267d1ca69d5f53"
+      },
+      "43": {
+        "shape": [
+          4880
+        ],
+        "sha256": "8c09e3d3ee9839502cc7dceb653b71af2c9ba013cd2fb9c347f95e7cd4ac1528"
+      },
+      "44": {
+        "shape": [
+          4880
+        ],
+        "sha256": "c3a67caede9e68b3933f3ca4f3e5339d095787b850e496d611c5d352c3c3a89e"
+      }
+    }
+  },
+  "source": {
+    "commit": "43ad4c7898ee80d5a01c8423db213b027368029b",
+    "files": {
+      "dust.py": "17878dc327a3194d17fb1aa5deeabb7cb3e9559f2781ed992c0c4e46e48d8de8",
+      "model.py": "96c83b63457035db87dd9bedba7935c0a15a0a0ed987a899e09d4a566ec35212",
+      "requirements.txt": "1dbe24f35ad8d47aeeff3b482d0fe2d5115cd1c879a153caf53caffb14830f98",
+      "scripts/ab_experiment.py": "491358879a7bc63d0bbaed982cd5a24715d2902e2cf662b107613c2246a844af",
+      "scripts/ab_results.py": "93d64816396e4e1bb89fad5c26dc6b8c3fbc5fde2d5ebb98a8c1927e419afb90",
+      "scripts/campaign_matrix.py": "20438d0b3f926ce56e31861e1a50c6dc9f6d9db15ee7e47a01c23b6ab8f1c5f0",
+      "scripts/check_baseline_results.py": "db5e58edeaa3e7ead1d9556640d540081100f0ba5f0f2001e8779a4ebb665dca",
+      "scripts/verify_data.py": "802d428d88cb763ecc99c34f67590b90ff85b4887b1fdac2d73bd28582e4b246",
+      "scripts/launch_ab.py": "f37dd1f8db37a3680ac94ec024acb76a737fc21fff8c044a2836fad3fec1845f",
+      "scripts/ab_gpu.sbatch": "8002334e59043d762fb366302be7901cce4f94cb75589b8c5d8f7be530257869",
+      "scripts/setup_baseline_gpu.sbatch": "bca2fd5e18221d06d612d4ce2de55daf2161c1fa6ec7100d3a814bc9adf6b659",
+      "scripts/optimizer_selection.py": "a8d04267ea27f40b213ab8357438648b71711d0ef53734f0d7e3c72a0c94cf40",
+      "new_implementation/accounting.py": "66b5acbb26719f70f9eb02bb19c228bf985e7b74d05a6099768db4f9f47acdbc",
+      "new_implementation/allocation.py": "02975b866bff7e1c2c20641d0d771be3aee2df89227ead5a213273bd76bef21a",
+      "new_implementation/checkpoint.py": "20bb11aac3e987d4b3469b91e88ae31e9d77b3efcf8d826583e8061e6c040e3e",
+      "new_implementation/groups.py": "7ae9ca2f732edaef49f35b1ef552bb96ec1812a6d5be47c9c084ab7dd210487d",
+      "new_implementation/multiplexing.py": "d60a593ce79c534f5cf68078a37e800fe25123e01c2a2f61bcaf835d41fb17ee",
+      "new_implementation/run_metrics.py": "b31dcd6cea4206cf234f978d658b00d4376058e494185c9009e56da4789e25bd",
+      "new_implementation/toy.py": "52172035502fb7550341def02c0bd88e2c4658f4505af5a89f578f02ec9c0125",
+      "new_implementation/tracking.py": "be370755cb3f5bc60df294b370685c63d1ad8b9666bdf9c179177603b8e9875d",
+      "baselines/backprop.py": "00ef4685753f6602a3da0a5b3254a6850576821c81949ea6257f1d9e2d1173a6"
+    }
+  },
+  "data": {
+    "manifest_sha256": "72ef758235245db94b56c3958dca85d1f3b81cdc623b3ed17c82199bdda2d215",
+    "tokenizer_sha256": "a15168ae52f4a1b1c80b270a5e18a2ce3e038b5e3772a1ad3982044602da0ae7",
+    "files": {
+      "train_10M.pt": "eae3a22f5d589c7c02d3aa135abc83b3e23eabc1c5697ec788cb908d675a1d45",
+      "val.pt": "8d123afe426b7789a47e7959a17f912ee58436941fa02e32bf4662373cf1e52c",
+      "test.pt": "cf7185682b3cae85d35024890f94fe6dd8192cad9122815a43fcccb6e61b9483"
+    }
+  },
+  "runtime_requirements": {
+    "device": "cuda:0",
+    "gpu": "NVIDIA L40S",
+    "gpus": 1,
+    "precision": "bfloat16 autocast",
+    "torch": "2.10.0",
+    "cuda": "12.8"
+  }
+}
