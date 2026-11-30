@@ -4,6 +4,7 @@ import argparse
 from hashlib import file_digest
 from importlib.metadata import version
 import json
+from math import floor, log10
 import os
 from pathlib import Path
 import platform
@@ -255,7 +256,8 @@ def training_figure(plt, campaigns):
                         label=name if seed == data['comparisons'][0]['pairs'][0]['seed'] else '_nolegend_')
             if campaign == 'controls-10m':
                 first_positive = min(row[key] / scale for row in data['validation'] if row[key] > 0)
-                ax.set_xscale('symlog', linthresh=first_positive)
+                first_decade = 10 ** floor(log10(first_positive))
+                ax.set_xscale('symlog', linthresh=first_decade)
                 label += ' · symlog'
             ax.set_xlabel(label)
             format_axis(ax)
@@ -286,7 +288,8 @@ def target_axis(ax, comparisons, cases, metric, scale, label):
                     ax.scatter(value / scale, y, color=color, marker=SEED_STYLES[pair['seed']][1], s=26)
     ax.set_yticks(range(len(comparisons)), labels)
     ax.set_ylim(len(comparisons) - .5, -.5)
-    ax.set_xlim(left=0)
+    max_target = ax.dataLim.xmax
+    ax.set_xlim(left=0, right=1.05 * max_target if max_target > 0 else None)
     ax.set_xlabel(label)
     format_axis(ax)
 
