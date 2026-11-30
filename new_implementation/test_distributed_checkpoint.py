@@ -366,6 +366,7 @@ def training(directory, rank, action):
 def stats(rank):
     estimator = DUST.__new__(DUST)
     estimator.world = 2
+    estimator.nvtx_phases = False
     a, b = [(torch.tensor([1., 2.]), torch.tensor([2., 0.])),
             (torch.tensor([3., 0.]), torch.tensor([1., 4.]))][rank]
     estimator.split = {'writer': (torch.stack(((a - b).square().sum(), a.dot(b), a.dot(a), b.dot(b))), 4)}
