@@ -226,6 +226,9 @@ sweeps used one repetition per seed. Their logs do not identify the SDPA kernel.
       requested rows. All six CUDA checks passed for strict reference precision and
       no-grad/inference estimate equivalence.
       [Protocol, results and limitations](../results/gradient-quality-verification/README.md).
+- [x] **10M recipes for the frozen quality diagnostic.** Use `quality --recipe-tokens 10M`
+      with the validated 10M backprop checkpoint. The native L40S ladder remains pending.
+      [Launch command](../README.md#frozen-model-diagnostics).
 - [x] **Frozen-model diagnostics CLI** (`scripts/gpu_diagnostics.py`): `profile` keeps ordinary,
       synchronized-phase, and profiler timings separate. `quality` reuses one model and batch for
       the shipped populations, with FP32 chunked backprop and bf16 DUST on CUDA. Both record source,

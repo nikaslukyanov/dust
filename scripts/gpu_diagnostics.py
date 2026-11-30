@@ -88,6 +88,8 @@ def parse_args(argv, *, launcher=False, paired=False):
     if 'profile' in commands:
         commands['profile'].add_argument('--active', type=int, default=1)
         quality = commands['quality']
+        quality.add_argument('--recipe-tokens', choices=('1M', '10M'), default='1M',
+                             help='Training budget of the shipped GPU recipes (default: 1M).')
         quality.add_argument('--populations', type=int, nargs='+', choices=POPULATIONS)
         quality.add_argument('--scales', type=int, nargs='+', help='Positive toy recipe scales (default: 1 2).')
         quality.add_argument('--seeds', type=int, nargs='+', default=[0, 1, 2],
@@ -108,6 +110,8 @@ def parse_args(argv, *, launcher=False, paired=False):
             if args.repeats < 1:
                 raise ValueError('--repeats must be positive')
         else:
+            if args.toy and args.recipe_tokens == '10M':
+                raise ValueError('--recipe-tokens 10M requires GPU diagnostics')
             if args.toy and args.populations is not None:
                 raise ValueError('--populations is only for GPU diagnostics. Use --scales with --toy.')
             if not args.toy and args.scales is not None:
@@ -139,6 +143,7 @@ def diagnostic_plan(args):
     config, batch = (TOY_CONFIG, TOY_BATCH) if args.toy else (GPTConfig(), 8)
     label = 'scale' if args.toy else 'population'
     calibrating = args.command in CALIBRATION_COMMANDS
+    recipe_tokens = args.recipe_tokens if args.command == 'quality' else '1M'
     if args.command == 'profile' or calibrating:
         sizes = [2 if calibrating else 1] if args.toy else [256]
         options = dict(case=args.case, warmup=args.warmup, repeats=args.repeats) if calibrating else dict(
@@ -148,6 +153,8 @@ def diagnostic_plan(args):
         sizes = args.scales if args.toy else args.populations
         options = {f'{label}s': sizes, 'seeds': args.seeds, 'reference_chunk': args.reference_chunk,
                    'warmup': args.warmup}
+        if recipe_tokens == '10M':
+            options['recipe_tokens'] = recipe_tokens
         rng = dict(seed_argument='--seeds', reseed_before_estimate=True,
                    warmup_seed=args.seeds[0] if args.warmup else None)
     execution = dict(suffix=True, world=1, multiplex=None, precision='fp32' if args.toy else 'bf16',
@@ -158,7 +165,7 @@ def diagnostic_plan(args):
         execution.update(**variant, collector=collector, active=1, scope='estimate')
     workloads = []
     for size in sizes:
-        settings = toy_recipe(scale=size) if args.toy else recipe('1M', size)
+        settings = toy_recipe(scale=size) if args.toy else recipe(recipe_tokens, size)
         if calibrating:
             workload = calibration_workload(settings, config, batch, align=not args.toy and args.case != 'stock',
                                             **variant)

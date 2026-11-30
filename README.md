@@ -385,6 +385,20 @@ Remove `--dry-run` to submit. Keep the checkpoint's training config, result, sel
 count, and source identity alongside its recorded hash. The diagnostic batch is from training
 data; this measures gradient fidelity on that fixed batch, not held-out quality.
 
+After validating the 10M backprop control, set `checkpoint` to its validation-selected `best.pt`.
+Preview the quality ladder on one L40S with the shipped 10M recipes and the frozen checkpoint.
+
+```bash
+checkpoint=/path/to/validated/10M/backprop/best.pt
+.venv/baseline-cu128/bin/python scripts/launch_diagnostics.py quality \
+	--recipe-tokens 10M --checkpoint "$checkpoint" --populations 256 1024 4096 16384 \
+	--seeds 0 1 2 --warmup 1 --reference-chunk 1 --output runs/quality-trained-10m --dry-run
+```
+
+Quality defaults to the 1M recipes. It uses the first eight verified rows of `train_1M.pt` with
+either recipe budget. The native 10M checkpoint ladder is pending. The paper's Figure 5 uses
+more training budgets and populations. Agreement within noise remains unverified.
+
 Each launch snapshots a clean commit and requests one L40S. The profile uses the stock 1M recipe
 at population 256, batch 8, and context 2,048. Quality accepts the shipped populations
 `256 1024 4096 16384`. Larger recipes can exceed one L40S's memory. A population that exhausts CUDA
@@ -436,8 +450,7 @@ samples, and source identities are in the [L40S verification](results/gradient-q
 
 Use a new output directory for each diagnostic. Existing outputs are never overwritten.
 An interrupted or partial diagnostic remains available for inspection and must be rerun into
-a new directory. The 10M checkpoint follow-up and exact comparisons with the paper remain
-separate work.
+a new directory.
 See the [verification record](results/gpu-diagnostics-verification/README.md) for completed CPU
 and L40S checks, the reporting fixes, and the remaining scientific experiments.
 
