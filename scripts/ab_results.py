@@ -307,6 +307,10 @@ def check_final_checkpoint(folder, metadata, result, records, allocation_history
     check_tensors(weights, model.state_dict(), 'best weights')
     if any(not torch.equal(extra['best_state'][name], value) for name, value in weights.items()):
         raise ValueError('Completed best weights disagree with their checkpoint')
+    if result['best_step'] == state['step'] and any(
+        not torch.equal(state['model'][name], value) for name, value in weights.items()
+    ):
+        raise ValueError('Completed model weights disagree with the final best weights')
 
 
 def validate_result(folder, case, settings, *, test_enabled=True, include_validation_checkpoints=False,
