@@ -111,9 +111,9 @@ check catches first order; only the nonlinear transformer reveals the surviving 
 ### Files / top reads
 - 10 PDFs: Spall 1992 (SPSA), Nesterov-Spokoiny 2017, Salimans 2017 (antithetic), Choromanski 2018
   (orthogonal ES, Thm 3.2), Maheswaranathan 2019 (Guided ES), Rowland 2018 (coupled MC), Tandon 2017
-  (gradient coding), Baydin 2022, MeZO, Nijima 2025 (Hadamard multiplex imaging — Fellgett advantage
+  (gradient coding), Baydin 2022, MeZO, Nijim 2025 (Hadamard multiplex imaging — Fellgett advantage
   *and* disadvantage). Harwit-Sloane 1979 classical source is a book (cited only).
-- Top reads: Choromanski 2018 (Thm 3.2), Spall 1992, Tandon 2017, Nijima 2025, Nesterov-Spokoiny 2017.
+- Top reads: Choromanski 2018 (Thm 3.2), Spall 1992, Tandon 2017, Nijim 2025, Nesterov-Spokoiny 2017.
 
 ---
 

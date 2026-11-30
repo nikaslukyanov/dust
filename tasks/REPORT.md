@@ -8,8 +8,8 @@ reporting.
 Cached suffix replay cut median training-step time by **13.54% ± 0.13 percentage points** across
 three seeds, with similar observed held-out losses. Both stock adaptive policies increased held-out
 loss at the same draw budget. The initial CPU multiplexing result at equal forward work was negative
-at the larger chunk size. Frozen L40S comparisons later found a Hadamard advantage in some trained
-blocks and a disadvantage at initialization. The combined method passed single-GPU functional
+at the larger chunk size. Frozen L40S comparisons found higher and lower Hadamard gradient cosines
+at matched suffix work, depending on checkpoint, block, and chunk size. The combined method passed single-GPU functional
 checks. Its training quality and cost remain open.
 [Baseline](../results/baseline-three-seed/README.md) · [Adaptive allocation](../results/ab-three-seed/README.md) · [CPU multiplexing](TODO.md#track-3--perturb-several-groups-at-once-and-untangle-them-c--built-and-cpu-tested-first-result-is-negative) · [Frozen GPU multiplexing](../results/multiplex-pilot-verification/README.md) · [Combined method](../results/adaptive-multiplexing-verification/gpu/README.md)
 
@@ -31,8 +31,8 @@ estimation.
 | Method | Change and comparison |
 |---|---|
 | A | Cache clean states and replay from the first affected block. Compare against full replay with the same perturbation recipe. |
-| B | Use two halves of the existing draws to estimate noise. The variance policy allocates by per-draw standard deviation, following Neyman allocation under equal draw cost. The agreement policy uses a noise-to-signal ratio inspired by Bollapragada et al.'s tests for adaptive sample sizes. Smooth the estimates and apply each decision on the next update. Compare both policies to fixed A, with separate measurement-only controls matched to their starting recipes. |
-| C | Apply shared sign-coded rows to a block's output projections and MLP input projection. Balanced orthogonal columns recover each group's linear response. The selected Hadamard columns also cancel quadratic cross-terms. Higher-order interactions can remain. Compare against random signs, joint independent draws, and separate perturbations at full and matched suffix work. The literature review draws on Tandon et al. for linear decoding and Nijima et al. for how multiplexing depends on the noise source. |
+| B | Use two halves of the existing draws to estimate noise. The stock variance policy uses learning-rate-weighted per-draw standard deviation to allocate for update error. With equal weights and draw costs, this reduces to Neyman allocation. The agreement policy uses a noise-to-signal ratio inspired by Bollapragada et al.'s tests for adaptive sample sizes. Smooth the estimates and apply each decision on the next update. Compare both policies to fixed A, with separate measurement-only controls matched to their starting recipes. |
+| C | Apply shared sign-coded rows to a block's output projections and MLP input projection. Balanced orthogonal columns recover each group's linear response. The selected Hadamard columns also cancel quadratic cross-terms. Higher-order interactions can remain. Compare against random signs, joint independent draws, and separate perturbations at full and matched suffix work. The literature review draws on Tandon et al. for linear decoding and [Nijim et al.](https://arxiv.org/abs/2510.20195) for how multiplexing depends on the noise source. |
 | D | Apply B to C with tied draw counts for each coded pair. Split measurement respects whole code sequences. Fixed C and D with allocation frozen provide matched controls. |
 
 [Method implementations](../new_implementation/README.md) · [Estimator derivations](lessons/literature-findings.md) · [Adaptive allocation references](../literature/adaptive-allocation/bibliography.md) · [Multiplexing references](../literature/multiplexing/bibliography.md)
@@ -40,8 +40,8 @@ estimation.
 ## Measurement and provenance
 
 The main GPU experiments use the eight-layer, 512-wide GPT, FineWeb, BPE-4096, batch 8 × context
-2,048, and one NVIDIA L40S 48 GB per run on Columbia's Insomnia Slurm cluster. The training sweeps
-use 999,424 prediction tokens, with 544 sequences in each held-out split. The runtime is Python
+2,048, and one NVIDIA L40S 48 GB per run on Columbia's Insomnia Slurm cluster. The baseline and stock
+A/B sweeps use 999,424 prediction tokens and evaluate 544 sequences in each held-out split. The runtime is Python
 3.11.5 and PyTorch 2.10.0 with CUDA 12.8. Training uses bf16 autocast. The historical training
 attention kernel for scaled dot-product attention (SDPA) is unknown. The prepared 10M-token data
 shares the held-out splits.
@@ -50,11 +50,11 @@ shares the held-out splits.
 | Evidence | Repetition and timing protocol |
 |---|---|
 | [Full replay, A, and backprop](../results/baseline-three-seed/README.md) and [stock A/B](../results/ab-three-seed/README.md) | One run per method per seed, three training seeds. Each run has 61 updates. Step summaries keep 58 updates after three warm-ups. Total update time includes all 61 and excludes validation and checkpoint writes. Loss uses the test evaluation of the validation-selected checkpoint. |
-| [B budget pilot](../results/b-pilot/README.md) | Same L40S, model, batch, context and bf16 path. SDPA kernel unknown. One run per case per seed, two training seeds, 16 updates per case. Step summaries keep 13 updates after three warm-ups. Selection uses validation only. |
+| [B budget pilot](../results/b-pilot/README.md) | Same L40S, model, batch, context and bf16 path. SDPA kernel unknown. One run per case per seed, two training seeds, 16 updates and 262,144 training tokens per case. Step summaries keep 13 updates after three warm-ups. Evaluation uses 544 validation sequences and no test sequences. |
 | [Frozen gradient ladder](../results/gradient-quality-verification/README.md) | One L40S per state. The DUST estimate uses bf16 and the reference uses strict FP32 backprop. SDPA kernel unknown. One warm-up and three perturbation seeds per population on a fixed batch and model state. |
 | [Frozen multiplexing](../results/multiplex-pilot-verification/README.md) | One L40S, bf16 estimates, strict FP32 reference, SDPA kernel unknown. Three warm-ups and 16 paired perturbation seeds per cell on a fixed batch and state. The seed varies the Gaussian draws. |
 | [Frozen trace calibration](../results/gpu-calibration/README.md) | One L40S, bf16, efficient SDPA confirmed by linked operators and kernels. Five retained estimates after three warm-ups and one separate Kineto capture per case. All cases ran in one allocation on the same initialized model and batch. |
-| [D functional check](../results/adaptive-multiplexing-verification/gpu/README.md) | One L40S, deterministic CUDA algorithms, bf16 autocast, SDPA kernel unknown. Single-seed frozen comparisons and three-update training and recovery cases. Timing warm-up is inapplicable to the equality checks. |
+| [D functional check](../results/adaptive-multiplexing-verification/gpu/README.md) | One L40S, deterministic CUDA algorithms, bf16 autocast, SDPA kernel unknown. Single-seed frozen comparisons and three-update training and recovery cases, using the first eight rows of each held-out split. Timing warm-up is inapplicable to the equality checks. |
 
 `profiling.py` records `dust/<phase>` annotations with `torch.profiler`. `accounting.py` summarizes
 host and CUDA-event timings with median, p10, and p90. `gradient_check.py` measures gradient cosine,
@@ -95,7 +95,7 @@ and achieved lower held-out loss.
 
 Both policies had worse validation and test loss in every seed. Stock fixed A and the adaptive cases
 each used 256 direct draws per update. Mean paired changes and sample SDs are below.
-Measurement-only controls with identical effective allocations used about 0.7% to 0.8% more total
+Here, pp means percentage points. Measurement-only controls with identical effective allocations used about 0.7% to 0.8% more total
 update time than their fixed partners.
 [A/B archive and paired audit](../results/ab-three-seed/README.md)
 
@@ -107,7 +107,7 @@ update time than their fixed partners.
 CPU checks used a four-layer, width-64 FP32 toy model with batch 8 × context 64. The split-half
 estimate gave 1.01 to 1.02 times the observed across-seed variance, pooled within sets of ten
 perturbation seeds. Half-to-half cosines of 0.01 to 0.08 at four to eight draws per unit motivate
-smoothing. The historical notes omit the CPU model. The CPU diagnostics report quality without
+smoothing. The historical notes omit the CPU hardware model. The CPU diagnostics report quality without
 timing warm-up or SDPA kernel identification. On L40S, the validation-only pilot compared smaller
 draw budgets and decision intervals of one, four, and eight updates. No adaptive case improved best
 validation loss on both seeds under the pilot's shared optimizer settings.
@@ -115,19 +115,19 @@ validation loss on both seeds under the pilot's shared optimizer settings.
 
 ### C saves suffix rows, with mixed gradient quality
 
-On the initialized FP32 toy model, With 32 forward passes and chunk size eight, the writers/hidden
+On the initialized FP32 toy model, with 32 forward passes and chunk size eight, the mean writers/hidden
 cosines were 0.313/0.317 for Hadamard, 0.218/0.255 for Rademacher, and 0.365/0.391 for separate
-perturbations. The comparison used block 0, batch 8 × context 64, and 16 perturbation seeds. It
-reports cosine without timing warm-up. The historical CPU model is unrecorded. A code sequence
+perturbations with half the draws (Separate/2). The comparison used block 0, batch 8 × context 64, and 16 perturbation seeds. It
+reports across-seed mean cosine without timing warm-up. The historical CPU hardware model is unrecorded. A code sequence
 reuses one noise direction per group across its rows, so sharing forwards can also reduce the number
 of independent directions sampled.
 [CPU comparison](TODO.md#track-3--perturb-several-groups-at-once-and-untangle-them-c--built-and-cpu-tested-first-result-is-negative) · [CPU diagnostic](../new_implementation/multiplex_experiment.py)
 
 On L40S, a representative matched comparison at block 3, σ 0.2, and chunk size eight illustrates the
 dependence on weights. Hadamard and Separate/2 each used 16 suffix rows. Hadamard used four
-independent Gaussian directions per group, and Separate/2 used eight. The paired change in signed
+independent Gaussian directions per group, and Separate/2 used eight. The mean paired change in signed
 layer cosine was **−0.051 ± 0.019** at initialization and **+0.038 ± 0.024** on the
-validation-selected 1M backprop checkpoint. The separate frozen calibration measured ordinary host
+validation-selected 1M backprop checkpoint; ± denotes sample SD across perturbation seeds. The separate frozen calibration measured ordinary host
 medians of 7.863 s for matched fixed and 5.105 s for Hadamard, with direct forward rows dropping
 from 256 to 144. Both experiments used frozen weights. The role of bf16 rounding and the loss at
 matched training cost remain open.
