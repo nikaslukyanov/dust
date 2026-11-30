@@ -1,8 +1,9 @@
 """Select optimizers from verified validation checkpoints."""
 from statistics import mean
 
+from ab_results import metric_columns
 from campaign_matrix import (
-    B_OPTIMIZER, C_RETUNE, C_RETUNE_LRS, C_RETUNE_METHODS, OPTIMIZER_LRS, OPTIMIZER_MOMENTA,
+    B_OPTIMIZER, C_RETUNE, C_RETUNE_LRS, C_RETUNE_MATCHES, C_RETUNE_METHODS, OPTIMIZER_LRS, OPTIMIZER_MOMENTA,
 )
 from dust import GPTConfig, Recipe
 from run_metrics import dust_update_cost
@@ -98,7 +99,7 @@ def _c_candidate(case, seeds, steps):
     return candidate
 
 
-def _compare_c(treatment, control):
+def _compare_c(treatment, control, match):
     paired = []
     for measured, base in zip(treatment['seeds'], control['seeds'], strict=True):
         delta = dict(
@@ -108,7 +109,8 @@ def _compare_c(treatment, control):
             elapsed_seconds=measured['elapsed_seconds'] - base['elapsed_seconds'],
         )
         paired.append(dict(seed=measured['seed'], delta=delta))
-    return dict(case=treatment['case'], control=control['case'], lr=treatment['lr'], seeds=paired)
+    return dict(case=treatment['case'], control=control['case'], lr=treatment['lr'], match=match,
+                seeds=paired, delta=metric_columns([row['delta'] for row in paired]))
 
 
 def build_c_selection(manifest, summary, *, summary_sha256):
@@ -124,10 +126,12 @@ def build_c_selection(manifest, summary, *, summary_sha256):
     steps = settings['steps']
     candidates = {method: [_c_candidate(case, seeds, steps) for case in cases if case['variant'] == method]
                   for method in C_RETUNE_METHODS}
-    comparisons = []
-    for full, half, hadamard, rademacher in zip(*candidates.values(), strict=True):
-        comparisons.extend((_compare_c(half, full), _compare_c(hadamard, full), _compare_c(hadamard, half),
-                            _compare_c(rademacher, full), _compare_c(rademacher, half)))
+    by_rate = {method: {row['lr']: row for row in rows} for method, rows in candidates.items()}
+    comparisons = [
+        _compare_c(by_rate[method][lr], by_rate[control][lr], match)
+        for lr in C_RETUNE_LRS
+        for (method, control), match in C_RETUNE_MATCHES.items()
+    ]
     return dict(
         version=1, matrix=C_RETUNE, mode=settings['mode'], source=manifest['source'],
         data=manifest['data'], loaded_data=manifest['loaded_data'],
