@@ -570,6 +570,19 @@ a next block. For one L40S, omit `--toy` and supply the prepared FineWeb directo
 checkpoint. The defaults use 24 passes, two rows per batch of perturbations, three discarded
 warm-ups, and perturbation seeds 200 through 207.
 
+Preview the bounded native comparison at block 3:
+
+```bash
+.venv/baseline-cu128/bin/python scripts/multiplex_rate_diagnostics.py \
+  --data-dir data --include-initialized \
+  --checkpoint runs/baseline-gpu-20261118-172822/seed-42/backprop/best.pt \
+  --layers 3 --output runs/multiplex-rates-gpu --dry-run
+```
+
+This plans 42 cells, 336 retained estimates, and 126 warm-ups. Remove `--dry-run` inside a
+single-L40S allocation to execute it. CPU implementation and independent verification are
+complete; native GPU execution remains pending.
+
 `hadamard-4` uses columns 1, 2, and 3 at rate 3/4. The XOR of any two columns lands on the third.
 `hadamard-8` uses columns 1, 2, and 4 at rate 3/8, which cancels those cross-curvature terms.
 Both Rademacher methods redraw signs for each sequence. Their triple-product predictions are
