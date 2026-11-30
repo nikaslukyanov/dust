@@ -3,6 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from datetime import timedelta
 from hashlib import sha256
+from importlib.util import module_from_spec, spec_from_file_location
 import json
 import os
 from pathlib import Path
@@ -23,6 +24,11 @@ from allocation import Allocator
 from checkpoint import load_state, read_distributed_state, save_state, validate_distributed_history
 from run_metrics import TrainingLog, validate_completed_result
 from toy import TOY_CONFIG, toy_data, toy_recipe
+
+
+POOLED_STATISTICS = {
+    'writer': dict(variance=25 / 8, signal=5 / 8, cosine=5 / (14 * 21) ** 0.5, draws=8),
+}
 
 
 def run_ranks(directory, action, exits=(0, 0)):
@@ -55,6 +61,10 @@ def test_coherent_checkpoint_generation(tmp_path):
 
 def test_pooled_split_statistics(tmp_path):
     run_ranks(tmp_path, 'statistics')
+
+
+def test_verifier_pooled_split_statistics(tmp_path):
+    run_ranks(tmp_path, 'verifier-statistics')
 
 
 @pytest.mark.parametrize('section', ['file', 'generator', 'model', 'optimizer', 'allocator'])
@@ -359,10 +369,16 @@ def stats(rank):
     a, b = [(torch.tensor([1., 2.]), torch.tensor([2., 0.])),
             (torch.tensor([3., 0.]), torch.tensor([1., 4.]))][rank]
     estimator.split = {'writer': (torch.stack(((a - b).square().sum(), a.dot(b), a.dot(a), b.dot(b))), 4)}
-    assert estimator.split_statistics() == {
-        'writer': dict(variance=25 / 8, signal=5 / 8, cosine=5 / (14 * 21) ** 0.5, draws=8),
-    }
+    assert estimator.split_statistics() == POOLED_STATISTICS
     torch.testing.assert_close(average_ranks(torch.tensor([1. + 2 * rank, 4. + 2 * rank])), torch.tensor([2., 5.]))
+
+
+def verifier_stats(rank):
+    path = Path(__file__).resolve().parents[1] / 'results/distributed-validation-verification/verify_distributed.py'
+    spec = spec_from_file_location('verify_distributed', path)
+    verifier = module_from_spec(spec)
+    spec.loader.exec_module(verifier)
+    assert verifier.known_statistics(torch.device('cpu'), rank) == dict(stats=POOLED_STATISTICS, vector_mean=[2., 5.])
 
 
 def public_restore(directory, rank, section):
@@ -554,6 +570,8 @@ if __name__ == '__main__':
     try:
         if action == 'statistics':
             stats(rank)
+        elif action == 'verifier-statistics':
+            verifier_stats(rank)
         elif action in ('generation', 'crash', 'recover'):
             generations(directory, rank, action)
         elif action.startswith('load-'):
