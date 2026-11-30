@@ -615,6 +615,27 @@ Use `--b-directory` for a copy of [results/b-pilot](results/b-pilot/README.md) a
 that contains its `archive/` subdirectory. If rendering stops partway, use a new
 `--output` path for the retry or remove the incomplete directory before reusing that path.
 
+### Rebuild the final training and 10M quality figures
+
+Use the same plotting dependencies and an unused output path.
+
+```bash
+python scripts/plot_final_experiments.py --output runs/final-experiment-plots
+```
+
+The command verifies the [final training archives](results/final-training-verification/)
+and the [10M quality archive](results/quality-10m-verification/) before creating
+four figures in PDF and PNG. Use `--training-directory` and `--quality-directory`
+to point to copies of the archives. `plot-data.json` holds the per-seed observations,
+paired summaries, applied recipes, and published fit values. `manifest.json` records
+the archive identities, rendering environment, and file hashes.
+
+For each seed, the compute cap is the control's final dense-executed FLOP count.
+The target is its minimum saved validation loss. The figures report the first
+saved crossing and show the number of runs that reached the target. Test loss
+comes from each run's original validation-selected checkpoint. The frozen quality
+figure compares the local seed means with fitted lines digitized from Dust Figure 5.
+
 ## Matched Kineto calibration
 
 Run all five cases on CPU with the scale-2 toy recipe. Use a new output directory for each case.
