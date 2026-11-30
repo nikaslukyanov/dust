@@ -138,6 +138,67 @@ def test_final_figure_legend_distinguishes_all_training_seeds():
     assert len(set(markers.values())) == len(seeds), markers
 
 
+@pytest.mark.parametrize('panel', [0, 1], ids=['seconds', 'executed-work'])
+def test_controls_training_tick_labels_clear_zero(panel):
+    pytest.importorskip('matplotlib')
+    from scripts.plot_final_experiments import campaign_data, pyplot, training_figure
+
+    controls = training_fixture('backprop', 'fixed')
+    for run in controls['runs']:
+        for row in run['records']:
+            step = row['step']
+            row['train_seconds'] = (0, .32, 500, 4900)[step]
+            row['flops_executed'] = (0, .0043, .043, 216)[step] * 10**15
+    campaigns = {
+        'b-selected': campaign_data('b-selected', training_fixture()),
+        'd-training': campaign_data('d-training', training_fixture('b-agreement', 'd-hadamard-agreement')),
+        'controls-10m': campaign_data('controls-10m', controls),
+    }
+    plt = pyplot()
+    fig = training_figure(plt, campaigns)
+    try:
+        fig.canvas.draw()
+        ax = fig.axes[6 + panel]
+        assert all(line.get_xdata()[0] == 0 for line in ax.lines)
+        assert ax.get_xticks()[0] == 0
+        renderer = fig.canvas.get_renderer()
+        labels = [tick.get_window_extent(renderer) for tick in ax.get_xticklabels() if tick.get_text()]
+        assert len(labels) >= 3
+        assert min(right.x0 - left.x1 for left, right in zip(labels, labels[1:])) >= 5
+    finally:
+        plt.close(fig)
+
+
+def test_target_axis_contains_clustered_marker_extents():
+    transforms = pytest.importorskip('matplotlib.transforms')
+    from scripts.plot_final_experiments import CAMPAIGNS, TIME, pyplot, target_axis
+
+    values = (256.54, 256.81, 256.95)
+    contrast = dict(
+        case=ADAPTIVE, control=FIXED,
+        target_counts=dict(case=dict(reached=0, total=3), control=dict(reached=3, total=3)),
+        pairs=[dict(seed=seed, targets={'case': {TIME: None}, 'control': {TIME: value}})
+               for seed, value in zip((42, 43, 44), values)],
+    )
+    plt = pyplot()
+    fig, ax = plt.subplots(figsize=(4.2, 3.25), layout='constrained')
+    try:
+        target_axis(ax, [contrast], CAMPAIGNS['b-selected'][1], TIME, 1, 'Training seconds')
+        fig.canvas.draw()
+        assert ax.get_xlim()[0] == 0
+        assert [mark.get_offsets()[0, 0] for mark in ax.collections] == list(values)
+        renderer = fig.canvas.get_renderer()
+        right_edges = []
+        for mark in ax.collections:
+            x = mark.get_offset_transform().transform(mark.get_offsets()[0])[0]
+            marker = mark.get_paths()[0].transformed(transforms.Affine2D(mark.get_transforms()[0]))
+            half_stroke = renderer.points_to_pixels(mark.get_linewidths()[0] / 2)
+            right_edges.append(x + marker.get_extents().x1 + half_stroke)
+        assert max(right_edges) <= ax.bbox.x1
+    finally:
+        plt.close(fig)
+
+
 def test_load_archives_hashes_nested_training_inventories(tmp_path, monkeypatch):
     from scripts import plot_final_experiments as plots
 
