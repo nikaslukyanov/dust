@@ -1,8 +1,16 @@
+import gzip
+import hashlib
+import json
+from shutil import copytree
+from statistics import mean, stdev
+from tempfile import TemporaryDirectory
 import unittest
 from pathlib import Path
 
 from extract_figure5 import paper_fits
-from verify import compare_paper, verify_matrix_statistics, verify_result, verify_seed_summary, verify_timing
+from verify import (
+    compare_paper, verify, verify_matrix_statistics, verify_result, verify_seed_summary, verify_timing,
+)
 
 HERE = Path(__file__).resolve().parent
 
@@ -65,6 +73,34 @@ class VerifyProtocolTest(unittest.TestCase):
     def test_partial_result_cannot_proceed_to_scalar_verification(self):
         with self.assertRaisesRegex(ValueError, "complete"):
             verify_result({"status": "partial"}, {})
+
+
+class VerifyArchiveTest(unittest.TestCase):
+    def test_coherent_reseal_does_not_replace_native_measurement(self):
+        with TemporaryDirectory() as temp:
+            root = Path(temp) / "archive"
+            copytree(HERE, root)
+            result_path = root / "evidence/result.json.gz"
+            result = json.loads(gzip.decompress(result_path.read_bytes()))
+            first = result["quality"]["populations"][0]
+            first["samples"][0]["clean_loss"] += .125
+            losses = [sample["clean_loss"] for sample in first["samples"]]
+            first["summary"]["clean_loss"] = dict(mean=mean(losses), sample_sd=stdev(losses))
+            updated_result = json.dumps(result).encode()
+            result_path.write_bytes(gzip.compress(updated_result, mtime=0))
+
+            native_path = root / "evidence/native-files.sha256"
+            native_inventory = dict(line.split()[::-1] for line in native_path.read_text().splitlines())
+            native_inventory["diagnostics/result.json"] = hashlib.sha256(updated_result).hexdigest()
+            native_path.write_text("".join(f"{digest}  {name}\n" for name, digest in native_inventory.items()))
+            inventory_path = root / "artifact-sha256.json"
+            inventory = json.loads(inventory_path.read_bytes())
+            for path in (result_path, native_path):
+                inventory[path.relative_to(root).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
+            inventory_path.write_text(json.dumps(inventory, indent=2, sort_keys=True) + "\n")
+
+            with self.assertRaisesRegex(ValueError, "original archive inventory"):
+                verify(root)
 
 
 if __name__ == "__main__":

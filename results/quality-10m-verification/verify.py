@@ -17,6 +17,7 @@ from extract_figure5 import LAYER_TYPES, POPULATIONS, SVG_SHA256, csv_text, pape
 
 HERE = Path(__file__).resolve().parent
 SEEDS = [0, 1, 2]
+ARCHIVE_INVENTORY_SHA256 = "76d9c96f99b97c8ce37afd6294ae0bde42d88ed37b2f5bfdd753291d363df83a"
 SOURCE_COMMIT = "a6993a7ed943b7de8af4fb3609def49dccccb03c"
 SOURCE_FULL_SHA256 = "2fa2c08d107e507a4a2181089a2d803aabb8f8d7443f2562d83f3dd3f5abf03a"
 SOURCE_EXPORT_SHA256 = "2f1ad7929fc86b04117bbabb7cae4d8468b8b5cfc6667bf58eb8fee9399cabed"
@@ -39,7 +40,8 @@ AUDIT_CODE = ("audit.sbatch", "seed43_backprop.py", "results/final-controls-veri
               "results/tuning-verification/audit.py")
 EVIDENCE_FILES = {
     "data-manifest.json", "environment.txt", f"job-{JOB}.log.gz", "launch.json", "manifest.json",
-    "native-files.sha256", "nvidia-smi.txt.gz", "result.json.gz", "sacct.txt", "source-full.sha256", "source.tar.gz", "submission.json",
+    "native-files.sha256", "nvidia-smi.txt.gz", "result.json.gz", "sacct.txt", "sacct-overlap.txt",
+    "source-full.sha256", "source.tar.gz", "submission.json",
     *(f"launch/{name}" for name in ("native-dry-run.log", "plan.json", "scheduler.txt.gz", "stage.sh",
                                     "staging.log", "submission.log")),
     *(f"checkpoint-audit/{name}" for name in (
@@ -284,7 +286,8 @@ def verify_inventory(directory, evidence):
     require(not unexpected, f"Unexpected archive entries: {sorted(unexpected)}")
     inventory_path = directory / "artifact-sha256.json"
     require(not inventory_path.is_symlink(), "Unexpected checksum inventory symlink")
-    inventory = read_json(inventory_path.read_bytes())
+    inventory_bytes = inventory_path.read_bytes()
+    inventory = read_json(inventory_bytes)
     require(not evidence.is_symlink(), "Unexpected evidence directory symlink")
     actual = set()
     for path in evidence.rglob("*"):
@@ -298,7 +301,7 @@ def verify_inventory(directory, evidence):
         path = directory / filename
         require(not path.is_symlink() and sha256(path.read_bytes()) == digest,
                 f"Checksum mismatch: {filename}")
-    return inventory
+    return inventory, sha256(inventory_bytes)
 
 
 def shipped_recipe(k):
@@ -452,7 +455,7 @@ def verify(directory=HERE):
     directory = Path(directory)
     evidence = directory / "evidence"
     try:
-        inventory = verify_inventory(directory, evidence)
+        inventory, inventory_sha256 = verify_inventory(directory, evidence)
         manifest = read_json((evidence / "manifest.json").read_bytes())
         result_bytes = read_gzip(evidence / "result.json.gz")
         result = read_json(result_bytes)
@@ -466,6 +469,7 @@ def verify(directory=HERE):
         require(csv_text(page).encode() == (directory / PAPER_CSV).read_bytes(),
                 "Figure 5 CSV disagrees with the published SVG")
         rows, trends = compare_paper(populations, paper_fits(page))
+        require(inventory_sha256 == ARCHIVE_INVENTORY_SHA256, "Checksum does not match the original archive inventory")
     except (OSError, EOFError, KeyError, TypeError, AttributeError, IndexError, OverflowError,
             tarfile.TarError, zlib.error) as error:
         raise ValueError(f"Malformed quality archive: {error}") from error
