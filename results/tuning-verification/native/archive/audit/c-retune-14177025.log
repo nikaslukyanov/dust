@@ -1,0 +1,23 @@
+audit.py: OK
+audit.sbatch: OK
+ins053
+Verified checkpoint and receipt for seed 93 stock-a
+Verified checkpoint and receipt for seed 93 fixed-full-lr0.125
+Verified checkpoint and receipt for seed 93 fixed-half-lr0.125
+Verified checkpoint and receipt for seed 93 hadamard-lr0.125
+Verified checkpoint and receipt for seed 93 rademacher-lr0.125
+Verified checkpoint and receipt for seed 93 fixed-full-lr0.25
+Verified checkpoint and receipt for seed 93 fixed-half-lr0.25
+Verified checkpoint and receipt for seed 93 hadamard-lr0.25
+Verified checkpoint and receipt for seed 93 rademacher-lr0.25
+Verified checkpoint and receipt for seed 94 stock-a
+Verified checkpoint and receipt for seed 94 fixed-full-lr0.125
+Verified checkpoint and receipt for seed 94 fixed-half-lr0.125
+Verified checkpoint and receipt for seed 94 hadamard-lr0.125
+Verified checkpoint and receipt for seed 94 rademacher-lr0.125
+Verified checkpoint and receipt for seed 94 fixed-full-lr0.25
+Verified checkpoint and receipt for seed 94 fixed-half-lr0.25
+Verified checkpoint and receipt for seed 94 hadamard-lr0.25
+Verified checkpoint and receipt for seed 94 rademacher-lr0.25
+All 18 cases verified with receipt at /insomnia001/depts/edu/users/pts2125/dust-todo-20261129/tuning-audit-334bf93-20261130/c-retune.json
+441ca4d46e6e6cd07c302155eed4657deb1fb8296c8c1110a99c620ee4f10df6  c-retune.json

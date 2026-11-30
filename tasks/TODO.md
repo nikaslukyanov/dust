@@ -477,9 +477,11 @@ more draws to the groups whose estimate is least reliable.
       seeds 91/92. CPU verification covers all 16 cases, interruption/resume, completed-case skips,
       and reproducible selection bound to verified inputs. Selection reports paired seed results
       and an observed-checkpoint FLOP-cap comparison. [Commands](../README.md#validation-only-optimizer-search).
-- [ ] **(GPU) Optimizer tuning and final evaluation.** Run and audit the 16-case L40S tuning
-      campaign, freeze its selection receipt, and evaluate selected settings on separate final
-      seeds. Equal draws do not imply equal compute. No tuned quality or speed claim yet.
+- [x] **(GPU) Optimizer tuning.** The 16 native cases selected learning rate 0.25 and momentum
+      0.90 for both methods. CPU job `14177024` audited every saved state.
+      [Equal-draw and FLOP-cap results](../results/tuning-verification/native/README.md#b-equal-draw-and-executed-flop-comparisons).
+- [ ] **(GPU) Optimizer final evaluation.** Evaluate the selected fixed and adaptive settings
+      on reserved seeds 42, 43, and 44.
 
 ## Track 3 — perturb several groups at once and untangle them (C) — built and CPU-tested; first result is negative
 
@@ -554,9 +556,10 @@ separate out each group's individual effect afterward.
       and same-rate full/half controls on two tuning seeds. CPU verification covers paired
       summaries, validation-only selection, exact interrupted recovery, and completed-run skips.
       [Commands and normalization caveat](../README.md#method-c-learning-rate-pilot).
-- [ ] **(GPU) C learning-rate retune.** Seed jobs `14176922/14176923` are submitted.
-      Audit their results before selecting settings. The half rate also changes ordinary matrix
-      groups, so it cannot isolate reward centering alone.
+- [x] **(GPU) C learning-rate retune.** All four methods selected learning rate 0.25 on
+      validation loss. CPU job `14177025` audited all 18 saved states. The rate changes
+      ordinary matrix groups together, so the pilot cannot isolate reward centering.
+      [Same-rate control results](../results/tuning-verification/native/README.md#c-same-rate-controls).
 
 ## Track D adaptive multiplexing
 

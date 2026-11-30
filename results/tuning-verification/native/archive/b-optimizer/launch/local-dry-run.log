@@ -1,0 +1,931 @@
+{
+  "version": 2,
+  "seeds": [
+    91,
+    92
+  ],
+  "settings": {
+    "model": {
+      "sequence_len": 2048,
+      "vocab_size": 4096,
+      "n_layer": 8,
+      "n_head": 8,
+      "n_kv_head": 8,
+      "n_embd": 512,
+      "window_pattern": "SSSL"
+    },
+    "steps": 16,
+    "batch_size": 8,
+    "train_sequences": 488,
+    "training_tokens": 262144,
+    "evaluation_interval": 2,
+    "validation_sequences": 544,
+    "test_sequences": 0,
+    "checkpoint_interval": 10,
+    "warmup_steps": 3,
+    "execution": "cached-suffix",
+    "world": 1,
+    "probe_interval": 0,
+    "mode": "l40s",
+    "matmul_precision": "high"
+  },
+  "cases": [
+    {
+      "name": "b128-tilted-lr0.175-m0.90",
+      "method": "dust",
+      "requested_recipe": {
+        "writers": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 8,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.175,
+        "momentum": 0.9,
+        "gamma": 0.98
+      },
+      "initial_recipe": {
+        "writers": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 8,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.175,
+        "momentum": 0.9,
+        "gamma": 0.98
+      },
+      "allocation": null,
+      "multiplex": null,
+      "control": null,
+      "match": null,
+      "budget_label": "B128",
+      "direct_k": 128,
+      "total_draws": 1488
+    },
+    {
+      "name": "variance-update-i4-lr0.175-m0.90",
+      "method": "dust",
+      "requested_recipe": {
+        "writers": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 8,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.175,
+        "momentum": 0.9,
+        "gamma": 0.98
+      },
+      "initial_recipe": {
+        "writers": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 8,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.175,
+        "momentum": 0.9,
+        "gamma": 0.98
+      },
+      "allocation": {
+        "policy": "variance",
+        "interval": 4,
+        "ema": 0.7,
+        "rate": 0.5,
+        "minimum": 4,
+        "budget": "draws",
+        "objective": "update"
+      },
+      "multiplex": null,
+      "control": "b128-tilted-lr0.175-m0.90",
+      "match": "identical-start",
+      "budget_label": "B128",
+      "direct_k": 128,
+      "total_draws": 1488
+    },
+    {
+      "name": "b128-tilted-lr0.175-m0.95",
+      "method": "dust",
+      "requested_recipe": {
+        "writers": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 8,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.175,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_recipe": {
+        "writers": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 8,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.175,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "allocation": null,
+      "multiplex": null,
+      "control": null,
+      "match": null,
+      "budget_label": "B128",
+      "direct_k": 128,
+      "total_draws": 1488
+    },
+    {
+      "name": "variance-update-i4-lr0.175-m0.95",
+      "method": "dust",
+      "requested_recipe": {
+        "writers": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 8,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.175,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_recipe": {
+        "writers": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 8,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.175,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "allocation": {
+        "policy": "variance",
+        "interval": 4,
+        "ema": 0.7,
+        "rate": 0.5,
+        "minimum": 4,
+        "budget": "draws",
+        "objective": "update"
+      },
+      "multiplex": null,
+      "control": "b128-tilted-lr0.175-m0.95",
+      "match": "identical-start",
+      "budget_label": "B128",
+      "direct_k": 128,
+      "total_draws": 1488
+    },
+    {
+      "name": "b128-tilted-lr0.25-m0.90",
+      "method": "dust",
+      "requested_recipe": {
+        "writers": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 8,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.9,
+        "gamma": 0.98
+      },
+      "initial_recipe": {
+        "writers": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 8,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.9,
+        "gamma": 0.98
+      },
+      "allocation": null,
+      "multiplex": null,
+      "control": null,
+      "match": null,
+      "budget_label": "B128",
+      "direct_k": 128,
+      "total_draws": 1488
+    },
+    {
+      "name": "variance-update-i4-lr0.25-m0.90",
+      "method": "dust",
+      "requested_recipe": {
+        "writers": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 8,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.9,
+        "gamma": 0.98
+      },
+      "initial_recipe": {
+        "writers": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 8,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.9,
+        "gamma": 0.98
+      },
+      "allocation": {
+        "policy": "variance",
+        "interval": 4,
+        "ema": 0.7,
+        "rate": 0.5,
+        "minimum": 4,
+        "budget": "draws",
+        "objective": "update"
+      },
+      "multiplex": null,
+      "control": "b128-tilted-lr0.25-m0.90",
+      "match": "identical-start",
+      "budget_label": "B128",
+      "direct_k": 128,
+      "total_draws": 1488
+    },
+    {
+      "name": "b128-tilted-lr0.25-m0.95",
+      "method": "dust",
+      "requested_recipe": {
+        "writers": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 8,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_recipe": {
+        "writers": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 8,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "allocation": null,
+      "multiplex": null,
+      "control": null,
+      "match": null,
+      "budget_label": "B128",
+      "direct_k": 128,
+      "total_draws": 1488
+    },
+    {
+      "name": "variance-update-i4-lr0.25-m0.95",
+      "method": "dust",
+      "requested_recipe": {
+        "writers": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 8,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_recipe": {
+        "writers": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 8,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "allocation": {
+        "policy": "variance",
+        "interval": 4,
+        "ema": 0.7,
+        "rate": 0.5,
+        "minimum": 4,
+        "budget": "draws",
+        "objective": "update"
+      },
+      "multiplex": null,
+      "control": "b128-tilted-lr0.25-m0.95",
+      "match": "identical-start",
+      "budget_label": "B128",
+      "direct_k": 128,
+      "total_draws": 1488
+    }
+  ],
+  "runs": [
+    {
+      "seed": 91,
+      "path": "seed-91",
+      "order": [
+        "b128-tilted-lr0.175-m0.90",
+        "variance-update-i4-lr0.175-m0.90",
+        "b128-tilted-lr0.175-m0.95",
+        "variance-update-i4-lr0.175-m0.95",
+        "b128-tilted-lr0.25-m0.90",
+        "variance-update-i4-lr0.25-m0.90",
+        "b128-tilted-lr0.25-m0.95",
+        "variance-update-i4-lr0.25-m0.95"
+      ],
+      "paths": {
+        "b128-tilted-lr0.175-m0.90": "seed-91/b128-tilted-lr0.175-m0.90",
+        "variance-update-i4-lr0.175-m0.90": "seed-91/variance-update-i4-lr0.175-m0.90",
+        "b128-tilted-lr0.175-m0.95": "seed-91/b128-tilted-lr0.175-m0.95",
+        "variance-update-i4-lr0.175-m0.95": "seed-91/variance-update-i4-lr0.175-m0.95",
+        "b128-tilted-lr0.25-m0.90": "seed-91/b128-tilted-lr0.25-m0.90",
+        "variance-update-i4-lr0.25-m0.90": "seed-91/variance-update-i4-lr0.25-m0.90",
+        "b128-tilted-lr0.25-m0.95": "seed-91/b128-tilted-lr0.25-m0.95",
+        "variance-update-i4-lr0.25-m0.95": "seed-91/variance-update-i4-lr0.25-m0.95"
+      }
+    },
+    {
+      "seed": 92,
+      "path": "seed-92",
+      "order": [
+        "variance-update-i4-lr0.175-m0.90",
+        "b128-tilted-lr0.175-m0.95",
+        "variance-update-i4-lr0.175-m0.95",
+        "b128-tilted-lr0.25-m0.90",
+        "variance-update-i4-lr0.25-m0.90",
+        "b128-tilted-lr0.25-m0.95",
+        "variance-update-i4-lr0.25-m0.95",
+        "b128-tilted-lr0.175-m0.90"
+      ],
+      "paths": {
+        "b128-tilted-lr0.175-m0.90": "seed-92/b128-tilted-lr0.175-m0.90",
+        "variance-update-i4-lr0.175-m0.90": "seed-92/variance-update-i4-lr0.175-m0.90",
+        "b128-tilted-lr0.175-m0.95": "seed-92/b128-tilted-lr0.175-m0.95",
+        "variance-update-i4-lr0.175-m0.95": "seed-92/variance-update-i4-lr0.175-m0.95",
+        "b128-tilted-lr0.25-m0.90": "seed-92/b128-tilted-lr0.25-m0.90",
+        "variance-update-i4-lr0.25-m0.90": "seed-92/variance-update-i4-lr0.25-m0.90",
+        "b128-tilted-lr0.25-m0.95": "seed-92/b128-tilted-lr0.25-m0.95",
+        "variance-update-i4-lr0.25-m0.95": "seed-92/variance-update-i4-lr0.25-m0.95"
+      }
+    }
+  ],
+  "summary_path": "summary.json",
+  "matrix": "b-optimizer",
+  "tokens": "1M",
+  "test_enabled": false
+}
+sbatch --parsable --output=/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-optimizer-d67a1a2-20261129/setup-%j.log /insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-optimizer-d67a1a2-20261129/source/scripts/setup_baseline_gpu.sbatch /Users/patrick/Documents/school/hpml/dust/runs/todo-completion-development/worktrees/optimizer-sweeps /insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-optimizer-d67a1a2-20261129 ab-b-optimizer
+sbatch --parsable --output=/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-optimizer-d67a1a2-20261129/seed-91/job-%j.log --dependency=afterok:DRYRUN /insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-optimizer-d67a1a2-20261129/source/scripts/ab_gpu.sbatch /Users/patrick/Documents/school/hpml/dust/runs/todo-completion-development/worktrees/optimizer-sweeps /insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-optimizer-d67a1a2-20261129 91
+sbatch --parsable --output=/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-optimizer-d67a1a2-20261129/seed-92/job-%j.log --dependency=afterok:DRYRUN /insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-optimizer-d67a1a2-20261129/source/scripts/ab_gpu.sbatch /Users/patrick/Documents/school/hpml/dust/runs/todo-completion-development/worktrees/optimizer-sweeps /insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-optimizer-d67a1a2-20261129 92

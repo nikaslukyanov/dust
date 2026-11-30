@@ -1,0 +1,21 @@
+audit.py: OK
+audit.sbatch: OK
+ins053
+Verified checkpoint and receipt for seed 91 b128-tilted-lr0.175-m0.90
+Verified checkpoint and receipt for seed 91 variance-update-i4-lr0.175-m0.90
+Verified checkpoint and receipt for seed 91 b128-tilted-lr0.175-m0.95
+Verified checkpoint and receipt for seed 91 variance-update-i4-lr0.175-m0.95
+Verified checkpoint and receipt for seed 91 b128-tilted-lr0.25-m0.90
+Verified checkpoint and receipt for seed 91 variance-update-i4-lr0.25-m0.90
+Verified checkpoint and receipt for seed 91 b128-tilted-lr0.25-m0.95
+Verified checkpoint and receipt for seed 91 variance-update-i4-lr0.25-m0.95
+Verified checkpoint and receipt for seed 92 b128-tilted-lr0.175-m0.90
+Verified checkpoint and receipt for seed 92 variance-update-i4-lr0.175-m0.90
+Verified checkpoint and receipt for seed 92 b128-tilted-lr0.175-m0.95
+Verified checkpoint and receipt for seed 92 variance-update-i4-lr0.175-m0.95
+Verified checkpoint and receipt for seed 92 b128-tilted-lr0.25-m0.90
+Verified checkpoint and receipt for seed 92 variance-update-i4-lr0.25-m0.90
+Verified checkpoint and receipt for seed 92 b128-tilted-lr0.25-m0.95
+Verified checkpoint and receipt for seed 92 variance-update-i4-lr0.25-m0.95
+All 16 cases verified with receipt at /insomnia001/depts/edu/users/pts2125/dust-todo-20261129/tuning-audit-334bf93-20261130/b-optimizer.json
+d1e7f61ed1d26e4ad454f1ddafe1f803833e9a1836993156e3b2d0c19cd16e61  b-optimizer.json

@@ -1,0 +1,1175 @@
+{
+  "version": 1,
+  "matrix": "c-retune",
+  "mode": "l40s",
+  "source": {
+    "commit": "3f451c35c90f1a8dfca812758050688f10f08762",
+    "files": {
+      "dust.py": "4c6f91527127d681c604d97cee9a4d000f06e7442828d7482d6751653b7c631d",
+      "model.py": "96c83b63457035db87dd9bedba7935c0a15a0a0ed987a899e09d4a566ec35212",
+      "requirements.txt": "1dbe24f35ad8d47aeeff3b482d0fe2d5115cd1c879a153caf53caffb14830f98",
+      "scripts/ab_experiment.py": "96506c3f8c634ce1710e0ba4cb9896acc915e5cb5b3a50ca37659e6d96d66929",
+      "scripts/ab_results.py": "5d6cc61276fc1b403a9b7b85e5b9a22e3a2c8848baf5db7500ecfab81e7519ee",
+      "scripts/campaign_matrix.py": "c918b161b1716bc9c3a33ab932502a48fa7e7f1aac59987f1152db5353beae22",
+      "scripts/check_baseline_results.py": "db5e58edeaa3e7ead1d9556640d540081100f0ba5f0f2001e8779a4ebb665dca",
+      "scripts/verify_data.py": "802d428d88cb763ecc99c34f67590b90ff85b4887b1fdac2d73bd28582e4b246",
+      "scripts/launch_ab.py": "eb224c257f80dc035bb978a6e9099b1609f8525ff368b43a777d361625af2b51",
+      "scripts/ab_gpu.sbatch": "445199b21f0c92ff39546d5554d51f6c052e41fed9200279c92f54103249d308",
+      "scripts/setup_baseline_gpu.sbatch": "c3eac42b36e1451b66245e560a0c7852430ffdfa92c6c60b0c89c14c588993cb",
+      "scripts/optimizer_selection.py": "a8d04267ea27f40b213ab8357438648b71711d0ef53734f0d7e3c72a0c94cf40",
+      "new_implementation/accounting.py": "66b5acbb26719f70f9eb02bb19c228bf985e7b74d05a6099768db4f9f47acdbc",
+      "new_implementation/allocation.py": "02975b866bff7e1c2c20641d0d771be3aee2df89227ead5a213273bd76bef21a",
+      "new_implementation/checkpoint.py": "cec09e6a231f5466b70cf2c47afa0ea625e4c413678ea4525ebdabddbd4ad463",
+      "new_implementation/groups.py": "7ae9ca2f732edaef49f35b1ef552bb96ec1812a6d5be47c9c084ab7dd210487d",
+      "new_implementation/multiplexing.py": "65c859122452850609672e7189b8045502cd68d4efa5f1f621ff8aa38df71140",
+      "new_implementation/run_metrics.py": "b31dcd6cea4206cf234f978d658b00d4376058e494185c9009e56da4789e25bd",
+      "new_implementation/toy.py": "52172035502fb7550341def02c0bd88e2c4658f4505af5a89f578f02ec9c0125",
+      "new_implementation/tracking.py": "be370755cb3f5bc60df294b370685c63d1ad8b9666bdf9c179177603b8e9875d"
+    }
+  },
+  "data": {
+    "manifest_sha256": "72ef758235245db94b56c3958dca85d1f3b81cdc623b3ed17c82199bdda2d215",
+    "tokenizer_sha256": "a15168ae52f4a1b1c80b270a5e18a2ce3e038b5e3772a1ad3982044602da0ae7",
+    "files": {
+      "train_1M.pt": "f9996e06a0a617c5acf25e3454ccfbbe550db89f1ab0d587fe7d48b7d38efd7d",
+      "val.pt": "8d123afe426b7789a47e7959a17f912ee58436941fa02e32bf4662373cf1e52c",
+      "test.pt": "cf7185682b3cae85d35024890f94fe6dd8192cad9122815a43fcccb6e61b9483"
+    }
+  },
+  "loaded_data": {
+    "tensors": {
+      "train": {
+        "shape": [
+          488,
+          2049
+        ],
+        "sha256": "c436f0aaa75aabdbf4c3aa432ada0f850d227928ea9474bfe3a1f3a42b0662ca"
+      },
+      "validation": {
+        "shape": [
+          544,
+          2049
+        ],
+        "sha256": "bb0c2193696a971a3c0642eeb6ea1f2e1996a553a25ba659762730e62a84c61f"
+      }
+    },
+    "orders": {
+      "93": {
+        "shape": [
+          488
+        ],
+        "sha256": "26c439751683698a8855d562723092f99fee76cc6a69b946ef40dc34b184b1f5"
+      },
+      "94": {
+        "shape": [
+          488
+        ],
+        "sha256": "9a457580cc6f1d924620bfa273af6c9fadfc15cbb5017df5c7b8f0802ae1b227"
+      }
+    }
+  },
+  "manifest_sha256": "419768b0407ec385c8818eccd3774c4e4477256bc7e6f2ada0ef3c4b0786f5b3",
+  "summary_sha256": "ee57bf460d8a36ff7cc7efb66d62dd5d84a8cc6f5f020edb943f534de5ee0c23",
+  "search_space": {
+    "seeds": [
+      93,
+      94
+    ],
+    "methods": [
+      "fixed-full",
+      "fixed-half",
+      "hadamard",
+      "rademacher"
+    ],
+    "learning_rates": [
+      0.125,
+      0.25
+    ],
+    "momentum": 0.95,
+    "steps": 16
+  },
+  "objective": "Mean across seeds of the first minimum validation loss within the update limit",
+  "tie_break": "Declared learning rate order",
+  "reference": {
+    "case": "stock-a",
+    "lr": 0.25,
+    "momentum": 0.95,
+    "mean_best_val": 6.879318293403177,
+    "seeds": [
+      {
+        "seed": 93,
+        "step": 16,
+        "val_loss": 6.907304763793945,
+        "flops_executed": 5692171696996352.0,
+        "completion_sha256": "a58f7ae3b8cac728e159d7f5d2e6276a5e13d99c028cd12266628fc5ff031643",
+        "work": {
+          "draws": 25856,
+          "analytic_needed_flops": 4298774784507904.0,
+          "analytic_executed_flops": 5692171696996352.0
+        },
+        "training_seconds": 129.395019775955,
+        "elapsed_seconds": 153.73489265702665
+      },
+      {
+        "seed": 94,
+        "step": 16,
+        "val_loss": 6.8513318230124085,
+        "flops_executed": 5692171696996352.0,
+        "completion_sha256": "ad2e7ecbb0817c482e19dbebb739461c8f86601e16e60dcc5dd5680d73ecfabd",
+        "work": {
+          "draws": 25856,
+          "analytic_needed_flops": 4298774784507904.0,
+          "analytic_executed_flops": 5692171696996352.0
+        },
+        "training_seconds": 128.05101845227182,
+        "elapsed_seconds": 151.77458225889131
+      }
+    ]
+  },
+  "candidates": {
+    "fixed-full": [
+      {
+        "case": "fixed-full-lr0.125",
+        "lr": 0.125,
+        "momentum": 0.95,
+        "mean_best_val": 7.018144411199233,
+        "seeds": [
+          {
+            "seed": 93,
+            "step": 16,
+            "val_loss": 7.027138766120462,
+            "flops_executed": 5543737627246592.0,
+            "completion_sha256": "d505d18492bfeba54c828b5ae79edc3e8bf2ceca35ff10d936aff67d09c50498",
+            "work": {
+              "draws": 25856,
+              "analytic_needed_flops": 4185779832094720.0,
+              "analytic_executed_flops": 5543737627246592.0
+            },
+            "training_seconds": 126.65366362337954,
+            "elapsed_seconds": 150.54921096214093
+          },
+          {
+            "seed": 94,
+            "step": 16,
+            "val_loss": 7.0091500562780045,
+            "flops_executed": 5543737627246592.0,
+            "completion_sha256": "3c580ef0971fc6095b1cbf9f888d9765aa63d879cd0e4fe975503e3e071a579a",
+            "work": {
+              "draws": 25856,
+              "analytic_needed_flops": 4185779832094720.0,
+              "analytic_executed_flops": 5543737627246592.0
+            },
+            "training_seconds": 125.50048488844186,
+            "elapsed_seconds": 153.80470716394484
+          }
+        ]
+      },
+      {
+        "case": "fixed-full-lr0.25",
+        "lr": 0.25,
+        "momentum": 0.95,
+        "mean_best_val": 6.886013297473683,
+        "seeds": [
+          {
+            "seed": 93,
+            "step": 16,
+            "val_loss": 6.90628963358262,
+            "flops_executed": 5543737627246592.0,
+            "completion_sha256": "b5020bb97c88e745ccf0ca988df8da9e1b6b2a5bc7419e2b8fb596259d02f512",
+            "work": {
+              "draws": 25856,
+              "analytic_needed_flops": 4185779832094720.0,
+              "analytic_executed_flops": 5543737627246592.0
+            },
+            "training_seconds": 126.47581346845254,
+            "elapsed_seconds": 150.29288225690834
+          },
+          {
+            "seed": 94,
+            "step": 16,
+            "val_loss": 6.865736961364746,
+            "flops_executed": 5543737627246592.0,
+            "completion_sha256": "6a0b73f785e5256258519a2a55295bdb343e3b3f9d737f730e26df8db6f6e3df",
+            "work": {
+              "draws": 25856,
+              "analytic_needed_flops": 4185779832094720.0,
+              "analytic_executed_flops": 5543737627246592.0
+            },
+            "training_seconds": 125.28249962511472,
+            "elapsed_seconds": 152.66959924204275
+          }
+        ]
+      }
+    ],
+    "fixed-half": [
+      {
+        "case": "fixed-half-lr0.125",
+        "lr": 0.125,
+        "momentum": 0.95,
+        "mean_best_val": 7.011795618954826,
+        "seeds": [
+          {
+            "seed": 93,
+            "step": 16,
+            "val_loss": 7.014673485475428,
+            "flops_executed": 3485451860049920.0,
+            "completion_sha256": "61a0e3bdb98c91a9252a8b4ac6a75634fbf68e2ffa5e91b35d61e0e69fa96a16",
+            "work": {
+              "draws": 24064,
+              "analytic_needed_flops": 2582985547186176.0,
+              "analytic_executed_flops": 3485451860049920.0
+            },
+            "training_seconds": 80.38140987697989,
+            "elapsed_seconds": 104.22752449894324
+          },
+          {
+            "seed": 94,
+            "step": 16,
+            "val_loss": 7.008917752434225,
+            "flops_executed": 3485451860049920.0,
+            "completion_sha256": "26e4936ea3eae1c89c3822f28a80ba7b67234ef076b6f539af0a32b8aa784082",
+            "work": {
+              "draws": 24064,
+              "analytic_needed_flops": 2582985547186176.0,
+              "analytic_executed_flops": 3485451860049920.0
+            },
+            "training_seconds": 79.65148251107894,
+            "elapsed_seconds": 105.37629171111621
+          }
+        ]
+      },
+      {
+        "case": "fixed-half-lr0.25",
+        "lr": 0.25,
+        "momentum": 0.95,
+        "mean_best_val": 6.874591280432308,
+        "seeds": [
+          {
+            "seed": 93,
+            "step": 16,
+            "val_loss": 6.879011294421027,
+            "flops_executed": 3485451860049920.0,
+            "completion_sha256": "2c8ad10e2eaf4734ce2792aebe18790327d8fd7a616e9eaa438f895a6d81cb41",
+            "work": {
+              "draws": 24064,
+              "analytic_needed_flops": 2582985547186176.0,
+              "analytic_executed_flops": 3485451860049920.0
+            },
+            "training_seconds": 80.36101004038937,
+            "elapsed_seconds": 110.08039300795645
+          },
+          {
+            "seed": 94,
+            "step": 16,
+            "val_loss": 6.870171266443589,
+            "flops_executed": 3485451860049920.0,
+            "completion_sha256": "6eba6371e0cce7d23ee4d733bc1288ce70d3fa26802d38cc3210ed46bed4ba6d",
+            "work": {
+              "draws": 24064,
+              "analytic_needed_flops": 2582985547186176.0,
+              "analytic_executed_flops": 3485451860049920.0
+            },
+            "training_seconds": 79.62336706346832,
+            "elapsed_seconds": 103.36760865501128
+          }
+        ]
+      }
+    ],
+    "hadamard": [
+      {
+        "case": "hadamard-lr0.125",
+        "lr": 0.125,
+        "momentum": 0.95,
+        "mean_best_val": 7.007306098937988,
+        "seeds": [
+          {
+            "seed": 93,
+            "step": 16,
+            "val_loss": 7.004733169780058,
+            "flops_executed": 3485451860049920.0,
+            "completion_sha256": "a394d9149e74f12e21ea7c75b4ccfbac1a252c07f821c91e9c29abf5aed6da2e",
+            "work": {
+              "draws": 25856,
+              "analytic_needed_flops": 2582985547186176.0,
+              "analytic_executed_flops": 3485451860049920.0
+            },
+            "training_seconds": 82.53543690266088,
+            "elapsed_seconds": 106.37653891299851
+          },
+          {
+            "seed": 94,
+            "step": 16,
+            "val_loss": 7.009879028095918,
+            "flops_executed": 3485451860049920.0,
+            "completion_sha256": "15ea5d19afada3679021ec9aab33557f773e03685efe51697b302309a3e76c60",
+            "work": {
+              "draws": 25856,
+              "analytic_needed_flops": 2582985547186176.0,
+              "analytic_executed_flops": 3485451860049920.0
+            },
+            "training_seconds": 81.78484712261707,
+            "elapsed_seconds": 105.5873758320231
+          }
+        ]
+      },
+      {
+        "case": "hadamard-lr0.25",
+        "lr": 0.25,
+        "momentum": 0.95,
+        "mean_best_val": 6.977686938117532,
+        "seeds": [
+          {
+            "seed": 93,
+            "step": 16,
+            "val_loss": 6.8611016273498535,
+            "flops_executed": 3485451860049920.0,
+            "completion_sha256": "969a3699f25d4d1aa50b05c5d3ebf0577eb39bd1b1f240ebbdea2194f7ee8e2d",
+            "work": {
+              "draws": 25856,
+              "analytic_needed_flops": 2582985547186176.0,
+              "analytic_executed_flops": 3485451860049920.0
+            },
+            "training_seconds": 82.70778682269156,
+            "elapsed_seconds": 106.5443421730306
+          },
+          {
+            "seed": 94,
+            "step": 14,
+            "val_loss": 7.094272248885211,
+            "flops_executed": 3049770377543680.0,
+            "completion_sha256": "22e7f48658cd0346ff8a98e16f60f3a7a8bf6c395130b3fe21791a646fcc1165",
+            "work": {
+              "draws": 25856,
+              "analytic_needed_flops": 2582985547186176.0,
+              "analytic_executed_flops": 3485451860049920.0
+            },
+            "training_seconds": 81.65081635699607,
+            "elapsed_seconds": 105.16044554905966
+          }
+        ]
+      }
+    ],
+    "rademacher": [
+      {
+        "case": "rademacher-lr0.125",
+        "lr": 0.125,
+        "momentum": 0.95,
+        "mean_best_val": 7.011350351221422,
+        "seeds": [
+          {
+            "seed": 93,
+            "step": 16,
+            "val_loss": 7.008571428411147,
+            "flops_executed": 3485451860049920.0,
+            "completion_sha256": "762a0a98c0ff924af48e08f506046242292b71f543822f1d03f1149866f34a88",
+            "work": {
+              "draws": 25856,
+              "analytic_needed_flops": 2582985547186176.0,
+              "analytic_executed_flops": 3485451860049920.0
+            },
+            "training_seconds": 82.43867869232781,
+            "elapsed_seconds": 106.24613487999886
+          },
+          {
+            "seed": 94,
+            "step": 16,
+            "val_loss": 7.014129274031696,
+            "flops_executed": 3485451860049920.0,
+            "completion_sha256": "7d69a79219bd9b6d657523b1ad5fd40eb0897c35a9a3675e597e8c555b949e17",
+            "work": {
+              "draws": 25856,
+              "analytic_needed_flops": 2582985547186176.0,
+              "analytic_executed_flops": 3485451860049920.0
+            },
+            "training_seconds": 81.79136673524044,
+            "elapsed_seconds": 105.58067440893501
+          }
+        ]
+      },
+      {
+        "case": "rademacher-lr0.25",
+        "lr": 0.25,
+        "momentum": 0.95,
+        "mean_best_val": 6.890242155860452,
+        "seeds": [
+          {
+            "seed": 93,
+            "step": 16,
+            "val_loss": 6.8719859684214875,
+            "flops_executed": 3485451860049920.0,
+            "completion_sha256": "d86b314b4a11d9c37d1c36832e7ec85f78d273d0517e748ad633d82e3adc5cd7",
+            "work": {
+              "draws": 25856,
+              "analytic_needed_flops": 2582985547186176.0,
+              "analytic_executed_flops": 3485451860049920.0
+            },
+            "training_seconds": 82.45428791525774,
+            "elapsed_seconds": 106.25246996898204
+          },
+          {
+            "seed": 94,
+            "step": 16,
+            "val_loss": 6.908498343299417,
+            "flops_executed": 3485451860049920.0,
+            "completion_sha256": "d234e4fc940aea9af033fd50d41b0986fa079539df879fe8780dff92330f2cf5",
+            "work": {
+              "draws": 25856,
+              "analytic_needed_flops": 2582985547186176.0,
+              "analytic_executed_flops": 3485451860049920.0
+            },
+            "training_seconds": 81.66718230443075,
+            "elapsed_seconds": 105.27538255089894
+          }
+        ]
+      }
+    ]
+  },
+  "comparisons": [
+    {
+      "case": "fixed-half-lr0.125",
+      "control": "fixed-full-lr0.125",
+      "lr": 0.125,
+      "match": "reduced-writer-hidden-draws",
+      "seeds": [
+        {
+          "seed": 93,
+          "delta": {
+            "best_val": -0.01246528064503405,
+            "draws": -1792,
+            "analytic_needed_flops": -1602794284908544.0,
+            "analytic_executed_flops": -2058285767196672.0,
+            "training_seconds": -46.272253746399656,
+            "elapsed_seconds": -46.32168646319769
+          }
+        },
+        {
+          "seed": 94,
+          "delta": {
+            "best_val": -0.0002323038437790359,
+            "draws": -1792,
+            "analytic_needed_flops": -1602794284908544.0,
+            "analytic_executed_flops": -2058285767196672.0,
+            "training_seconds": -45.84900237736292,
+            "elapsed_seconds": -48.42841545282863
+          }
+        }
+      ],
+      "delta": {
+        "best_val": {
+          "n": 2,
+          "mean": -0.0063487922444065426,
+          "sample_std": 0.00865002085026514,
+          "minimum": -0.01246528064503405,
+          "maximum": -0.0002323038437790359
+        },
+        "draws": {
+          "n": 2,
+          "mean": -1792,
+          "sample_std": 0.0,
+          "minimum": -1792,
+          "maximum": -1792
+        },
+        "analytic_needed_flops": {
+          "n": 2,
+          "mean": -1602794284908544.0,
+          "sample_std": 0.0,
+          "minimum": -1602794284908544.0,
+          "maximum": -1602794284908544.0
+        },
+        "analytic_executed_flops": {
+          "n": 2,
+          "mean": -2058285767196672.0,
+          "sample_std": 0.0,
+          "minimum": -2058285767196672.0,
+          "maximum": -2058285767196672.0
+        },
+        "training_seconds": {
+          "n": 2,
+          "mean": -46.06062806188129,
+          "sample_std": 0.29928391319236464,
+          "minimum": -46.272253746399656,
+          "maximum": -45.84900237736292
+        },
+        "elapsed_seconds": {
+          "n": 2,
+          "mean": -47.37505095801316,
+          "sample_std": 1.4896823546903197,
+          "minimum": -48.42841545282863,
+          "maximum": -46.32168646319769
+        }
+      }
+    },
+    {
+      "case": "hadamard-lr0.125",
+      "control": "fixed-full-lr0.125",
+      "lr": 0.125,
+      "match": "direct-draws",
+      "seeds": [
+        {
+          "seed": 93,
+          "delta": {
+            "best_val": -0.022405596340403733,
+            "draws": 0,
+            "analytic_needed_flops": -1602794284908544.0,
+            "analytic_executed_flops": -2058285767196672.0,
+            "training_seconds": -44.11822672071867,
+            "elapsed_seconds": -44.17267204914242
+          }
+        },
+        {
+          "seed": 94,
+          "delta": {
+            "best_val": 0.0007289718179137594,
+            "draws": 0,
+            "analytic_needed_flops": -1602794284908544.0,
+            "analytic_executed_flops": -2058285767196672.0,
+            "training_seconds": -43.715637765824795,
+            "elapsed_seconds": -48.21733133192174
+          }
+        }
+      ],
+      "delta": {
+        "best_val": {
+          "n": 2,
+          "mean": -0.010838312261244987,
+          "sample_std": 0.016358610024568676,
+          "minimum": -0.022405596340403733,
+          "maximum": 0.0007289718179137594
+        },
+        "draws": {
+          "n": 2,
+          "mean": 0,
+          "sample_std": 0.0,
+          "minimum": 0,
+          "maximum": 0
+        },
+        "analytic_needed_flops": {
+          "n": 2,
+          "mean": -1602794284908544.0,
+          "sample_std": 0.0,
+          "minimum": -1602794284908544.0,
+          "maximum": -1602794284908544.0
+        },
+        "analytic_executed_flops": {
+          "n": 2,
+          "mean": -2058285767196672.0,
+          "sample_std": 0.0,
+          "minimum": -2058285767196672.0,
+          "maximum": -2058285767196672.0
+        },
+        "training_seconds": {
+          "n": 2,
+          "mean": -43.91693224327173,
+          "sample_std": 0.2846733800362621,
+          "minimum": -44.11822672071867,
+          "maximum": -43.715637765824795
+        },
+        "elapsed_seconds": {
+          "n": 2,
+          "mean": -46.19500169053208,
+          "sample_std": 2.860006006442376,
+          "minimum": -48.21733133192174,
+          "maximum": -44.17267204914242
+        }
+      }
+    },
+    {
+      "case": "hadamard-lr0.125",
+      "control": "fixed-half-lr0.125",
+      "lr": 0.125,
+      "match": "suffix-rows-and-modeled-flops",
+      "seeds": [
+        {
+          "seed": 93,
+          "delta": {
+            "best_val": -0.009940315695369684,
+            "draws": 1792,
+            "analytic_needed_flops": 0.0,
+            "analytic_executed_flops": 0.0,
+            "training_seconds": 2.154027025680989,
+            "elapsed_seconds": 2.149014414055273
+          }
+        },
+        {
+          "seed": 94,
+          "delta": {
+            "best_val": 0.0009612756616927953,
+            "draws": 1792,
+            "analytic_needed_flops": 0.0,
+            "analytic_executed_flops": 0.0,
+            "training_seconds": 2.133364611538127,
+            "elapsed_seconds": 0.21108412090688944
+          }
+        }
+      ],
+      "delta": {
+        "best_val": {
+          "n": 2,
+          "mean": -0.004489520016838444,
+          "sample_std": 0.007708589174303536,
+          "minimum": -0.009940315695369684,
+          "maximum": 0.0009612756616927953
+        },
+        "draws": {
+          "n": 2,
+          "mean": 1792,
+          "sample_std": 0.0,
+          "minimum": 1792,
+          "maximum": 1792
+        },
+        "analytic_needed_flops": {
+          "n": 2,
+          "mean": 0.0,
+          "sample_std": 0.0,
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "analytic_executed_flops": {
+          "n": 2,
+          "mean": 0.0,
+          "sample_std": 0.0,
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "training_seconds": {
+          "n": 2,
+          "mean": 2.143695818609558,
+          "sample_std": 0.014610533156102518,
+          "minimum": 2.133364611538127,
+          "maximum": 2.154027025680989
+        },
+        "elapsed_seconds": {
+          "n": 2,
+          "mean": 1.1800492674810812,
+          "sample_std": 1.3703236517520558,
+          "minimum": 0.21108412090688944,
+          "maximum": 2.149014414055273
+        }
+      }
+    },
+    {
+      "case": "rademacher-lr0.125",
+      "control": "fixed-full-lr0.125",
+      "lr": 0.125,
+      "match": "direct-draws",
+      "seeds": [
+        {
+          "seed": 93,
+          "delta": {
+            "best_val": -0.018567337709314735,
+            "draws": 0,
+            "analytic_needed_flops": -1602794284908544.0,
+            "analytic_executed_flops": -2058285767196672.0,
+            "training_seconds": -44.21498493105173,
+            "elapsed_seconds": -44.30307608214207
+          }
+        },
+        {
+          "seed": 94,
+          "delta": {
+            "best_val": 0.004979217753691145,
+            "draws": 0,
+            "analytic_needed_flops": -1602794284908544.0,
+            "analytic_executed_flops": -2058285767196672.0,
+            "training_seconds": -43.709118153201416,
+            "elapsed_seconds": -48.22403275500983
+          }
+        }
+      ],
+      "delta": {
+        "best_val": {
+          "n": 2,
+          "mean": -0.006794059977811795,
+          "sample_std": 0.016649929041476604,
+          "minimum": -0.018567337709314735,
+          "maximum": 0.004979217753691145
+        },
+        "draws": {
+          "n": 2,
+          "mean": 0,
+          "sample_std": 0.0,
+          "minimum": 0,
+          "maximum": 0
+        },
+        "analytic_needed_flops": {
+          "n": 2,
+          "mean": -1602794284908544.0,
+          "sample_std": 0.0,
+          "minimum": -1602794284908544.0,
+          "maximum": -1602794284908544.0
+        },
+        "analytic_executed_flops": {
+          "n": 2,
+          "mean": -2058285767196672.0,
+          "sample_std": 0.0,
+          "minimum": -2058285767196672.0,
+          "maximum": -2058285767196672.0
+        },
+        "training_seconds": {
+          "n": 2,
+          "mean": -43.962051542126574,
+          "sample_std": 0.3577018289949465,
+          "minimum": -44.21498493105173,
+          "maximum": -43.709118153201416
+        },
+        "elapsed_seconds": {
+          "n": 2,
+          "mean": -46.26355441857595,
+          "sample_std": 2.7725350521234366,
+          "minimum": -48.22403275500983,
+          "maximum": -44.30307608214207
+        }
+      }
+    },
+    {
+      "case": "rademacher-lr0.125",
+      "control": "fixed-half-lr0.125",
+      "lr": 0.125,
+      "match": "suffix-rows-and-modeled-flops",
+      "seeds": [
+        {
+          "seed": 93,
+          "delta": {
+            "best_val": -0.006102057064280686,
+            "draws": 1792,
+            "analytic_needed_flops": 0.0,
+            "analytic_executed_flops": 0.0,
+            "training_seconds": 2.057268815347925,
+            "elapsed_seconds": 2.0186103810556233
+          }
+        },
+        {
+          "seed": 94,
+          "delta": {
+            "best_val": 0.005211521597470181,
+            "draws": 1792,
+            "analytic_needed_flops": 0.0,
+            "analytic_executed_flops": 0.0,
+            "training_seconds": 2.1398842241615057,
+            "elapsed_seconds": 0.2043826978188008
+          }
+        }
+      ],
+      "delta": {
+        "best_val": {
+          "n": 2,
+          "mean": -0.0004452677334052524,
+          "sample_std": 0.007999908191211463,
+          "minimum": -0.006102057064280686,
+          "maximum": 0.005211521597470181
+        },
+        "draws": {
+          "n": 2,
+          "mean": 1792,
+          "sample_std": 0.0,
+          "minimum": 1792,
+          "maximum": 1792
+        },
+        "analytic_needed_flops": {
+          "n": 2,
+          "mean": 0.0,
+          "sample_std": 0.0,
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "analytic_executed_flops": {
+          "n": 2,
+          "mean": 0.0,
+          "sample_std": 0.0,
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "training_seconds": {
+          "n": 2,
+          "mean": 2.0985765197547153,
+          "sample_std": 0.0584179158025819,
+          "minimum": 2.057268815347925,
+          "maximum": 2.1398842241615057
+        },
+        "elapsed_seconds": {
+          "n": 2,
+          "mean": 1.111496539437212,
+          "sample_std": 1.282852697433117,
+          "minimum": 0.2043826978188008,
+          "maximum": 2.0186103810556233
+        }
+      }
+    },
+    {
+      "case": "fixed-half-lr0.25",
+      "control": "fixed-full-lr0.25",
+      "lr": 0.25,
+      "match": "reduced-writer-hidden-draws",
+      "seeds": [
+        {
+          "seed": 93,
+          "delta": {
+            "best_val": -0.027278339161592946,
+            "draws": -1792,
+            "analytic_needed_flops": -1602794284908544.0,
+            "analytic_executed_flops": -2058285767196672.0,
+            "training_seconds": -46.11480342806317,
+            "elapsed_seconds": -40.2124892489519
+          }
+        },
+        {
+          "seed": 94,
+          "delta": {
+            "best_val": 0.004434305078842904,
+            "draws": -1792,
+            "analytic_needed_flops": -1602794284908544.0,
+            "analytic_executed_flops": -2058285767196672.0,
+            "training_seconds": -45.6591325616464,
+            "elapsed_seconds": -49.30199058703147
+          }
+        }
+      ],
+      "delta": {
+        "best_val": {
+          "n": 2,
+          "mean": -0.011422017041375021,
+          "sample_std": 0.022424225791768698,
+          "minimum": -0.027278339161592946,
+          "maximum": 0.004434305078842904
+        },
+        "draws": {
+          "n": 2,
+          "mean": -1792,
+          "sample_std": 0.0,
+          "minimum": -1792,
+          "maximum": -1792
+        },
+        "analytic_needed_flops": {
+          "n": 2,
+          "mean": -1602794284908544.0,
+          "sample_std": 0.0,
+          "minimum": -1602794284908544.0,
+          "maximum": -1602794284908544.0
+        },
+        "analytic_executed_flops": {
+          "n": 2,
+          "mean": -2058285767196672.0,
+          "sample_std": 0.0,
+          "minimum": -2058285767196672.0,
+          "maximum": -2058285767196672.0
+        },
+        "training_seconds": {
+          "n": 2,
+          "mean": -45.886967994854786,
+          "sample_std": 0.3222079596324456,
+          "minimum": -46.11480342806317,
+          "maximum": -45.6591325616464
+        },
+        "elapsed_seconds": {
+          "n": 2,
+          "mean": -44.75723991799168,
+          "sample_std": 6.427248033760263,
+          "minimum": -49.30199058703147,
+          "maximum": -40.2124892489519
+        }
+      }
+    },
+    {
+      "case": "hadamard-lr0.25",
+      "control": "fixed-full-lr0.25",
+      "lr": 0.25,
+      "match": "direct-draws",
+      "seeds": [
+        {
+          "seed": 93,
+          "delta": {
+            "best_val": -0.04518800623276675,
+            "draws": 0,
+            "analytic_needed_flops": -1602794284908544.0,
+            "analytic_executed_flops": -2058285767196672.0,
+            "training_seconds": -43.76802664576098,
+            "elapsed_seconds": -43.74854008387774
+          }
+        },
+        {
+          "seed": 94,
+          "delta": {
+            "best_val": 0.22853528752046515,
+            "draws": 0,
+            "analytic_needed_flops": -1602794284908544.0,
+            "analytic_executed_flops": -2058285767196672.0,
+            "training_seconds": -43.63168326811865,
+            "elapsed_seconds": -47.50915369298309
+          }
+        }
+      ],
+      "delta": {
+        "best_val": {
+          "n": 2,
+          "mean": 0.0916736406438492,
+          "sample_std": 0.19355159718162762,
+          "minimum": -0.04518800623276675,
+          "maximum": 0.22853528752046515
+        },
+        "draws": {
+          "n": 2,
+          "mean": 0,
+          "sample_std": 0.0,
+          "minimum": 0,
+          "maximum": 0
+        },
+        "analytic_needed_flops": {
+          "n": 2,
+          "mean": -1602794284908544.0,
+          "sample_std": 0.0,
+          "minimum": -1602794284908544.0,
+          "maximum": -1602794284908544.0
+        },
+        "analytic_executed_flops": {
+          "n": 2,
+          "mean": -2058285767196672.0,
+          "sample_std": 0.0,
+          "minimum": -2058285767196672.0,
+          "maximum": -2058285767196672.0
+        },
+        "training_seconds": {
+          "n": 2,
+          "mean": -43.69985495693982,
+          "sample_std": 0.09640932690077234,
+          "minimum": -43.76802664576098,
+          "maximum": -43.63168326811865
+        },
+        "elapsed_seconds": {
+          "n": 2,
+          "mean": -45.62884688843042,
+          "sample_std": 2.6591553844208087,
+          "minimum": -47.50915369298309,
+          "maximum": -43.74854008387774
+        }
+      }
+    },
+    {
+      "case": "hadamard-lr0.25",
+      "control": "fixed-half-lr0.25",
+      "lr": 0.25,
+      "match": "suffix-rows-and-modeled-flops",
+      "seeds": [
+        {
+          "seed": 93,
+          "delta": {
+            "best_val": -0.017909667071173807,
+            "draws": 1792,
+            "analytic_needed_flops": 0.0,
+            "analytic_executed_flops": 0.0,
+            "training_seconds": 2.346776782302186,
+            "elapsed_seconds": -3.5360508349258453
+          }
+        },
+        {
+          "seed": 94,
+          "delta": {
+            "best_val": 0.22410098244162224,
+            "draws": 1792,
+            "analytic_needed_flops": 0.0,
+            "analytic_executed_flops": 0.0,
+            "training_seconds": 2.027449293527752,
+            "elapsed_seconds": 1.7928368940483779
+          }
+        }
+      ],
+      "delta": {
+        "best_val": {
+          "n": 2,
+          "mean": 0.10309565768522422,
+          "sample_std": 0.17112737138985892,
+          "minimum": -0.017909667071173807,
+          "maximum": 0.22410098244162224
+        },
+        "draws": {
+          "n": 2,
+          "mean": 1792,
+          "sample_std": 0.0,
+          "minimum": 1792,
+          "maximum": 1792
+        },
+        "analytic_needed_flops": {
+          "n": 2,
+          "mean": 0.0,
+          "sample_std": 0.0,
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "analytic_executed_flops": {
+          "n": 2,
+          "mean": 0.0,
+          "sample_std": 0.0,
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "training_seconds": {
+          "n": 2,
+          "mean": 2.187113037914969,
+          "sample_std": 0.22579863273167322,
+          "minimum": 2.027449293527752,
+          "maximum": 2.346776782302186
+        },
+        "elapsed_seconds": {
+          "n": 2,
+          "mean": -0.8716069704387337,
+          "sample_std": 3.768092649339454,
+          "minimum": -3.5360508349258453,
+          "maximum": 1.7928368940483779
+        }
+      }
+    },
+    {
+      "case": "rademacher-lr0.25",
+      "control": "fixed-full-lr0.25",
+      "lr": 0.25,
+      "match": "direct-draws",
+      "seeds": [
+        {
+          "seed": 93,
+          "delta": {
+            "best_val": -0.03430366516113281,
+            "draws": 0,
+            "analytic_needed_flops": -1602794284908544.0,
+            "analytic_executed_flops": -2058285767196672.0,
+            "training_seconds": -44.021525553194806,
+            "elapsed_seconds": -44.0404122879263
+          }
+        },
+        {
+          "seed": 94,
+          "delta": {
+            "best_val": 0.04276138193467105,
+            "draws": 0,
+            "analytic_needed_flops": -1602794284908544.0,
+            "analytic_executed_flops": -2058285767196672.0,
+            "training_seconds": -43.61531732068397,
+            "elapsed_seconds": -47.39421669114381
+          }
+        }
+      ],
+      "delta": {
+        "best_val": {
+          "n": 2,
+          "mean": 0.004228858386769119,
+          "sample_std": 0.05449321739390356,
+          "minimum": -0.03430366516113281,
+          "maximum": 0.04276138193467105
+        },
+        "draws": {
+          "n": 2,
+          "mean": 0,
+          "sample_std": 0.0,
+          "minimum": 0,
+          "maximum": 0
+        },
+        "analytic_needed_flops": {
+          "n": 2,
+          "mean": -1602794284908544.0,
+          "sample_std": 0.0,
+          "minimum": -1602794284908544.0,
+          "maximum": -1602794284908544.0
+        },
+        "analytic_executed_flops": {
+          "n": 2,
+          "mean": -2058285767196672.0,
+          "sample_std": 0.0,
+          "minimum": -2058285767196672.0,
+          "maximum": -2058285767196672.0
+        },
+        "training_seconds": {
+          "n": 2,
+          "mean": -43.81842143693939,
+          "sample_std": 0.28723259578221316,
+          "minimum": -44.021525553194806,
+          "maximum": -43.61531732068397
+        },
+        "elapsed_seconds": {
+          "n": 2,
+          "mean": -45.717314489535056,
+          "sample_std": 2.371497836288403,
+          "minimum": -47.39421669114381,
+          "maximum": -44.0404122879263
+        }
+      }
+    },
+    {
+      "case": "rademacher-lr0.25",
+      "control": "fixed-half-lr0.25",
+      "lr": 0.25,
+      "match": "suffix-rows-and-modeled-flops",
+      "seeds": [
+        {
+          "seed": 93,
+          "delta": {
+            "best_val": -0.0070253259995398665,
+            "draws": 1792,
+            "analytic_needed_flops": 0.0,
+            "analytic_executed_flops": 0.0,
+            "training_seconds": 2.093277874868363,
+            "elapsed_seconds": -3.8279230389744043
+          }
+        },
+        {
+          "seed": 94,
+          "delta": {
+            "best_val": 0.038327076855828146,
+            "draws": 1792,
+            "analytic_needed_flops": 0.0,
+            "analytic_executed_flops": 0.0,
+            "training_seconds": 2.043815240962431,
+            "elapsed_seconds": 1.907773895887658
+          }
+        }
+      ],
+      "delta": {
+        "best_val": {
+          "n": 2,
+          "mean": 0.01565087542814414,
+          "sample_std": 0.03206899160213486,
+          "minimum": -0.0070253259995398665,
+          "maximum": 0.038327076855828146
+        },
+        "draws": {
+          "n": 2,
+          "mean": 1792,
+          "sample_std": 0.0,
+          "minimum": 1792,
+          "maximum": 1792
+        },
+        "analytic_needed_flops": {
+          "n": 2,
+          "mean": 0.0,
+          "sample_std": 0.0,
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "analytic_executed_flops": {
+          "n": 2,
+          "mean": 0.0,
+          "sample_std": 0.0,
+          "minimum": 0.0,
+          "maximum": 0.0
+        },
+        "training_seconds": {
+          "n": 2,
+          "mean": 2.068546557915397,
+          "sample_std": 0.03497536385023238,
+          "minimum": 2.043815240962431,
+          "maximum": 2.093277874868363
+        },
+        "elapsed_seconds": {
+          "n": 2,
+          "mean": -0.9600745715433732,
+          "sample_std": 4.05575019747186,
+          "minimum": -3.8279230389744043,
+          "maximum": 1.907773895887658
+        }
+      }
+    }
+  ],
+  "selected": {
+    "fixed-full": "fixed-full-lr0.25",
+    "fixed-half": "fixed-half-lr0.25",
+    "hadamard": "hadamard-lr0.25",
+    "rademacher": "rademacher-lr0.25"
+  }
+}

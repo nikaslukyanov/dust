@@ -1,0 +1,32 @@
+{
+  "status": "submitted",
+  "source_commit": "d67a1a2211524c459c9eced14ca971986ae688b1",
+  "source_checkout": "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-optimizer-source-d67a1a2",
+  "batch": "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-optimizer-d67a1a2-20261129",
+  "source_archive_sha256": "8935f9568ed9edbcaa29abb886cda751fb620071dbba1ea72005262f32759627",
+  "launch_argv": [
+    "env",
+    "SBATCH_TIMELIMIT=01:00:00",
+    "python3",
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-optimizer-source-d67a1a2/scripts/launch_ab.py",
+    "--matrix",
+    "b-optimizer",
+    "--output",
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-optimizer-d67a1a2-20261129"
+  ],
+  "scope": {
+    "cases_per_seed": 8,
+    "seeds": [
+      91,
+      92
+    ],
+    "steps_per_case": 16,
+    "test_evaluation": false
+  },
+  "gate": "Independent acceptance and91integration tests;native source verified;setup running,seedjobs depend afterok",
+  "setup_job": 14176892,
+  "seed_jobs": {
+    "91": 14176893,
+    "92": 14176894
+  }
+}
