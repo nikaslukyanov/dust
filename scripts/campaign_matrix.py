@@ -15,6 +15,13 @@ C_RETUNE = 'c-retune'
 CAMPAIGN_SEEDS = {'b-pilot': B_PILOT_SEEDS, B_OPTIMIZER: (91, 92), C_RETUNE: (93, 94)}
 C_RETUNE_LRS = (0.125, 0.25)
 C_RETUNE_METHODS = ('fixed-full', 'fixed-half', 'hadamard', 'rademacher')
+C_RETUNE_MATCHES = {
+    ('fixed-half', 'fixed-full'): 'reduced-writer-hidden-draws',
+    ('hadamard', 'fixed-full'): 'direct-draws',
+    ('hadamard', 'fixed-half'): 'suffix-rows-and-modeled-flops',
+    ('rademacher', 'fixed-full'): 'direct-draws',
+    ('rademacher', 'fixed-half'): 'suffix-rows-and-modeled-flops',
+}
 OPTIMIZER_LRS = (0.175, 0.25)
 OPTIMIZER_MOMENTA = (0.90, 0.95)
 WARMUP_STEPS = 3
@@ -156,7 +163,14 @@ def _c_retune_cases(toy):
     cases = [case('stock-a', 'stock-a', stock)]
     for lr, method in product(C_RETUNE_LRS, C_RETUNE_METHODS):
         start = replace(half if method == 'fixed-half' else full, lr=lr, momentum=0.95)
-        cases.append(case(f'{method}-lr{lr:g}', method, start, method if method in KINDS else None))
+        suffix = f'-lr{lr:g}'
+        code = method if method in KINDS else None
+        entry = case(f'{method}{suffix}', method, start, code)
+        control = 'fixed-half' if code else 'fixed-full'
+        match = C_RETUNE_MATCHES.get((method, control))
+        if match:
+            entry.update(control=f'{control}{suffix}', match=match)
+        cases.append(entry)
     return cases
 
 

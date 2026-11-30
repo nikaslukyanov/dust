@@ -305,9 +305,16 @@ After both seed jobs finish, verify the results and seal the receipt on an alloc
 ```
 
 `selection.json` selects a learning rate for each method by averaging each seed's first minimum
-validation loss. Exact ties favor 0.125. The receipt includes the stock reference and same-rate
-comparisons within each seed. Loss deltas use each run's first minimum checkpoint. Work and
-timing deltas cover the entire run.
+validation loss. Exact ties favor 0.125. At each rate, `summary.json` pairs fixed-half with
+fixed-full and each code with fixed-half. The receipt also pairs each code with fixed-full
+and lists stock A as a reference. The full and coded cases match on draw count. The half and
+coded cases match on suffix replay rows and modeled needed and dense-executed matmul FLOPs.
+The FLOP model excludes coded estimator overhead. The reports measure training and elapsed
+time for each case.
+
+Both files aggregate within-seed differences across the two tuning seeds and report the count,
+mean, sample standard deviation, minimum, and maximum. Loss deltas use each run's first
+minimum checkpoint. Work and timing deltas cover the entire run.
 
 ## Upstream update check
 
