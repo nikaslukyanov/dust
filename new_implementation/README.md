@@ -57,7 +57,9 @@ Two consequences drive everything in this folder:
 - **`quality_metrics.py`** supplies per-matrix and equally weighted layer-type cosines, online
   perturbation-seed variance and empirical bias, and a bounded signed population fit. The frozen
   diagnostic keeps its legacy pooled metrics and reports warm-up timing and separate cost axes.
-  CPU verification is complete; the real population ladder and trained-weight comparison are pending.
+  Completed L40S ladders cover initialization, 1M backprop weights, and 10M backprop weights.
+  [Initialized and 1M ladders](../results/gradient-quality-verification/README.md) ·
+  [10M ladder and paper comparison](../results/quality-10m-verification/README.md)
 - **`checkpoint.py`** — **full-state save/resume**: weights, optimizer momentum, the perturbation RNG,
   the step counter, and the adaptive-allocator state, written atomically, one file per worker. (The
   stock code saves weights only, which cannot resume a run cleanly.)

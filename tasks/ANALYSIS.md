@@ -1,8 +1,8 @@
-# DUST project — analysis of results so far
+# DUST project — analysis of results
 
 Findings from runs. Raw evidence is in `results/`. Early entries retain the conclusions and
 open questions at the time of each run. See the [native findings below](#completed-native-experiments)
-and [active work packages](REMAINING.md#work-packages) for current status.
+and the [work package status](REMAINING.md#work-packages) for current conclusions and open items.
 
 ---
 
@@ -165,8 +165,9 @@ recorded training time by 17.18% ± 1.57 percentage points. Variance increased t
 3.99% and 2.66% on average. The deviations are sample standard deviations across three training
 seeds. Measurement-only training took 0.74% more time for variance and 0.83% more for agreement
 on average. These are descriptive timing differences under the tested configuration. Smaller
-budgets, interval changes, and optimizer settings were examined in later pilots. The reserved-seed
-comparison and full 10M follow-up remain pending.
+budgets, interval changes, and optimizer settings were examined in later pilots. The
+[reserved-seed comparison](#selected-b-on-reserved-seeds) and the [10M controls](#full-10m-controls)
+use different recipes and training horizons.
 [B budget pilot](../results/b-pilot/README.md) · [Optimizer tuning](#validation-only-b-and-c-tuning)
 [Seed-level comparisons and allocation history](../results/ab-three-seed/independent-audit.json).
 
@@ -198,8 +199,8 @@ dense-executed cap compared adaptive step 14 with fixed step 16 and left unused 
 For C, the four candidates selected matrix learning rate 0.25 at momentum 0.95. Hadamard and
 Rademacher each used 256 direct draws and 144 suffix rows per update. Fixed-half used 144 direct
 draws and matched the coded row and modeled FLOP counts. The model excludes code construction,
-decoding, and reassembly. Each pilot used two training seeds and 16 updates. The C pilot provides
-no final training winner, and the reserved-seed B results are pending.
+decoding, and reassembly. Each pilot used two training seeds and 16 updates. The C pilot
+established no coded winner. The reserved-seed B campaign used the selected settings unchanged.
 [Native tuning records](../results/tuning-verification/native/README.md)
 
 ### Higher code rates on frozen weights
@@ -221,7 +222,8 @@ code kinds and both frozen states. The variance recipes shifted embedding draws 
 coded replay and the tied writer-hidden allocation constraints together. The pilot used separate
 seed sets for calibration and evaluation. The calibrated recipe stayed fixed during evaluation.
 Another job shared the host in the last 182 seconds. The archived clock intervals have no
-per-sample wall timestamp that would isolate the overlap. Held-out D training loss and total training cost remain open.
+per-sample wall timestamp that would isolate the overlap. The
+[bounded training comparison](#bounded-abcd-training) measures held-out loss and update time.
 [Frozen D archive](../results/adaptive-multiplex-pilot-verification/README.md)
 
 The NCCL verifier ran 24 two-rank launches with a custom legal recipe on two L40S GPUs. It checked
@@ -239,8 +241,44 @@ The timelines leave the limiter unresolved. The later Nsight Compute collection 
 These results leave the historical training SDPA backend unknown.
 [Native Nsight Systems results](../results/nsys-verification/README.md) · [Counter permission record](../results/nsys-verification/counter-permission/README.md)
 
-Reserved-seed B, bounded D training, full 10M controls, and the 10M quality ladder remain pending.
-The 10M ladder will support a descriptive comparison at four populations shared with the paper.
-Exact agreement within noise depends on access to the paper's checkpoints, diagnostic batch, and
-uncertainty estimates.
-[Active work packages](REMAINING.md#work-packages) · [Quality ladder and paper comparison](../results/gradient-quality-verification/README.md)
+### Selected B on reserved seeds
+
+The 61-update campaign held physical draws fixed at 90,768 total per run. Adaptive variance increased
+modeled executed FLOPs by 0.666% on each seed and increased training time by 0.99% ± 0.08 percentage
+points across seeds. Best validation loss rose by 0.01849 ± 0.01319. Within the fixed run's final
+modeled executed-FLOP budget, fixed selected step 61, and adaptive selected step 60 on all seeds.
+The gap widened to 0.03433 ± 0.00687. None of the three adaptive runs reached the corresponding
+fixed validation target. The measured quality and cost support keeping fixed allocation at 10M.
+[Selected B evidence](../results/final-training-verification/README.md) · [Paired results in the report](REPORT.md#tuned-adaptive-b-loses-on-all-three-reserved-seeds)
+
+### Bounded A/B/C/D training
+
+The 16-update campaign used a custom fixed A with the same 1,616 starting draws as B, C, and D.
+C cut modeled executed FLOPs by 33.84% at the same update count and increased best validation loss
+by 0.08571 ± 0.07537 against custom A. Relative to C, D increased average training time by 2.23%,
+modeled executed FLOPs by 0.87%, and best validation loss by 0.05882 ± 0.04539. All three seeds
+moved in those directions. Under C's final work cap, the paired validation gap increased to
+0.10831 ± 0.05573. D missed all three C targets. The extension decision used those validation
+and cost results. D versus separate B changes coding together with the allocation units and floors.
+[Bounded D evidence](../results/final-training-verification/README.md) · [Paired results in the report](REPORT.md#fixed-c-beats-adaptive-d-on-all-three-training-seeds)
+
+### Full 10M controls
+
+The three paired controls each processed 9,994,240 tokens in 610 updates. Stock fixed DUST
+was slower and had higher validation and selected test losses on every seed. The paired
+test gap was 0.24226 ± 0.02082. DUST used 87.60 ± 0.46 times the training time and 82.17
+times the modeled executed FLOPs. The modeled backprop work cap included only DUST's first
+saved evaluation. Best validation, warm-up step summaries, and limits of the cap comparison
+are in the report.
+[Full training evidence](../results/final-training-verification/README.md) · [10M results in the report](REPORT.md#backprop-beats-stock-fixed-dust-at-10m-tokens)
+
+### Frozen 10M quality versus Figure 5
+
+At the independently audited seed 43 backprop checkpoint, all five local layer-type cosines
+increased across the four shared populations. The digitized published fits have the same
+direction. The local Q, K, and V means start below the fitted values and cross above them
+at 16,384 draws. V has the largest signed offset there, +0.11900. The 0.00053 digitization
+step describes the precision of the published ordinates. The three perturbation seeds measure
+spread at one checkpoint and one batch. Exact agreement within noise remains an external
+dependency approved by the user.
+[All offsets, sample SDs, and fit extraction](../results/quality-10m-verification/README.md#figure-5-comparison)

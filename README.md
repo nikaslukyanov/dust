@@ -112,7 +112,7 @@ caps the analytic `flops` metric and charges one suffix per coded row. Rounding 
 the cost of the cheapest legal increment.
 A choice made after one update takes effect on the next update. See the
 [single-L40S functional verification](results/adaptive-multiplexing-verification/gpu/README.md)
-and the [Track D checklist](tasks/TODO.md#track-d-adaptive-multiplexing) for the remaining experiments.
+and the [Track D checklist](tasks/TODO.md#track-d-adaptive-multiplexing) for its training results.
 
 ## Backpropagation baseline
 
@@ -203,8 +203,9 @@ Repeat the run command to resume an interruption. The runner verifies completed 
 skipping them. The paired summary reports validation loss, draw and FLOP counts, and timings.
 
 The two L40S jobs completed 30 cases in total, and CPU audit job `14175311` verified the full states
-and validation-selected weights. The archive reproduces all 13 paired comparisons. The pilot
-leaves optimizer selection and final comparisons open. [Pilot results](results/b-pilot/README.md)
+and validation-selected weights. The archive reproduces all 13 paired comparisons. Optimizer
+tuning and the reserved-seed comparison used separate runs.
+[Pilot results](results/b-pilot/README.md) · [Reserved-seed comparison](#reserved-seed-b128-comparison)
 
 To reproduce the launch plan, run the dry run with PyTorch installed locally or on an
 allocated Insomnia CPU node.
@@ -269,8 +270,8 @@ across tuning seeds, using each run's first minimum checkpoint. Exact ties follo
 learning-rate then momentum order. It includes all candidates and comparisons computed within
 each seed. A secondary table uses the selected settings and each run's best observed checkpoint
 within the fixed method's modeled dense-executed FLOP cap. It records actual work and unused
-budget; it is an at-most-compute comparison, not an exact equal-compute experiment. Neither
-table establishes a final winner. Final seeds 42, 43, and 44 remain separate from tuning.
+budget. The selected settings were then evaluated on reserved seeds 42, 43, and 44.
+[Reserved-seed comparison](#reserved-seed-b128-comparison)
 
 ### Reserved-seed B128 comparison
 
@@ -300,6 +301,9 @@ python3 scripts/launch_ab.py --matrix b-selected --output runs/b-selected-gpu
 The summary pairs validation loss, test loss, timing, and work within each seed. Training totals
 use all updates. Step-time quantiles discard the first three updates. Both methods have the
 same draw budget. Needed and executed modeled FLOPs track each method's actual allocations.
+The three reserved seeds completed. Adaptive variance had higher best validation loss and used
+more training time and modeled work on each seed. It also lost within the fixed work cap.
+[Verified reserved-seed results](results/final-training-verification/README.md)
 
 ### Bounded A/B/C/D training comparison
 
@@ -326,7 +330,10 @@ python3 scripts/ab_experiment.py summary --output runs/d-training-toy
 
 The native campaign runs 16 updates, or 262,144 tokens, per case on the existing 1M data and
 the 8-layer, width-512 model. It evaluates 544 validation sequences and evaluates 544 test
-sequences once at the first minimum validation checkpoint. Native execution is pending.
+sequences once at the first minimum validation checkpoint. All 12 native cases completed.
+Fixed C beat D on validation at 16 updates and within C's modeled work cap on every seed.
+[Verified bounded training results](results/final-training-verification/README.md)
+
 On Insomnia with the prepared data and CUDA environment, preview and submit the three seed
 jobs. After completion, verify the summary on an allocated CPU node.
 
@@ -435,7 +442,9 @@ keeps its interrupted files in a sibling directory ending in `.interrupted`.
 The summary pairs DUST and backprop within each seed. Step-time quantiles discard the first
 three updates. Training totals count every update. The comparison reports each method's
 draws, modeled FLOPs, and peak allocated GPU memory. Backprop has zero draws and charges
-three modeled forward passes per update.
+three modeled forward passes per update. All six native 610-update cases completed. Backprop
+had lower validation and test loss and used less training time on every seed.
+[Verified 10M controls](results/final-training-verification/README.md)
 
 ## Upstream update check
 
@@ -511,8 +520,10 @@ checkpoint=/path/to/validated/10M/backprop/best.pt
 ```
 
 Quality defaults to the 1M recipes. It uses the first eight verified rows of `train_1M.pt` with
-either recipe budget. The native 10M checkpoint ladder is pending. The paper's Figure 5 uses
-more training budgets and populations. Agreement within noise remains unverified.
+either recipe budget. The completed 10M ladder uses the audited seed 43 backprop checkpoint.
+Its archive compares local layer-type means with the published Figure 5 fits at four shared
+populations. Exact agreement within noise remains an external dependency.
+[Verified 10M ladder and Figure 5 comparison](results/quality-10m-verification/README.md)
 
 Each launch snapshots a clean commit and requests one L40S. The profile uses the stock 1M recipe
 at population 256, batch 8, and context 2,048. Quality accepts the shipped populations
@@ -566,8 +577,8 @@ samples, and source identities are in the [L40S verification](results/gradient-q
 Use a new output directory for each diagnostic. Existing outputs are never overwritten.
 An interrupted or partial diagnostic remains available for inspection and must be rerun into
 a new directory.
-See the [verification record](results/gpu-diagnostics-verification/README.md) for completed CPU
-and L40S checks, the reporting fixes, and the remaining scientific experiments.
+The diagnostic verification record includes the CPU and L40S checks and the timing fixes.
+[Verification record](results/gpu-diagnostics-verification/README.md)
 
 ## Rebuild the archived experiment figures
 
@@ -768,8 +779,11 @@ alongside the separate clean capture cost.
 
 The frozen pilot completed on one L40S with all 180 planned cells and 2,880 retained estimates.
 The evidence archive includes the original receipts, per-seed observations, and paired quality
-and timing summaries. C learning-rate and training comparisons remain open.
-[L40S pilot archive](results/multiplex-pilot-verification/README.md)
+and timing summaries. The separate C learning-rate pilot compared coded and fixed methods
+at matched modeled work. The bounded A/B/C/D campaign tested fixed Hadamard during training.
+[L40S frozen pilot](results/multiplex-pilot-verification/README.md) ·
+[C tuning results](results/tuning-verification/native/README.md#c-same-rate-controls) ·
+[Bounded training results](results/final-training-verification/README.md)
 
 Each cell reports signed per-matrix cosines, equal-matrix means within the block and each group,
 and the historical concatenated group cosine for comparison. A cosine with a zero-norm operand
