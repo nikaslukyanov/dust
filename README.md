@@ -9,6 +9,8 @@ while omitting execution optimizations used in the full experiments.
 [`model.py`](model.py) contains the model, and [`dust.py`](dust.py) the algorithm and training loop. A simple
 [backpropagation SGD baseline](baselines/backprop.py) uses the same model and data.
 
+See the [Team 27 project report](tasks/REPORT.md) for experimental results and a CPU demo.
+
 ## Installation
 
 Requires Linux, Python 3.10+, and an NVIDIA GPU with bfloat16 support.
