@@ -352,8 +352,9 @@ deliberately broken version of the code must fail it. Run: `python -m pytest new
       [Exact state and RNG verification](../results/upstream-equivalence-verification/README.md).
 - [ ] **(GPU)** Confirm our "quality improves with more draws" curve matches the paper's within noise.
       This is the cheapest convincing proof the estimator is faithful — the gate for baseline A.
-- [x] **(GPU)** Launch-bound test on real hardware: **GPU-bound** (2× batch → 2.19× step time;
-      `results/baseline-test/preflight/preflight.json`). FLOP savings show up in wall-clock.
+- [x] **(GPU)** Batch-scaling probe: 2× batch produced 2.19× step time
+      (`results/baseline-test/preflight/preflight.json`). This records scaling behavior;
+      it does not identify the limiting hardware resource. The timeline investigation remains open.
 
 ## Track 1 — only re-run the part of the network a perturbation affects (baseline A) — done, three-seed GPU comparison passed
 
@@ -546,8 +547,13 @@ separate out each group's individual effect afterward.
       `roofline(..., multiplex='rademacher')` charge shared passes once and include coded estimator
       overhead. Native CPU counters verified the ledger. Frozen L40S captures compare both coded
       predictions with measured estimate windows. [Calibration record](../results/gpu-calibration/README.md)
-- [ ] **Learning-rate retune for C.** Hadamard estimates omit the stock (1 − 1/nrep) centering
-      factor, so the same learning rate gives a larger step.
+- [x] **C learning-rate pilot implementation.** The finite `c-retune` matrix runs both codes
+      and same-rate full/half controls on two tuning seeds. CPU verification covers paired
+      summaries, validation-only selection, exact interrupted recovery, and completed-run skips.
+      [Commands and normalization caveat](../README.md#method-c-learning-rate-pilot).
+- [ ] **(GPU) C learning-rate retune.** Seed jobs `14176922/14176923` are submitted.
+      Audit their results before selecting settings. The half rate also changes ordinary matrix
+      groups, so it cannot isolate reward centering alone.
 
 ## Track D adaptive multiplexing
 
@@ -558,10 +564,13 @@ separate out each group's individual effect afterward.
 - [x] **Single-L40S functional verification.** Frozen split measurement, fixed C versus
   interval-zero D, interrupted recovery under both policies, and checkpoint rejection passed.
   [Job 14167997 archive](../results/adaptive-multiplexing-verification/gpu/README.md)
+- [x] **Frozen-estimator pilot implementation.** All nine methods passed the real CPU campaign
+  and independent verification. Calibration and evaluation use disjoint perturbation seeds;
+  the saved calibration receipt precedes evaluation.
 - [ ] **(GPU) Frozen-estimator pilot.** Check bf16 coded noise, alignment to FP32 reference gradients,
   and measured cost on the real model. Use disjoint seeds for allocation calibration and evaluation.
   [Run the nine-method pilot](../README.md#frozen-adaptive-multiplexing-pilot) on one L40S
-  with the initialized and 1M backprop states.
+  with the initialized and 1M backprop states. Native job `14176925` is queued.
 - [ ] **(GPU) Training comparison.** Use the frozen-estimator pilot to select bounded settings for
   short matched A/B/C/D runs. Compare D with C to measure allocation and D with B to measure coding.
   Evaluate held-out loss and timed work before extending any campaign.
