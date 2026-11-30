@@ -4,7 +4,11 @@ import math
 from dataclasses import replace
 from functools import partial
 from pathlib import Path
+import pickle
 
+import torch
+
+from campaign_matrix import TEN_MILLION_CONTROLS
 from check_baseline_results import distribution
 
 import sys
@@ -12,8 +16,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from dust import GPTConfig, Recipe  # noqa: E402
 from accounting import RunMeters  # noqa: E402
 from allocation import unit_counts, with_counts  # noqa: E402
-from checkpoint import read_metrics_prefix  # noqa: E402
-from run_metrics import allocation, dust_update_cost  # noqa: E402
+from checkpoint import check_tensors, read_metrics_prefix  # noqa: E402
+from model import GPT  # noqa: E402
+from run_metrics import (  # noqa: E402
+    allocation, backprop_update_cost, duration_fits, dust_update_cost, timing_totals_fit,
+)
 
 
 def read_records(folder, last_step=None):
@@ -189,10 +196,12 @@ def summarize_metrics(records, result, warmup):
     )
 
 
-def validate_result(folder, case, settings, *, test_enabled=True, include_validation_checkpoints=False):
+def validate_result(folder, case, settings, *, test_enabled=True, include_validation_checkpoints=False,
+                    control_run=False):
     result = json.loads((folder / 'result.json').read_text())
     records = read_records(folder)
-    history, totals = check_records(records, case, settings, settings['steps'], validation_only=not test_enabled)
+    history, totals = check_records(records, case, settings, settings['steps'],
+                                    validation_only=not test_enabled or control_run)
     check_history(result['history'], records)
     check_best(records, result['best_step'], number(result, 'best_val'))
     if test_enabled:
@@ -207,11 +216,124 @@ def validate_result(folder, case, settings, *, test_enabled=True, include_valida
         raise ValueError('elapsed time is shorter than training time')
     report = dict(metrics=dict(summarize_metrics(records, result, settings['warmup_steps']),
                                elapsed_seconds=elapsed), allocation_history=history)
+    if control_run:
+        peak_memory = number(timing, 'peak_memory_gib', positive=settings['mode'] == 'l40s')
+        if peak_memory != (records[-1]['peak_memory_gib'] if settings['mode'] == 'l40s' else 0.0):
+            raise ValueError('Peak memory differs from metrics.jsonl')
+        report['metrics']['peak_memory_gib'] = peak_memory
     if include_validation_checkpoints:
         report['validation_checkpoints'] = [
             {key: row[key] for key in ('step', 'val_loss', 'flops_executed')} for row in records if 'val_loss' in row
         ]
     return report
+
+
+def backprop_model(settings):
+    with torch.device('meta'):
+        model = GPT(GPTConfig(**settings['model']))
+    return model
+
+
+def backprop_config(metadata):
+    model = backprop_model(metadata['settings'])
+    optimizer = metadata['case']['optimizer']
+    embedding = model.transformer.wte.weight
+    other_count = sum(parameter.numel() for name, parameter in model.named_parameters()
+                      if name != 'transformer.wte.weight')
+    return dict(metadata, parameter_groups=[
+        dict(**optimizer, parameters=other_count),
+        dict(lr=1000.0, momentum=optimizer['momentum'], parameters=embedding.numel()),
+    ])
+
+
+def check_backprop_records(records, settings):
+    steps = settings['steps']
+    if ([row['step'] for row in records] != list(range(steps + 1))
+            or any(type(row['step']) is not int for row in records)):
+        raise ValueError(f'expected complete metrics through step {steps}')
+    cost = backprop_update_cost(GPTConfig(**settings['model']), settings['batch_size'])
+    cumulative = ('flops', 'flops_executed', 'forward_equivalents', 'draws')
+    initial = dict.fromkeys((*cumulative, 'train_seconds', 'gpu_hours'), 0)
+    if records[0].keys() != initial.keys() | {'step', 'val_loss'}:
+        raise ValueError('backprop step 0 has unexpected fields')
+    check_totals(records[0], initial)
+    number(records[0], 'val_loss')
+
+    fields = initial.keys() | {'step', 'train_loss', 'population', 'elapsed_seconds', 'step_host_ms'}
+    cuda = settings['mode'] == 'l40s'
+    if cuda:
+        fields |= {'step_gpu_ms', 'peak_memory_gib'}
+    meters = RunMeters(warmup=settings['warmup_steps'])
+    elapsed = seconds = peak = 0.0
+    for row in records[1:]:
+        step = row['step']
+        evaluates = step == 1 or step % settings['evaluation_interval'] == 0 or step == steps
+        if ('val_loss' in row) != evaluates:
+            raise ValueError(f'step {step} does not match the evaluation schedule')
+        if row.keys() != fields | ({'val_loss'} if evaluates else set()):
+            raise ValueError(f'backprop step {step} has unexpected fields')
+        if evaluates:
+            number(row, 'val_loss')
+        number(row, 'train_loss')
+        host = number(row, 'step_host_ms', positive=True)
+        gpu = number(row, 'step_gpu_ms', positive=True) if cuda else None
+        meters.record_step(host, gpu)
+        seconds += host / 1000
+        totals = {key: step * cost[key] for key in cumulative}
+        check_totals(row, dict(totals, population=0, train_seconds=seconds, gpu_hours=seconds / 3600))
+        current_elapsed = number(row, 'elapsed_seconds')
+        if current_elapsed < elapsed or not duration_fits(seconds, current_elapsed):
+            raise ValueError(f'step {step} has invalid elapsed_seconds')
+        elapsed = current_elapsed
+        if cuda:
+            memory = number(row, 'peak_memory_gib', positive=True)
+            if memory < peak:
+                raise ValueError(f'step {step} decreases peak_memory_gib')
+            peak = memory
+    timing = dict(meters.summary(), peak_memory_gib=peak)
+    return dict(totals, train_seconds=seconds), timing
+
+
+def validate_backprop_result(folder, settings, *, test_enabled):
+    result = json.loads((folder / 'result.json').read_text())
+    records = read_records(folder)
+    totals, expected_timing = check_backprop_records(records, settings)
+    fields = {'best_val', 'best_step', 'history', 'timing'} | ({'test_at_best_val'} if test_enabled else set())
+    if not isinstance(result, dict) or result.keys() != fields:
+        raise ValueError('backprop result has invalid fields, including test_at_best_val policy')
+    check_history(result['history'], records)
+    check_best(records, result['best_step'], number(result, 'best_val'))
+    if test_enabled:
+        number(result, 'test_at_best_val')
+
+    timing = result['timing']
+    if (not isinstance(timing, dict) or timing.keys() != expected_timing.keys() | {'totals', 'elapsed_seconds'}
+            or any(type(timing[key]) is not type(value) or timing[key] != value
+                for key, value in expected_timing.items())):
+        raise ValueError('backprop timing differs from metrics.jsonl')
+    elapsed = number(timing, 'elapsed_seconds', positive=True)
+    if not duration_fits(max(records[-1]['elapsed_seconds'], expected_timing['wall_seconds']), elapsed):
+        raise ValueError('backprop timing precedes the last training record')
+    saved_totals = timing['totals']
+    totals.update(probe_seconds=0, checkpoint_seconds=0, allocation_seconds=0)
+    if (not isinstance(saved_totals, dict) or saved_totals.keys() != totals.keys() | {'eval_seconds'}
+            or not timing_totals_fit(dict(totals, eval_seconds=number(saved_totals, 'eval_seconds', positive=True)),
+                                     elapsed)):
+        raise ValueError('backprop timing has invalid evaluation time')
+    check_totals(saved_totals, totals)
+
+    model = backprop_model(settings)
+    if settings['mode'] == 'l40s':
+        model.transformer.wte.bfloat16()
+        model.value_embeds.bfloat16()
+    try:
+        weights = torch.load(folder / 'best.pt', map_location='cpu', weights_only=True, mmap=True)
+    except (pickle.UnpicklingError, EOFError, RuntimeError) as error:
+        raise ValueError('unreadable backprop best tensors') from error
+    check_tensors(weights, model.state_dict(), 'backprop best')
+    metrics = summarize_metrics(records, result, settings['warmup_steps'])
+    return dict(metrics=dict(metrics, elapsed_seconds=elapsed, peak_memory_gib=timing['peak_memory_gib']),
+                allocation_history=[])
 
 
 def metric_columns(rows):
@@ -240,7 +362,12 @@ def compare_seeds(seeds, cases):
 
 
 def summarize_campaign(manifest, seeds):
+    controls = {}
+    if manifest.get('matrix') in TEN_MILLION_CONTROLS:
+        controls = dict(tokens=manifest['tokens'], steps=manifest['settings']['steps'],
+                        test_enabled=manifest['test_enabled'], checkpoint_selection='first-minimum-validation')
     return dict(
+        **controls,
         **({'matrix': manifest['matrix']} if 'matrix' in manifest else {}),
         mode=manifest['settings']['mode'], warmup_steps=manifest['settings']['warmup_steps'],
         source=manifest['source'], data=manifest['data'], runtime=seeds[0]['runtime'], seeds=seeds,

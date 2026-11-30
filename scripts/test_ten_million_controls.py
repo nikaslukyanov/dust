@@ -165,6 +165,22 @@ def test_actual_recovery_preserves_backprop_and_resumes_dust(tmp_path, monkeypat
     bp = output / 'seed-42/backprop'
     original = finished_controls[FINAL] / 'seed-42'
     save, train_step = dust.save_state, backprop.train_step
+    make_model = dust.make_model
+    starting_weights, first_batches = {}, {}
+
+    def capture_initial_weights(method):
+        def make(*args, **kwargs):
+            model = make_model(*args, **kwargs)
+            starting_weights[method] = dust.snapshot(model)
+            return model
+        return make
+
+    step = dust.DUST.step
+
+    def capture_dust_step(estimator, x, y, optimizer):
+        if 'dust' not in first_batches:
+            first_batches['dust'] = torch.cat((x, y[:, -1:]), dim=1)
+        return step(estimator, x, y, optimizer)
 
     def interrupted_save(path, **options):
         save(path, **options)
@@ -174,9 +190,12 @@ def test_actual_recovery_preserves_backprop_and_resumes_dust(tmp_path, monkeypat
     def interrupted_backprop(model, optimizer, x, y):
         if optimizer.state:
             raise InterruptedError('backprop interruption')
+        first_batches['backprop'] = torch.cat((x, y[:, -1:]), dim=1)
         return train_step(model, optimizer, x, y)
 
     with monkeypatch.context() as patch:
+        patch.setattr(dust, 'make_model', capture_initial_weights('dust'))
+        patch.setattr(dust.DUST, 'step', capture_dust_step)
         patch.setattr(dust, 'save_state', interrupted_save)
         with pytest.raises(ValueError, match='DUST interruption'):
             run(output, FINAL, 42)
@@ -189,10 +208,18 @@ def test_actual_recovery_preserves_backprop_and_resumes_dust(tmp_path, monkeypat
     assert file_snapshot(output) == before
 
     with monkeypatch.context() as patch:
+        patch.setattr(backprop, 'make_model', capture_initial_weights('backprop'))
         patch.setattr(backprop, 'train_step', interrupted_backprop)
         with pytest.raises(ValueError, match='backprop interruption'):
             run(output, FINAL, 42)
     assert 'at step 1 of 5' in capsys.readouterr().out
+    torch.testing.assert_close(starting_weights['dust'], starting_weights['backprop'], rtol=0, atol=0)
+    manifest = read(output / 'manifest.json')
+    training = load_data(manifest, None)[0][0]
+    first_order = torch.randperm(320, generator=torch.Generator().manual_seed(43))[:8]
+    for batch in first_batches.values():
+        torch.testing.assert_close(batch, training[first_order], rtol=0, atol=0)
+    assert first_batches.keys() == {'dust', 'backprop'}
     assert untimed(fixed) == untimed(original / 'fixed')
     torch.testing.assert_close(checkpoint(fixed)['model'], checkpoint(original / 'fixed')['model'], rtol=0, atol=0)
     saved_bp = file_snapshot(bp)
@@ -280,9 +307,9 @@ def test_invalid_artifacts_fail_without_writes(tmp_path, finished_controls, prob
     elif problem == 'test':
         edit('result.json', lambda result: result.update(test_at_best_val=0.0))
     elif problem == 'first-minimum':
-        edit_row(1, val_loss=2.0)
-        edit_row(5, val_loss=2.0)
-        edit('result.json', lambda result: result.update(best_val=2.0, best_step=5))
+        edit_row(1, val_loss=0.5)
+        edit_row(5, val_loss=0.5)
+        edit('result.json', lambda result: result.update(best_val=0.5, best_step=5))
     elif problem == 'cost':
         edit_row(3, flops=100)
     elif problem == 'timer':

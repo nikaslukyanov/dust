@@ -1,4 +1,4 @@
-"""Launch the fixed/adaptive DUST campaign on one Insomnia L40S per seed."""
+"""Launch an experiment campaign on one Insomnia L40S per seed."""
 import argparse
 from datetime import datetime
 import json
@@ -12,7 +12,7 @@ import tempfile
 if __name__ == '__main__' and '--dry-run' in sys.argv[1:]:
     sys.dont_write_bytecode = True
 
-from campaign_matrix import CAMPAIGN_SEEDS, DEFAULT_SEEDS, validate_seeds
+from campaign_matrix import CAMPAIGN_SEEDS, DEFAULT_SEEDS, data_files, validate_seeds
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -60,7 +60,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path)
     parser.add_argument('--seeds', type=int, nargs='+')
-    parser.add_argument('--matrix', choices=CAMPAIGN_SEEDS, help='Use a sealed validation-only plan.')
+    parser.add_argument('--matrix', choices=CAMPAIGN_SEEDS, help='Use a sealed campaign plan.')
     parser.add_argument('--dry-run', action='store_true', help='Print the matrix and shell-safe commands.')
     args = parser.parse_args()
     batch = (args.output or ROOT / f'runs/ab-gpu-{datetime.now():%Y%m%d-%H%M%S}').resolve()
@@ -83,7 +83,7 @@ def main():
                 raise ValueError('Run this command on an Insomnia login node')
             if git('status', '--porcelain'):
                 raise ValueError('Commit changes before launching a source snapshot')
-            required = ['data/train_1M.pt', 'data/val.pt', 'data/test.pt', 'data/manifest.json']
+            required = [f'data/{name}' for name in (*data_files(args.matrix), 'manifest.json')]
             required.append('.venv/baseline-cu128/bin/python' if args.matrix
                             else '.venv/wheelhouse-cu128/wheels.ready')
             for name in required:

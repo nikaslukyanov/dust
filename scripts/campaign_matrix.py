@@ -1,8 +1,9 @@
-"""Build the stock and named validation-only campaign plans."""
+"""Build the stock and named campaign plans."""
 
 from copy import deepcopy
 from dataclasses import asdict, replace
 from itertools import product
+import json
 from pathlib import Path
 import sys
 
@@ -12,7 +13,13 @@ DEFAULT_SEEDS = (42, 43, 44)
 B_PILOT_SEEDS = (81, 82)
 B_OPTIMIZER = 'b-optimizer'
 C_RETUNE = 'c-retune'
-CAMPAIGN_SEEDS = {'b-pilot': B_PILOT_SEEDS, B_OPTIMIZER: (91, 92), C_RETUNE: (93, 94)}
+CONTROLS_10M_SMOKE = 'controls-10m-smoke'
+CONTROLS_10M = 'controls-10m'
+TEN_MILLION_CONTROLS = (CONTROLS_10M_SMOKE, CONTROLS_10M)
+CAMPAIGN_SEEDS = {
+    'b-pilot': B_PILOT_SEEDS, B_OPTIMIZER: (91, 92), C_RETUNE: (93, 94),
+    CONTROLS_10M_SMOKE: (83,), CONTROLS_10M: DEFAULT_SEEDS,
+}
 C_RETUNE_LRS = (0.125, 0.25)
 C_RETUNE_METHODS = ('fixed-full', 'fixed-half', 'hadamard', 'rademacher')
 C_RETUNE_MATCHES = {
@@ -32,13 +39,23 @@ def validate_seeds(seeds):
         raise ValueError('Seeds must be unique non-negative integers below 2**64 - 3')
 
 
-def experiment_plan(toy, seeds, steps=None, checkpoint_interval=None):
+def campaign_tokens(matrix):
+    if matrix is not None and matrix not in CAMPAIGN_SEEDS:
+        raise ValueError(f'Unknown campaign matrix {matrix!r}')
+    return '10M' if matrix in TEN_MILLION_CONTROLS else '1M'
+
+
+def data_files(matrix=None):
+    return (f'train_{campaign_tokens(matrix)}.pt', 'val.pt', 'test.pt')
+
+
+def experiment_plan(toy, seeds, steps=None, checkpoint_interval=None, *, tokens='1M'):
     from dust import DEFAULT_CONFIGS, GPTConfig, recipe
     from allocation import Allocator
     from toy import TOY_BATCH, TOY_CONFIG, TOY_EVAL_INTERVAL, TOY_STEPS, toy_recipe
 
     validate_seeds(seeds)
-    total_steps = TOY_STEPS if toy else DEFAULT_CONFIGS['1M']['steps']
+    total_steps = TOY_STEPS if toy else DEFAULT_CONFIGS[tokens]['steps']
     if steps is not None and (not toy or not WARMUP_STEPS < steps <= total_steps):
         raise ValueError(f'--steps is for toy runs and must be between {WARMUP_STEPS + 1} and {TOY_STEPS}')
     if checkpoint_interval is not None and checkpoint_interval < 1:
@@ -46,7 +63,7 @@ def experiment_plan(toy, seeds, steps=None, checkpoint_interval=None):
     steps = steps or (5 if toy else total_steps)
     batch = TOY_BATCH if toy else 8
     config = TOY_CONFIG if toy else GPTConfig()
-    stock = toy_recipe(scale=2) if toy else recipe('1M', 256)
+    stock = toy_recipe(scale=2) if toy else recipe(tokens, 256)
     allocation = {
         policy: dict(policy=policy, interval=4, ema=0.7, rate=0.5, minimum=2 * stock.nrep,
                      budget='draws', objective='update')
@@ -75,7 +92,7 @@ def experiment_plan(toy, seeds, steps=None, checkpoint_interval=None):
         version=1, seeds=list(seeds), settings=dict(
             model=asdict(config), steps=steps, batch_size=batch, train_sequences=total_steps * batch,
             training_tokens=steps * batch * config.sequence_len,
-            evaluation_interval=TOY_EVAL_INTERVAL if toy else DEFAULT_CONFIGS['1M']['eval_interval'],
+            evaluation_interval=TOY_EVAL_INTERVAL if toy else DEFAULT_CONFIGS[tokens]['eval_interval'],
             validation_sequences=32 if toy else 544, test_sequences=32 if toy else 544,
             checkpoint_interval=checkpoint_interval or (1 if toy else 10),
             warmup_steps=WARMUP_STEPS, execution='cached-suffix', world=1, probe_interval=0,
@@ -174,18 +191,38 @@ def _c_retune_cases(toy):
     return cases
 
 
+def _control_cases(toy):
+    from baselines.backprop import DEFAULT_CONFIGS
+    from dust import recipe
+    from groups import population, total_draws
+    from toy import toy_recipe
+
+    stock = toy_recipe(lr=0.175, scale=2) if toy else recipe('10M', 256)
+    optimizer = {key: DEFAULT_CONFIGS['10M'][key] for key in ('lr', 'momentum')}
+    return [
+        dict(name='fixed', method='dust', requested_recipe=asdict(stock), initial_recipe=asdict(stock),
+             allocation=None, multiplex=None, control='backprop', match='same-model-data-updates',
+             direct_k=population(stock), total_draws=total_draws(stock)),
+        dict(name='backprop', method='backprop', requested_recipe=None, initial_recipe=None,
+             allocation=None, multiplex=None, control=None, optimizer=optimizer),
+    ]
+
+
 def campaign_plan(matrix, *, toy=False):
-    """Return a sealed validation-only campaign plan."""
+    """Return a sealed campaign plan."""
     if matrix not in CAMPAIGN_SEEDS:
         raise ValueError(f'Unknown campaign matrix {matrix!r}')
 
-    plan = experiment_plan(toy, CAMPAIGN_SEEDS[matrix])
+    tokens = campaign_tokens(matrix)
+    plan = experiment_plan(toy, CAMPAIGN_SEEDS[matrix], tokens=tokens)
     settings = plan['settings']
-    steps = settings['steps'] if toy else 16
-    settings.update(steps=steps, training_tokens=steps * settings['batch_size'] * settings['model']['sequence_len'],
-                    test_sequences=0)
-
-    if matrix == C_RETUNE:
+    test_enabled = matrix == CONTROLS_10M
+    steps = settings['steps'] if toy or test_enabled else 16
+    if matrix in TEN_MILLION_CONTROLS:
+        if matrix == CONTROLS_10M_SMOKE and not toy:
+            steps = 8
+        cases = _control_cases(toy)
+    elif matrix == C_RETUNE:
         cases = _c_retune_cases(toy)
     else:
         cases = _fixed_cases(toy)
@@ -203,8 +240,17 @@ def campaign_plan(matrix, *, toy=False):
                     cells.append((f'{policy}-{objective}-i{interval}', policy, objective, interval))
             cases.extend(_adaptive_case(low_tilted, *cell, minimum) for cell in cells)
 
+    settings.update(steps=steps, training_tokens=steps * settings['batch_size'] * settings['model']['sequence_len'],
+                    test_sequences=settings['test_sequences'] if test_enabled else 0)
     names = [case['name'] for case in cases]
-    for offset, run in enumerate(plan['runs']):
+    for index, run in enumerate(plan['runs']):
+        offset = index % len(names)
         run.update(order=names[offset:] + names[:offset], paths={name: f"{run['path']}/{name}" for name in names})
-    plan.update(version=2, matrix=matrix, tokens='1M', test_enabled=False, cases=cases)
+    plan.update(version=2, matrix=matrix, tokens=tokens, test_enabled=test_enabled, cases=cases)
     return plan
+
+
+if __name__ == '__main__':
+    # Slurm stages the training file from the frozen launch before starting the training interpreter.
+    launch = json.loads(Path(sys.argv[1]).read_text())
+    print(data_files(launch.get('matrix'))[0])

@@ -672,6 +672,9 @@ these are the refinements the lectures call for, grouped by file.
 - [x] **Archived A/B and frozen quality plots:** regenerate validation trajectories, paired
       seed differences, applied allocations, and gradient quality from audited records.
       See the [figure commands](../README.md#rebuild-the-archived-experiment-figures).
+- [ ] **Bounded 10M controls:** run the [native validation-only smoke](../README.md#bounded-10m-controls)
+      before scheduling the three-seed stock DUST and backprop comparison. Use the measured smoke
+      time and storage to size that run.
 - [ ] **Remaining plots:** multiplexing limits and the best model at a fixed budget after
       the comparison runs. The 10M quality ladder and report figures remain open.
 

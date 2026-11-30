@@ -1,4 +1,4 @@
-"""Run matched fixed/adaptive DUST experiments and summarize paired seed results."""
+"""Run matched training experiments and summarize paired seed results."""
 import argparse
 import fcntl
 import hashlib
@@ -22,18 +22,19 @@ from dust import (  # noqa: E402
 )
 from accounting import validate_checkpoint_accounting  # noqa: E402
 from allocation import Allocator  # noqa: E402
-from checkpoint import ResumePayload, read_metrics_prefix, validation_checkpoint_identity  # noqa: E402
+from checkpoint import ResumePayload, campaign_checkpoint_identity, read_metrics_prefix  # noqa: E402
 from toy import toy_data, toy_sequences  # noqa: E402
 from ab_results import (  # noqa: E402
-    check_checkpoint_log, check_history, check_records, summarize_campaign, validate_result,
+    backprop_config, check_checkpoint_log, check_history, check_records, summarize_campaign,
+    validate_backprop_result, validate_result,
 )
 from campaign_matrix import (  # noqa: E402,F401
-    B_OPTIMIZER, C_RETUNE, CAMPAIGN_SEEDS, DEFAULT_SEEDS, WARMUP_STEPS, campaign_plan, experiment_plan,
-    validate_seeds,
+    B_OPTIMIZER, C_RETUNE, CAMPAIGN_SEEDS, DEFAULT_SEEDS, TEN_MILLION_CONTROLS, WARMUP_STEPS,
+    campaign_plan, data_files, experiment_plan, validate_seeds,
 )
 from verify_data import sha256, verify_data  # noqa: E402
 
-DATA_FILES = ('train_1M.pt', 'val.pt', 'test.pt')
+DATA_FILES = data_files()
 SOURCE_FILES = (
     'dust.py', 'model.py', 'requirements.txt', 'scripts/ab_experiment.py', 'scripts/ab_results.py',
     'scripts/campaign_matrix.py', 'scripts/check_baseline_results.py', 'scripts/verify_data.py', 'scripts/launch_ab.py',
@@ -41,7 +42,8 @@ SOURCE_FILES = (
     *(f'new_implementation/{name}.py' for name in
       ('accounting', 'allocation', 'checkpoint', 'groups', 'multiplexing', 'run_metrics', 'toy', 'tracking')),
 )
-RESULT_FILES = ('config.json', 'metrics.jsonl', 'result.json', 'best.pt', 'state.pt')
+BACKPROP_FILES = ('config.json', 'metrics.jsonl', 'result.json', 'best.pt')
+RESULT_FILES = (*BACKPROP_FILES, 'state.pt')
 TRAINER_TEMP_FILES = ('config.json.tmp', 'metrics.jsonl.tmp', 'result.json.tmp', 'state.pt.tmp')
 
 
@@ -72,7 +74,7 @@ def launch_plan(launch):
 def add_experiment_options(parser):
     parser.add_argument('--toy', action='store_true', help='Use synthetic data and a small CPU model.')
     parser.add_argument('--seeds', type=int, nargs='+')
-    parser.add_argument('--matrix', choices=CAMPAIGN_SEEDS, help='Use a sealed validation-only plan.')
+    parser.add_argument('--matrix', choices=CAMPAIGN_SEEDS, help='Use a sealed campaign plan.')
     parser.add_argument('--steps', type=int, help='Limit the toy run to 4–40 steps (default: 5).')
     parser.add_argument('--checkpoint-interval', type=int, help='Save state every N steps and at the end.')
 
@@ -89,8 +91,9 @@ def fingerprint(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, allow_nan=False).encode()).hexdigest()
 
 
-def source_identity(commit):
-    return dict(commit=commit, files={name: sha256(ROOT / name) for name in SOURCE_FILES})
+def source_identity(commit, matrix=None):
+    files = (*SOURCE_FILES, 'baselines/backprop.py') if matrix in TEN_MILLION_CONTROLS else SOURCE_FILES
+    return dict(commit=commit, files={name: sha256(ROOT / name) for name in files})
 
 
 def source_commit():
@@ -129,10 +132,10 @@ def actual_runtime(toy, *, pilot=False):
     return runtime
 
 
-def verified_data(directory):
+def verified_data(directory, matrix=None):
     if directory is None:
         raise ValueError('The GPU campaign requires --data-dir')
-    return verify_data(directory, ROOT / 'tokenizer/tokenizer.json', DATA_FILES)
+    return verify_data(directory, ROOT / 'tokenizer/tokenizer.json', data_files(matrix))
 
 
 def seed_order(seed, count):
@@ -143,10 +146,12 @@ def tensor_identity(tensor):
     return dict(shape=list(tensor.shape), sha256=data_hash(tensor))
 
 
-def pilot_data_identity(manifest, rows):
-    training, validation, _ = rows
-    return dict(tensors=dict(train=tensor_identity(training), validation=tensor_identity(validation)),
-                orders={str(seed): tensor_identity(seed_order(seed, len(training))) for seed in manifest['seeds']})
+def loaded_data_identity(manifest, rows):
+    tensors = {name: tensor_identity(tensor) for name, tensor in zip(('train', 'validation', 'test'), rows)
+               if tensor is not None}
+    return dict(tensors=tensors, orders={
+        str(seed): tensor_identity(seed_order(seed, len(rows[0]))) for seed in manifest['seeds']
+    })
 
 
 def load_data(manifest, directory):
@@ -161,12 +166,13 @@ def load_data(manifest, directory):
                                              zip(('train', 'validation', 'test'), rows) if tensor is not None},
         )
 
-    identity = verified_data(directory)
+    matrix = manifest.get('matrix')
+    identity = verified_data(directory, matrix)
     if 'data' in manifest and identity != manifest['data']:
         raise ValueError('Data differs from the experiment manifest')
     sequence_len = settings['model']['sequence_len']
     rows = tuple(load_sequences(directory / name, count, sequence_len) if count else None
-                 for name, count in zip(DATA_FILES, (training, validation, testing)))
+                 for name, count in zip(data_files(matrix), (training, validation, testing)))
     return rows, identity
 
 
@@ -201,10 +207,10 @@ def prepare_gpu(output, directory):
     manifest = launch_plan(launch)
     if manifest['version'] == 2:
         rows, data = load_data(manifest, directory)
-        manifest['loaded_data'] = pilot_data_identity(manifest, rows)
+        manifest['loaded_data'] = loaded_data_identity(manifest, rows)
     else:
         data = verified_data(directory)
-    manifest.update(source=source_identity(launch['commit']), data=data,
+    manifest.update(source=source_identity(launch['commit'], manifest.get('matrix')), data=data,
                     runtime_requirements=dict(device='cuda:0', gpu='NVIDIA L40S', gpus=1,
                                               precision='bfloat16 autocast', torch='2.10.0', cuda='12.8'))
     bind_manifest(output, manifest)
@@ -241,7 +247,7 @@ def validated_manifest(output):
         if launch_plan(launch) != plan:
             raise ValueError('Launch plan differs from the experiment manifest')
         commit = launch['commit']
-    if manifest['source'] != source_identity(commit):
+    if manifest['source'] != source_identity(commit, manifest.get('matrix')):
         raise ValueError('Source differs from the experiment manifest')
     return manifest
 
@@ -254,29 +260,59 @@ def case_metadata(manifest, case, seed, runtime):
         metadata.update(test_enabled=manifest['test_enabled'], data=dict(
             **data['tensors'], order=data['orders'][str(seed)],
         ))
+    if manifest.get('matrix') in TEN_MILLION_CONTROLS:
+        metadata['matrix'] = manifest['matrix']
     return metadata
 
 
-def result_hashes(folder):
-    return {name: sha256(folder / name) for name in RESULT_FILES}
+def result_hashes(folder, *, method='dust'):
+    names = BACKPROP_FILES if method == 'backprop' else RESULT_FILES
+    return {name: sha256(folder / name) for name in names}
+
+
+def check_backprop_config(path, metadata):
+    expected = backprop_config(metadata)
+    config = read_json(path)
+    if not isinstance(config, dict):
+        raise ValueError('invalid backprop case configuration')
+    if fingerprint(config.get('parameter_groups')) != fingerprint(expected['parameter_groups']):
+        raise ValueError('backprop optimizer parameter groups differ from the experiment manifest')
+    if fingerprint(config) != fingerprint(expected):
+        raise ValueError('case configuration differs from the experiment manifest')
+
+
+def check_backprop_files(folder):
+    allowed = {*BACKPROP_FILES, 'complete.json', 'config.json.tmp', 'result.json.tmp', 'complete.json.tmp'}
+    if any(path.name not in allowed or not path.is_file() or path.is_symlink() for path in folder.iterdir()):
+        raise ValueError('unrecognized files in a backprop case')
 
 
 def completed_case(folder, metadata, *, seal=False, include_validation_checkpoints=False):
-    if read_json(folder / 'config.json') != metadata:
+    case, settings = metadata['case'], metadata['settings']
+    method = case.get('method', 'dust')
+    test_enabled = metadata.get('test_enabled', True)
+    config = folder / 'config.json'
+    if method == 'backprop':
+        check_backprop_files(folder)
+        check_backprop_config(config, metadata)
+    elif read_json(config) != metadata:
         raise ValueError('case configuration differs from the experiment manifest')
     receipt = folder / 'complete.json'
-    if not seal or receipt.exists():
-        if read_json(receipt) != result_hashes(folder):
-            raise ValueError('completed artifacts differ from their checksums')
-    report = validate_result(folder, metadata['case'], metadata['settings'],
-                             test_enabled=metadata.get('test_enabled', True),
-                             include_validation_checkpoints=include_validation_checkpoints)
+    hashes = result_hashes(folder, method=method)
+    if (not seal or receipt.exists()) and read_json(receipt) != hashes:
+        raise ValueError('completed artifacts differ from their checksums')
+    if method == 'backprop':
+        report = validate_backprop_result(folder, settings, test_enabled=test_enabled)
+    else:
+        report = validate_result(folder, case, settings, test_enabled=test_enabled,
+                                 include_validation_checkpoints=include_validation_checkpoints,
+                                 control_run=metadata.get('matrix') in TEN_MILLION_CONTROLS)
     if seal and not receipt.exists():
-        write_json(receipt, result_hashes(folder))
+        write_json(receipt, hashes)
     return report
 
 
-def preflight_checkpoint(folder, metadata, training, validation):
+def preflight_checkpoint(folder, metadata, training, validation, testing):
     try:
         state = torch.load(folder / 'state.pt', map_location='cpu', weights_only=True, mmap=True)
     except (pickle.UnpicklingError, EOFError, RuntimeError) as error:
@@ -294,15 +330,17 @@ def preflight_checkpoint(folder, metadata, training, validation):
     expected = dict(model=settings['model'], recipe=case['requested_recipe'], seed=metadata['seed'], world=1,
                     suffix=True, batch_size=settings['batch_size'], data_sha256=data_hash(training, validation),
                     allocation=case['allocation'], multiplex=case.get('multiplex'))
-    validation_only = metadata.get('test_enabled') is False
-    if validation_only:
-        expected.update(validation_checkpoint_identity(metadata))
+    strict = 'test_enabled' in metadata
+    if strict:
+        expected.update(campaign_checkpoint_identity(metadata, test_enabled=testing is not None))
+        if testing is not None:
+            expected['test_sha256'] = data_hash(testing)
     if extra['fingerprint'] != expected:
         raise ValueError('checkpoint configuration or data differs')
     records, prefix = read_metrics_prefix(folder / 'metrics.jsonl', step)
-    changes, totals = check_records(records, case, settings, step, validation_only=validation_only)
+    changes, totals = check_records(records, case, settings, step, validation_only=strict)
     check_history(extra['history'], records)
-    if validation_only:
+    if strict:
         if type(state['world']) is not int or type(state['rank']) is not int:
             raise ValueError('invalid saved checkpoint rank')
         last_allocation = {key: value for key, value in changes[-1].items() if key != 'step'}
@@ -336,21 +374,17 @@ def check_next_recipe(state, case, last_row, last_allocation):
         raise ValueError('checkpoint has invalid settings for the next step')
 
 
-def run_case(folder, metadata, rows, device):
+def run_dust_case(folder, metadata, rows, device):
     config_path = folder / 'config.json'
     if config_path.exists() and read_json(config_path) != metadata:
         raise ValueError('case configuration differs from the experiment manifest')
-    if (folder / 'complete.json').exists():
-        completed_case(folder, metadata)
-        print(f'Skipping verified {folder}', flush=True)
-        return
     resume = (folder / 'state.pt').exists()
     payload = None
     if resume:
         if not config_path.is_file():
             raise ValueError('checkpoint has no case configuration')
-        checked = preflight_checkpoint(folder, metadata, *rows[:2])
-        if metadata.get('test_enabled') is False:
+        checked = preflight_checkpoint(folder, metadata, *rows)
+        if 'test_enabled' in metadata:
             payload = checked
         else:
             atomic_write_text(folder / 'metrics.jsonl', checked.metrics_prefix)
@@ -373,6 +407,43 @@ def run_case(folder, metadata, rows, device):
           resume=resume, resume_payload=payload, allocation=case['allocation'], multiplex=case.get('multiplex'),
           metadata=metadata,
           echo=lambda line: print(line, flush=True))
+
+
+def run_backprop_case(folder, metadata, rows, device):
+    from baselines.backprop import train as train_backprop
+
+    if folder.exists() and (files := {path.name for path in folder.iterdir()}):
+        check_backprop_files(folder)
+        config = folder / 'config.json'
+        if files == {'config.json.tmp'}:
+            config = folder / 'config.json.tmp'
+        check_backprop_config(config, metadata)
+        archive = Path(tempfile.mkdtemp(prefix=f'.{folder.name}-', suffix='.interrupted', dir=folder.parent))
+        folder.replace(archive)
+        print(f'Restarting {folder} (previous backprop attempt: {archive})', flush=True)
+    case, settings = metadata['case'], metadata['settings']
+    print(f'Running {folder}', flush=True)
+    train_backprop(GPTConfig(**settings['model']), *rows, folder,
+                   steps=settings['steps'], eval_interval=settings['evaluation_interval'], seed=metadata['seed'],
+                   batch_size=settings['batch_size'], device=device, **case['optimizer'], metadata=metadata,
+                   echo=lambda line: print(line, flush=True))
+
+
+def run_case(folder, metadata, rows, device):
+    receipt = folder / 'complete.json'
+    method = metadata['case'].get('method', 'dust')
+    if receipt.exists():
+        completed_case(folder, metadata)
+        print(f'Skipping verified {folder}', flush=True)
+        return
+    if method == 'backprop':
+        if (folder / 'result.json').exists():
+            completed_case(folder, metadata, seal=True)
+            print(f'Sealed verified {folder}', flush=True)
+            return
+        run_backprop_case(folder, metadata, rows, device)
+    else:
+        run_dust_case(folder, metadata, rows, device)
     completed_case(folder, metadata, seal=True)
 
 
@@ -413,8 +484,9 @@ def run_campaign(args):
         runtime = actual_runtime(True, pilot=manifest['version'] == 2)
         rows, data = load_data(manifest, None)
         if manifest['version'] == 2:
-            manifest['loaded_data'] = pilot_data_identity(manifest, rows)
-        manifest.update(source=source_identity(source_commit()), data=data, runtime_requirements=runtime)
+            manifest['loaded_data'] = loaded_data_identity(manifest, rows)
+        manifest.update(source=source_identity(source_commit(), manifest.get('matrix')),
+                        data=data, runtime_requirements=runtime)
         bind_manifest(args.output, manifest)
     else:
         manifest = validated_manifest(args.output)
@@ -422,7 +494,7 @@ def run_campaign(args):
             raise ValueError('Use --toy to run this CPU experiment')
         runtime = actual_runtime(False, pilot=manifest['version'] == 2)
         rows, _ = load_data(manifest, args.data_dir)
-        if manifest['version'] == 2 and pilot_data_identity(manifest, rows) != manifest['loaded_data']:
+        if manifest['version'] == 2 and loaded_data_identity(manifest, rows) != manifest['loaded_data']:
             raise ValueError('Loaded tensors or order differ from the experiment manifest')
 
     entries = [entry for entry in manifest['runs'] if args.seed is None or entry['seed'] == args.seed]

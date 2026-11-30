@@ -322,6 +322,45 @@ Both files aggregate within-seed differences across the two tuning seeds and rep
 mean, sample standard deviation, minimum, and maximum. Loss deltas use each run's first
 minimum checkpoint. Work and timing deltas cover the entire run.
 
+## Bounded 10M controls
+
+`controls-10m-smoke` runs eight validation-only updates on seed 83. `controls-10m` runs 610
+updates on each of seeds 42, 43, and 44. Both use the existing 8-layer, width-512 model and
+shuffle all 4,880 rows in `data/train_10M.pt` before taking the update prefix. Each full run
+predicts `610 × 8 × 2,048 = 9,994,240` tokens.
+
+Stock cached-suffix DUST uses K=256, learning rate 0.175, and momentum 0.95. Backprop uses
+learning rate 0.2 and momentum 0.95. Both start from the same seed and use the same batch order.
+The full run evaluates the 544 test rows once per attempt, at the first minimum validation
+checkpoint. Learning rates are fixed before either run. The smoke checks the test file's
+checksum and uses only the training and validation tensors.
+
+Run a five-update CPU check of either matrix.
+
+```bash
+OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 scripts/ab_experiment.py run --toy --matrix controls-10m-smoke --output runs/controls-10m-toy
+python3 scripts/ab_experiment.py summary --output runs/controls-10m-toy
+```
+
+On Insomnia, preview the native smoke with the prepared CUDA environment. Submit with system
+Python and verify results from the snapshot after the seed job completes.
+
+```bash
+.venv/baseline-cu128/bin/python scripts/launch_ab.py --dry-run --matrix controls-10m-smoke --output runs/controls-10m-smoke
+python3 scripts/launch_ab.py --matrix controls-10m-smoke --output runs/controls-10m-smoke
+.venv/baseline-cu128/bin/python runs/controls-10m-smoke/source/scripts/ab_experiment.py summary --output runs/controls-10m-smoke
+```
+
+Use the native smoke's measured elapsed time and storage to plan the full run. For the full
+campaign, use `--matrix controls-10m` and a fresh output directory. Reusing a compatible launch
+skips verified cases. DUST resumes its saved checkpoint. Backprop restarts at step zero and
+keeps its interrupted files in a sibling directory ending in `.interrupted`.
+
+The summary pairs DUST and backprop within each seed. Step-time quantiles discard the first
+three updates. Training totals count every update. The comparison reports each method's
+draws, modeled FLOPs, and peak allocated GPU memory. Backprop has zero draws and charges
+three modeled forward passes per update.
+
 ## Upstream update check
 
 The optional checker compares the original fused `DUST.step` at `b20f7c0` with the current
