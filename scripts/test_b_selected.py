@@ -94,10 +94,14 @@ def test_actual_toy_pair_and_selected_test(finished):
     torch.set_float32_matmul_precision('high')
     manifest = read_json(finished / 'manifest.json')
     summary = read_json(finished / 'summary.json')
-    _, validation, testing = load_data(manifest, None)[0]
+    training, validation, testing = load_data(manifest, None)[0]
     assert manifest['loaded_data']['tensors']['test']['sha256'] == dust.data_hash(testing)
     cpu = torch.device('cpu')
     for entry in manifest['runs']:
+        seed = entry['seed']
+        order = torch.randperm(len(training), generator=torch.Generator().manual_seed(seed + 1))
+        data_sha256 = dust.data_hash(training[order], validation)
+        assert manifest['loaded_data']['training_validation_sha256'][str(seed)] == data_sha256
         fixed, adaptive = [finished / entry['paths'][name] for name in (TOY_FIXED, ADAPTIVE)]
         fixed_rows, adaptive_rows = map(read_records, (fixed, adaptive))
         assert untimed(fixed)[:4] == untimed(adaptive)[:4]
@@ -105,11 +109,13 @@ def test_actual_toy_pair_and_selected_test(finished):
         assert 'allocation_noise' in adaptive_rows[4]
         assert 'allocation' in adaptive_rows[5]
         assert fixed_rows[-1]['draws'] == adaptive_rows[-1]['draws'] == 860
-        model = dust.make_model(dust.GPTConfig(**manifest['settings']['model']), cpu, entry['seed'])
+        model = dust.make_model(dust.GPTConfig(**manifest['settings']['model']), cpu, seed)
         for folder in (fixed, adaptive):
             rows = read_records(folder)
             result = read_json(folder / 'result.json')
             assert read_json(folder / 'complete.json') == result_hashes(folder)
+            assert read_json(folder / 'config.json')['data']['training_validation_sha256'] == data_sha256
+            assert checkpoint(folder)['extra']['fingerprint']['data_sha256'] == data_sha256
             best = min((row for row in rows if 'val_loss' in row), key=lambda row: row['val_loss'])
             assert (result['best_step'], result['best_val']) == (best['step'], best['val_loss'])
             assert all('test_at_best_val' not in row for row in rows)

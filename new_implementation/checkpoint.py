@@ -62,9 +62,10 @@ def check_tensors(saved, current, label):
 
 
 def validate_optimizer_state(saved, optimizer, *, training=False):
-    groups = saved['param_groups']
+    groups = saved.get('param_groups') if isinstance(saved, dict) else None
     if (not isinstance(groups, list) or len(groups) != len(optimizer.param_groups)
-            or any(not isinstance(group['params'], list) or len(group['params']) != len(live['params'])
+            or any(not isinstance(group, dict) or not isinstance(group.get('params'), list)
+                   or len(group['params']) != len(live['params'])
                    for group, live in zip(groups, optimizer.param_groups))):
         raise ValueError('invalid checkpoint optimizer parameter groups')
     if training and groups != optimizer.state_dict()['param_groups']:
@@ -94,7 +95,7 @@ def validate_optimizer_state(saved, optimizer, *, training=False):
         if any(group.get(key) is not None and type(group[key]) is not bool for key in ('foreach', 'fused')):
             raise ValueError('invalid checkpoint optimizer flags')
 
-    buffers = saved['state']
+    buffers = saved.get('state')
     expected = {
         key: param for saved_group, live_group in zip(groups, optimizer.param_groups)
         for key, param in zip(saved_group['params'], live_group['params'])
