@@ -530,9 +530,13 @@ separate out each group's individual effect afterward.
 - [x] **(GPU) Experiment, GPU half.** The one-L40S diagnostic compared frozen initialized and
       1M-backprop states at matched suffix work for blocks 0, 3, and 6 across the pilot σ sweep.
       [Job 14168436 archive](../results/multiplex-pilot-verification/README.md)
-- [ ] **Higher code rate** — untested variants that test more directions per pass: 3 groups on all of
-      H4's columns (rate 3/4, cross-curvature aliasing back); adding the block's hub as a third group;
-      groups from the adjacent block.
+- [x] **Higher code-rate implementation.** Explicit H4 rate 3/4 and H8 rate 3/8, random-sign
+      controls, hub activation-error targets, and adjacent-block groupings are implemented.
+      CPU verification covers exact linear recovery, predicted cross-curvature, reference
+      derivatives, split sequences, replay counts, and the complete 21-cell toy diagnostic.
+      [Commands and work conventions](../README.md#three-group-multiplexing-diagnostics).
+- [ ] **(GPU) Higher code-rate pilot.** Run the 42-cell initialized/trained comparison on one
+      L40S and audit the saved seed-level quality, work, and timing observations.
 - [x] **Detailed coded cost.** `roofline(..., multiplex='hadamard')` and
       `roofline(..., multiplex='rademacher')` charge shared passes once and include coded estimator
       overhead. Native CPU counters verified the ledger. Frozen L40S captures compare both coded
