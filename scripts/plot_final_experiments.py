@@ -347,7 +347,9 @@ def quality_figure(plt, data):
     fig, axes = plt.subplots(2, 3, figsize=(14, 7.6), layout='constrained')
     precision = data['paper']['coordinate_precision']
     fig.supxlabel(f'One local checkpoint and batch. Bars show sample SD across 3 perturbation seeds. '
-                  f'Published fitted values have SVG resolution ≈ {precision:.5f} cosine.', fontsize=9)
+                  f'Published fitted values have SVG resolution ≈ {precision:.5f} cosine.\n'
+                  'DUST uses BF16 and the reference uses FP32. The shipped recipe uses γ=0.99 at K=16,384 and γ=0.98 otherwise.',
+                  fontsize=9)
     offset_axis = axes[1, 2]
     colors = ('#005faa', '#087a73', '#93500a', '#6941a5', '#ad3251')
     for (layer, title), ax, color in zip(LAYER_TYPES.items(), axes.flat, colors):
