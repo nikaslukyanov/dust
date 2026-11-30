@@ -72,3 +72,7 @@ cmp "$archive/summary.json" "$stage/summary.json"
 ```
 
 To inspect the native captures, open `native/cases/<case>/capture.nsys-rep` in Nsight Systems, or decompress `capture.sqlite.gz` to an external directory. To inspect the producer, extract `native/launch/source.tar.gz` into a new `source` directory. The recorded `capture.sbatch` stages the verified `train_1M.pt` and `manifest.json` under a Slurm job-specific scratch directory and runs the frozen diagnostics in case order. The launch receipt records the native Python environment, Slurm arguments, and case commands. Each case's `plan.json` and `commands` show the actual ordinary, profile, export, and reduction invocations. A rerun requires the recorded CUDA/PyTorch environment, verified data, and a fresh L40S allocation. [Native launch files](native/launch) · [Native case records](native/cases)
+
+The subsequent [Nsight Compute permission probe](counter-permission/README.md) failed with
+`ERR_NVGPUCTRPERM`. Hardware-counter attribution remains unavailable for this account on the
+tested L40S allocation. The saved timelines do not establish a compute or memory-bandwidth bottleneck.
