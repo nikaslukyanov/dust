@@ -634,7 +634,7 @@ For each seed, the compute cap is the control's final dense-executed FLOP count.
 The target is its minimum saved validation loss. The figures report the first
 saved crossing and show the number of runs that reached the target. Test loss
 comes from each run's original validation-selected checkpoint. The frozen quality
-figure compares the local seed means with fitted lines digitized from Dust Figure 5.
+figure compares the local seed means with fitted values digitized from Dust Figure 5.
 
 ## Matched Kineto calibration
 
