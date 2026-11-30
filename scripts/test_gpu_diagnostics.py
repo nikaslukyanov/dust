@@ -1,4 +1,5 @@
 from contextlib import contextmanager
+from dataclasses import asdict, replace
 import hashlib
 import json
 import os
@@ -331,6 +332,101 @@ def test_stock_quality_cost_axes(tmp_path):
     assert cost['forward_equivalents_executed'] == pytest.approx(246.52380952380952)
 
 
+def test_quality_10m_plan_uses_shipped_recipes(tmp_path):
+    from dust import recipe
+
+    output = tmp_path / '10M plan'
+    run = cli('quality', '--output', output, '--recipe-tokens', '10M', '--dry-run')
+    assert run.returncode == 0, run.stderr
+    plan = json.loads(run.stdout)
+    populations = (256, 1024, 4096, 16384)
+    assert plan['options']['recipe_tokens'] == '10M'
+    assert [row['population'] for row in plan['recipes']] == list(populations)
+    assert [row['recipe'] for row in plan['recipes']] == [asdict(recipe('10M', k)) for k in populations]
+    largest = plan['recipes'][-1]['recipe']
+    assert largest['writers'] == largest['hidden'] == [2176, 1792, 896, 512, 384, 256, 128, 128]
+    assert largest['hubs'] == [768, 640, 512, 256, 256, 256, 256, 256]
+    assert largest['gamma'] == 0.99
+    assert not output.exists()
+
+
+def test_quality_10m_runtime_uses_planned_recipe_and_cost(tmp_path, monkeypatch):
+    import torch
+    import gpu_diagnostics as diagnostics
+    from dust import GPTConfig, make_model, recipe
+
+    args = diagnostics.parse_args(['quality', '--output', str(tmp_path), '--recipe-tokens', '10M',
+                                   '--populations', '16384', '--seeds', '4', '9', '--warmup', '0'])
+    plan = diagnostics.diagnostic_plan(args)
+    config = replace(GPTConfig(), sequence_len=8, vocab_size=256, n_embd=64, n_head=2, n_kv_head=2)
+    model = make_model(config, torch.device('cpu'), args.seed).eval()
+    x = torch.zeros((1, 8), dtype=torch.long)
+    gradients = {'lm_head.weight': torch.tensor([[1., 2.]])}
+    monkeypatch.setattr(diagnostics, 'reference_gradients', lambda *a, **kw: (gradients, 2.0))
+    observed = []
+
+    def estimate(estimator, x, y, *, seed):
+        observed.append((estimator.settings, seed))
+        return gradients, 3.0
+
+    monkeypatch.setattr(diagnostics, 'estimate_gradients', estimate)
+    assert diagnostics.run_quality(args, model, x, x, plan, {})
+    expected = recipe('10M', 16384)
+    assert observed == [(expected, 4), (expected, 9)]
+    row, = read_json(tmp_path / 'result.json')['quality']['populations']
+    assert row['status'] == 'complete'
+    assert row['recipe'] == asdict(expected)
+    assert row['analytic_cost'] == plan['recipes'][0]['analytic_cost']
+    assert row['analytic_cost']['population_K'] == 16384
+
+
+@pytest.mark.parametrize('argv, paired, digest', [
+    ('profile', False, 'f480be477659e49840ed9ded7f00dae0ae0dc967deb9ef11b013b2bd5c605c6a'),
+    ('quality', False, 'f90a352485b1be09be9df5cdb093b740cf8afcdd2725cc80a728ff97ea5d749b'),
+    ('quality --recipe-tokens 1M', False, 'f90a352485b1be09be9df5cdb093b740cf8afcdd2725cc80a728ff97ea5d749b'),
+    ('calibrate --case stock', False, '616938c5bff11263509869a47bc0ac70a0b552530f501cc5ddb5e73234d9a41c'),
+    ('calibrate --case matched', False, 'b5f4aa3beac3b3b3d8e9badeb261abe77e45ce987b6b18ec4c35957d441d6ea3'),
+    ('calibrate --case split', False, 'f8b23aa91481c2d5decf9dd2d0ac76f4d9b553f1a7dff30947e693ffc8bad01f'),
+    ('calibrate --case hadamard', False, 'fb8f02e7fc4e9be4300c4f04bf2ba0e5b652e5d41e0c272261c070d98d823351'),
+    ('calibrate --case rademacher', False, '03ede7c002ce708980833fee831a89f1858aab587c06f53f9a3c1c63f02b25f5'),
+    ('--case split --nsys /dust-diagnostic-compatibility/nsys --warmup 0 --repeats 2', True,
+     '5d9f7d3237f0074d11fd15a43765ca572e35cc3bce74d478f693af1089fbaa94'),
+])
+def test_diagnostic_legacy_dry_run_plan_bytes(argv, paired, digest):
+    from gpu_diagnostics import diagnostic_plan, parse_args
+
+    common = ['--output', '/dust-diagnostic-compatibility/output',
+              '--data-dir', '/dust-diagnostic-compatibility/data',
+              '--checkpoint', '/dust-diagnostic-compatibility/checkpoint.pt']
+    plan = diagnostic_plan(parse_args([*argv.split(), *common], paired=paired))
+    assert hashlib.sha256((json.dumps(plan, indent=2) + '\n').encode()).hexdigest() == digest
+
+
+@pytest.mark.parametrize('argv, paired', [
+    (['profile'], False),
+    (['calibrate', '--case', 'stock'], False),
+    (['capture-nsys', '--case', 'stock'], False),
+    (['--case', 'stock'], True),
+])
+def test_recipe_tokens_is_quality_only(tmp_path, capsys, argv, paired):
+    from gpu_diagnostics import parse_args
+
+    output = tmp_path / 'invalid'
+    with pytest.raises(SystemExit) as error:
+        parse_args([*argv, '--output', str(output), '--recipe-tokens', '10M'], paired=paired)
+    assert error.value.code == 2
+    assert 'unrecognized arguments: --recipe-tokens 10M' in capsys.readouterr().err
+    assert not output.exists()
+
+
+def test_quality_rejects_toy_10m_recipe_before_creating_output(tmp_path):
+    output = tmp_path / 'invalid'
+    run = cli('quality', '--output', output, '--toy', '--recipe-tokens', '10M')
+    assert run.returncode == 2
+    assert '--recipe-tokens 10M requires GPU diagnostics' in run.stderr
+    assert not output.exists()
+
+
 def test_checkpoint_loading_is_strict(tmp_path):
     import torch
 
@@ -367,7 +463,8 @@ def test_quality_rejects_mixed_or_unsupported_options(tmp_path, capsys, opts, ex
     assert not output.exists()
 
 
-def test_launcher_dry_run_writes_nothing_and_preserves_arguments(tmp_path):
+@pytest.mark.parametrize('recipe_tokens', [None, '1M', '10M'])
+def test_launcher_dry_run_writes_nothing_and_preserves_arguments(tmp_path, recipe_tokens):
     output = tmp_path / 'profile job'
     data = tmp_path / 'input data'
     checkpoint = tmp_path / 'checkpoint with spaces.pt'
@@ -375,25 +472,34 @@ def test_launcher_dry_run_writes_nothing_and_preserves_arguments(tmp_path):
     submission = tmp_path / 'submission marker'
     sbatch.write_text(f'#!/bin/sh\ntouch {shlex.quote(str(submission))}\n')
     sbatch.chmod(0o755)
+    selection = [] if recipe_tokens is None else ['--recipe-tokens', recipe_tokens]
     run = cli('quality', '--output', output, '--data-dir', data, '--checkpoint', checkpoint,
               '--populations', 256, 1024, '--seeds', 4, 9, '--reference-chunk', 2, '--warmup', 0,
-              '--dry-run', script='launch_diagnostics.py',
+              *selection, '--dry-run', script='launch_diagnostics.py',
               env={**os.environ, 'PATH': str(tmp_path) + os.pathsep + os.environ['PATH']})
     assert run.returncode == 0, run.stderr
     *plan_lines, sbatch_line, inner_line = run.stdout.splitlines()
     plan = json.loads('\n'.join(plan_lines))
     assert [entry['population'] for entry in plan['recipes']] == [256, 1024]
     submit_args, inner_args = shlex.split(sbatch_line), shlex.split(inner_line)
-    assert submit_args[0] == 'sbatch'
-    assert str(data) in submit_args
-    assert str(output / 'source/scripts/diagnostics_gpu.sbatch') in submit_args
     expected = [
         'quality', '--output', str(output / 'diagnostics'), '--seed', '42', '--checkpoint',
         str(checkpoint), '--populations', '256', '1024', '--seeds', '4', '9', '--reference-chunk', '2',
         '--warmup', '0',
     ]
-    assert submit_args[-len(expected):] == expected
-    assert inner_args[1:] == ['scripts/gpu_diagnostics.py', *expected, '--data-dir', '$scratch']
+    if recipe_tokens == '10M':
+        expected.extend(selection)
+        assert plan['options']['recipe_tokens'] == '10M'
+    else:
+        assert 'recipe_tokens' not in plan['options']
+    assert submit_args == [
+        'sbatch', '--parsable', f'--output={output / "job-%j.log"}',
+        str(output / 'source/scripts/diagnostics_gpu.sbatch'), str(ROOT), str(output), str(data), *expected,
+    ]
+    assert inner_args == [
+        str(ROOT / '.venv/baseline-cu128/bin/python'), 'scripts/gpu_diagnostics.py',
+        *expected, '--data-dir', '$scratch',
+    ]
     assert not output.exists()
     assert not submission.exists()
 
