@@ -1,0 +1,2579 @@
+{
+  "status": "complete",
+  "specification_sha256": "63aff892c29418ca712248cfa59d8d01ac832d9c8a951dd02d30bad39e5b90cd",
+  "commands": {
+    "statistics": [
+      {
+        "rank": 0,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints",
+          "statistics",
+          "",
+          "0"
+        ],
+        "log": "statistics.rank0.log",
+        "pid": 1157231,
+        "exit_code": 0,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:0",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 0,
+          "rank": 0,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "9f7e6e85-fda3-3674-4997-4e22543d9071"
+        }
+      },
+      {
+        "rank": 1,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints",
+          "statistics",
+          "",
+          "1"
+        ],
+        "log": "statistics.rank1.log",
+        "pid": 1157232,
+        "exit_code": 0,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:1",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 1,
+          "rank": 1,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "ee957e62-e667-0679-9122-bb217acbca28"
+        }
+      }
+    ],
+    "b-fixed": [
+      {
+        "rank": 0,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/b-fixed",
+          "b-fixed",
+          "b-fixed",
+          "0"
+        ],
+        "log": "b-fixed.rank0.log",
+        "pid": 1157268,
+        "exit_code": 0,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:0",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 0,
+          "rank": 0,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "9f7e6e85-fda3-3674-4997-4e22543d9071"
+        }
+      },
+      {
+        "rank": 1,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/b-fixed",
+          "b-fixed",
+          "b-fixed",
+          "1"
+        ],
+        "log": "b-fixed.rank1.log",
+        "pid": 1157269,
+        "exit_code": 0,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:1",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 1,
+          "rank": 1,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "ee957e62-e667-0679-9122-bb217acbca28"
+        }
+      }
+    ],
+    "b-measure": [
+      {
+        "rank": 0,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/b-measure",
+          "b-measure",
+          "b-measure",
+          "0"
+        ],
+        "log": "b-measure.rank0.log",
+        "pid": 1157306,
+        "exit_code": 0,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:0",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 0,
+          "rank": 0,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "9f7e6e85-fda3-3674-4997-4e22543d9071"
+        }
+      },
+      {
+        "rank": 1,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/b-measure",
+          "b-measure",
+          "b-measure",
+          "1"
+        ],
+        "log": "b-measure.rank1.log",
+        "pid": 1157307,
+        "exit_code": 0,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:1",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 1,
+          "rank": 1,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "ee957e62-e667-0679-9122-bb217acbca28"
+        }
+      }
+    ],
+    "d-fixed": [
+      {
+        "rank": 0,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/d-fixed",
+          "d-fixed",
+          "d-fixed",
+          "0"
+        ],
+        "log": "d-fixed.rank0.log",
+        "pid": 1157351,
+        "exit_code": 0,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:0",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 0,
+          "rank": 0,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "9f7e6e85-fda3-3674-4997-4e22543d9071"
+        }
+      },
+      {
+        "rank": 1,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/d-fixed",
+          "d-fixed",
+          "d-fixed",
+          "1"
+        ],
+        "log": "d-fixed.rank1.log",
+        "pid": 1157352,
+        "exit_code": 0,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:1",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 1,
+          "rank": 1,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "ee957e62-e667-0679-9122-bb217acbca28"
+        }
+      }
+    ],
+    "d-measure": [
+      {
+        "rank": 0,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/d-measure",
+          "d-measure",
+          "d-measure",
+          "0"
+        ],
+        "log": "d-measure.rank0.log",
+        "pid": 1157403,
+        "exit_code": 0,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:0",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 0,
+          "rank": 0,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "9f7e6e85-fda3-3674-4997-4e22543d9071"
+        }
+      },
+      {
+        "rank": 1,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/d-measure",
+          "d-measure",
+          "d-measure",
+          "1"
+        ],
+        "log": "d-measure.rank1.log",
+        "pid": 1157404,
+        "exit_code": 0,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:1",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 1,
+          "rank": 1,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "ee957e62-e667-0679-9122-bb217acbca28"
+        }
+      }
+    ],
+    "b-variance-straight": [
+      {
+        "rank": 0,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/b-variance-straight",
+          "b-variance-straight",
+          "b-variance",
+          "0"
+        ],
+        "log": "b-variance-straight.rank0.log",
+        "pid": 1157457,
+        "exit_code": 0,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:0",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 0,
+          "rank": 0,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "9f7e6e85-fda3-3674-4997-4e22543d9071"
+        }
+      },
+      {
+        "rank": 1,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/b-variance-straight",
+          "b-variance-straight",
+          "b-variance",
+          "1"
+        ],
+        "log": "b-variance-straight.rank1.log",
+        "pid": 1157458,
+        "exit_code": 0,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:1",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 1,
+          "rank": 1,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "ee957e62-e667-0679-9122-bb217acbca28"
+        }
+      }
+    ],
+    "b-variance-interrupted": [
+      {
+        "rank": 0,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/b-variance-recovered",
+          "b-variance-interrupted",
+          "b-variance",
+          "0"
+        ],
+        "log": "b-variance-interrupted.rank0.log",
+        "pid": 1157494,
+        "exit_code": -15,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:0",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 0,
+          "rank": 0,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "9f7e6e85-fda3-3674-4997-4e22543d9071"
+        }
+      },
+      {
+        "rank": 1,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/b-variance-recovered",
+          "b-variance-interrupted",
+          "b-variance",
+          "1"
+        ],
+        "log": "b-variance-interrupted.rank1.log",
+        "pid": 1157495,
+        "exit_code": -15,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:1",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 1,
+          "rank": 1,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "ee957e62-e667-0679-9122-bb217acbca28"
+        }
+      }
+    ],
+    "b-variance-resumed": [
+      {
+        "rank": 0,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/b-variance-recovered",
+          "b-variance-resumed",
+          "b-variance",
+          "0"
+        ],
+        "log": "b-variance-resumed.rank0.log",
+        "pid": 1157529,
+        "exit_code": 0,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:0",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 0,
+          "rank": 0,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "9f7e6e85-fda3-3674-4997-4e22543d9071"
+        }
+      },
+      {
+        "rank": 1,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/b-variance-recovered",
+          "b-variance-resumed",
+          "b-variance",
+          "1"
+        ],
+        "log": "b-variance-resumed.rank1.log",
+        "pid": 1157530,
+        "exit_code": 0,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:1",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 1,
+          "rank": 1,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "ee957e62-e667-0679-9122-bb217acbca28"
+        }
+      }
+    ],
+    "b-variance-reopened": [
+      {
+        "rank": 0,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/b-variance-recovered",
+          "b-variance-reopened",
+          "b-variance",
+          "0"
+        ],
+        "log": "b-variance-reopened.rank0.log",
+        "pid": 1157579,
+        "exit_code": 0,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:0",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 0,
+          "rank": 0,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "9f7e6e85-fda3-3674-4997-4e22543d9071"
+        }
+      },
+      {
+        "rank": 1,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/b-variance-recovered",
+          "b-variance-reopened",
+          "b-variance",
+          "1"
+        ],
+        "log": "b-variance-reopened.rank1.log",
+        "pid": 1157580,
+        "exit_code": 0,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:1",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 1,
+          "rank": 1,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "ee957e62-e667-0679-9122-bb217acbca28"
+        }
+      }
+    ],
+    "b-agreement-straight": [
+      {
+        "rank": 0,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/b-agreement-straight",
+          "b-agreement-straight",
+          "b-agreement",
+          "0"
+        ],
+        "log": "b-agreement-straight.rank0.log",
+        "pid": 1157614,
+        "exit_code": 0,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:0",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 0,
+          "rank": 0,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "9f7e6e85-fda3-3674-4997-4e22543d9071"
+        }
+      },
+      {
+        "rank": 1,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/b-agreement-straight",
+          "b-agreement-straight",
+          "b-agreement",
+          "1"
+        ],
+        "log": "b-agreement-straight.rank1.log",
+        "pid": 1157615,
+        "exit_code": 0,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:1",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 1,
+          "rank": 1,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "ee957e62-e667-0679-9122-bb217acbca28"
+        }
+      }
+    ],
+    "b-agreement-interrupted": [
+      {
+        "rank": 0,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/b-agreement-recovered",
+          "b-agreement-interrupted",
+          "b-agreement",
+          "0"
+        ],
+        "log": "b-agreement-interrupted.rank0.log",
+        "pid": 1157679,
+        "exit_code": -15,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:0",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 0,
+          "rank": 0,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "9f7e6e85-fda3-3674-4997-4e22543d9071"
+        }
+      },
+      {
+        "rank": 1,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/b-agreement-recovered",
+          "b-agreement-interrupted",
+          "b-agreement",
+          "1"
+        ],
+        "log": "b-agreement-interrupted.rank1.log",
+        "pid": 1157680,
+        "exit_code": -15,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:1",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 1,
+          "rank": 1,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "ee957e62-e667-0679-9122-bb217acbca28"
+        }
+      }
+    ],
+    "b-agreement-resumed": [
+      {
+        "rank": 0,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/b-agreement-recovered",
+          "b-agreement-resumed",
+          "b-agreement",
+          "0"
+        ],
+        "log": "b-agreement-resumed.rank0.log",
+        "pid": 1157714,
+        "exit_code": 0,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:0",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 0,
+          "rank": 0,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "9f7e6e85-fda3-3674-4997-4e22543d9071"
+        }
+      },
+      {
+        "rank": 1,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/b-agreement-recovered",
+          "b-agreement-resumed",
+          "b-agreement",
+          "1"
+        ],
+        "log": "b-agreement-resumed.rank1.log",
+        "pid": 1157715,
+        "exit_code": 0,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:1",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 1,
+          "rank": 1,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "ee957e62-e667-0679-9122-bb217acbca28"
+        }
+      }
+    ],
+    "b-agreement-reopened": [
+      {
+        "rank": 0,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/b-agreement-recovered",
+          "b-agreement-reopened",
+          "b-agreement",
+          "0"
+        ],
+        "log": "b-agreement-reopened.rank0.log",
+        "pid": 1157749,
+        "exit_code": 0,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:0",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 0,
+          "rank": 0,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "9f7e6e85-fda3-3674-4997-4e22543d9071"
+        }
+      },
+      {
+        "rank": 1,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/b-agreement-recovered",
+          "b-agreement-reopened",
+          "b-agreement",
+          "1"
+        ],
+        "log": "b-agreement-reopened.rank1.log",
+        "pid": 1157750,
+        "exit_code": 0,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:1",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 1,
+          "rank": 1,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "ee957e62-e667-0679-9122-bb217acbca28"
+        }
+      }
+    ],
+    "d-variance-straight": [
+      {
+        "rank": 0,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/d-variance-straight",
+          "d-variance-straight",
+          "d-variance",
+          "0"
+        ],
+        "log": "d-variance-straight.rank0.log",
+        "pid": 1157786,
+        "exit_code": 0,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:0",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 0,
+          "rank": 0,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "9f7e6e85-fda3-3674-4997-4e22543d9071"
+        }
+      },
+      {
+        "rank": 1,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/d-variance-straight",
+          "d-variance-straight",
+          "d-variance",
+          "1"
+        ],
+        "log": "d-variance-straight.rank1.log",
+        "pid": 1157787,
+        "exit_code": 0,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:1",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 1,
+          "rank": 1,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "ee957e62-e667-0679-9122-bb217acbca28"
+        }
+      }
+    ],
+    "d-variance-interrupted": [
+      {
+        "rank": 0,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/d-variance-recovered",
+          "d-variance-interrupted",
+          "d-variance",
+          "0"
+        ],
+        "log": "d-variance-interrupted.rank0.log",
+        "pid": 1157838,
+        "exit_code": -15,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:0",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 0,
+          "rank": 0,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "9f7e6e85-fda3-3674-4997-4e22543d9071"
+        }
+      },
+      {
+        "rank": 1,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/d-variance-recovered",
+          "d-variance-interrupted",
+          "d-variance",
+          "1"
+        ],
+        "log": "d-variance-interrupted.rank1.log",
+        "pid": 1157839,
+        "exit_code": -15,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:1",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 1,
+          "rank": 1,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "ee957e62-e667-0679-9122-bb217acbca28"
+        }
+      }
+    ],
+    "bad-payload": [
+      {
+        "rank": 0,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/d-variance-recovered",
+          "bad-payload",
+          "d-variance",
+          "0"
+        ],
+        "log": "bad-payload.rank0.log",
+        "pid": 1157876,
+        "exit_code": 1,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:0",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 0,
+          "rank": 0,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "9f7e6e85-fda3-3674-4997-4e22543d9071"
+        }
+      },
+      {
+        "rank": 1,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/d-variance-recovered",
+          "bad-payload",
+          "d-variance",
+          "1"
+        ],
+        "log": "bad-payload.rank1.log",
+        "pid": 1157877,
+        "exit_code": 1,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:1",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 1,
+          "rank": 1,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "ee957e62-e667-0679-9122-bb217acbca28"
+        }
+      }
+    ],
+    "failed-stage": [
+      {
+        "rank": 0,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/d-variance-recovered",
+          "failed-stage",
+          "d-variance",
+          "0"
+        ],
+        "log": "failed-stage.rank0.log",
+        "pid": 1157913,
+        "exit_code": 1,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:0",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 0,
+          "rank": 0,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "9f7e6e85-fda3-3674-4997-4e22543d9071"
+        }
+      },
+      {
+        "rank": 1,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/d-variance-recovered",
+          "failed-stage",
+          "d-variance",
+          "1"
+        ],
+        "log": "failed-stage.rank1.log",
+        "pid": 1157914,
+        "exit_code": 1,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:1",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 1,
+          "rank": 1,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "ee957e62-e667-0679-9122-bb217acbca28"
+        }
+      }
+    ],
+    "failed-publication": [
+      {
+        "rank": 0,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/d-variance-recovered",
+          "failed-publication",
+          "d-variance",
+          "0"
+        ],
+        "log": "failed-publication.rank0.log",
+        "pid": 1157976,
+        "exit_code": 1,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:0",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 0,
+          "rank": 0,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "9f7e6e85-fda3-3674-4997-4e22543d9071"
+        }
+      },
+      {
+        "rank": 1,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/d-variance-recovered",
+          "failed-publication",
+          "d-variance",
+          "1"
+        ],
+        "log": "failed-publication.rank1.log",
+        "pid": 1157977,
+        "exit_code": 1,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:1",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 1,
+          "rank": 1,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "ee957e62-e667-0679-9122-bb217acbca28"
+        }
+      }
+    ],
+    "d-variance-resumed": [
+      {
+        "rank": 0,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/d-variance-recovered",
+          "d-variance-resumed",
+          "d-variance",
+          "0"
+        ],
+        "log": "d-variance-resumed.rank0.log",
+        "pid": 1158015,
+        "exit_code": 0,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:0",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 0,
+          "rank": 0,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "9f7e6e85-fda3-3674-4997-4e22543d9071"
+        }
+      },
+      {
+        "rank": 1,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/d-variance-recovered",
+          "d-variance-resumed",
+          "d-variance",
+          "1"
+        ],
+        "log": "d-variance-resumed.rank1.log",
+        "pid": 1158016,
+        "exit_code": 0,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:1",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 1,
+          "rank": 1,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "ee957e62-e667-0679-9122-bb217acbca28"
+        }
+      }
+    ],
+    "d-variance-reopened": [
+      {
+        "rank": 0,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/d-variance-recovered",
+          "d-variance-reopened",
+          "d-variance",
+          "0"
+        ],
+        "log": "d-variance-reopened.rank0.log",
+        "pid": 1158052,
+        "exit_code": 0,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:0",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 0,
+          "rank": 0,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "9f7e6e85-fda3-3674-4997-4e22543d9071"
+        }
+      },
+      {
+        "rank": 1,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/d-variance-recovered",
+          "d-variance-reopened",
+          "d-variance",
+          "1"
+        ],
+        "log": "d-variance-reopened.rank1.log",
+        "pid": 1158053,
+        "exit_code": 0,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:1",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 1,
+          "rank": 1,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "ee957e62-e667-0679-9122-bb217acbca28"
+        }
+      }
+    ],
+    "d-agreement-straight": [
+      {
+        "rank": 0,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/d-agreement-straight",
+          "d-agreement-straight",
+          "d-agreement",
+          "0"
+        ],
+        "log": "d-agreement-straight.rank0.log",
+        "pid": 1158095,
+        "exit_code": 0,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:0",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 0,
+          "rank": 0,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "9f7e6e85-fda3-3674-4997-4e22543d9071"
+        }
+      },
+      {
+        "rank": 1,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/d-agreement-straight",
+          "d-agreement-straight",
+          "d-agreement",
+          "1"
+        ],
+        "log": "d-agreement-straight.rank1.log",
+        "pid": 1158096,
+        "exit_code": 0,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:1",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 1,
+          "rank": 1,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "ee957e62-e667-0679-9122-bb217acbca28"
+        }
+      }
+    ],
+    "d-agreement-interrupted": [
+      {
+        "rank": 0,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/d-agreement-recovered",
+          "d-agreement-interrupted",
+          "d-agreement",
+          "0"
+        ],
+        "log": "d-agreement-interrupted.rank0.log",
+        "pid": 1158161,
+        "exit_code": -15,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:0",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 0,
+          "rank": 0,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "9f7e6e85-fda3-3674-4997-4e22543d9071"
+        }
+      },
+      {
+        "rank": 1,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/d-agreement-recovered",
+          "d-agreement-interrupted",
+          "d-agreement",
+          "1"
+        ],
+        "log": "d-agreement-interrupted.rank1.log",
+        "pid": 1158162,
+        "exit_code": -15,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:1",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 1,
+          "rank": 1,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "ee957e62-e667-0679-9122-bb217acbca28"
+        }
+      }
+    ],
+    "d-agreement-resumed": [
+      {
+        "rank": 0,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/d-agreement-recovered",
+          "d-agreement-resumed",
+          "d-agreement",
+          "0"
+        ],
+        "log": "d-agreement-resumed.rank0.log",
+        "pid": 1158197,
+        "exit_code": 0,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:0",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 0,
+          "rank": 0,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "9f7e6e85-fda3-3674-4997-4e22543d9071"
+        }
+      },
+      {
+        "rank": 1,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/d-agreement-recovered",
+          "d-agreement-resumed",
+          "d-agreement",
+          "1"
+        ],
+        "log": "d-agreement-resumed.rank1.log",
+        "pid": 1158198,
+        "exit_code": 0,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:1",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 1,
+          "rank": 1,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "ee957e62-e667-0679-9122-bb217acbca28"
+        }
+      }
+    ],
+    "d-agreement-reopened": [
+      {
+        "rank": 0,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/d-agreement-recovered",
+          "d-agreement-reopened",
+          "d-agreement",
+          "0"
+        ],
+        "log": "d-agreement-reopened.rank0.log",
+        "pid": 1158254,
+        "exit_code": 0,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:0",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 0,
+          "rank": 0,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "9f7e6e85-fda3-3674-4997-4e22543d9071"
+        }
+      },
+      {
+        "rank": 1,
+        "argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+          "-IB",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py",
+          "_rank",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof/specification.json",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/proof",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/d-agreement-recovered",
+          "d-agreement-reopened",
+          "d-agreement",
+          "1"
+        ],
+        "log": "d-agreement-reopened.rank1.log",
+        "pid": 1158255,
+        "exit_code": 0,
+        "runtime": {
+          "backend": "nccl",
+          "device": "cuda:1",
+          "node": "ins057",
+          "job": "14175534",
+          "local_rank": 1,
+          "rank": 1,
+          "world": 2,
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "cuda": "12.8",
+          "cuda_visible_devices": "0,1",
+          "thread_environment": {
+            "OMP_NUM_THREADS": "1",
+            "MKL_NUM_THREADS": "1"
+          },
+          "intra_op": 1,
+          "inter_op": 1,
+          "deterministic": true,
+          "matmul_precision": "high",
+          "cublas_workspace_config": ":4096:8",
+          "gpu": "NVIDIA L40S",
+          "gpu_uuid": "ee957e62-e667-0679-9122-bb217acbca28"
+        }
+      }
+    ]
+  },
+  "checks": {
+    "statistics": {
+      "stats": {
+        "writer": {
+          "variance": 3.125,
+          "signal": 0.625,
+          "cosine": 0.29160592175990213,
+          "draws": 8
+        }
+      },
+      "vector_mean": [
+        2.0,
+        5.0
+      ]
+    },
+    "b-control": {
+      "b-fixed": {
+        "version": 1,
+        "generation": "091ac338ec0e4080b5f79c0d371cfb9d",
+        "world": 2,
+        "step": 3,
+        "files": [
+          {
+            "name": "state.pt.091ac338ec0e4080b5f79c0d371cfb9d.rank0",
+            "sha256": "9a30a5fff7828d1d80362bdd608132816f2ffdc3cd6c91b5715cc398d2e8de0e"
+          },
+          {
+            "name": "state.pt.091ac338ec0e4080b5f79c0d371cfb9d.rank1",
+            "sha256": "f6cea6a86cabee12ef770008d4c48487683a28add6a5c957e6348e80db1a17d3"
+          }
+        ]
+      },
+      "b-measure": {
+        "version": 1,
+        "generation": "4f36057f43e345a19edde06ec7c5fb30",
+        "world": 2,
+        "step": 3,
+        "files": [
+          {
+            "name": "state.pt.4f36057f43e345a19edde06ec7c5fb30.rank0",
+            "sha256": "5d693a6d148967fed248b6bdf5d9b5372cc98609b8e15ccc199ac5d4ea1adaa3"
+          },
+          {
+            "name": "state.pt.4f36057f43e345a19edde06ec7c5fb30.rank1",
+            "sha256": "66ff78a03f7615057e8ce2edb4db81ae6d82d503ea502ab332c324a8021e5c26"
+          }
+        ]
+      }
+    },
+    "d-control": {
+      "d-fixed": {
+        "version": 1,
+        "generation": "71012b69a60748ad88ecd7da611ac738",
+        "world": 2,
+        "step": 3,
+        "files": [
+          {
+            "name": "state.pt.71012b69a60748ad88ecd7da611ac738.rank0",
+            "sha256": "7cc6dfec31a9af1dd69d1a0e6fb44a469256ebe8e87b42ed422d923490579189"
+          },
+          {
+            "name": "state.pt.71012b69a60748ad88ecd7da611ac738.rank1",
+            "sha256": "2664bd09c4b9f0239665c243a80bf6f4ece5810e7d888d88a8279e2498b3246e"
+          }
+        ]
+      },
+      "d-measure": {
+        "version": 1,
+        "generation": "9a61795e419b4d82b1a6d35562154351",
+        "world": 2,
+        "step": 3,
+        "files": [
+          {
+            "name": "state.pt.9a61795e419b4d82b1a6d35562154351.rank0",
+            "sha256": "d76644049b13e528c6a1aef9b95ca88e631cd6566c405c9e490f52948e998aad"
+          },
+          {
+            "name": "state.pt.9a61795e419b4d82b1a6d35562154351.rank1",
+            "sha256": "0cc6cc5b624ba17a90ed1c18d27fc3f60a3a2ef503a998475a51b15fcc275ee7"
+          }
+        ]
+      }
+    },
+    "b-variance": {
+      "straight": {
+        "version": 1,
+        "generation": "ce86f6c58bc04adbae768bcebe085baf",
+        "world": 2,
+        "step": 3,
+        "files": [
+          {
+            "name": "state.pt.ce86f6c58bc04adbae768bcebe085baf.rank0",
+            "sha256": "68102894a00ad2ff0cebbccf3e6e3e1116a2b0d5f77e87c48d7137e6ca2db11a"
+          },
+          {
+            "name": "state.pt.ce86f6c58bc04adbae768bcebe085baf.rank1",
+            "sha256": "028a7cda4ea24d81fb212471c1c97e9cc6241ecae58ef7177b9c7ffafbf6d7d3"
+          }
+        ]
+      },
+      "stopped": {
+        "version": 1,
+        "generation": "3c79f759c850463689147b9e266dd7b3",
+        "world": 2,
+        "step": 2,
+        "files": [
+          {
+            "name": "state.pt.3c79f759c850463689147b9e266dd7b3.rank0",
+            "sha256": "497a33e4fa07f81bf228e341b533af85d88764252c1010d3717882a8672b260e"
+          },
+          {
+            "name": "state.pt.3c79f759c850463689147b9e266dd7b3.rank1",
+            "sha256": "d4fc7b19c70ffba2262c736921abf513fbc28c03c6ebe5c877d2dfc2e5f1e40c"
+          }
+        ]
+      },
+      "resumed": {
+        "version": 1,
+        "generation": "a120086264c04d2290da14e74abccb8b",
+        "world": 2,
+        "step": 3,
+        "files": [
+          {
+            "name": "state.pt.a120086264c04d2290da14e74abccb8b.rank0",
+            "sha256": "c432c8bb89705180c7c3b76361f0542098f39b210610855e1b1ab454ffba35c2"
+          },
+          {
+            "name": "state.pt.a120086264c04d2290da14e74abccb8b.rank1",
+            "sha256": "790b32bdb6a98d4033a16ac47bcb09a9a7fd6bb3826d8f15c1eccbe3427df29f"
+          }
+        ]
+      },
+      "totals": {
+        "flops": 282101576368128.0,
+        "flops_executed": 365536076627968.0,
+        "forward_equivalents": 1010.3236694656832,
+        "draws": 1968
+      },
+      "files": {
+        "best.pt": {
+          "sha256": "fbe80b531289bd3ea484fd72cb9dd02668f938818bce1d5cb71f3717e9326afe",
+          "mtime_ns": 1796003273030611940
+        },
+        "config.json": {
+          "sha256": "df74c7a54435dfbf8054f53e814d2cb88a0b1d3f459e2aecfe4df6ffbc2a9762",
+          "mtime_ns": 1796003259820964890
+        },
+        "metrics.jsonl": {
+          "sha256": "54e2e72d948a4bd4e6a63516b9a16401599800fd9dae68c56ba421c3f4070423",
+          "mtime_ns": 1796003273030985895
+        },
+        "result.json": {
+          "sha256": "338d07684c24e50657d8d3cba5d67b1dd77d7cd69f04528f16956ee09f1ed636",
+          "mtime_ns": 1796003274032953000
+        },
+        "state.pt.3c79f759c850463689147b9e266dd7b3.rank0": {
+          "sha256": "497a33e4fa07f81bf228e341b533af85d88764252c1010d3717882a8672b260e",
+          "mtime_ns": 1796003264021757179
+        },
+        "state.pt.3c79f759c850463689147b9e266dd7b3.rank1": {
+          "sha256": "d4fc7b19c70ffba2262c736921abf513fbc28c03c6ebe5c877d2dfc2e5f1e40c",
+          "mtime_ns": 1796003263984364342
+        },
+        "state.pt.a120086264c04d2290da14e74abccb8b.rank0": {
+          "sha256": "c432c8bb89705180c7c3b76361f0542098f39b210610855e1b1ab454ffba35c2",
+          "mtime_ns": 1796003273521236213
+        },
+        "state.pt.a120086264c04d2290da14e74abccb8b.rank1": {
+          "sha256": "790b32bdb6a98d4033a16ac47bcb09a9a7fd6bb3826d8f15c1eccbe3427df29f",
+          "mtime_ns": 1796003273462997340
+        },
+        "state.pt.distributed.json": {
+          "sha256": "e920262f0f3c223a595136acc0eddd2cec61827af5ea5ff657ba2cad40a8909a",
+          "mtime_ns": 1796003273901026762
+        }
+      }
+    },
+    "b-agreement": {
+      "straight": {
+        "version": 1,
+        "generation": "d550899aa4664035b282adeb8120b4b5",
+        "world": 2,
+        "step": 3,
+        "files": [
+          {
+            "name": "state.pt.d550899aa4664035b282adeb8120b4b5.rank0",
+            "sha256": "37ffb9d36528374670d964fec3a9a229a2f1cfa470a3165716cf7b554830af9c"
+          },
+          {
+            "name": "state.pt.d550899aa4664035b282adeb8120b4b5.rank1",
+            "sha256": "069e98a528e3829a9cdf451bf964375c34db477a2f8f21f8160afa18c256c4a6"
+          }
+        ]
+      },
+      "stopped": {
+        "version": 1,
+        "generation": "c72263004b6b431e86043f4291151254",
+        "world": 2,
+        "step": 2,
+        "files": [
+          {
+            "name": "state.pt.c72263004b6b431e86043f4291151254.rank0",
+            "sha256": "6d71e865fa4737b82f4a78e45dd027cfdf895058672eac12e3acd005fadfe548"
+          },
+          {
+            "name": "state.pt.c72263004b6b431e86043f4291151254.rank1",
+            "sha256": "b20252730f958895e781b08bb5af6eb855f66c03b0b09fbe12d584528a6d32bf"
+          }
+        ]
+      },
+      "resumed": {
+        "version": 1,
+        "generation": "87e7b505ad484be095ffa0fc02624dfa",
+        "world": 2,
+        "step": 3,
+        "files": [
+          {
+            "name": "state.pt.87e7b505ad484be095ffa0fc02624dfa.rank0",
+            "sha256": "6eaaae4a637e94c0282f2b51f2e011abd144e72b5745201851c463dbd55ccc55"
+          },
+          {
+            "name": "state.pt.87e7b505ad484be095ffa0fc02624dfa.rank1",
+            "sha256": "d28d992a237d6fb540454c6d86bde7fb6860384246aa4a270d0c1f94f0553b29"
+          }
+        ]
+      },
+      "totals": {
+        "flops": 277487732916224.0,
+        "flops_executed": 359179525029888.0,
+        "forward_equivalents": 993.7995673791892,
+        "draws": 1988
+      },
+      "files": {
+        "best.pt": {
+          "sha256": "ef049c17749b1e8b98fc8e12f0c0b269337a5ce74ce2f08654b832be755fb971",
+          "mtime_ns": 1796003314993659601
+        },
+        "config.json": {
+          "sha256": "7378ce5c648ce988d0c59a30c030a5221304a1e6a5cb7828f875bd358c3e4fff",
+          "mtime_ns": 1796003301694770975
+        },
+        "metrics.jsonl": {
+          "sha256": "3a9c3624b91f1476eefddc8536a0136fb4eb177e480c6997d1050039b097dd3c",
+          "mtime_ns": 1796003314994071656
+        },
+        "result.json": {
+          "sha256": "5848d60c05476d4aaed2c5a29e122a317640817340129fad0939e308980fbad4",
+          "mtime_ns": 1796003315994688000
+        },
+        "state.pt.87e7b505ad484be095ffa0fc02624dfa.rank0": {
+          "sha256": "6eaaae4a637e94c0282f2b51f2e011abd144e72b5745201851c463dbd55ccc55",
+          "mtime_ns": 1796003315482256000
+        },
+        "state.pt.87e7b505ad484be095ffa0fc02624dfa.rank1": {
+          "sha256": "d28d992a237d6fb540454c6d86bde7fb6860384246aa4a270d0c1f94f0553b29",
+          "mtime_ns": 1796003315446231745
+        },
+        "state.pt.c72263004b6b431e86043f4291151254.rank0": {
+          "sha256": "6d71e865fa4737b82f4a78e45dd027cfdf895058672eac12e3acd005fadfe548",
+          "mtime_ns": 1796003305851366763
+        },
+        "state.pt.c72263004b6b431e86043f4291151254.rank1": {
+          "sha256": "b20252730f958895e781b08bb5af6eb855f66c03b0b09fbe12d584528a6d32bf",
+          "mtime_ns": 1796003305823264581
+        },
+        "state.pt.distributed.json": {
+          "sha256": "5d8bbbba2e28ce5bad92434cfcb6aa4b04d55c25e7ee598a5e1dca687aacf7ae",
+          "mtime_ns": 1796003315865776471
+        }
+      }
+    },
+    "bad-payload": {
+      "best.pt": {
+        "sha256": "cf6fb44a4c04749575f0ec59e6bbf4321ef5265b0a9d01550410f431ec726d7e",
+        "mtime_ns": 1796003344567866446
+      },
+      "config.json": {
+        "sha256": "48b5c848e8044994af811d34b6191feadc95844b4a3ff90e70ec4f0ac29511df",
+        "mtime_ns": 1796003341799248000
+      },
+      "metrics.jsonl": {
+        "sha256": "bb929d8d5e84519464c452bdc815b27d8acc9bc525391acf7c556662d9ca81db",
+        "mtime_ns": 1796003344568216560
+      },
+      "state.pt.8ff8b4e58b794f99b1245be8b85c428c.rank0": {
+        "sha256": "ebb00666e4e849c9bd5870585f4d5d63ae04514ec78d36d30e422e1052c99e0f",
+        "mtime_ns": 1796003345025213939
+      },
+      "state.pt.8ff8b4e58b794f99b1245be8b85c428c.rank1": {
+        "sha256": "4f6708c3ece22a207018b2340d8d7e1b22257c6e53141941b5f3d915a2641dbb",
+        "mtime_ns": 1796003345006189569
+      },
+      "state.pt.distributed.json": {
+        "sha256": "f67db56876705e3ff86c9a941c48703b55cec2f6ff95ab5da774303c8ad9928b",
+        "mtime_ns": 1796003348477529770
+      }
+    },
+    "failed-stage": {
+      "state.pt.8ff8b4e58b794f99b1245be8b85c428c.rank0": "ebb00666e4e849c9bd5870585f4d5d63ae04514ec78d36d30e422e1052c99e0f",
+      "state.pt.8ff8b4e58b794f99b1245be8b85c428c.rank1": "4f6708c3ece22a207018b2340d8d7e1b22257c6e53141941b5f3d915a2641dbb",
+      "state.pt.distributed.json": "081fd5799af4951290613f359ffac4d0ceda9936a2eb0d6cf137b6e4f56fc088"
+    },
+    "failed-publication": {
+      "state.pt.8ff8b4e58b794f99b1245be8b85c428c.rank0": "ebb00666e4e849c9bd5870585f4d5d63ae04514ec78d36d30e422e1052c99e0f",
+      "state.pt.8ff8b4e58b794f99b1245be8b85c428c.rank1": "4f6708c3ece22a207018b2340d8d7e1b22257c6e53141941b5f3d915a2641dbb",
+      "state.pt.distributed.json": "081fd5799af4951290613f359ffac4d0ceda9936a2eb0d6cf137b6e4f56fc088"
+    },
+    "d-variance": {
+      "straight": {
+        "version": 1,
+        "generation": "1d2ae41cdcc143a9a800fbcc6dae87bb",
+        "world": 2,
+        "step": 3,
+        "files": [
+          {
+            "name": "state.pt.1d2ae41cdcc143a9a800fbcc6dae87bb.rank0",
+            "sha256": "933e787e0c80d34e70c7dfbc89fe3b9ee89550877ac84368165e3688ecd976ec"
+          },
+          {
+            "name": "state.pt.1d2ae41cdcc143a9a800fbcc6dae87bb.rank1",
+            "sha256": "6a9985a1b5e72cc6ea760537a0d7437e7998a3d49b786b6ee02dc33cc84cba2d"
+          }
+        ]
+      },
+      "stopped": {
+        "version": 1,
+        "generation": "8ff8b4e58b794f99b1245be8b85c428c",
+        "world": 2,
+        "step": 2,
+        "files": [
+          {
+            "name": "state.pt.8ff8b4e58b794f99b1245be8b85c428c.rank0",
+            "sha256": "ebb00666e4e849c9bd5870585f4d5d63ae04514ec78d36d30e422e1052c99e0f"
+          },
+          {
+            "name": "state.pt.8ff8b4e58b794f99b1245be8b85c428c.rank1",
+            "sha256": "4f6708c3ece22a207018b2340d8d7e1b22257c6e53141941b5f3d915a2641dbb"
+          }
+        ]
+      },
+      "resumed": {
+        "version": 1,
+        "generation": "a7019896f0b14a86bf17e3919017da25",
+        "world": 2,
+        "step": 3,
+        "files": [
+          {
+            "name": "state.pt.a7019896f0b14a86bf17e3919017da25.rank0",
+            "sha256": "2dc4c6c01738daaf167d5edfc96f0eeae35820979c7c17636fc3430117db7db8"
+          },
+          {
+            "name": "state.pt.a7019896f0b14a86bf17e3919017da25.rank1",
+            "sha256": "798533fd8cbda70d02114a942d120f4b7fece724a512e557f66a5250c6651c2f"
+          }
+        ]
+      },
+      "totals": {
+        "flops": 180432402382848.0,
+        "flops_executed": 235518826643456.0,
+        "forward_equivalents": 646.2038575355635,
+        "draws": 1968
+      },
+      "files": {
+        "best.pt": {
+          "sha256": "4f911fe49bac59e1328939ccea5339f58a37f5af2323c6f798e67df455cc6d32",
+          "mtime_ns": 1796003376500336913
+        },
+        "config.json": {
+          "sha256": "48b5c848e8044994af811d34b6191feadc95844b4a3ff90e70ec4f0ac29511df",
+          "mtime_ns": 1796003341799248000
+        },
+        "metrics.jsonl": {
+          "sha256": "cdb9b39bbc1748e2a55f2b68fe438ca520881573fc009eefe69dc55b20e66757",
+          "mtime_ns": 1796003376500727428
+        },
+        "result.json": {
+          "sha256": "e5003f7da618c856f59eb2ef7a444b3987096825e8b31be9dd7498ed895dbfdd",
+          "mtime_ns": 1796003377487319000
+        },
+        "state.pt.70908d6fdf1246dba7f69d006701f98b.rank0": {
+          "sha256": "40edada1bca94b847433c848f6e107ff63c78e7cc415e22c5bf795c574ff2cf5",
+          "mtime_ns": 1796003368882144367
+        },
+        "state.pt.70908d6fdf1246dba7f69d006701f98b.rank1": {
+          "sha256": "4614ca1bc5d244af265fcbe0b90a01cb0b4be7ba3b667fe610ee80c11db78956",
+          "mtime_ns": 1796003368832926127
+        },
+        "state.pt.8ff8b4e58b794f99b1245be8b85c428c.rank0": {
+          "sha256": "ebb00666e4e849c9bd5870585f4d5d63ae04514ec78d36d30e422e1052c99e0f",
+          "mtime_ns": 1796003345025213939
+        },
+        "state.pt.8ff8b4e58b794f99b1245be8b85c428c.rank1": {
+          "sha256": "4f6708c3ece22a207018b2340d8d7e1b22257c6e53141941b5f3d915a2641dbb",
+          "mtime_ns": 1796003345006189569
+        },
+        "state.pt.a7019896f0b14a86bf17e3919017da25.rank0": {
+          "sha256": "2dc4c6c01738daaf167d5edfc96f0eeae35820979c7c17636fc3430117db7db8",
+          "mtime_ns": 1796003376992497458
+        },
+        "state.pt.a7019896f0b14a86bf17e3919017da25.rank1": {
+          "sha256": "798533fd8cbda70d02114a942d120f4b7fece724a512e557f66a5250c6651c2f",
+          "mtime_ns": 1796003376921926657
+        },
+        "state.pt.distributed.json": {
+          "sha256": "f3a41c27df7c09ef12a19bda74e2fbead148d40b65d664da33e657e623662fef",
+          "mtime_ns": 1796003377375011869
+        },
+        "state.pt.e6a195e2066e4297aa728c18fce7b0b4.rank0": {
+          "sha256": "b43a66727b93b01bbab4af092b3adf0d5ba59f25db882bfc88f9bbbb004b5753",
+          "mtime_ns": 1796003360674932778
+        }
+      }
+    },
+    "d-agreement": {
+      "straight": {
+        "version": 1,
+        "generation": "b72477be65c64778a9e8e2e5b61651e0",
+        "world": 2,
+        "step": 3,
+        "files": [
+          {
+            "name": "state.pt.b72477be65c64778a9e8e2e5b61651e0.rank0",
+            "sha256": "015471c72c8ff54d2c97f2f0c6fd268c56b2dd779b1062c6538f1fb3e11ad267"
+          },
+          {
+            "name": "state.pt.b72477be65c64778a9e8e2e5b61651e0.rank1",
+            "sha256": "e3873dc22a9c614d81ded7daed338ca7fa9629096cf54cfb38b32766c48fcb6b"
+          }
+        ]
+      },
+      "stopped": {
+        "version": 1,
+        "generation": "caf130797d2444b8a78fd9c774a3d5d4",
+        "world": 2,
+        "step": 2,
+        "files": [
+          {
+            "name": "state.pt.caf130797d2444b8a78fd9c774a3d5d4.rank0",
+            "sha256": "80eef59a82670b5561914e6c3a0d2cdbe2c1acd5dcad974a3722e4621b0ca7c7"
+          },
+          {
+            "name": "state.pt.caf130797d2444b8a78fd9c774a3d5d4.rank1",
+            "sha256": "fa98bb422f6cecff98d10efdb6d1a9b9f66cc63ca268fdafb5aa54b3f92e97c2"
+          }
+        ]
+      },
+      "resumed": {
+        "version": 1,
+        "generation": "92c0aac207d1458db067000cbfec60c2",
+        "world": 2,
+        "step": 3,
+        "files": [
+          {
+            "name": "state.pt.92c0aac207d1458db067000cbfec60c2.rank0",
+            "sha256": "5a44cfdf8760dd3d07fc1d2114f4c4305d6b434244d8742b2a8678e5bd5550c9"
+          },
+          {
+            "name": "state.pt.92c0aac207d1458db067000cbfec60c2.rank1",
+            "sha256": "b16e33efcaf59b2129ab67b58ba8091a5b09185b6b919acf02bd792bdd4fdbff"
+          }
+        ]
+      },
+      "totals": {
+        "flops": 179203597139968.0,
+        "flops_executed": 233594681294848.0,
+        "forward_equivalents": 641.8029922939418,
+        "draws": 2076
+      },
+      "files": {
+        "best.pt": {
+          "sha256": "005fe79a89fbf235c567888c192c1301896f715ec0334feb89cb41a9ae8dc1b6",
+          "mtime_ns": 1796003417319443518
+        },
+        "config.json": {
+          "sha256": "e543288c30348ad180677339f467cc674634020225295c80fbcc61fea3e7dd25",
+          "mtime_ns": 1796003405532530000
+        },
+        "metrics.jsonl": {
+          "sha256": "55cc3340fc3f9bba00346313f47813ac824b3d74ce96f38745f2c6610b8e72a1",
+          "mtime_ns": 1796003417319824765
+        },
+        "result.json": {
+          "sha256": "4b1c991bd846e65bcb3c5427a79c72d9c90d7518b09fd5a7f66a3a65bf6a4ec5",
+          "mtime_ns": 1796003418304587000
+        },
+        "state.pt.92c0aac207d1458db067000cbfec60c2.rank0": {
+          "sha256": "5a44cfdf8760dd3d07fc1d2114f4c4305d6b434244d8742b2a8678e5bd5550c9",
+          "mtime_ns": 1796003417807647626
+        },
+        "state.pt.92c0aac207d1458db067000cbfec60c2.rank1": {
+          "sha256": "b16e33efcaf59b2129ab67b58ba8091a5b09185b6b919acf02bd792bdd4fdbff",
+          "mtime_ns": 1796003417745947432
+        },
+        "state.pt.caf130797d2444b8a78fd9c774a3d5d4.rank0": {
+          "sha256": "80eef59a82670b5561914e6c3a0d2cdbe2c1acd5dcad974a3722e4621b0ca7c7",
+          "mtime_ns": 1796003408844563993
+        },
+        "state.pt.caf130797d2444b8a78fd9c774a3d5d4.rank1": {
+          "sha256": "fa98bb422f6cecff98d10efdb6d1a9b9f66cc63ca268fdafb5aa54b3f92e97c2",
+          "mtime_ns": 1796003408806508593
+        },
+        "state.pt.distributed.json": {
+          "sha256": "0066602fdc68b1f0149f8993ad747ddd6692f03cd14605c072be089def15dd84",
+          "mtime_ns": 1796003418188973499
+        }
+      }
+    }
+  },
+  "nvidia_smi": "GPU 0: NVIDIA L40S (UUID: GPU-9f7e6e85-fda3-3674-4997-4e22543d9071)\nGPU 1: NVIDIA L40S (UUID: GPU-ee957e62-e667-0679-9122-bb217acbca28)\n"
+}

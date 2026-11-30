@@ -1,0 +1,186 @@
+{
+  "status": "verified",
+  "job": "14175534",
+  "node": "ins057",
+  "slurm_state": "COMPLETED",
+  "slurm_exit": "0:0",
+  "slurm_elapsed": "00:04:29",
+  "source_commit": "560fa73fd7be0c7faf9c279ef017b0e2b9f758fd",
+  "source_sha256": "4f0d0ccb74a70c6caa73d4204b17a1f9e5b4376c2dd07e6064303a67d8b64d9d",
+  "inventory_sha256": "d8086aa3db9e728eee299e4937bf8ebd32a71dbe5f12ef3cfcdb2d2770812673",
+  "backend": "nccl",
+  "gpu_uuids": [
+    "9f7e6e85-fda3-3674-4997-4e22543d9071",
+    "ee957e62-e667-0679-9122-bb217acbca28"
+  ],
+  "launches": 24,
+  "children": 48,
+  "exits": {
+    "0": 34,
+    "-15": 8,
+    "1": 6
+  },
+  "compact_records": 48,
+  "statistics": {
+    "stats": {
+      "writer": {
+        "variance": 3.125,
+        "signal": 0.625,
+        "cosine": 0.29160592175990213,
+        "draws": 8
+      }
+    },
+    "vector_mean": [
+      2.0,
+      5.0
+    ]
+  },
+  "cases": {
+    "b-fixed": {
+      "work": {
+        "flops": 277702690996224,
+        "flops_executed": 359694921105408,
+        "forward_equivalents": 994.5694221207433,
+        "draws": 1968
+      },
+      "best_val": 7.762444972991943,
+      "best_step": 3,
+      "test_at_best_val": 7.713011264801025
+    },
+    "b-measure": {
+      "work": {
+        "flops": 277702690996224,
+        "flops_executed": 359694921105408,
+        "forward_equivalents": 994.5694221207433,
+        "draws": 1968
+      },
+      "best_val": 7.762444972991943,
+      "best_step": 3,
+      "test_at_best_val": 7.713011264801025
+    },
+    "d-fixed": {
+      "work": {
+        "flops": 179401408905216,
+        "flops_executed": 234144437108736,
+        "forward_equivalents": 642.5114389148428,
+        "draws": 1968
+      },
+      "best_val": 7.798502445220947,
+      "best_step": 3,
+      "test_at_best_val": 7.7425994873046875
+    },
+    "d-measure": {
+      "work": {
+        "flops": 179401408905216,
+        "flops_executed": 234144437108736,
+        "forward_equivalents": 642.5114389148428,
+        "draws": 1968
+      },
+      "best_val": 7.798502445220947,
+      "best_step": 3,
+      "test_at_best_val": 7.7425994873046875
+    },
+    "b-variance-straight": {
+      "work": {
+        "flops": 282101576368128,
+        "flops_executed": 365536076627968,
+        "forward_equivalents": 1010.3236694656832,
+        "draws": 1968
+      },
+      "best_val": 7.784217834472656,
+      "best_step": 3,
+      "test_at_best_val": 7.724483013153076
+    },
+    "b-variance-recovered": {
+      "work": {
+        "flops": 282101576368128,
+        "flops_executed": 365536076627968,
+        "forward_equivalents": 1010.3236694656832,
+        "draws": 1968
+      },
+      "best_val": 7.784217834472656,
+      "best_step": 3,
+      "test_at_best_val": 7.724483013153076
+    },
+    "b-agreement-straight": {
+      "work": {
+        "flops": 277487732916224,
+        "flops_executed": 359179525029888,
+        "forward_equivalents": 993.7995673791892,
+        "draws": 1988
+      },
+      "best_val": 7.79299783706665,
+      "best_step": 3,
+      "test_at_best_val": 7.735587120056152
+    },
+    "b-agreement-recovered": {
+      "work": {
+        "flops": 277487732916224,
+        "flops_executed": 359179525029888,
+        "forward_equivalents": 993.7995673791892,
+        "draws": 1988
+      },
+      "best_val": 7.79299783706665,
+      "best_step": 3,
+      "test_at_best_val": 7.735587120056152
+    },
+    "d-variance-straight": {
+      "work": {
+        "flops": 180432402382848,
+        "flops_executed": 235518826643456,
+        "forward_equivalents": 646.2038575355635,
+        "draws": 1968
+      },
+      "best_val": 7.79856538772583,
+      "best_step": 3,
+      "test_at_best_val": 7.742788791656494
+    },
+    "d-variance-recovered": {
+      "work": {
+        "flops": 180432402382848,
+        "flops_executed": 235518826643456,
+        "forward_equivalents": 646.2038575355635,
+        "draws": 1968
+      },
+      "best_val": 7.79856538772583,
+      "best_step": 3,
+      "test_at_best_val": 7.742788791656494
+    },
+    "d-agreement-straight": {
+      "work": {
+        "flops": 179203597139968,
+        "flops_executed": 233594681294848,
+        "forward_equivalents": 641.8029922939418,
+        "draws": 2076
+      },
+      "best_val": 7.7957048416137695,
+      "best_step": 3,
+      "test_at_best_val": 7.739433765411377
+    },
+    "d-agreement-recovered": {
+      "work": {
+        "flops": 179203597139968,
+        "flops_executed": 233594681294848,
+        "forward_equivalents": 641.8029922939418,
+        "draws": 2076
+      },
+      "best_val": 7.7957048416137695,
+      "best_step": 3,
+      "test_at_best_val": 7.739433765411377
+    }
+  },
+  "native_status": "complete",
+  "native_checks": [
+    "statistics",
+    "b-control",
+    "d-control",
+    "b-variance",
+    "b-agreement",
+    "bad-payload",
+    "failed-stage",
+    "failed-publication",
+    "d-variance",
+    "d-agreement"
+  ],
+  "native_tensor_assertions": "recorded by the native verifier; tensor payloads were not archived or reloaded locally"
+}

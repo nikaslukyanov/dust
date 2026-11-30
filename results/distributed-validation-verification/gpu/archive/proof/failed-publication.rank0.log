@@ -1,0 +1,16 @@
+Resuming /insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/checkpoints/d-variance-recovered at step 2 of 3, best val 8.0481
+{"step": 3, "train_loss": 8.03455638885498, "flops": 180432402382848.0, "flops_executed": 235518826643456.0, "forward_equivalents": 646.2038575355635, "draws": 1968, "population": 456, "train_seconds": 3.3633315090555698, "gpu_hours": 0.001868517505030872, "elapsed_seconds": 4.176224746974185, "step_host_ms": 1313.9239780139178, "direct_forwards": 280, "step_gpu_ms": 1313.9453125, "peak_memory_gib": 2.2057347297668457, "allocation": {"writers": [40, 32, 24, 16, 16, 16, 16, 16], "hidden": [40, 32, 24, 16, 16, 16, 16, 16], "hubs": [16, 16, 12, 12, 8, 8, 8, 8], "embedding": 16, "head": 64, "local": {"q": 4, "v": 4, "gate": 4, "k": 4, "ve": 4}, "nrep": 2}, "phase_seconds": {"clean": 0.1822167239151895, "direct": 0.552022379823029, "embedding": 0.12613928597420454, "hubs": 0.2358881530817598, "head": 0.04059946187771857, "local": 0.055281137116253376, "scalars": 0.0768046760931611}, "allocation_noise": {"coded.0": 8008.0195337017285, "coded.1": 5134.000940923779, "coded.2": 4102.415679263713, "coded.3": 3485.908395160883, "coded.4": 2961.1728923450883, "coded.5": 2617.112270956113, "coded.6": 2425.488025699674, "coded.7": 2241.1533823639224, "embedding": 48.00648382264287}, "allocation_agreement": {"coded.0": 0.026083535685982796, "coded.1": 0.03275137406998578, "coded.2": 0.043301445467961344, "coded.3": 0.04502948353291487, "coded.4": 0.03738296585213194, "coded.5": 0.056564152798752085, "coded.6": 0.06146339809769601, "coded.7": 0.07474598634645896, "embedding": 0.022043820583806113}, "val_loss": 7.79856538772583}
+[rank0]: Traceback (most recent call last):
+[rank0]:   File "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py", line 454, in <module>
+[rank0]:     main()
+[rank0]:   File "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py", line 438, in main
+[rank0]:     child(Path(spec), Path(logs), Path(directory), label, case, int(rank))
+[rank0]:   File "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/results/distributed-validation-verification/verify_distributed.py", line 187, in child
+[rank0]:     dust.train(config, recipe, *rows, directory, steps=STEPS, eval_interval=2, seed=SEED,
+[rank0]:   File "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/dust.py", line 1006, in train
+[rank0]:     save_state(
+[rank0]:   File "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/new_implementation/checkpoint.py", line 366, in save_state
+[rank0]:     checkpoint_receipts(world, 'publication', None, error)
+[rank0]:   File "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/distributed-nccl-560fa73-20261129/source/new_implementation/checkpoint.py", line 295, in checkpoint_receipts
+[rank0]:     raise ValueError(f'Distributed checkpoint {phase} failed: {"; ".join(errors)}')
+[rank0]: ValueError: Distributed checkpoint publication failed: rank 0: OSError: injected failed-publication
