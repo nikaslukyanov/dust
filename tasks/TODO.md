@@ -81,7 +81,8 @@ covers the first two items below in one go.
       checkpoint follow-up remain pending.
 - [x] **(GPU) Track 2 (B):** fixed, adaptive, and matched measurement cases completed at equal
       draw budgets for seeds 42, 43, and 44. [Results and audit](../results/ab-three-seed/README.md).
-      Smaller budgets and the interval sweep remain open.
+      The smaller-budget and interval pilot is also [audited](../results/b-pilot/README.md).
+      Optimizer tuning and final comparisons remain open.
 - [x] **Track 3 (C) on GPU:** the frozen bf16 σ sweep completed on the real model.
       [L40S pilot archive](../results/multiplex-pilot-verification/README.md)
 - The remaining GPU work is tracked under multiplexing, distributed validation, and the
@@ -568,10 +569,10 @@ separate out each group's individual effect afterward.
 - [ ] **(GPU) Distributed recovery.** Job `14175534` runs the full model and two NCCL ranks.
   Native recovery verification remains pending.
 
-## Model sizes — todo
+## Model sizes — excluded
 
-- [ ] Add the two smaller model configs the size study needs; check their parameter counts and where the
-      value embeddings sit; train them with the paper's small-model recipe, not the main-run one.
+- **OUT OF SCOPE:** the two smaller model configurations and their size study remain excluded
+      by the user's scope decision. The active 10M-token follow-up keeps the existing model.
 
 ## Measurement & performance refinements — todo (from the lectures; detail in `lessons/lectures.md`)
 
