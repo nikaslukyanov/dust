@@ -251,6 +251,5 @@ def campaign_plan(matrix, *, toy=False):
 
 
 if __name__ == '__main__':
-    # Slurm stages the training file from the frozen launch before starting the training interpreter.
     launch = json.loads(Path(sys.argv[1]).read_text())
     print(data_files(launch.get('matrix'))[0])
