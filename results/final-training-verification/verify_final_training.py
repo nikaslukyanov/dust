@@ -260,6 +260,7 @@ def compare_cases(seeds, cases):
 
 
 ARCHIVE_INVENTORIES = {
+    'b-selected': 'cdfab301548b3e8196e0bbe5cb10e07ac397dfe79b8b5c87d32284dbd12ea369',
     'd-training': '322bd345c346206dbe1e80da145afc42c22c103beb34c33d3f5d3bef84d0e4b7',
 }
 
