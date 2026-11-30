@@ -69,6 +69,23 @@ def test_cli_reproduces_saved_summary(flags):
     )
 
 
+def test_cli_restages_published_archive(tmp_path):
+    originals = verify.read_originals(ARCHIVE)
+    launch = tmp_path / 'launch'
+    evidence = tmp_path / 'evidence'
+    for source, names in ((launch, verify.LAUNCH_MEMBERS), (evidence, verify.EVIDENCE_MEMBERS)):
+        for name in names:
+            path = source / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(originals[name])
+
+    restaged = tmp_path / 'restaged'
+    subprocess.run([sys.executable, str(ROOT / 'stage.py'), launch, evidence, restaged], check=True)
+    run = subprocess.run([sys.executable, str(ROOT / 'verify.py'), restaged], capture_output=True)
+    assert run.returncode == 0, run.stderr.decode()
+    assert run.stdout == (ROOT / 'summary.json').read_bytes()
+
+
 def reseal(root, name, record):
     inventory_path = root / 'inventory.json'
     inventory = json.loads(inventory_path.read_bytes())
