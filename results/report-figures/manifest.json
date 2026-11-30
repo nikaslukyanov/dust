@@ -1,0 +1,1966 @@
+{
+  "status": "complete",
+  "arguments": {
+    "training_directory": "/Users/patrick/Documents/school/hpml/dust/runs/todo-completion-development/worktrees/final-project-report/results/final-training-verification",
+    "quality_directory": "/Users/patrick/Documents/school/hpml/dust/runs/todo-completion-development/worktrees/final-project-report/results/quality-10m-verification",
+    "output": "/Users/patrick/Documents/school/hpml/dust/runs/todo-completion-development/worktrees/final-project-report/results/report-figures"
+  },
+  "inputs": {
+    "training": {
+      "verifier_sha256": "582b38c80b37518e186311aa9e25b098c0e6dca0cc400811edc77e8189279c58",
+      "campaigns": {
+        "b-selected": {
+          "inventory_sha256": "cdfab301548b3e8196e0bbe5cb10e07ac397dfe79b8b5c87d32284dbd12ea369",
+          "manifest": {
+            "version": 2,
+            "seeds": [
+              42,
+              43,
+              44
+            ],
+            "settings": {
+              "model": {
+                "sequence_len": 2048,
+                "vocab_size": 4096,
+                "n_layer": 8,
+                "n_head": 8,
+                "n_kv_head": 8,
+                "n_embd": 512,
+                "window_pattern": "SSSL"
+              },
+              "steps": 61,
+              "batch_size": 8,
+              "train_sequences": 488,
+              "training_tokens": 999424,
+              "evaluation_interval": 2,
+              "validation_sequences": 544,
+              "test_sequences": 544,
+              "checkpoint_interval": 10,
+              "warmup_steps": 3,
+              "execution": "cached-suffix",
+              "world": 1,
+              "probe_interval": 0,
+              "mode": "l40s",
+              "matmul_precision": "high"
+            },
+            "cases": [
+              {
+                "name": "b128-tilted-lr0.25-m0.90",
+                "method": "dust",
+                "requested_recipe": {
+                  "writers": [
+                    12,
+                    8,
+                    4,
+                    4,
+                    4,
+                    4,
+                    4,
+                    4
+                  ],
+                  "hidden": [
+                    12,
+                    8,
+                    4,
+                    4,
+                    4,
+                    4,
+                    4,
+                    4
+                  ],
+                  "hubs": [
+                    4,
+                    4,
+                    4,
+                    4,
+                    4,
+                    4,
+                    4,
+                    4
+                  ],
+                  "embedding": 8,
+                  "head": 1024,
+                  "local": {
+                    "q": 2,
+                    "v": 20,
+                    "gate": 6,
+                    "k": 12,
+                    "ve": 8
+                  },
+                  "nrep": 2,
+                  "lr": 0.25,
+                  "momentum": 0.9,
+                  "gamma": 0.98
+                },
+                "initial_recipe": {
+                  "writers": [
+                    12,
+                    8,
+                    4,
+                    4,
+                    4,
+                    4,
+                    4,
+                    4
+                  ],
+                  "hidden": [
+                    12,
+                    8,
+                    4,
+                    4,
+                    4,
+                    4,
+                    4,
+                    4
+                  ],
+                  "hubs": [
+                    4,
+                    4,
+                    4,
+                    4,
+                    4,
+                    4,
+                    4,
+                    4
+                  ],
+                  "embedding": 8,
+                  "head": 1024,
+                  "local": {
+                    "q": 2,
+                    "v": 20,
+                    "gate": 6,
+                    "k": 12,
+                    "ve": 8
+                  },
+                  "nrep": 2,
+                  "lr": 0.25,
+                  "momentum": 0.9,
+                  "gamma": 0.98
+                },
+                "allocation": null,
+                "multiplex": null,
+                "control": null,
+                "match": null,
+                "budget_label": "B128",
+                "direct_k": 128,
+                "total_draws": 1488
+              },
+              {
+                "name": "variance-update-i4-lr0.25-m0.90",
+                "method": "dust",
+                "requested_recipe": {
+                  "writers": [
+                    12,
+                    8,
+                    4,
+                    4,
+                    4,
+                    4,
+                    4,
+                    4
+                  ],
+                  "hidden": [
+                    12,
+                    8,
+                    4,
+                    4,
+                    4,
+                    4,
+                    4,
+                    4
+                  ],
+                  "hubs": [
+                    4,
+                    4,
+                    4,
+                    4,
+                    4,
+                    4,
+                    4,
+                    4
+                  ],
+                  "embedding": 8,
+                  "head": 1024,
+                  "local": {
+                    "q": 2,
+                    "v": 20,
+                    "gate": 6,
+                    "k": 12,
+                    "ve": 8
+                  },
+                  "nrep": 2,
+                  "lr": 0.25,
+                  "momentum": 0.9,
+                  "gamma": 0.98
+                },
+                "initial_recipe": {
+                  "writers": [
+                    12,
+                    8,
+                    4,
+                    4,
+                    4,
+                    4,
+                    4,
+                    4
+                  ],
+                  "hidden": [
+                    12,
+                    8,
+                    4,
+                    4,
+                    4,
+                    4,
+                    4,
+                    4
+                  ],
+                  "hubs": [
+                    4,
+                    4,
+                    4,
+                    4,
+                    4,
+                    4,
+                    4,
+                    4
+                  ],
+                  "embedding": 8,
+                  "head": 1024,
+                  "local": {
+                    "q": 2,
+                    "v": 20,
+                    "gate": 6,
+                    "k": 12,
+                    "ve": 8
+                  },
+                  "nrep": 2,
+                  "lr": 0.25,
+                  "momentum": 0.9,
+                  "gamma": 0.98
+                },
+                "allocation": {
+                  "policy": "variance",
+                  "interval": 4,
+                  "ema": 0.7,
+                  "rate": 0.5,
+                  "minimum": 4,
+                  "budget": "draws",
+                  "objective": "update"
+                },
+                "multiplex": null,
+                "control": "b128-tilted-lr0.25-m0.90",
+                "match": "identical-start",
+                "budget_label": "B128",
+                "direct_k": 128,
+                "total_draws": 1488
+              }
+            ],
+            "runs": [
+              {
+                "seed": 42,
+                "path": "seed-42",
+                "order": [
+                  "b128-tilted-lr0.25-m0.90",
+                  "variance-update-i4-lr0.25-m0.90"
+                ],
+                "paths": {
+                  "b128-tilted-lr0.25-m0.90": "seed-42/b128-tilted-lr0.25-m0.90",
+                  "variance-update-i4-lr0.25-m0.90": "seed-42/variance-update-i4-lr0.25-m0.90"
+                }
+              },
+              {
+                "seed": 43,
+                "path": "seed-43",
+                "order": [
+                  "variance-update-i4-lr0.25-m0.90",
+                  "b128-tilted-lr0.25-m0.90"
+                ],
+                "paths": {
+                  "b128-tilted-lr0.25-m0.90": "seed-43/b128-tilted-lr0.25-m0.90",
+                  "variance-update-i4-lr0.25-m0.90": "seed-43/variance-update-i4-lr0.25-m0.90"
+                }
+              },
+              {
+                "seed": 44,
+                "path": "seed-44",
+                "order": [
+                  "b128-tilted-lr0.25-m0.90",
+                  "variance-update-i4-lr0.25-m0.90"
+                ],
+                "paths": {
+                  "b128-tilted-lr0.25-m0.90": "seed-44/b128-tilted-lr0.25-m0.90",
+                  "variance-update-i4-lr0.25-m0.90": "seed-44/variance-update-i4-lr0.25-m0.90"
+                }
+              }
+            ],
+            "summary_path": "summary.json",
+            "selection_evidence": {
+              "pilot_commit": "d67a1a2211524c459c9eced14ca971986ae688b1",
+              "manifest_sha256": "bd756ca8a78c5f57d2fb3c50216d33abc83ae80cbd7b24d286814bb8ec6a21b9",
+              "summary_sha256": "75c7344c27d34f5320b6e53f208ec111c5aa1389be28cc80f06159dac2a9d144",
+              "selection_sha256": "ea34ee57fa647f7263971bd4e3f60b7eea51adb9ac703f8f65e343e7f9bf3f7a",
+              "audit_sha256": "d1e7f61ed1d26e4ad454f1ddafe1f803833e9a1836993156e3b2d0c19cd16e61",
+              "selected": {
+                "fixed": "b128-tilted-lr0.25-m0.90",
+                "adaptive": "variance-update-i4-lr0.25-m0.90"
+              }
+            },
+            "matrix": "b-selected",
+            "tokens": "1M",
+            "test_enabled": true,
+            "loaded_data": {
+              "tensors": {
+                "train": {
+                  "shape": [
+                    488,
+                    2049
+                  ],
+                  "sha256": "c436f0aaa75aabdbf4c3aa432ada0f850d227928ea9474bfe3a1f3a42b0662ca"
+                },
+                "validation": {
+                  "shape": [
+                    544,
+                    2049
+                  ],
+                  "sha256": "bb0c2193696a971a3c0642eeb6ea1f2e1996a553a25ba659762730e62a84c61f"
+                },
+                "test": {
+                  "shape": [
+                    544,
+                    2049
+                  ],
+                  "sha256": "91ece088b168d12b417e4377884cb15569bd4d77a0cdeada8eee4a71ad862aa1"
+                }
+              },
+              "orders": {
+                "42": {
+                  "shape": [
+                    488
+                  ],
+                  "sha256": "ff803a4221a0ae0bb572d6239313a35a4e0f6d2afd451baebd789608ab7c004e"
+                },
+                "43": {
+                  "shape": [
+                    488
+                  ],
+                  "sha256": "19c2815b35c909ad9bbccd822d9f8d061559424263d5fb3fdd395756b7f5e1fc"
+                },
+                "44": {
+                  "shape": [
+                    488
+                  ],
+                  "sha256": "bc98b3182ec7058586f882d06613ebc0c50f0ad6902768ca80b60b29c799ff70"
+                }
+              },
+              "training_validation_sha256": {
+                "42": "76bb6c06124a521f14b5371462d10e2bc822333783c20a232f7fdf04d62c924c",
+                "43": "2252800fc0220b179a421b3267bbf1c62f1bbd2dee18717c8515a56ca7b2b52f",
+                "44": "ad2fd5dc191ce0909d492d6b5b2a5d83c45c38d2f2a0e6a00a46f3e4ef97314a"
+              }
+            },
+            "source": {
+              "commit": "ff8f98836a046bc36ac4f62dd6cc5a6b8fb21bcf",
+              "files": {
+                "dust.py": "17878dc327a3194d17fb1aa5deeabb7cb3e9559f2781ed992c0c4e46e48d8de8",
+                "model.py": "96c83b63457035db87dd9bedba7935c0a15a0a0ed987a899e09d4a566ec35212",
+                "requirements.txt": "1dbe24f35ad8d47aeeff3b482d0fe2d5115cd1c879a153caf53caffb14830f98",
+                "scripts/ab_experiment.py": "de6d27991e2215fc8b8ec6074965e73fb83c4e76f4677d6be6dcee2cc54f008a",
+                "scripts/ab_results.py": "0b6a4a0663ef266025f5d0d0ecdbbc70f6e82ac93a20f264b6f0ee65c366b0c7",
+                "scripts/campaign_matrix.py": "ecef62a6dafaa49a918e7896869ec1531fa94f4bb054a5ff35204f3e501e192b",
+                "scripts/check_baseline_results.py": "db5e58edeaa3e7ead1d9556640d540081100f0ba5f0f2001e8779a4ebb665dca",
+                "scripts/verify_data.py": "802d428d88cb763ecc99c34f67590b90ff85b4887b1fdac2d73bd28582e4b246",
+                "scripts/launch_ab.py": "f37dd1f8db37a3680ac94ec024acb76a737fc21fff8c044a2836fad3fec1845f",
+                "scripts/ab_gpu.sbatch": "8002334e59043d762fb366302be7901cce4f94cb75589b8c5d8f7be530257869",
+                "scripts/setup_baseline_gpu.sbatch": "66a32478d4ab8e6e04d62771236cc8cb4ca3f34844d4b50e1d215953b8d5ac76",
+                "scripts/optimizer_selection.py": "a8d04267ea27f40b213ab8357438648b71711d0ef53734f0d7e3c72a0c94cf40",
+                "new_implementation/accounting.py": "66b5acbb26719f70f9eb02bb19c228bf985e7b74d05a6099768db4f9f47acdbc",
+                "new_implementation/allocation.py": "02975b866bff7e1c2c20641d0d771be3aee2df89227ead5a213273bd76bef21a",
+                "new_implementation/checkpoint.py": "7a51f87a812b5e8f5eec39a225c08b03c4b0776d1752a491fb6a3bdb7e2ab66b",
+                "new_implementation/groups.py": "7ae9ca2f732edaef49f35b1ef552bb96ec1812a6d5be47c9c084ab7dd210487d",
+                "new_implementation/multiplexing.py": "d60a593ce79c534f5cf68078a37e800fe25123e01c2a2f61bcaf835d41fb17ee",
+                "new_implementation/run_metrics.py": "b31dcd6cea4206cf234f978d658b00d4376058e494185c9009e56da4789e25bd",
+                "new_implementation/toy.py": "52172035502fb7550341def02c0bd88e2c4658f4505af5a89f578f02ec9c0125",
+                "new_implementation/tracking.py": "be370755cb3f5bc60df294b370685c63d1ad8b9666bdf9c179177603b8e9875d"
+              }
+            },
+            "data": {
+              "manifest_sha256": "72ef758235245db94b56c3958dca85d1f3b81cdc623b3ed17c82199bdda2d215",
+              "tokenizer_sha256": "a15168ae52f4a1b1c80b270a5e18a2ce3e038b5e3772a1ad3982044602da0ae7",
+              "files": {
+                "train_1M.pt": "f9996e06a0a617c5acf25e3454ccfbbe550db89f1ab0d587fe7d48b7d38efd7d",
+                "val.pt": "8d123afe426b7789a47e7959a17f912ee58436941fa02e32bf4662373cf1e52c",
+                "test.pt": "cf7185682b3cae85d35024890f94fe6dd8192cad9122815a43fcccb6e61b9483"
+              }
+            },
+            "runtime_requirements": {
+              "device": "cuda:0",
+              "gpu": "NVIDIA L40S",
+              "gpus": 1,
+              "precision": "bfloat16 autocast",
+              "torch": "2.10.0",
+              "cuda": "12.8"
+            }
+          },
+          "native_receipt": {
+            "job": 14177364,
+            "manifest_sha256": "a248ba22441f340b00626e7844903d3028162c617aaf92e24ad9db251dbca644",
+            "summary_sha256": "3f5e88447f1bc69de4386f36ecf26b07e39440e90e6a67de871506a345ff81e2",
+            "log_sha256": "5460ce6becb8961be9f9f7af33e8fadf63cce5148d0900d2292507151729e2df",
+            "completion_seals": {
+              "seed-42/b128-tilted-lr0.25-m0.90": "be00a00befc8d9452e0a28ee089f55c13dde2bf18e0413cdd3465c1783a08b39",
+              "seed-42/variance-update-i4-lr0.25-m0.90": "2e49506e2303f72461595fd5ed45399ffb6a82c62edca9a18dc150fef88123a5",
+              "seed-43/b128-tilted-lr0.25-m0.90": "9bf45ebd36b65f9c97976427f34d8082dfa660b71e030edbaad536a677a5678b",
+              "seed-43/variance-update-i4-lr0.25-m0.90": "e1d542e039a0d8a3878748af4b492b227c9560a45f5109810027be3b96e462c3",
+              "seed-44/b128-tilted-lr0.25-m0.90": "973ef83021b1aaf478f5bf8fbf4332b3f1d6a55c111f5a0e9aa440f4a0e0b11a",
+              "seed-44/variance-update-i4-lr0.25-m0.90": "564f652ac6eedb93a8bf5efae05344291029dd6686d949aebdbe7ad7cbf3ecbb"
+            }
+          }
+        },
+        "d-training": {
+          "inventory_sha256": "322bd345c346206dbe1e80da145afc42c22c103beb34c33d3f5d3bef84d0e4b7",
+          "manifest": {
+            "version": 2,
+            "seeds": [
+              95,
+              96,
+              97
+            ],
+            "settings": {
+              "model": {
+                "sequence_len": 2048,
+                "vocab_size": 4096,
+                "n_layer": 8,
+                "n_head": 8,
+                "n_kv_head": 8,
+                "n_embd": 512,
+                "window_pattern": "SSSL"
+              },
+              "steps": 16,
+              "batch_size": 8,
+              "train_sequences": 488,
+              "training_tokens": 262144,
+              "evaluation_interval": 2,
+              "validation_sequences": 544,
+              "test_sequences": 544,
+              "checkpoint_interval": 10,
+              "warmup_steps": 3,
+              "execution": "cached-suffix",
+              "world": 1,
+              "probe_interval": 0,
+              "mode": "l40s",
+              "matmul_precision": "high"
+            },
+            "cases": [
+              {
+                "name": "a-fixed",
+                "method": "dust",
+                "requested_recipe": {
+                  "writers": [
+                    28,
+                    24,
+                    12,
+                    8,
+                    8,
+                    8,
+                    8,
+                    8
+                  ],
+                  "hidden": [
+                    28,
+                    24,
+                    12,
+                    8,
+                    8,
+                    8,
+                    8,
+                    8
+                  ],
+                  "hubs": [
+                    6,
+                    6,
+                    6,
+                    4,
+                    4,
+                    4,
+                    4,
+                    4
+                  ],
+                  "embedding": 10,
+                  "head": 1024,
+                  "local": {
+                    "q": 2,
+                    "v": 20,
+                    "gate": 6,
+                    "k": 12,
+                    "ve": 8
+                  },
+                  "nrep": 2,
+                  "lr": 0.25,
+                  "momentum": 0.95,
+                  "gamma": 0.98
+                },
+                "initial_recipe": {
+                  "writers": [
+                    28,
+                    24,
+                    12,
+                    8,
+                    8,
+                    8,
+                    8,
+                    8
+                  ],
+                  "hidden": [
+                    28,
+                    24,
+                    12,
+                    8,
+                    8,
+                    8,
+                    8,
+                    8
+                  ],
+                  "hubs": [
+                    6,
+                    6,
+                    6,
+                    4,
+                    4,
+                    4,
+                    4,
+                    4
+                  ],
+                  "embedding": 10,
+                  "head": 1024,
+                  "local": {
+                    "q": 2,
+                    "v": 20,
+                    "gate": 6,
+                    "k": 12,
+                    "ve": 8
+                  },
+                  "nrep": 2,
+                  "lr": 0.25,
+                  "momentum": 0.95,
+                  "gamma": 0.98
+                },
+                "allocation": null,
+                "multiplex": null,
+                "control": null,
+                "direct_k": 256,
+                "total_draws": 1616
+              },
+              {
+                "name": "b-agreement",
+                "method": "dust",
+                "requested_recipe": {
+                  "writers": [
+                    28,
+                    24,
+                    12,
+                    8,
+                    8,
+                    8,
+                    8,
+                    8
+                  ],
+                  "hidden": [
+                    28,
+                    24,
+                    12,
+                    8,
+                    8,
+                    8,
+                    8,
+                    8
+                  ],
+                  "hubs": [
+                    6,
+                    6,
+                    6,
+                    4,
+                    4,
+                    4,
+                    4,
+                    4
+                  ],
+                  "embedding": 10,
+                  "head": 1024,
+                  "local": {
+                    "q": 2,
+                    "v": 20,
+                    "gate": 6,
+                    "k": 12,
+                    "ve": 8
+                  },
+                  "nrep": 2,
+                  "lr": 0.25,
+                  "momentum": 0.95,
+                  "gamma": 0.98
+                },
+                "initial_recipe": {
+                  "writers": [
+                    28,
+                    24,
+                    12,
+                    8,
+                    8,
+                    8,
+                    8,
+                    8
+                  ],
+                  "hidden": [
+                    28,
+                    24,
+                    12,
+                    8,
+                    8,
+                    8,
+                    8,
+                    8
+                  ],
+                  "hubs": [
+                    6,
+                    6,
+                    6,
+                    4,
+                    4,
+                    4,
+                    4,
+                    4
+                  ],
+                  "embedding": 10,
+                  "head": 1024,
+                  "local": {
+                    "q": 2,
+                    "v": 20,
+                    "gate": 6,
+                    "k": 12,
+                    "ve": 8
+                  },
+                  "nrep": 2,
+                  "lr": 0.25,
+                  "momentum": 0.95,
+                  "gamma": 0.98
+                },
+                "allocation": {
+                  "policy": "agreement",
+                  "interval": 4,
+                  "ema": 0.7,
+                  "rate": 0.5,
+                  "minimum": 4,
+                  "budget": "draws",
+                  "objective": "update"
+                },
+                "multiplex": null,
+                "control": "a-fixed",
+                "direct_k": 256,
+                "total_draws": 1616,
+                "match": "identical-start"
+              },
+              {
+                "name": "c-hadamard",
+                "method": "dust",
+                "requested_recipe": {
+                  "writers": [
+                    28,
+                    24,
+                    12,
+                    8,
+                    8,
+                    8,
+                    8,
+                    8
+                  ],
+                  "hidden": [
+                    28,
+                    24,
+                    12,
+                    8,
+                    8,
+                    8,
+                    8,
+                    8
+                  ],
+                  "hubs": [
+                    6,
+                    6,
+                    6,
+                    4,
+                    4,
+                    4,
+                    4,
+                    4
+                  ],
+                  "embedding": 10,
+                  "head": 1024,
+                  "local": {
+                    "q": 2,
+                    "v": 20,
+                    "gate": 6,
+                    "k": 12,
+                    "ve": 8
+                  },
+                  "nrep": 2,
+                  "lr": 0.25,
+                  "momentum": 0.95,
+                  "gamma": 0.98
+                },
+                "initial_recipe": {
+                  "writers": [
+                    28,
+                    24,
+                    12,
+                    8,
+                    8,
+                    8,
+                    8,
+                    8
+                  ],
+                  "hidden": [
+                    28,
+                    24,
+                    12,
+                    8,
+                    8,
+                    8,
+                    8,
+                    8
+                  ],
+                  "hubs": [
+                    6,
+                    6,
+                    6,
+                    4,
+                    4,
+                    4,
+                    4,
+                    4
+                  ],
+                  "embedding": 10,
+                  "head": 1024,
+                  "local": {
+                    "q": 2,
+                    "v": 20,
+                    "gate": 6,
+                    "k": 12,
+                    "ve": 8
+                  },
+                  "nrep": 2,
+                  "lr": 0.25,
+                  "momentum": 0.95,
+                  "gamma": 0.98
+                },
+                "allocation": null,
+                "multiplex": "hadamard",
+                "control": "a-fixed",
+                "direct_k": 256,
+                "total_draws": 1616,
+                "match": "direct-draws"
+              },
+              {
+                "name": "d-hadamard-agreement",
+                "method": "dust",
+                "requested_recipe": {
+                  "writers": [
+                    28,
+                    24,
+                    12,
+                    8,
+                    8,
+                    8,
+                    8,
+                    8
+                  ],
+                  "hidden": [
+                    28,
+                    24,
+                    12,
+                    8,
+                    8,
+                    8,
+                    8,
+                    8
+                  ],
+                  "hubs": [
+                    6,
+                    6,
+                    6,
+                    4,
+                    4,
+                    4,
+                    4,
+                    4
+                  ],
+                  "embedding": 10,
+                  "head": 1024,
+                  "local": {
+                    "q": 2,
+                    "v": 20,
+                    "gate": 6,
+                    "k": 12,
+                    "ve": 8
+                  },
+                  "nrep": 2,
+                  "lr": 0.25,
+                  "momentum": 0.95,
+                  "gamma": 0.98
+                },
+                "initial_recipe": {
+                  "writers": [
+                    28,
+                    24,
+                    12,
+                    8,
+                    8,
+                    8,
+                    8,
+                    8
+                  ],
+                  "hidden": [
+                    28,
+                    24,
+                    12,
+                    8,
+                    8,
+                    8,
+                    8,
+                    8
+                  ],
+                  "hubs": [
+                    6,
+                    6,
+                    6,
+                    4,
+                    4,
+                    4,
+                    4,
+                    4
+                  ],
+                  "embedding": 10,
+                  "head": 1024,
+                  "local": {
+                    "q": 2,
+                    "v": 20,
+                    "gate": 6,
+                    "k": 12,
+                    "ve": 8
+                  },
+                  "nrep": 2,
+                  "lr": 0.25,
+                  "momentum": 0.95,
+                  "gamma": 0.98
+                },
+                "allocation": {
+                  "policy": "agreement",
+                  "interval": 4,
+                  "ema": 0.7,
+                  "rate": 0.5,
+                  "minimum": 4,
+                  "budget": "draws",
+                  "objective": "update"
+                },
+                "multiplex": "hadamard",
+                "control": "c-hadamard",
+                "direct_k": 256,
+                "total_draws": 1616,
+                "match": "identical-start"
+              }
+            ],
+            "runs": [
+              {
+                "seed": 95,
+                "path": "seed-95",
+                "order": [
+                  "a-fixed",
+                  "b-agreement",
+                  "c-hadamard",
+                  "d-hadamard-agreement"
+                ],
+                "paths": {
+                  "a-fixed": "seed-95/a-fixed",
+                  "b-agreement": "seed-95/b-agreement",
+                  "c-hadamard": "seed-95/c-hadamard",
+                  "d-hadamard-agreement": "seed-95/d-hadamard-agreement"
+                }
+              },
+              {
+                "seed": 96,
+                "path": "seed-96",
+                "order": [
+                  "b-agreement",
+                  "c-hadamard",
+                  "d-hadamard-agreement",
+                  "a-fixed"
+                ],
+                "paths": {
+                  "a-fixed": "seed-96/a-fixed",
+                  "b-agreement": "seed-96/b-agreement",
+                  "c-hadamard": "seed-96/c-hadamard",
+                  "d-hadamard-agreement": "seed-96/d-hadamard-agreement"
+                }
+              },
+              {
+                "seed": 97,
+                "path": "seed-97",
+                "order": [
+                  "c-hadamard",
+                  "d-hadamard-agreement",
+                  "a-fixed",
+                  "b-agreement"
+                ],
+                "paths": {
+                  "a-fixed": "seed-97/a-fixed",
+                  "b-agreement": "seed-97/b-agreement",
+                  "c-hadamard": "seed-97/c-hadamard",
+                  "d-hadamard-agreement": "seed-97/d-hadamard-agreement"
+                }
+              }
+            ],
+            "summary_path": "summary.json",
+            "selection_evidence": {
+              "pilot_commit": "b28ea442e4fd0f8f215326ecd81a228eab2e215f",
+              "manifest_sha256": "7dd2efd195207ffdbdf1a36ea1ce6192931a347f03e41fa99ae7d435f74aee48",
+              "result_sha256": "4c369c506583725982d18daf8934de708a752def5b0938b6c57b89ab8d4c35ac",
+              "selected": {
+                "multiplex": "hadamard",
+                "policy": "agreement"
+              },
+              "scope": "Frozen gradient alignment and cost on initialized and trained states"
+            },
+            "extra_comparisons": [
+              {
+                "name": "d-hadamard-agreement",
+                "control": "b-agreement",
+                "match": "direct-draws"
+              }
+            ],
+            "matrix": "d-training",
+            "tokens": "1M",
+            "test_enabled": true,
+            "loaded_data": {
+              "tensors": {
+                "train": {
+                  "shape": [
+                    488,
+                    2049
+                  ],
+                  "sha256": "c436f0aaa75aabdbf4c3aa432ada0f850d227928ea9474bfe3a1f3a42b0662ca"
+                },
+                "validation": {
+                  "shape": [
+                    544,
+                    2049
+                  ],
+                  "sha256": "bb0c2193696a971a3c0642eeb6ea1f2e1996a553a25ba659762730e62a84c61f"
+                },
+                "test": {
+                  "shape": [
+                    544,
+                    2049
+                  ],
+                  "sha256": "91ece088b168d12b417e4377884cb15569bd4d77a0cdeada8eee4a71ad862aa1"
+                }
+              },
+              "orders": {
+                "95": {
+                  "shape": [
+                    488
+                  ],
+                  "sha256": "d3b101914a7635b9fd57883d5409c7cbdfc380b362c7cc2e647594d028c3519b"
+                },
+                "96": {
+                  "shape": [
+                    488
+                  ],
+                  "sha256": "3bfc7a40249018953c30aab37018a8a201bba9a0f72cea150efbc1369cd972fe"
+                },
+                "97": {
+                  "shape": [
+                    488
+                  ],
+                  "sha256": "bea0220c7ef59d8493acaf523012f1fec5cd137b1ab717d72235847272e0e526"
+                }
+              },
+              "training_validation_sha256": {
+                "95": "1b8a3ad2cb724592a780a810768a88a698e9f086ca6fcd9c19e09cba4f7d86ca",
+                "96": "2b1018fe8b632e720c309d5332361192039de039a0bbd1f17ca1557801990886",
+                "97": "253a098e58471ba4c447d381946855a6447048701a0d80bbade4f452ee7e3935"
+              }
+            },
+            "source": {
+              "commit": "1ac39b7e5390fb95c14bc2e0f1e85a7f218903ad",
+              "files": {
+                "dust.py": "9fe6417e4010a43a9186bba450b35ff5013efd2731e2abac5e157cd2c676ffe2",
+                "model.py": "96c83b63457035db87dd9bedba7935c0a15a0a0ed987a899e09d4a566ec35212",
+                "requirements.txt": "1dbe24f35ad8d47aeeff3b482d0fe2d5115cd1c879a153caf53caffb14830f98",
+                "scripts/ab_experiment.py": "58f9bb7a6ad3e212293dd517b2d76bf2fd4f3463a2fedf52960eef66daaab47b",
+                "scripts/ab_results.py": "379e4ab3e341b89319d274be2d39221b9206ec650171dd648460b7451b255098",
+                "scripts/campaign_matrix.py": "a66abb16d39d859aa6d6e9cd70523793c8c2ffb493917d136e503fb34c197321",
+                "scripts/check_baseline_results.py": "db5e58edeaa3e7ead1d9556640d540081100f0ba5f0f2001e8779a4ebb665dca",
+                "scripts/verify_data.py": "802d428d88cb763ecc99c34f67590b90ff85b4887b1fdac2d73bd28582e4b246",
+                "scripts/launch_ab.py": "f37dd1f8db37a3680ac94ec024acb76a737fc21fff8c044a2836fad3fec1845f",
+                "scripts/ab_gpu.sbatch": "8002334e59043d762fb366302be7901cce4f94cb75589b8c5d8f7be530257869",
+                "scripts/setup_baseline_gpu.sbatch": "3c93ccfbb99899e83c790f410b142ef26c3429e9a3d1758797a7f8db0ecbb6f4",
+                "scripts/optimizer_selection.py": "a8d04267ea27f40b213ab8357438648b71711d0ef53734f0d7e3c72a0c94cf40",
+                "new_implementation/accounting.py": "66b5acbb26719f70f9eb02bb19c228bf985e7b74d05a6099768db4f9f47acdbc",
+                "new_implementation/allocation.py": "02975b866bff7e1c2c20641d0d771be3aee2df89227ead5a213273bd76bef21a",
+                "new_implementation/checkpoint.py": "7a51f87a812b5e8f5eec39a225c08b03c4b0776d1752a491fb6a3bdb7e2ab66b",
+                "new_implementation/groups.py": "7ae9ca2f732edaef49f35b1ef552bb96ec1812a6d5be47c9c084ab7dd210487d",
+                "new_implementation/multiplexing.py": "d60a593ce79c534f5cf68078a37e800fe25123e01c2a2f61bcaf835d41fb17ee",
+                "new_implementation/run_metrics.py": "b31dcd6cea4206cf234f978d658b00d4376058e494185c9009e56da4789e25bd",
+                "new_implementation/toy.py": "52172035502fb7550341def02c0bd88e2c4658f4505af5a89f578f02ec9c0125",
+                "new_implementation/tracking.py": "be370755cb3f5bc60df294b370685c63d1ad8b9666bdf9c179177603b8e9875d"
+              }
+            },
+            "data": {
+              "manifest_sha256": "72ef758235245db94b56c3958dca85d1f3b81cdc623b3ed17c82199bdda2d215",
+              "tokenizer_sha256": "a15168ae52f4a1b1c80b270a5e18a2ce3e038b5e3772a1ad3982044602da0ae7",
+              "files": {
+                "train_1M.pt": "f9996e06a0a617c5acf25e3454ccfbbe550db89f1ab0d587fe7d48b7d38efd7d",
+                "val.pt": "8d123afe426b7789a47e7959a17f912ee58436941fa02e32bf4662373cf1e52c",
+                "test.pt": "cf7185682b3cae85d35024890f94fe6dd8192cad9122815a43fcccb6e61b9483"
+              }
+            },
+            "runtime_requirements": {
+              "device": "cuda:0",
+              "gpu": "NVIDIA L40S",
+              "gpus": 1,
+              "precision": "bfloat16 autocast",
+              "torch": "2.10.0",
+              "cuda": "12.8"
+            }
+          },
+          "native_receipt": {
+            "job": 14177467,
+            "manifest_sha256": "46a751e99e639e6b22193e8321b0e483815d932370f4f3923905fa6c2a86ac5d",
+            "summary_sha256": "c872336e1d51fcd59112d1ee2b309b8ea6a84b460510f2071bf87d436fc4a2de",
+            "log_sha256": "e202208dfa35aec9377d29311a735ecd53d3366d5e88989ceeae6311475e1b08",
+            "completion_seals": {
+              "seed-95/a-fixed": "330ea32aa0dc2dda7938c5d653899b92286cf587e99bd610246a8ce8cd45b62b",
+              "seed-95/b-agreement": "cb9ad9cc4d5a4f641675cda8e77eb37590b8d79ae9b5f9054a6bad41276cb960",
+              "seed-95/c-hadamard": "2ab42637ac0ac424c359424362efd558f72f93fc4a9de5913fb51a785d75875d",
+              "seed-95/d-hadamard-agreement": "9dfac38ad3d93deba49608a0349c03a34fc53e65ea093acdda3b0733678aec09",
+              "seed-96/a-fixed": "22496c82bbd2b914335c0714f0568c4677ce13edad9a4630c1a91eaf78f6db9e",
+              "seed-96/b-agreement": "390aff6ba906091550120abf42f53beafd770e3aa119e4fb1aa8664cc084ce02",
+              "seed-96/c-hadamard": "f1088277218e7fbdf7f8e021adfcb9a3016f1fb5739f60d26f3492f309c401aa",
+              "seed-96/d-hadamard-agreement": "32b4092e6659f5ff4e7d6985489867280af4a87b996f9001ec9cb78c968d5b58",
+              "seed-97/a-fixed": "5abd5329919532546c66eb017f7b55662f37e9b3030a26e90c6bbc15e656cefd",
+              "seed-97/b-agreement": "4cb5e15fa0dbe0adb0887b6df80c53abe85310da8be3b785d77b61879c2bc333",
+              "seed-97/c-hadamard": "ee4790557fb1ee62f23d67f58b0abc43d18dd2b3323ad797dcdb5ccd97af170f",
+              "seed-97/d-hadamard-agreement": "a6f9ed652b8537bba91f242528559aaf06b78bb70889988576704df2f049fa9e"
+            }
+          }
+        },
+        "controls-10m": {
+          "inventory_sha256": "6accb0bf8a92ed6a61723a1fa4a018bed4482c12de1123aed277913f3ddb9e42",
+          "manifest": {
+            "version": 2,
+            "seeds": [
+              42,
+              43,
+              44
+            ],
+            "settings": {
+              "model": {
+                "sequence_len": 2048,
+                "vocab_size": 4096,
+                "n_layer": 8,
+                "n_head": 8,
+                "n_kv_head": 8,
+                "n_embd": 512,
+                "window_pattern": "SSSL"
+              },
+              "steps": 610,
+              "batch_size": 8,
+              "train_sequences": 4880,
+              "training_tokens": 9994240,
+              "evaluation_interval": 10,
+              "validation_sequences": 544,
+              "test_sequences": 544,
+              "checkpoint_interval": 10,
+              "warmup_steps": 3,
+              "execution": "cached-suffix",
+              "world": 1,
+              "probe_interval": 0,
+              "mode": "l40s",
+              "matmul_precision": "high"
+            },
+            "cases": [
+              {
+                "name": "fixed",
+                "method": "dust",
+                "requested_recipe": {
+                  "writers": [
+                    38,
+                    32,
+                    16,
+                    10,
+                    6,
+                    4,
+                    2,
+                    2
+                  ],
+                  "hidden": [
+                    38,
+                    32,
+                    16,
+                    10,
+                    6,
+                    4,
+                    2,
+                    2
+                  ],
+                  "hubs": [
+                    6,
+                    6,
+                    4,
+                    2,
+                    2,
+                    2,
+                    2,
+                    2
+                  ],
+                  "embedding": 10,
+                  "head": 1024,
+                  "local": {
+                    "q": 2,
+                    "v": 20,
+                    "gate": 6,
+                    "k": 12,
+                    "ve": 8
+                  },
+                  "nrep": 2,
+                  "lr": 0.175,
+                  "momentum": 0.95,
+                  "gamma": 0.98
+                },
+                "initial_recipe": {
+                  "writers": [
+                    38,
+                    32,
+                    16,
+                    10,
+                    6,
+                    4,
+                    2,
+                    2
+                  ],
+                  "hidden": [
+                    38,
+                    32,
+                    16,
+                    10,
+                    6,
+                    4,
+                    2,
+                    2
+                  ],
+                  "hubs": [
+                    6,
+                    6,
+                    4,
+                    2,
+                    2,
+                    2,
+                    2,
+                    2
+                  ],
+                  "embedding": 10,
+                  "head": 1024,
+                  "local": {
+                    "q": 2,
+                    "v": 20,
+                    "gate": 6,
+                    "k": 12,
+                    "ve": 8
+                  },
+                  "nrep": 2,
+                  "lr": 0.175,
+                  "momentum": 0.95,
+                  "gamma": 0.98
+                },
+                "allocation": null,
+                "multiplex": null,
+                "control": "backprop",
+                "match": "same-model-data-updates",
+                "direct_k": 256,
+                "total_draws": 1616
+              },
+              {
+                "name": "backprop",
+                "method": "backprop",
+                "requested_recipe": null,
+                "initial_recipe": null,
+                "allocation": null,
+                "multiplex": null,
+                "control": null,
+                "optimizer": {
+                  "lr": 0.2,
+                  "momentum": 0.95
+                }
+              }
+            ],
+            "runs": [
+              {
+                "seed": 42,
+                "path": "seed-42",
+                "order": [
+                  "fixed",
+                  "backprop"
+                ],
+                "paths": {
+                  "fixed": "seed-42/fixed",
+                  "backprop": "seed-42/backprop"
+                }
+              },
+              {
+                "seed": 43,
+                "path": "seed-43",
+                "order": [
+                  "backprop",
+                  "fixed"
+                ],
+                "paths": {
+                  "fixed": "seed-43/fixed",
+                  "backprop": "seed-43/backprop"
+                }
+              },
+              {
+                "seed": 44,
+                "path": "seed-44",
+                "order": [
+                  "fixed",
+                  "backprop"
+                ],
+                "paths": {
+                  "fixed": "seed-44/fixed",
+                  "backprop": "seed-44/backprop"
+                }
+              }
+            ],
+            "summary_path": "summary.json",
+            "matrix": "controls-10m",
+            "tokens": "10M",
+            "test_enabled": true,
+            "loaded_data": {
+              "tensors": {
+                "train": {
+                  "shape": [
+                    4880,
+                    2049
+                  ],
+                  "sha256": "f0072cf311afc0f10cd0cc9cdbf4556be2c0da5e8f6e502bfc5ce2f5d07bfba4"
+                },
+                "validation": {
+                  "shape": [
+                    544,
+                    2049
+                  ],
+                  "sha256": "bb0c2193696a971a3c0642eeb6ea1f2e1996a553a25ba659762730e62a84c61f"
+                },
+                "test": {
+                  "shape": [
+                    544,
+                    2049
+                  ],
+                  "sha256": "91ece088b168d12b417e4377884cb15569bd4d77a0cdeada8eee4a71ad862aa1"
+                }
+              },
+              "orders": {
+                "42": {
+                  "shape": [
+                    4880
+                  ],
+                  "sha256": "15ee12a9958febfdee14f0730b6c323bb9ca04105d8918a2f5267d1ca69d5f53"
+                },
+                "43": {
+                  "shape": [
+                    4880
+                  ],
+                  "sha256": "8c09e3d3ee9839502cc7dceb653b71af2c9ba013cd2fb9c347f95e7cd4ac1528"
+                },
+                "44": {
+                  "shape": [
+                    4880
+                  ],
+                  "sha256": "c3a67caede9e68b3933f3ca4f3e5339d095787b850e496d611c5d352c3c3a89e"
+                }
+              }
+            },
+            "source": {
+              "commit": "43ad4c7898ee80d5a01c8423db213b027368029b",
+              "files": {
+                "dust.py": "17878dc327a3194d17fb1aa5deeabb7cb3e9559f2781ed992c0c4e46e48d8de8",
+                "model.py": "96c83b63457035db87dd9bedba7935c0a15a0a0ed987a899e09d4a566ec35212",
+                "requirements.txt": "1dbe24f35ad8d47aeeff3b482d0fe2d5115cd1c879a153caf53caffb14830f98",
+                "scripts/ab_experiment.py": "491358879a7bc63d0bbaed982cd5a24715d2902e2cf662b107613c2246a844af",
+                "scripts/ab_results.py": "93d64816396e4e1bb89fad5c26dc6b8c3fbc5fde2d5ebb98a8c1927e419afb90",
+                "scripts/campaign_matrix.py": "20438d0b3f926ce56e31861e1a50c6dc9f6d9db15ee7e47a01c23b6ab8f1c5f0",
+                "scripts/check_baseline_results.py": "db5e58edeaa3e7ead1d9556640d540081100f0ba5f0f2001e8779a4ebb665dca",
+                "scripts/verify_data.py": "802d428d88cb763ecc99c34f67590b90ff85b4887b1fdac2d73bd28582e4b246",
+                "scripts/launch_ab.py": "f37dd1f8db37a3680ac94ec024acb76a737fc21fff8c044a2836fad3fec1845f",
+                "scripts/ab_gpu.sbatch": "8002334e59043d762fb366302be7901cce4f94cb75589b8c5d8f7be530257869",
+                "scripts/setup_baseline_gpu.sbatch": "bca2fd5e18221d06d612d4ce2de55daf2161c1fa6ec7100d3a814bc9adf6b659",
+                "scripts/optimizer_selection.py": "a8d04267ea27f40b213ab8357438648b71711d0ef53734f0d7e3c72a0c94cf40",
+                "new_implementation/accounting.py": "66b5acbb26719f70f9eb02bb19c228bf985e7b74d05a6099768db4f9f47acdbc",
+                "new_implementation/allocation.py": "02975b866bff7e1c2c20641d0d771be3aee2df89227ead5a213273bd76bef21a",
+                "new_implementation/checkpoint.py": "20bb11aac3e987d4b3469b91e88ae31e9d77b3efcf8d826583e8061e6c040e3e",
+                "new_implementation/groups.py": "7ae9ca2f732edaef49f35b1ef552bb96ec1812a6d5be47c9c084ab7dd210487d",
+                "new_implementation/multiplexing.py": "d60a593ce79c534f5cf68078a37e800fe25123e01c2a2f61bcaf835d41fb17ee",
+                "new_implementation/run_metrics.py": "b31dcd6cea4206cf234f978d658b00d4376058e494185c9009e56da4789e25bd",
+                "new_implementation/toy.py": "52172035502fb7550341def02c0bd88e2c4658f4505af5a89f578f02ec9c0125",
+                "new_implementation/tracking.py": "be370755cb3f5bc60df294b370685c63d1ad8b9666bdf9c179177603b8e9875d",
+                "baselines/backprop.py": "00ef4685753f6602a3da0a5b3254a6850576821c81949ea6257f1d9e2d1173a6"
+              }
+            },
+            "data": {
+              "manifest_sha256": "72ef758235245db94b56c3958dca85d1f3b81cdc623b3ed17c82199bdda2d215",
+              "tokenizer_sha256": "a15168ae52f4a1b1c80b270a5e18a2ce3e038b5e3772a1ad3982044602da0ae7",
+              "files": {
+                "train_10M.pt": "eae3a22f5d589c7c02d3aa135abc83b3e23eabc1c5697ec788cb908d675a1d45",
+                "val.pt": "8d123afe426b7789a47e7959a17f912ee58436941fa02e32bf4662373cf1e52c",
+                "test.pt": "cf7185682b3cae85d35024890f94fe6dd8192cad9122815a43fcccb6e61b9483"
+              }
+            },
+            "runtime_requirements": {
+              "device": "cuda:0",
+              "gpu": "NVIDIA L40S",
+              "gpus": 1,
+              "precision": "bfloat16 autocast",
+              "torch": "2.10.0",
+              "cuda": "12.8"
+            }
+          },
+          "native_receipt": {
+            "job": 14177336,
+            "manifest_sha256": "992f63ecb41e160aa15e0855f9ac238af533533a415deaf372e34f8e1dd1650d",
+            "summary_sha256": "7490805713e11d58a4f4561078e01c372ff5d714185c21252bc9bb0a7eb34652",
+            "log_sha256": "582475c43567d728ce73fcb909bf561396b0d9fda8e55c8a86077e658c1d3ff7",
+            "audit_sha256": "3d30d390e7dff1bb515e816307b0453e764c2ab065bc6541fbe559d1ff35272b",
+            "completion_seals": {
+              "seed-42/fixed": "33dd3de6b4ab0826b25a0beaa6d2d223c799d23e857faec91f62cd27446538c1",
+              "seed-42/backprop": "7a38d62f0a21486c39175c7fb09863b7d0adbfdf4f053685667d66e582c2dc8b",
+              "seed-43/fixed": "be45cba419e183a95a7e72a3283a13288310e1774802fa0fed84c369628452d2",
+              "seed-43/backprop": "35d1297d10c19d2f7dae83ec1475a23c8af896f8c45c0644e97069dddd7d65e5",
+              "seed-44/fixed": "2a8748a10d55a1e419d44024008c5508e8efe556a418f4a6689339f8e603593e",
+              "seed-44/backprop": "a5080e1d2f1a452f71507bbe1ab508d139fef3b8482fecc2d59aa67ad5b11a1f"
+            }
+          }
+        }
+      }
+    },
+    "quality": {
+      "verifier_sha256": "93dfca12e3a9994752503496fadd1eebecd6cd74fa193a98c1a2ec0879779565",
+      "inventory_sha256": "76d9c96f99b97c8ce37afd6294ae0bde42d88ed37b2f5bfdd753291d363df83a",
+      "artifact_sha256": {
+        "evidence/checkpoint-audit/audit.sbatch": "50559a0f912e56b433f5ede64cc9f7179bd9e972ba2914b921a0de978e6f0d7a",
+        "evidence/checkpoint-audit/inputs.sha256": "47537920e6c580257ccd562c7f12c955d4b2766d4ed4feb9749788231e53c161",
+        "evidence/checkpoint-audit/job-14177317.log": "ce49197e548a0b6e31742243b379d6b39acd99c1552f00fef5f1b644ab373b6b",
+        "evidence/checkpoint-audit/purpose.json": "3f6a4f468a32817b92f750fc7f197524e12f22266f5fde0cab7df6d51c688ac8",
+        "evidence/checkpoint-audit/receipt.json": "0dacaad7187a213dedcbee0f4bd3d97daaaca9dc467f3cc420836c76577be144",
+        "evidence/checkpoint-audit/results/final-controls-verification/audit.py": "21b3cba5c0c347c4a11d91d0712f17bdfee0d5292891e660ccdde8b7cba0f0ab",
+        "evidence/checkpoint-audit/results/tuning-verification/audit.py": "29f9288457df5621472d6152a5d92aafd2eb2f293f19ed4b6339b57cb3618d47",
+        "evidence/checkpoint-audit/sacct.txt.gz": "d65611879b1a616bc6e03755e40d1f9360a94564dfc13af429d63f0fd64c9ca9",
+        "evidence/checkpoint-audit/seed43_backprop.py": "4a8bd4c50d6775ac62bb11046bf6c9502dc4e004a5898a51e9f8f14e425ad77d",
+        "evidence/checkpoint-audit/submission.txt": "aaa85bc024367e044b1d719268572d8467f2554456db3289d635368aa61d73e9",
+        "evidence/data-manifest.json": "72ef758235245db94b56c3958dca85d1f3b81cdc623b3ed17c82199bdda2d215",
+        "evidence/environment.txt": "e6f2f13ef2dbf9b40d3877444ce209794c9beb17ce858910f885848c31769ecf",
+        "evidence/job-14177318.log.gz": "9ceffb7310338057cfe71a4ae1e2c98d2c485d81cdef906532a801f457a38d64",
+        "evidence/launch.json": "334d91329e4a232741e4fc25890f6a7c33b2654aa3395ef523ee4f36afb48d26",
+        "evidence/launch/native-dry-run.log": "2a26abe742adacc2038aa3a072706901dbdc4ebe96e5cbf60d5e387e7b453ce6",
+        "evidence/launch/plan.json": "6b9ce01f9e3883dc5bacd625e74b7cad3711e893b1413ed3cb5c0d7e58f8ad32",
+        "evidence/launch/scheduler.txt.gz": "fc54e8b8286a94d81f6a620e8b8e047339cc0aabf07e6173b6c3935a850b6fe3",
+        "evidence/launch/stage.sh": "bbac981c0e9899221980958bf3cc866966b5f888a1b0b1cef3dbdbeb4ee63fe4",
+        "evidence/launch/staging.log": "09ab655be8b1b096888b0a6f78ad6c2ceec590071a075b4fcd7c9598f7a1387b",
+        "evidence/launch/submission.log": "06ef3e7495dedeb2ac1ada5ffef22326edc66026da407b8bbb76cbcec3b64ec2",
+        "evidence/manifest.json": "8c2740794674354a742da0f228e49de297cc69b29a1085eee08c3bae1f48f509",
+        "evidence/native-files.sha256": "26e309db76b811ee0f11f24e9a9b3d1a4a4e38f10bfcc24fe5d2ff0d2f46d603",
+        "evidence/nvidia-smi.txt.gz": "e8748b131020fa057e4a91de016edb5a11cdee76d0f405dbd8905c4cb220150f",
+        "evidence/result.json.gz": "8695ddc789d96af83e176af23878e1ed6b94432ee60c65a729923b0d6d2249f8",
+        "evidence/sacct-overlap.txt": "cf064715a338e7bac3bc33862bae13520ef17bb7896be7d1c1ecc1da96a0b84a",
+        "evidence/sacct.txt": "59018598d6c72f4aee6550b0b2173b677f40283d418fa5d49f8aeeeb1f232589",
+        "evidence/source-full.sha256": "c08f221545ace2228699cc8d5ad04c8e252efae480559b9d7a14df869c127047",
+        "evidence/source.tar.gz": "3602b06429487331bff45748cca92bd8820bf4bcffbc7fae1c941671b0206d16",
+        "evidence/submission.json": "ce295eb6a69ad8de305a5a3a04687f272b1af320bf7bd2b21229f651b09f5da3",
+        "figure5-dust-10m-fits.csv": "26576436572fdeda5e76ecf62c2ad38632176e269c07d85ef5db2c34e447e79f"
+      },
+      "manifest": {
+        "schema_version": 2,
+        "command": "quality",
+        "mode": "l40s",
+        "config": {
+          "sequence_len": 2048,
+          "vocab_size": 4096,
+          "n_layer": 8,
+          "n_head": 8,
+          "n_kv_head": 8,
+          "n_embd": 512,
+          "window_pattern": "SSSL",
+          "batch_size": 8
+        },
+        "seed": 43,
+        "options": {
+          "populations": [
+            256,
+            1024,
+            4096,
+            16384
+          ],
+          "seeds": [
+            0,
+            1,
+            2
+          ],
+          "reference_chunk": 1,
+          "warmup": 1,
+          "recipe_tokens": "10M"
+        },
+        "data_dir": "/tmp/dust-diagnostics-14177318-NeiXLF",
+        "checkpoint": "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/controls-10m-43ad4c7-20261130/seed-43/backprop/best.pt",
+        "execution": {
+          "suffix": true,
+          "world": 1,
+          "multiplex": null,
+          "precision": "bf16",
+          "float32_matmul_precision": "high",
+          "perturbation_rng": {
+            "seed_argument": "--seeds",
+            "reseed_before_estimate": true,
+            "warmup_seed": 0
+          },
+          "inference_mode": true,
+          "reference": {
+            "precision": "fp32",
+            "float32_matmul_precision": "highest",
+            "chunk": 1
+          }
+        },
+        "recipes": [
+          {
+            "population": 256,
+            "recipe": {
+              "writers": [
+                38,
+                32,
+                16,
+                10,
+                6,
+                4,
+                2,
+                2
+              ],
+              "hidden": [
+                38,
+                32,
+                16,
+                10,
+                6,
+                4,
+                2,
+                2
+              ],
+              "hubs": [
+                6,
+                6,
+                4,
+                2,
+                2,
+                2,
+                2,
+                2
+              ],
+              "embedding": 10,
+              "head": 1024,
+              "local": {
+                "q": 2,
+                "v": 20,
+                "gate": 6,
+                "k": 12,
+                "ve": 8
+              },
+              "nrep": 2,
+              "lr": 0.175,
+              "momentum": 0.95,
+              "gamma": 0.98
+            },
+            "analytic_cost": {
+              "suffix": true,
+              "world": 1,
+              "batch": 8,
+              "draws": {
+                "writers": 110,
+                "hidden": 110,
+                "hubs": 26,
+                "embedding": 10,
+                "head": 1024,
+                "q": 16,
+                "v": 160,
+                "gate": 24,
+                "k": 96,
+                "ve": 32,
+                "scalars": 8
+              },
+              "total_draws": 1616,
+              "population_K": 256,
+              "flops_total": 268673424031744.0,
+              "flops_per_group": {
+                "writers": 101600857161728.0,
+                "hidden": 101600857161728.0,
+                "hubs": 20722177015808.0,
+                "embedding": 11168760463360,
+                "head": 4398046511104.0,
+                "q": 670568546304.0,
+                "v": 4693979824128.0,
+                "gate": 842400792576.0,
+                "k": 2905797033984.0,
+                "ve": 1083086733312.0,
+                "scalars": 17870016741376
+              },
+              "flops_clean_forward": 1116876046336,
+              "forward_equivalents": 240.55796067356655,
+              "forward_equivalents_per_gpu": 240.55796067356655,
+              "direct_forwards": 256,
+              "count": "needed",
+              "flops_total_executed": 355760731062272.0,
+              "note": "forward_equivalents = update FLOPs / one clean forward. population_K excludes head, attention-internal and scalar draws. Every direct draw pays a full head recompute, which suffix caching does not remove. FLOPs predict wall-clock only when the step is GPU-bound; DUST issues many tiny forwards through Python hooks, so confirm with profiling.launch_bound_test before reading forward_equivalents as time.",
+              "accounting_version": "local-attention-baselines-v1",
+              "flops_clean_forward_executed": 1443109011456,
+              "forward_equivalents_executed": 246.52380952380952
+            }
+          },
+          {
+            "population": 1024,
+            "recipe": {
+              "writers": [
+                152,
+                128,
+                64,
+                40,
+                24,
+                16,
+                8,
+                8
+              ],
+              "hidden": [
+                152,
+                128,
+                64,
+                40,
+                24,
+                16,
+                8,
+                8
+              ],
+              "hubs": [
+                24,
+                24,
+                16,
+                8,
+                8,
+                8,
+                8,
+                8
+              ],
+              "embedding": 40,
+              "head": 4096,
+              "local": {
+                "q": 8,
+                "v": 80,
+                "gate": 24,
+                "k": 48,
+                "ve": 32
+              },
+              "nrep": 8,
+              "lr": 0.25,
+              "momentum": 0.95,
+              "gamma": 0.98
+            },
+            "analytic_cost": {
+              "suffix": true,
+              "world": 1,
+              "batch": 8,
+              "draws": {
+                "writers": 440,
+                "hidden": 440,
+                "hubs": 104,
+                "embedding": 40,
+                "head": 4096,
+                "q": 64,
+                "v": 640,
+                "gate": 96,
+                "k": 384,
+                "ve": 128,
+                "scalars": 8
+              },
+              "total_draws": 6440,
+              "population_K": 1024,
+              "flops_total": 1014999254302720.0,
+              "flops_per_group": {
+                "writers": 406403428646912.0,
+                "hidden": 406403428646912.0,
+                "hubs": 82888708063232.0,
+                "embedding": 44675041853440,
+                "head": 17592186044416.0,
+                "q": 2011705638912.0,
+                "v": 18105350750208.0,
+                "gate": 3008574259200.0,
+                "k": 10952619589632.0,
+                "ve": 3971318022144.0,
+                "scalars": 17870016741376
+              },
+              "flops_clean_forward": 1116876046336,
+              "forward_equivalents": 908.7841552628021,
+              "forward_equivalents_per_gpu": 908.7841552628021,
+              "direct_forwards": 1024,
+              "count": "needed",
+              "flops_total_executed": 1342847294898176.0,
+              "note": "forward_equivalents = update FLOPs / one clean forward. population_K excludes head, attention-internal and scalar draws. Every direct draw pays a full head recompute, which suffix caching does not remove. FLOPs predict wall-clock only when the step is GPU-bound; DUST issues many tiny forwards through Python hooks, so confirm with profiling.launch_bound_test before reading forward_equivalents as time.",
+              "accounting_version": "local-attention-baselines-v1",
+              "flops_clean_forward_executed": 1443109011456,
+              "forward_equivalents_executed": 930.5238095238095
+            }
+          },
+          {
+            "population": 4096,
+            "recipe": {
+              "writers": [
+                608,
+                512,
+                256,
+                160,
+                96,
+                64,
+                32,
+                32
+              ],
+              "hidden": [
+                608,
+                512,
+                256,
+                160,
+                96,
+                64,
+                32,
+                32
+              ],
+              "hubs": [
+                96,
+                96,
+                64,
+                32,
+                32,
+                32,
+                32,
+                32
+              ],
+              "embedding": 160,
+              "head": 16384,
+              "local": {
+                "q": 32,
+                "v": 320,
+                "gate": 96,
+                "k": 192,
+                "ve": 128
+              },
+              "nrep": 8,
+              "lr": 0.25,
+              "momentum": 0.95,
+              "gamma": 0.98
+            },
+            "analytic_cost": {
+              "suffix": true,
+              "world": 1,
+              "batch": 8,
+              "draws": {
+                "writers": 1760,
+                "hidden": 1760,
+                "hubs": 416,
+                "embedding": 160,
+                "head": 16384,
+                "q": 256,
+                "v": 2560,
+                "gate": 384,
+                "k": 1536,
+                "ve": 512,
+                "scalars": 8
+              },
+              "total_draws": 25736,
+              "population_K": 4096,
+              "flops_total": 4000302575386624.0,
+              "flops_per_group": {
+                "writers": 1625613714587648.0,
+                "hidden": 1625613714587648.0,
+                "hubs": 331554832252928.0,
+                "embedding": 178700167413760,
+                "head": 70368744177664.0,
+                "q": 7376254009344.0,
+                "v": 71750834454528.0,
+                "gate": 11673268125696.0,
+                "k": 43139909812224.0,
+                "ve": 15524243177472.0,
+                "scalars": 17870016741376
+              },
+              "flops_clean_forward": 1116876046336,
+              "forward_equivalents": 3581.688933619744,
+              "forward_equivalents_per_gpu": 3581.688933619744,
+              "direct_forwards": 4096,
+              "count": "needed",
+              "flops_total_executed": 5291193550241792.0,
+              "note": "forward_equivalents = update FLOPs / one clean forward. population_K excludes head, attention-internal and scalar draws. Every direct draw pays a full head recompute, which suffix caching does not remove. FLOPs predict wall-clock only when the step is GPU-bound; DUST issues many tiny forwards through Python hooks, so confirm with profiling.launch_bound_test before reading forward_equivalents as time.",
+              "accounting_version": "local-attention-baselines-v1",
+              "flops_clean_forward_executed": 1443109011456,
+              "forward_equivalents_executed": 3666.5238095238096
+            }
+          },
+          {
+            "population": 16384,
+            "recipe": {
+              "writers": [
+                2176,
+                1792,
+                896,
+                512,
+                384,
+                256,
+                128,
+                128
+              ],
+              "hidden": [
+                2176,
+                1792,
+                896,
+                512,
+                384,
+                256,
+                128,
+                128
+              ],
+              "hubs": [
+                768,
+                640,
+                512,
+                256,
+                256,
+                256,
+                256,
+                256
+              ],
+              "embedding": 640,
+              "head": 65536,
+              "local": {
+                "q": 128,
+                "v": 1280,
+                "gate": 384,
+                "k": 768,
+                "ve": 512
+              },
+              "nrep": 16,
+              "lr": 0.25,
+              "momentum": 0.95,
+              "gamma": 0.99
+            },
+            "analytic_cost": {
+              "suffix": true,
+              "world": 1,
+              "batch": 8,
+              "draws": {
+                "writers": 6272,
+                "hidden": 6272,
+                "hubs": 3200,
+                "embedding": 640,
+                "head": 65536,
+                "q": 1024,
+                "v": 10240,
+                "gate": 1536,
+                "k": 6144,
+                "ve": 2048,
+                "scalars": 8
+              },
+              "total_draws": 102920,
+              "population_K": 16384,
+              "flops_total": 1.5656691882262528e+16,
+              "flops_per_group": {
+                "writers": 5760165324259328.0,
+                "hidden": 5760165324259328.0,
+                "hubs": 2525974419734528.0,
+                "embedding": 714800669655040,
+                "head": 281474976710656.0,
+                "q": 28834447491072.0,
+                "v": 286332769271808.0,
+                "gate": 46332043591680.0,
+                "k": 171889070702592.0,
+                "ve": 61735943798784.0,
+                "scalars": 17870016741376
+              },
+              "flops_clean_forward": 1116876046336,
+              "forward_equivalents": 14018.289615598384,
+              "forward_equivalents_per_gpu": 14018.289615598384,
+              "direct_forwards": 16384,
+              "count": "needed",
+              "flops_total_executed": 2.0710744618172416e+16,
+              "note": "forward_equivalents = update FLOPs / one clean forward. population_K excludes head, attention-internal and scalar draws. Every direct draw pays a full head recompute, which suffix caching does not remove. FLOPs predict wall-clock only when the step is GPU-bound; DUST issues many tiny forwards through Python hooks, so confirm with profiling.launch_bound_test before reading forward_equivalents as time.",
+              "accounting_version": "local-attention-baselines-v1",
+              "flops_clean_forward_executed": 1443109011456,
+              "forward_equivalents_executed": 14351.47619047619
+            }
+          }
+        ],
+        "reproduction_argv": [
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/quality-10m-source-a6993a7/.venv/baseline-cu128/bin/python",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/quality-10m-a6993a7-20261130/source/scripts/gpu_diagnostics.py",
+          "quality",
+          "--output",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/quality-10m-a6993a7-20261130/diagnostics",
+          "--seed",
+          "43",
+          "--checkpoint",
+          "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/controls-10m-43ad4c7-20261130/seed-43/backprop/best.pt",
+          "--populations",
+          "256",
+          "1024",
+          "4096",
+          "16384",
+          "--seeds",
+          "0",
+          "1",
+          "2",
+          "--reference-chunk",
+          "1",
+          "--warmup",
+          "1",
+          "--recipe-tokens",
+          "10M",
+          "--data-dir",
+          "/tmp/dust-diagnostics-14177318-NeiXLF"
+        ],
+        "cwd": "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/quality-10m-a6993a7-20261130/source",
+        "source": {
+          "commit": "a6993a7ed943b7de8af4fb3609def49dccccb03c",
+          "files": {
+            "dust.py": "e0abb897f1b6152d03935518d41ff0dafbd0e154f7d513a76ced91dd30517e2c",
+            "model.py": "96c83b63457035db87dd9bedba7935c0a15a0a0ed987a899e09d4a566ec35212",
+            "requirements.txt": "1dbe24f35ad8d47aeeff3b482d0fe2d5115cd1c879a153caf53caffb14830f98",
+            "scripts/diagnostics_gpu.sbatch": "0ed16aa5f643a5f6fc92bb420e0063b3c46dff0d9e7f488607af383bc948825d",
+            "scripts/ab_experiment.py": "96506c3f8c634ce1710e0ba4cb9896acc915e5cb5b3a50ca37659e6d96d66929",
+            "scripts/ab_results.py": "5d6cc61276fc1b403a9b7b85e5b9a22e3a2c8848baf5db7500ecfab81e7519ee",
+            "scripts/campaign_matrix.py": "c918b161b1716bc9c3a33ab932502a48fa7e7f1aac59987f1152db5353beae22",
+            "scripts/check_baseline_results.py": "db5e58edeaa3e7ead1d9556640d540081100f0ba5f0f2001e8779a4ebb665dca",
+            "scripts/gpu_diagnostics.py": "c2d42d04e718f1d5281293e1835e2491575924423c8326e18a947c281fe74d3e",
+            "scripts/launch_ab.py": "eb224c257f80dc035bb978a6e9099b1609f8525ff368b43a777d361625af2b51",
+            "scripts/launch_diagnostics.py": "db05e5554bc6a573c7d45899ab74492ed9bf74c5c63e58f8384fb2e53c98b187",
+            "scripts/summarize_trace.py": "8cdb782d4ca0fedd29ca7c5888035eb7f60d5c18e6de2d4bda57b878496829d7",
+            "scripts/verify_data.py": "802d428d88cb763ecc99c34f67590b90ff85b4887b1fdac2d73bd28582e4b246",
+            "new_implementation/accounting.py": "66b5acbb26719f70f9eb02bb19c228bf985e7b74d05a6099768db4f9f47acdbc",
+            "new_implementation/allocation.py": "02975b866bff7e1c2c20641d0d771be3aee2df89227ead5a213273bd76bef21a",
+            "new_implementation/calibration.py": "5709da587d820cd78ded318e69093bd58467d00917361da4047f0aa0e237facd",
+            "new_implementation/checkpoint.py": "cec09e6a231f5466b70cf2c47afa0ea625e4c413678ea4525ebdabddbd4ad463",
+            "new_implementation/gradient_check.py": "120d6987968d7c171aa9b78e50e2c9210b7a2d5d1c757b69fbfb67add53bc24e",
+            "new_implementation/groups.py": "7ae9ca2f732edaef49f35b1ef552bb96ec1812a6d5be47c9c084ab7dd210487d",
+            "new_implementation/multiplexing.py": "d60a593ce79c534f5cf68078a37e800fe25123e01c2a2f61bcaf835d41fb17ee",
+            "new_implementation/profiling.py": "161ae399c2d4b3ea64cabc41d550dbd555afacbb6741309b093ab4a29dc86beb",
+            "new_implementation/quality_metrics.py": "070dd96c1d61056d46212de3344f1613c330c78f82650fef34843384cd32721d",
+            "new_implementation/roofline.py": "da8ddb8915fee91cb43d9704cf79082af5f770011a543b49b869b7e75172c8c5",
+            "new_implementation/run_metrics.py": "b31dcd6cea4206cf234f978d658b00d4376058e494185c9009e56da4789e25bd",
+            "new_implementation/toy.py": "52172035502fb7550341def02c0bd88e2c4658f4505af5a89f578f02ec9c0125",
+            "new_implementation/trace_summary.py": "4b344cf99ae2711d60c3db736d3f83ef6ebdde314ef094fa756f08cf50144911",
+            "new_implementation/tracking.py": "be370755cb3f5bc60df294b370685c63d1ad8b9666bdf9c179177603b8e9875d"
+          },
+          "launch_sha256": "334d91329e4a232741e4fc25890f6a7c33b2654aa3395ef523ee4f36afb48d26"
+        },
+        "runtime": {
+          "device": "cuda:0",
+          "python": "3.11.5",
+          "torch": "2.10.0+cu128",
+          "system": "Linux",
+          "architecture": "x86_64",
+          "torch_threads": 11,
+          "gpu": "NVIDIA L40S",
+          "gpu_memory_bytes": 47803596800,
+          "compute_capability": [
+            8,
+            9
+          ],
+          "cuda": "12.8",
+          "cuda_visible_devices": "0",
+          "float32_matmul_precision": "high",
+          "deterministic_algorithms": false,
+          "cuda_matmul_allow_tf32": true,
+          "cudnn": {
+            "enabled": true,
+            "deterministic": false,
+            "benchmark": false,
+            "allow_tf32": true
+          }
+        },
+        "data": {
+          "manifest_sha256": "72ef758235245db94b56c3958dca85d1f3b81cdc623b3ed17c82199bdda2d215",
+          "tokenizer_sha256": "a15168ae52f4a1b1c80b270a5e18a2ce3e038b5e3772a1ad3982044602da0ae7",
+          "files": {
+            "train_1M.pt": "f9996e06a0a617c5acf25e3454ccfbbe550db89f1ab0d587fe7d48b7d38efd7d"
+          },
+          "source": "train_1M.pt",
+          "first_row": 0,
+          "row_count": 8,
+          "tensor_sha256": "1e204526b83e3fa1e27e5f0aa50f35129fff84b34bbfb7d2e4993acb6a3e8951",
+          "shape": [
+            8,
+            2049
+          ],
+          "dtype": "torch.int64"
+        },
+        "model_state": {
+          "sha256": "71daec133d9fd87ee8ee5700dbae1ba56fbc5201fe59198b5c2950fe372a935f",
+          "initialization": "checkpoint",
+          "model_seed": 43,
+          "checkpoint": {
+            "path": "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/controls-10m-43ad4c7-20261130/seed-43/backprop/best.pt",
+            "sha256": "feef79e687079a00a8c78694523bc0ef8c0b136b3fe49c332fc8f449f12a5f63"
+          },
+          "scope": "Model state dict in sorted key order with dtype and shape."
+        }
+      },
+      "paper": {
+        "url": "https://qlabs.sh/research/dust/#fig-5",
+        "svg_sha256": "784373aed0fc409d780390ed11e846cd24266bf039ea38f9e2b2f7ff95db5ab3",
+        "csv_sha256": "26576436572fdeda5e76ecf62c2ad38632176e269c07d85ef5db2c34e447e79f",
+        "coordinate_precision": 0.0005307855626326964
+      }
+    }
+  },
+  "code_sha256": {
+    "scripts/plot_final_experiments.py": "cc24a1d1629202b0654d3c28617309a7c65bf734808dcc5c99319bf1e486d069",
+    "scripts/plot_experiments.py": "acd7e7381682a787c43b39cd9e2742e9529d7bfbf8d389c71ecad7fb81d55e4d",
+    "requirements-plots.txt": "12a0a7bc6e1b1254c2f593a250e6ccff4dbd3cf0b27d6819696a9db86f4e530d"
+  },
+  "rendering": {
+    "python": "3.13.5",
+    "matplotlib": "3.10.8",
+    "numpy": "2.5.5",
+    "source_date_epoch": "0"
+  },
+  "outputs": {
+    "allocation-history.pdf": "dab8d1f6673d2c90128271c74f07ae249e804c28f759f0546f25b8fa4191dfa0",
+    "allocation-history.png": "d4a682d0db5753961d65c882adb893a3d910dac2c361a2ec73f0ed1c2bad5726",
+    "gradient-quality-10m.pdf": "9b7b58046210605d2751884e1a4e3e1ec679b8e1facdb3c5cf003818580e9761",
+    "gradient-quality-10m.png": "ec5909d14c9e1d3df229f68156a1d1da2b15a1a616c96dbec6d5ebe401043f04",
+    "observed-budgets.pdf": "71fe9bae2819acf5b98cb05edc675ddaaee5d6762bed5fd1c5a91e8fcdf5ecc0",
+    "observed-budgets.png": "a1424b678e266392891dfbe60794b9be3ef7274a5671215d2228ad311db60715",
+    "plot-data.json": "b9e96b07856d3fe345ac8dfdbd664e6dcaf287c69f6ff0bd4e45708f72e3c677",
+    "training-comparisons.pdf": "9bb1d71d4d049e3ff6def221304cb6c4101b0029eaba2bf06a9ea0eb10a584c8",
+    "training-comparisons.png": "90eb3f0d4a338e7a43df2604d25455abf88a6f33a5ce1526c0682f18abf8f919"
+  },
+  "conventions": {
+    "training_time": "Training time and GPU-hours exclude validation, probes and checkpoint writes.",
+    "loss": "Cross-entropy in nats.",
+    "work": "Analytic matmul FLOPs. Needed counts unmasked attention. Dense-executed counts dense masked work.",
+    "paired": "Method minus control within training seed. Black bars show mean and sample SD.",
+    "cohorts": "Campaign recipes, seeds, and update horizons differ. Interpret contrasts within each row.",
+    "bounded_d": "D vs B changes both coding and allocation constraints. Any longer D run uses validation and cost.",
+    "caps": "Cap is control final dense-executed FLOPs per seed. Select the first saved minimum within cap.",
+    "target": "Target is the control\u2019s selected validation loss per seed. Unmet runs have null costs.",
+    "wall_time": "Validation completion timestamps are unavailable.",
+    "quality": "Equal-weight matrix cosines by layer type. Local seed spread describes one checkpoint and batch.",
+    "paper": "Published SVG ordinates are fitted values. The coordinate resolution describes digitization."
+  }
+}

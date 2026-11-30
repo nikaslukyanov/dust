@@ -1,3 +1,5 @@
+<a id="dust-project--analysis-of-results-so-far"></a>
+
 # DUST project — analysis of results
 
 Findings from runs. Raw evidence is in `results/`. Early entries retain the conclusions and
@@ -243,7 +245,7 @@ These results leave the historical training SDPA backend unknown.
 
 ### Selected B on reserved seeds
 
-The 61-update campaign held physical draws fixed at 90,768 total per run. Adaptive variance increased
+The 61-update campaign held total recipe draws fixed at 90,768 total per run. Adaptive variance increased
 modeled executed FLOPs by 0.666% on each seed and increased training time by 0.99% ± 0.08 percentage
 points across seeds. Best validation loss rose by 0.01849 ± 0.01319. Within the fixed run's final
 modeled executed-FLOP budget, fixed selected step 61, and adaptive selected step 60 on all seeds.

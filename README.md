@@ -636,8 +636,9 @@ python scripts/plot_final_experiments.py --output runs/final-experiment-plots
 
 The command verifies the [final training archives](results/final-training-verification/)
 and the [10M quality archive](results/quality-10m-verification/) before creating
-four figures in PDF and PNG. Use `--training-directory` and `--quality-directory`
-to point to copies of the archives. `plot-data.json` holds the per-seed observations,
+four figures in PDF and PNG. The [report figure archive](results/report-figures/README.md)
+contains the exports and their checksums. Use `--training-directory` and
+`--quality-directory` to point to copies of the archives. `plot-data.json` holds the per-seed observations,
 paired summaries, applied recipes, and published fit values. `manifest.json` records
 the archive identities, rendering environment, and file hashes.
 

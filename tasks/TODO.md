@@ -43,7 +43,8 @@ Done on branch `run-pipeline-fixes` (2026-11-18):
 
 - [x] **(GPU) Track D evaluation.** The frozen-estimator and 16-update training campaigns
       passed verification. [Frozen results](../results/adaptive-multiplex-pilot-verification/README.md) ·
-      [Training results](../results/final-training-verification/README.md)
+      [Training results](../results/final-training-verification/README.md) ·
+      [Final figures](../results/report-figures/README.md)
 
 ### 2. Out of scope (decided 2026-11-18)
 
@@ -715,8 +716,10 @@ these are the refinements the lectures call for, grouped by file.
       three paired 610-update runs. Audit job `14177336` verified the full campaign. Backprop
       improved best validation loss, selected test loss, and update time on all three seeds.
       [Full campaign archive](../results/final-training-verification/README.md)
-- [ ] **Remaining plots:** the best model at a fixed budget after the comparison runs,
-      the 10M quality ladder, and report figures.
+- [x] **Final figures.** The verified archives reproduce the training comparisons, best saved
+      validation under each fixed work cap, first observed target crossings, applied allocations,
+      and the 10M quality comparison. The PNG and PDF exports, plotted values, and checksums
+      are in the [report figure archive](../results/report-figures/README.md).
 
 ## Literature — done (3 subagents)
 

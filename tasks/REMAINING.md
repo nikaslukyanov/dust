@@ -6,7 +6,8 @@ backprop as the 10M controls. The user approved deferring hardware-counter attri
 exact paper agreement within noise, and hosted CI.
 [Final training archive](../results/final-training-verification/README.md) ·
 [10M gradient quality](../results/quality-10m-verification/README.md) ·
-[Team 27 report](REPORT.md)
+[Team 27 report](REPORT.md) ·
+[Report figures](../results/report-figures/README.md)
 
 ## Scope decisions
 
@@ -46,8 +47,18 @@ The archives retain source commits, launch commands, Slurm logs, and verifier in
 | Detailed D cost model | Accepted at `0b3a1da`. The ledger covers whole-code halves, partial-chunk contractions, half reassembly, and split statistics. The tests checked native CPU operation counts and verified the fixed, split, and coded ledgers. Historical campaign costs retain their source conventions. [Detailed ledger](../new_implementation/README.md#model-estimate-costs). |
 | Distributed validation | The Gloo proof verified 24 two-rank launches. Native job `14175534` verified 24 launches and 48 child exits with NCCL on two L40S GPUs. Both adaptive policies recovered exactly with and without coding on the tested custom recipe. [Gloo](../results/distributed-validation-verification/README.md) · [NCCL](../results/distributed-validation-verification/gpu/README.md). |
 | Larger-token matrix | The eight-update smoke job `14176990` and CPU audit `14177041` preceded the three 610-update seed jobs `14177063`, `14177064`, and `14177065`. Full audit `14177336` inspected all three DUST states and six sets of best weights. Both controls processed 9,994,240 tokens per seed. [Full controls](../results/final-training-verification/README.md) · [Original audit command](../results/final-controls-verification/README.md). |
-| Scientific plots | The stock A/B and frozen-quality plots and the B/C pilot plots rebuild from verified archives. [Figure commands](../README.md#rebuild-the-archived-experiment-figures). Final figures are under review. |
+| Scientific plots | The stock A/B and frozen-quality plots and the B/C pilot plots rebuild from verified archives. [Figure commands](../README.md#rebuild-the-archived-experiment-figures). The independently reviewed final plots cover training, observed compute caps and targets, applied allocations, and the 10M quality comparison. [Final figure archive](../results/report-figures/README.md). |
 | Report and provenance | The report records shared team responsibility, measurement protocols, paired seed results, interpretation, and reproduction commands. [Report](REPORT.md). |
+
+The final feature branches record the source and evidence before integration.
+
+| Branch | Verified revision and contents |
+|---|---|
+| `patrick-final-training-results` | `b0161ed` archives selected B, bounded D, and full 10M controls. |
+| `patrick-ten-million-quality-results` | `01e6436` archives the 10M ladder and Figure 5 comparison. |
+| `patrick-adaptive-multiplex-roofline` | `0b3a1da` adds the detailed coded split cost model. |
+| `patrick-final-experiment-plots` | `a5eb2b5` verifies and renders the four final figures. |
+| `patrick-final-project-report` | Contains the report, checklist, and generated figure bundle. |
 
 ## External dependencies
 
@@ -111,3 +122,8 @@ at `1a43a42` adds the existing pinned plot requirements to CI and the README com
 plot modules failed in a fresh environment with the old install command and passed all 27 tests
 with the new command. The integration environment then passed all 35 plot and offline tracking
 tests, including the previously skipped checks; `pip check` passed. Hosted CI remains deferred.
+
+The local CPU regression run on Track D roofline revision `0b3a1da` passed 751 tests
+with one warning. The integration passed all 34 focused roofline tests. The final plotting
+integration passed 11 focused checks, and the independent plot review passed 28 checks
+on `a5eb2b5`. The latter also reproduced the figures from the accepted native archives.
