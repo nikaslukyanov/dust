@@ -77,8 +77,9 @@ covers the first two items below in one go.
 - [ ] **Quality vs population** (`gradient_check.py`) against the paper. *For:* final gate for A.
       The initialized and 1M-backprop-checkpoint L40S ladders completed at four shipped populations
       through 16,384 with three perturbation seeds. [Evidence](../results/gradient-quality-verification/README.md).
-      The paper uses other checkpoints and a broader range; its exact comparison and the 10M
-      checkpoint follow-up remain pending.
+      The 10M checkpoint follow-up and descriptive comparison at the four shared populations remain
+      pending. The user approved leaving exact agreement within noise as an external dependency;
+      the paper does not publish the required checkpoint, batch, or replicate uncertainty.
 - [x] **(GPU) Track 2 (B):** fixed, adaptive, and matched measurement cases completed at equal
       draw budgets for seeds 42, 43, and 44. [Results and audit](../results/ab-three-seed/README.md).
       The smaller-budget and interval pilot is also [audited](../results/b-pilot/README.md).
@@ -128,7 +129,8 @@ sweeps used one repetition per seed. Their logs do not identify the SDPA kernel.
       bias / variance vs backprop (`gradient_check.py`), per-step `metrics.jsonl` + `compare_runs.py`,
       W&B (`tracking.py`). Include the offline Kineto reducer and detailed B/C roofline ledgers.
       Five frozen-estimate L40S cases have audited Kineto and roofline comparisons. Production
-      NVTX and Nsight Systems timelines remain pending. [Calibration record](../results/gpu-calibration/README.md)
+      NVTX and Nsight Systems captures are also verified. [Calibration record](../results/gpu-calibration/README.md) ·
+      [Native timelines](../results/nsys-verification/README.md)
 - [x] **Project links** — [GitHub](https://github.com/nikaslukyanov/dust) is public.
       Online W&B publication is excluded by the user's 2026-11-28 decision; link saved metrics and plots.
 
@@ -342,10 +344,12 @@ deliberately broken version of the code must fail it. Run: `python -m pytest new
       local / scalars), so one training run shows where the suffix saving lands without a profiler rerun.
 - [x] **`gpu_preflight.py`** — the (GPU) checks below as one script that runs in minutes and writes
       `preflight.json`; **`compare_runs.py`** — the side-by-side table of finished runs.
-- [~] **(GPU)** check the CUDA paths the CPU tests cannot. Done on one L40S: CUDA-event timing and
-      peak memory in the records, generator restore on resume. **Open:** multi-GPU (per-rank
-      `state.pt`, rank-0 metrics); probe memory at batch 8 (the probe ran without running out of
-      48 GB, but its peak is not recorded — the logged peak covers the training step only).
+- [x] **CUDA paths and probe memory.** The baseline records separate CUDA-event timing, training
+      peaks, and probe peaks at batch 8. Each of the six DUST runs has seven `probe.peak_memory_gib`
+      values, ranging from 6.64877 to 6.64975 GiB. Native two-L40S NCCL verification covers adaptive
+      recovery, rank payload hash mismatches, and rank-specific checkpoint/RNG state.
+      [Baseline records](../results/baseline-three-seed/README.md) ·
+      [NCCL verification](../results/distributed-validation-verification/gpu/README.md)
 - Note: `flops` = needed, `flops_executed` = executed (since 2026-11-18; older runs: one hybrid count).
 
 ## Validation — todo (needs GPU time)
@@ -353,11 +357,13 @@ deliberately broken version of the code must fail it. Run: `python -m pytest new
 - [x] **(GPU)** The split estimate/apply path matched the original fused update for two full-replay
       updates on L40S under the recorded seed and runtime contract.
       [Exact state and RNG verification](../results/upstream-equivalence-verification/README.md).
-- [ ] **(GPU)** Confirm our "quality improves with more draws" curve matches the paper's within noise.
-      This is the cheapest convincing proof the estimator is faithful — the gate for baseline A.
+- [ ] **(GPU) Descriptive paper comparison.** Audit the 10M quality ladder and compare the five
+      matching layer-type series at four shared populations with the published fitted curves.
+      Exact agreement within noise remains an external dependency approved by the user on
+      2026-11-30; do not infer it from a similar trend.
 - [x] **(GPU)** Batch-scaling probe: 2× batch produced 2.19× step time
       (`results/baseline-test/preflight/preflight.json`). This records scaling behavior;
-      it does not identify the limiting hardware resource. The timeline investigation remains open.
+      it does not identify the limiting hardware resource. The later timeline investigation is [verified](../results/nsys-verification/README.md).
 
 ## Track 1 — only re-run the part of the network a perturbation affects (baseline A) — done, three-seed GPU comparison passed
 
