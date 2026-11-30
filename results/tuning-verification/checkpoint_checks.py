@@ -1,5 +1,6 @@
 from hashlib import sha256
 import json
+from math import nextafter
 import os
 from pathlib import Path
 import shutil
@@ -44,6 +45,7 @@ def case(campaign, tmp_path):
 def audit_case(case, *, native=False):
     import audit
 
+    assert Path(audit.__file__).resolve() == Path(__file__).resolve().with_name('audit.py')
     ab, folder, metadata, rows = case
     model = audit.reference_model(ab, metadata['settings'], metadata['seed'], native=native)
     return audit.audit_case(ab, folder, metadata, rows, model, native=native)
@@ -62,6 +64,14 @@ def rewrite_state(ab, folder, state, *, reseal=True):
     torch.save(state, folder / 'state.pt')
     if reseal:
         ab.write_json(folder / 'complete.json', ab.result_hashes(folder))
+
+
+def rewrite_timing_case(ab, folder, state, result, records):
+    state['extra']['history'][1:] = result['history'][1:] = records[1:]
+    (folder / 'metrics.jsonl').write_text(''.join(json.dumps(row) + '\n' for row in records))
+    rewrite_state(ab, folder, state, reseal=False)
+    ab.write_json(folder / 'result.json', result)
+    ab.write_json(folder / 'complete.json', ab.result_hashes(folder))
 
 
 def test_full_case(case):
@@ -152,11 +162,67 @@ def test_resealed_timing_corruption(case, problem):
     assert inventory(folder) == before
 
 
+@pytest.mark.parametrize(('problem', 'message'), [
+    ('extra-log-field', 'invalid checkpoint log totals'),
+    ('extra-total', 'invalid checkpoint log totals'),
+    ('saved-total-differs-from-row', 'invalid checkpoint log totals'),
+    ('saved-scopes-exceed-elapsed', 'invalid checkpoint log timing totals'),
+    ('short-row-elapsed', 'checkpoint history timing does not cover its host samples'),
+    ('wrong-gpu-hours', 'checkpoint history timing disagrees with its host samples'),
+    ('cpu-peak', 'checkpoint history has inconsistent GPU samples'),
+    ('negative-phase', 'invalid checkpoint history phase_seconds'),
+])
+def test_resealed_checkpoint_timing_corruption(case, problem, message):
+    from ab_results import read_records
+
+    ab, folder, _, _ = case
+    state = load(folder / 'state.pt')
+    result = ab.read_json(folder / 'result.json')
+    records = read_records(folder)
+    log = state['extra']['log']
+    timing = result['timing']
+    row = records[2]
+    if problem == 'extra-log-field':
+        log['ignored_counter'] = 1
+    elif problem == 'extra-total':
+        log['totals']['unknown_seconds'] = timing['totals']['unknown_seconds'] = 1.0
+    elif problem == 'saved-total-differs-from-row':
+        train_seconds = log['totals']['train_seconds']
+        assert train_seconds == records[-1]['train_seconds']
+        log['totals']['train_seconds'] = timing['totals']['train_seconds'] = nextafter(train_seconds, 0.0)
+    elif problem == 'saved-scopes-exceed-elapsed':
+        log['totals']['eval_seconds'] = timing['totals']['eval_seconds'] = nextafter(log['elapsed'], 0.0)
+        scopes = ('train_seconds', 'eval_seconds', 'probe_seconds', 'checkpoint_seconds')
+        saved = sum(log['totals'][key] for key in scopes)
+        assert saved > log['elapsed'] + 1e-7
+        timing['elapsed_seconds'] += saved
+    elif problem == 'short-row-elapsed':
+        previous = records[1]['elapsed_seconds']
+        row['elapsed_seconds'] = max(previous, row['train_seconds'])
+        assert row['elapsed_seconds'] - previous < row['step_host_ms'] / 1000 - 1e-7
+    elif problem == 'wrong-gpu-hours':
+        row['gpu_hours'] = 0.0
+    elif problem == 'cpu-peak':
+        row['peak_memory_gib'] = 1.0
+    else:
+        row['phase_seconds']['direct'] = -1.0
+    rewrite_timing_case(ab, folder, state, result, records)
+    before = inventory(folder)
+    with pytest.raises(ValueError, match=message):
+        audit_case(case)
+    assert inventory(folder) == before
+
+
 def cuda_fixture(seed, offset=328):
     return torch.tensor(list(seed.to_bytes(8, 'little') + offset.to_bytes(8, 'little')), dtype=torch.uint8)
 
 
-def test_native_storage(case):
+@pytest.fixture
+def native_storage_case(case):
+    from ab_results import read_records
+    from accounting import RunMeters
+    from checkpoint import validation_checkpoint_identity
+
     ab, folder, metadata, _ = case
     state = load(folder / 'state.pt')
     best = load(folder / 'best.pt')
@@ -174,7 +240,25 @@ def test_native_storage(case):
     state['generator'] = cuda_fixture(seed + 3, 713856)
     state['cuda_rng'] = [cuda_fixture(seed)]
     torch.save(best, folder / 'best.pt')
-    rewrite_state(ab, folder, state)
+
+    metadata['settings']['mode'] = 'l40s'
+    ab.write_json(folder / 'config.json', metadata)
+    state['extra']['fingerprint'].update(validation_checkpoint_identity(metadata))
+    result = ab.read_json(folder / 'result.json')
+    records = read_records(folder)
+    for row in records[1:]:
+        row.update(step_gpu_ms=row['step_host_ms'] * 2, peak_memory_gib=1.0)
+    meters = state['extra']['log']['meters']
+    meters.update(step_gpu_ms=[row['step_gpu_ms'] for row in records[1:]], peak_memory_bytes=1024**3)
+    result['timing'].update(RunMeters(**meters).summary(world=metadata['settings']['world']))
+    rewrite_timing_case(ab, folder, state, result, records)
+    return case, state, result, records
+
+
+def test_native_storage(native_storage_case):
+    case, state, _, _ = native_storage_case
+    ab, folder, metadata, _ = case
+    seed = metadata['seed']
     before = inventory(folder)
     _, receipt = audit_case(case, native=True)
     assert receipt['rng']['perturbation_cuda']['offset'] == 713856
@@ -196,6 +280,24 @@ def test_native_storage(case):
     rewrite_state(ab, folder, state)
     with pytest.raises(ValueError, match='invalid checkpoint model tensors'):
         audit_case(case, native=True)
+
+
+@pytest.mark.parametrize(('problem', 'message'), [
+    ('missing-peak', 'checkpoint history has inconsistent GPU samples'),
+    ('decreasing-peak', 'checkpoint history peak memory decreases'),
+])
+def test_resealed_native_peak_history(native_storage_case, problem, message):
+    case, state, result, records = native_storage_case
+    ab, folder, _, _ = case
+    if problem == 'missing-peak':
+        records[2].pop('peak_memory_gib')
+    else:
+        records[2]['peak_memory_gib'] *= 2
+    rewrite_timing_case(ab, folder, state, result, records)
+    before = inventory(folder)
+    with pytest.raises(ValueError, match=message):
+        audit_case(case, native=True)
+    assert inventory(folder) == before
 
 
 def test_summary_and_selection(campaign):
