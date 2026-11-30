@@ -170,7 +170,7 @@ def test_mfu_and_amdahl():
 
 
 def measure_estimate(settings, *, split=False, multiplex=None, world=1, suffix=True):
-    """Count native matmuls and selected actual estimator calls in the phases chargeable to B/C."""
+    """Count native matmuls and selected tensor operations for B, C, and D."""
     model = make_model(TINY, torch.device('cpu'), seed=42)
     estimator = DUST(model, settings, world=world, suffix=suffix, multiplex=multiplex)
     estimator.measure_split = split
@@ -202,12 +202,17 @@ def measure_estimate(settings, *, split=False, multiplex=None, world=1, suffix=T
             if phase in ('direct', 'embedding', 'hubs') and name in ('aten::stack', 'aten::mean', 'aten::index_add_'):
                 shape = tuple(args[0][0].shape if name == 'aten::stack' else args[0].shape)
                 counts[phase, name, shape] += 1
+            if phase == 'direct' and name in ('aten::zeros_like', 'aten::add_', 'aten::div', 'aten::sum'):
+                counts[phase, name, tuple(args[0].shape)] += 1
+            if phase == 'direct' and name == 'aten::bmm':
+                counts[phase, name, tuple(args[0].shape), tuple(args[1].shape)] += 1
             return func(*args, **(kwargs or {}))
 
     estimator.phase = mark_phase
     count_calls('losses', lambda x, y, resume=None, streams=None: (x.shape[0], resume[0] if resume else -1))
     count_calls('noise', lambda *shape, **kwargs: (shape,))
     count_calls('reassemble', lambda site, error: ())
+    count_calls('_record_split', lambda halves, paired_rows: (paired_rows,))
     try:
         with TensorCalls(), FlopCounterMode(display=False) as counter:
             estimate = estimator.estimate(tokens[:, :-1].contiguous(), tokens[:, 1:].contiguous())
@@ -341,12 +346,89 @@ def test_world_two_and_full_replay_native_matmuls(world, suffix, separate, split
             assert {key[3] for key in calls if key[:2] == ('direct', 'losses')} == {-1}
 
 
+@pytest.mark.parametrize('kind', ['hadamard', 'rademacher'])
+@pytest.mark.parametrize(('nrep', 'passes', 'world', 'suffix', 'paired_rows', 'additions', 'partial_slices'), [
+    (1, (8, 4, 4, 4), 1, True, {8: 1}, 8, 0),
+    (2, (8, 8, 4, 4), 2, True, {8: 2}, 8, 0),
+    (4, (4, 4, 4, 4), 1, True, {}, 0, 0),
+    (4, (12, 8, 4, 4), 1, False, {8: 2}, 4, 0),
+    (8, (8, 24, 16, 8), 1, True, {8: 2, 16: 1, 24: 1}, 10, 6),
+    (12, (12, 12, 12, 12), 1, True, {8: 4}, 8, 8),
+], ids=['singleton', 'world-two', 'no-pairs', 'full-replay-odd', 'crossing', 'crossing-with-odd-tail'])
+def test_coded_split_matches_native(kind, nrep, passes, world, suffix, paired_rows, additions, partial_slices):
+    chunk = nrep * world
+    settings = replace(toy_recipe(), writers=[k * world for k in passes], hidden=[k * world for k in passes],
+                       nrep=nrep, hubs=[2 * chunk] * 4, embedding=2 * chunk, head=16 * chunk)
+    settings = replace(settings, local=dict.fromkeys(settings.local, chunk))
+    native_args = dict(multiplex=kind, world=world, suffix=suffix)
+    model_args = dict(batch=2, scope='estimate', **native_args)
+    baseline, base_flops, base_calls = measure_estimate(settings, **native_args)
+    estimate, flops, calls = measure_estimate(settings, split=True, **native_args)
+    ops = rl.update_ops(settings, TINY, split=True, **model_args)
+    base_ops = rl.update_ops(settings, TINY, **model_args)
+    assert estimate[1:] == baseline[1:]
+    for name, gradient in estimate[0].items():
+        torch.testing.assert_close(gradient, baseline[0][name], atol=0, rtol=0)
+    for method in ('losses', 'noise'):
+        assert {k: v for k, v in calls.items() if k[1] == method} == {
+            k: v for k, v in base_calls.items() if k[1] == method}
+    assert count_phase(calls, 'direct', 'losses') == sum(passes) // nrep
+    assert {key[3] for key in calls if key[:2] == ('direct', 'losses')} == ({0, 1, 2, 3} if suffix else {-1})
+    assert {k[2]: v for k, v in calls.items() if k[:2] == ('direct', '_record_split')} == paired_rows
+
+    direct = ops['direct'].ops
+    assert {k: op for k, op in direct.items() if not k.startswith('split ')} == base_ops['direct'].ops
+    assert matmul_flops(ops) - matmul_flops(base_ops) == flops - base_flops
+    if nrep == 1:
+        # The ledger's singleton contractions execute as tensor multiplies on this CPU.
+        singleton_ops = {'reward-weighted noise', 'head reward-weighted noise', 'local score-weighted noise'}
+        singleton_flops = sum(op.flops for ledger in ops.values() for op in ledger.ops.values()
+                              if op.name in singleton_ops)
+        assert matmul_flops(ops) == flops + singleton_flops
+    else:
+        assert matmul_flops(ops) == flops
+
+    tokens, width = 128, 64
+    site_elements = tokens * (width + width + 4 * width)
+    paired_layers = sum(paired_rows.values())
+    assert calls['direct', 'reassemble'] - base_calls['direct', 'reassemble'] == 6 * paired_layers
+    extra = calls - base_calls
+    assert count_phase(extra, 'direct', 'aten::zeros_like') == 6 * paired_layers
+    assert count_phase(extra, 'direct', 'aten::add_') == 3 * additions
+    assert count_phase(extra, 'direct', 'aten::sum') == 12 * paired_layers
+    assert count_phase(extra, 'direct', 'aten::stack') == 3 * paired_layers
+    assert count_phase(extra, 'direct', 'aten::div') == 3 * partial_slices
+    if not paired_layers:
+        assert direct == base_ops['direct'].ops
+        return
+
+    assert direct['split half init'].nbytes == 2 * paired_layers * site_elements * 4
+    assert direct['split half accumulation'].nbytes == additions * site_elements * 12
+    assert direct['split half accumulation'].kernels == 3 * additions
+    assert direct['split weight-gradient matmul'].kernels == 6 * paired_layers
+    assert direct['split weight-gradient matmul'].flops == 4 * tokens * 9 * width**2 * paired_layers
+    assert direct['split statistics'].kernels == 30 * paired_layers
+    assert direct['split statistics'].nbytes == 4 * (16 * 9 * width**2 + 12 * 3) * paired_layers
+    if partial_slices:
+        assert extra['direct', 'aten::bmm', (tokens, 1, 4), (tokens, 4, width)] == 2 * partial_slices
+        assert extra['direct', 'aten::bmm', (tokens, 1, 4), (tokens, 4, 4 * width)] == partial_slices
+        contraction = direct['split reward-weighted noise']
+        assert (contraction.flops, contraction.nbytes, contraction.kernels) == (
+            8 * site_elements * partial_slices,
+            (5 * site_elements + 12 * tokens) * 2 * partial_slices,
+            3 * partial_slices,
+        )
+        cast_and_divide = direct['split contribution']
+        assert cast_and_divide.nbytes == 14 * site_elements * partial_slices
+        assert cast_and_divide.kernels == 6 * partial_slices
+    else:
+        assert 'split reward-weighted noise' not in direct and 'split contribution' not in direct
+
+
 def test_rejects_invalid_world_and_coding_recipes():
     settings = toy_recipe(scale=2)
     with pytest.raises(ValueError, match='GPU count'):
         rl.update_ops(settings, TINY, world=2, split=True)
-    with pytest.raises(ValueError, match='split'):
-        rl.update_ops(settings, TINY, split=True, multiplex='hadamard')
     with pytest.raises(ValueError, match='equal'):
         rl.update_ops(tiny_recipe(), TINY, multiplex='hadamard')
     with pytest.raises(ValueError, match='code sequences'):
