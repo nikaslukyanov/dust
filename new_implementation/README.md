@@ -124,7 +124,7 @@ Two consequences drive everything in this folder:
 
 ## Model estimate costs
 
-Run this example from the repository root with PyTorch installed. All four reports use the
+Run this example from the repository root with PyTorch installed. All six reports use the
 same toy recipe and batch size.
 
 ```bash
@@ -138,15 +138,18 @@ fixed = roofline(recipe, TOY_CONFIG, **settings)
 split = roofline(recipe, TOY_CONFIG, split=True, **settings)
 hadamard = roofline(recipe, TOY_CONFIG, multiplex='hadamard', **settings)
 rademacher = roofline(recipe, TOY_CONFIG, multiplex='rademacher', **settings)
-for report in (fixed, split, hadamard, rademacher):
+split_hadamard = roofline(recipe, TOY_CONFIG, split=True, multiplex='hadamard', **settings)
+split_rademacher = roofline(recipe, TOY_CONFIG, split=True, multiplex='rademacher', **settings)
+for report in (fixed, split, hadamard, rademacher, split_hadamard, split_rademacher):
     print(format_report(report))
 PYTHON
 ```
 
 `split=True` models the paired halves in B, including their extra reassemblies and statistics
 arithmetic. Each coded mode charges C's shared suffix forward once per chunk and counts the
-noise fields, centering, and reassembly. Combining split measurement and coding is pending
-with Track D.
+noise fields, centering, and reassembly. Combine both options to model D. Its halves contain
+whole four-row sequences. The ledger charges an extra contraction when a half uses only part
+of a replay chunk. An unpaired final sequence contributes to the full estimate.
 
 The estimate scope ends at the train-loss readout, before optimizer apply. Both scopes exclude
 communication, the split statistics host readout, and Python allocator decisions. Bytes are

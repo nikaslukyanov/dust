@@ -582,6 +582,9 @@ separate out each group's individual effect afterward.
 - [x] **Single-L40S functional verification.** Frozen split measurement, fixed C versus
   interval-zero D, interrupted recovery under both policies, and checkpoint rejection passed.
   [Job 14167997 archive](../results/adaptive-multiplexing-verification/gpu/README.md)
+- [x] **Detailed coded split cost.** The roofline ledger includes the half accumulations,
+  partial-chunk contractions, reassemblies, and statistics for both code kinds. Native CPU
+  checks verify matmul FLOPs and operation counts. [Roofline Python API](../new_implementation/README.md#model-estimate-costs)
 - [x] **Frozen-estimator pilot implementation.** All nine methods passed the real CPU campaign
   and independent verification. Calibration and evaluation use disjoint perturbation seeds;
   the saved calibration receipt precedes evaluation.
@@ -624,7 +627,7 @@ these are the refinements the lectures call for, grouped by file.
       the materialised [T, T] scores.
 - [x] **Offline B/C estimate ledgers.** Compare fixed, split, and coded estimates with the
       [roofline Python API](../new_implementation/README.md#model-estimate-costs). Native CPU matmul,
-      reassembly, and noise counters checked the detailed costs. Split plus coding remains part of D.
+      reassembly, and noise counters checked the detailed costs.
 - [x] **Matched Kineto calibration CLI.** Run the [five frozen cases](../README.md#matched-kineto-calibration)
       on CPU and verify their recipes, replay counts, trace scope, and measured-versus-modeled arithmetic.
       CPU runs mark GPU evidence unavailable.
