@@ -634,8 +634,8 @@ These gaps show when the trace records no GPU work. Their cause requires further
 
 Use the [detailed roofline Python API](new_implementation/README.md#model-estimate-costs) to
 model fixed, split-measurement, and coded estimates. The offline work has CPU and archival
-verification and [matched L40S captures](results/gpu-calibration/README.md). Production NVTX and
-The [matched Nsight capture runner](#matched-nsight-systems-capture) is implemented; production
+verification and [matched L40S captures](results/gpu-calibration/README.md). The
+[matched Nsight capture runner](#matched-nsight-systems-capture) is implemented; production
 L40S timelines remain pending. See the [offline verification record](results/profile-calibration-verification/README.md).
 
 ## Outputs
