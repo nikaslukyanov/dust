@@ -99,7 +99,7 @@ def checked_source(*, extra_files=(), startup_modules=STARTUP_MODULES):
     return source
 
 
-def comparison_parser(description, methods, *, passes, seeds):
+def frozen_input_parser(description):
     parser = argparse.ArgumentParser(description=description, allow_abbrev=False)
     parser.add_argument('--output', type=Path, required=True, help='New directory for manifest and result JSON.')
     parser.add_argument('--toy', action='store_true', help='Use the synthetic CPU model and batch.')
@@ -108,6 +108,12 @@ def comparison_parser(description, methods, *, passes, seeds):
                         help='Model state dict. Repeat to compare several.')
     parser.add_argument('--include-initialized', action='store_true', help='Include seeded weights alongside checkpoints.')
     parser.add_argument('--seed', type=int, default=42, help='Model initialization and synthetic batch seed.')
+    parser.add_argument('--dry-run', action='store_true', help='Print the planned cells without creating files.')
+    return parser
+
+
+def comparison_parser(description, methods, *, passes, seeds):
+    parser = frozen_input_parser(description)
     parser.add_argument('--layers', nargs='+', type=int, default=[0])
     parser.add_argument('--sigmas', nargs='+', type=float, default=[0.2])
     parser.add_argument('--nrep', nargs='+', type=int, choices=(1, 2, 4, 8, 16), default=[2])
@@ -116,20 +122,31 @@ def comparison_parser(description, methods, *, passes, seeds):
     parser.add_argument('--seeds', nargs='+', type=int, default=list(seeds), help='Paired perturbation seeds.')
     parser.add_argument('--warmup', type=int, default=3, help='Discarded estimates per cell.')
     parser.add_argument('--reference-chunk', type=int, default=1, help='Sequences per FP32 backward pass.')
-    parser.add_argument('--dry-run', action='store_true', help='Print the planned cells without creating files.')
     return parser
 
 
-def validate_comparison_args(args, *, extra_fields=()):
+def validate_frozen_inputs(args):
     config, batch = (TOY_CONFIG, TOY_BATCH) if args.toy else (GPTConfig(), 8)
     args.checkpoint = [path.resolve() for path in args.checkpoint]
     validate_seeds([args.seed])
+    if args.toy and args.data_dir:
+        raise ValueError('--data-dir requires the FineWeb CUDA diagnostic')
+    if len(set(args.checkpoint)) != len(args.checkpoint):
+        raise ValueError('--checkpoint values must be unique')
+    for path in args.checkpoint:
+        if not path.is_file():
+            raise ValueError(f'Checkpoint does not exist: {path}')
+    if args.output.exists() or args.output.is_symlink():
+        raise ValueError(f'Choose a new output directory: {args.output}')
+    return config, batch
+
+
+def validate_comparison_args(args, *, extra_fields=()):
+    config, batch = validate_frozen_inputs(args)
     validate_seeds(args.seeds)
     if len(args.seeds) < 5:
         raise ValueError('--seeds needs at least five perturbation seeds')
-    if args.toy and args.data_dir:
-        raise ValueError('--data-dir requires the FineWeb CUDA diagnostic')
-    for field in ('layers', 'sigmas', 'nrep', 'methods', 'checkpoint', *extra_fields):
+    for field in ('layers', 'sigmas', 'nrep', 'methods', *extra_fields):
         values = getattr(args, field)
         if len(set(values)) != len(values):
             raise ValueError(f'--{field} values must be unique')
@@ -141,11 +158,6 @@ def validate_comparison_args(args, *, extra_fields=()):
         raise ValueError('--warmup needs at least three discarded estimates')
     if not 1 <= args.reference_chunk <= batch:
         raise ValueError(f'--reference-chunk must be between 1 and {batch}')
-    for path in args.checkpoint:
-        if not path.is_file():
-            raise ValueError(f'Checkpoint does not exist: {path}')
-    if args.output.exists() or args.output.is_symlink():
-        raise ValueError(f'Choose a new output directory: {args.output}')
     return config, batch
 
 
@@ -258,7 +270,8 @@ def run(args, config, plan, argv, *, script=SCRIPT, verify_source=checked_source
         for _, cells in groupby(result['cells'], lambda cell: cell['checkpoint']):
             state = dict(checkpoint=None, batch_sha256=manifest['data']['tensor_sha256'])
             result['frozen_states'].append(state)
-            compare_checkpoint(args, config, x, y, list(cells), state, persist, run_comparison)
+            with torch.random.fork_rng(devices=[device] if x.is_cuda else []):
+                compare_checkpoint(args, config, x, y, list(cells), state, persist, run_comparison)
             state['inputs_targets_sha256_after'] = data_hash(x, y)
             if state['inputs_targets_sha256_after'] != manifest['data']['inputs_targets_sha256']:
                 raise RuntimeError('Frozen batch changed')

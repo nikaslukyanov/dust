@@ -1,14 +1,13 @@
 """Behavior checks for the frozen adaptive multiplexing pilot."""
 import importlib
 import json
-from pathlib import Path
 import subprocess
 import sys
 
 import pytest
 import torch
 
-from gpu_diagnostics import ROOT, TOY_CONFIG, make_model
+from gpu_diagnostics import ROOT
 
 
 SCRIPT = ROOT / 'scripts/adaptive_multiplex_diagnostics.py'

@@ -560,6 +560,8 @@ separate out each group's individual effect afterward.
   [Job 14167997 archive](../results/adaptive-multiplexing-verification/gpu/README.md)
 - [ ] **(GPU) Frozen-estimator pilot.** Check bf16 coded noise, alignment to FP32 reference gradients,
   and measured cost on the real model. Use disjoint seeds for allocation calibration and evaluation.
+  [Run the nine-method pilot](../README.md#frozen-adaptive-multiplexing-pilot) on one L40S
+  with the initialized and 1M backprop states.
 - [ ] **(GPU) Training comparison.** Use the frozen-estimator pilot to select bounded settings for
   short matched A/B/C/D runs. Compare D with C to measure allocation and D with B to measure coding.
   Evaluate held-out loss and timed work before extending any campaign.
