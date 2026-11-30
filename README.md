@@ -595,6 +595,43 @@ an activation error. The result reports its cosine separately from the matrix-gr
 Each cell retains per-seed scores and timings, target statistics, and matched deltas when the
 `separate/3` baseline is present. The comparisons measure estimates at frozen weights and data.
 
+## Frozen adaptive multiplexing pilot
+
+Run the nine-method pilot on CPU from a [verified source checkout](#two-group-multiplexing-diagnostics).
+Choose a new output path.
+
+```bash
+OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 scripts/adaptive_multiplex_diagnostics.py \
+  --toy --output runs/adaptive-multiplex-toy
+```
+
+Preview the native comparison with initialized weights and an existing 1M backprop checkpoint.
+
+```bash
+.venv/baseline-cu128/bin/python scripts/adaptive_multiplex_diagnostics.py \
+  --data-dir data --include-initialized \
+  --checkpoint runs/baseline-gpu-20261118-172822/seed-42/backprop/best.pt \
+  --output runs/adaptive-multiplex-gpu --dry-run
+```
+
+Remove `--dry-run` inside a single-L40S allocation to run it. The native plan uses the first eight
+verified FineWeb rows, BF16 estimates, and a strict FP32 reference with one sequence per backward
+pass. The two-state plan has 96 calibration estimates, 144 retained evaluation estimates, and
+90 warm-ups. Native execution remains pending.
+
+All nine methods start from the same recipe. A is the fixed separate control for this pilot. B
+calibrates separate draws. C keeps the starting recipe with Hadamard or Rademacher coding. D
+calibrates one shared writer and hidden draw count per block for each code. B and D each run the
+variance and agreement policies with the training allocator's update weights and fixed draw budget.
+
+Each adaptive method observes seeds 300 through 307, with an allocation update every four
+estimates. The calibration receipt records the final recipes before evaluation starts.
+All nine methods then evaluate seeds 400 through 407 with split measurement disabled. Both phases
+use discarded warm-ups at seeds 490 through 492. Calibration work and time appear separately in
+`result.json`. The evaluation retains per-seed gradient metrics, timings, and recipe costs. Paired
+differences compare each B with A and each D with its same-code C and same-policy B.
+The pilot measures gradient quality and estimator cost on frozen models.
+
 ## Offline profile analysis
 
 Run either command from the repository root. Use a new output path in an existing directory.
