@@ -1,0 +1,18 @@
+{
+  "schema_version": 2,
+  "command": "capture-nsys",
+  "status": "complete",
+  "reason": null,
+  "artifacts": {
+    "manifest": "manifest.json",
+    "result": "result.json"
+  },
+  "capture_nsys": {
+    "replayed_estimates": 8,
+    "pre_capture_rng_sha256": "cc9399f2247d2d7999a9f977c3b9819a1d5021d277e7819ed4ee23951269c6b5",
+    "clean_loss": 8.318514823913574,
+    "valid_tokens": 16384,
+    "estimate_validated": true
+  },
+  "model_state_sha256_after": "65daa6215b6ef81e805a1a7f4acf5240963639f6fcdd6f6c9396ebde6e6ef026"
+}

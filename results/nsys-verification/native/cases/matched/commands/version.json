@@ -1,0 +1,10 @@
+{
+  "argv": [
+    "/usr/local/cuda-12.3/bin/nsys",
+    "--version"
+  ],
+  "cwd": "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/nsys-280c98c-20261130/source",
+  "returncode": 0,
+  "stdout": "commands/version.stdout",
+  "stderr": "commands/version.stderr"
+}

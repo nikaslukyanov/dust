@@ -640,6 +640,7 @@ these are the refinements the lectures call for, grouped by file.
       Use their timelines to investigate the causes of idle gaps. Use Nsight Compute
       where a confirmed GPU bottleneck warrants it and the tool is available. Compiled-region
       counters remain excluded with compilation.
+      [Five completed native captures and timeline analysis](../results/nsys-verification/README.md).
 - [ ] **gradient_check — fair reference + a cost axis.** Reference under normal-grad FP32, DUST estimate
       under `inference_mode` (not the same memory profile — note it); fold a cost axis into the
       quality-vs-population curve; judge variants by steps/s **and** time-to-target, not step time alone.

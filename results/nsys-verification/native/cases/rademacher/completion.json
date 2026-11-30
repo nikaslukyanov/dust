@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "status": "complete",
+  "case": "rademacher",
+  "nsys_version": "NVIDIA Nsight Systems version 2023.3.3.42-233333266658v0",
+  "ordinary_timing": {
+    "steps_kept": 5,
+    "warmup_discarded": 3,
+    "host_median_ms": 5086.034592008218,
+    "host_p10_ms": 5082.466937229037,
+    "host_p90_ms": 5093.620384344831,
+    "gpu_median_ms": 5086.0546875,
+    "gpu_p10_ms": 5082.47265625,
+    "gpu_p90_ms": 5093.6103515625,
+    "scope": "Estimate only. Host time ends before the final timing synchronization. CUDA event elapsed time can include idle gaps.",
+    "host_ms": [
+      5082.550567109138,
+      5094.266820000485,
+      5082.411183975637,
+      5086.034592008218,
+      5092.650730861351
+    ],
+    "cuda_event_ms": [
+      5082.5810546875,
+      5094.2578125,
+      5082.400390625,
+      5086.0546875,
+      5092.63916015625
+    ],
+    "peak_memory_gib_including_warmup": 6.566854000091553,
+    "host_range_ms": [
+      5082.411183975637,
+      5094.266820000485
+    ],
+    "cuda_event_range_ms": [
+      5082.400390625,
+      5094.2578125
+    ]
+  },
+  "capture": {
+    "trace_summary": "trace-summary.json",
+    "estimate_window_ns": 5114175728,
+    "estimate_window_over_ordinary_host_median": 1.0055330209582138,
+    "estimate_window_over_ordinary_cuda_event_median": 1.0055290480004302,
+    "timing_scope": "The Nsight window includes profiler overhead and the final device drain. Ordinary host and CUDA event clocks have different boundaries. Host API durations describe CPU work and can overlap GPU activity. A hardware bottleneck requires separate evidence.",
+    "split_readout_scope": "Split accumulation runs inside the estimate. The separate split statistics host readout is outside the estimate.",
+    "sdpa_backend": null,
+    "modeled_comparison": null
+  },
+  "artifacts_sha256": {
+    "capture/manifest.json": "2ddeec5dfeae9a13ba2b980eae9d133234351b55aae937a99a56373d3713cee9",
+    "capture/result.json": "d7b4564a724227c8ce4166c643e2bc7693bb67275eacf0d826ed5c9c44bbebbc",
+    "capture.nsys-rep": "0e3c3ab42d6fc5680ed1c349489a82dfcd9e990325fbd33b6f6ea052256904a9",
+    "capture.sqlite": "22d3568e8bdd5243501bb608e8fa8957fb6ea649991d7e8712db44a629f9aca5",
+    "commands/export.json": "aa2d7c869aea930928595483dba0454dca5373e2c85f960a819df2daaf3ac613",
+    "commands/export.stderr": "513fccc510ba1bba1000f9721dc4a9d79416b0916a3128dc244baad188aa2057",
+    "commands/export.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "commands/ordinary.json": "0db5ac8ff531e8a32f671ad6c6ebf2be5776652b14540814a1ce38a012d3498d",
+    "commands/ordinary.stderr": "7fd039fde2f5274a588068fdb338ef31c6379800a500f2f4e39cf84858047fcf",
+    "commands/ordinary.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "commands/profile.json": "06a15cbaf89b73b5b4d1bb1f3df8afe06a04aa1e0c1cfb1ca1af7b2d75265281",
+    "commands/profile.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "commands/profile.stdout": "adbced0725fd14599cbf52d7e960f9bbde24e16cc7260b8ba34640053b59e9d3",
+    "commands/reduce.json": "24fe3a3085fd58dccd289568208a2c17af83cadc6a76624260436adc8061dcce",
+    "commands/reduce.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "commands/reduce.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "commands/version.json": "d57eea0f10cdaa73abfe6b919d2bfe422013679d25021d3fbd09c3965deb1c7f",
+    "commands/version.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "commands/version.stdout": "a3a9b6225fb58dc7b026541f187c12079521ad850ec6c77ccdc18bdf880bc1eb",
+    "ordinary/comparison.json": "2801ccb8fa1b01539d6fe26aa6802efa8b9f3fcdd9ab6a114a57ba1c0d796042",
+    "ordinary/manifest.json": "26d712e12ea626b311e6a1274616c0065ef3e362eb95102049cfea548ece2ab4",
+    "ordinary/profile.txt": "7c746e002cfca7dc9c66890e92e9c2b7a1fd64b9889889d0032fdbdfd7c34a5d",
+    "ordinary/result.json": "2c7c372b634ca57e24a6c594f5217bb22c9b17e797d12a0665177f671447975b",
+    "ordinary/trace-summary.json": "7267d41abee37240970f3846585d49d73a10edac5b4548da6a38f676eb964083",
+    "ordinary/trace.json": "079efc9f5ad5467eada7ca3624e61f4e4f0d42159f253066af159e77558543f0",
+    "plan.json": "8cf7152c3a8f08e42d47ec950bf887805abed0ab346b50f11f744a16b5ce0f74",
+    "trace-summary.json": "94bc389617d079da2757ff3dd7fd661cbb432c87d27cce7507953d57ff8fbeb9"
+  }
+}

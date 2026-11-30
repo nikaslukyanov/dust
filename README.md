@@ -619,8 +619,8 @@ The estimate includes split-statistic accumulation when enabled. The separate ho
 of those statistics is outside this capture. Nsight window ratios include instrumentation
 and a final drain; they are not estimator speedups. The report leaves the Nsight attention
 backend and modeled bottleneck comparison unknown. A host launch duration or idle gap alone
-does not establish its cause. Local CLI, failure-path, and reader verification passed;
-production DUST capture on L40S remains pending.
+does not establish its cause. See the
+[five production L40S captures and their offline verification](results/nsys-verification/README.md).
 
 ## Two-group multiplexing diagnostics
 
@@ -800,8 +800,9 @@ These gaps show when the trace records no GPU work. Their cause requires further
 Use the [detailed roofline Python API](new_implementation/README.md#model-estimate-costs) to
 model fixed, split-measurement, and coded estimates. The offline work has CPU and archival
 verification and [matched L40S captures](results/gpu-calibration/README.md). The
-[matched Nsight capture runner](#matched-nsight-systems-capture) is implemented; production
-L40S timelines remain pending. See the [offline verification record](results/profile-calibration-verification/README.md).
+[matched Nsight capture runner](#matched-nsight-systems-capture) produced
+[five production L40S timelines](results/nsys-verification/README.md). See the
+[offline reducer verification record](results/profile-calibration-verification/README.md).
 
 ## Outputs
 

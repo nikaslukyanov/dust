@@ -1,0 +1,646 @@
+{
+  "schema_version": 1,
+  "status": "complete",
+  "reason": null,
+  "trace_status": "complete",
+  "trace_reasons": [],
+  "ordinary_timing": {
+    "steps_kept": 5,
+    "warmup_discarded": 3,
+    "host_median_ms": 7877.3283490445465,
+    "host_p10_ms": 7874.229636136442,
+    "host_p90_ms": 7898.04447744973,
+    "gpu_median_ms": 7877.3095703125,
+    "gpu_p10_ms": 7874.20234375,
+    "gpu_p90_ms": 7898.0173828125,
+    "scope": "Estimate only. Host time ends before the final timing synchronization. CUDA event elapsed time can include idle gaps.",
+    "host_ms": [
+      7873.100208118558,
+      7884.851285023615,
+      7877.3283490445465,
+      7875.923778163269,
+      7906.83993906714
+    ],
+    "cuda_event_ms": [
+      7873.0703125,
+      7884.84521484375,
+      7877.3095703125,
+      7875.900390625,
+      7906.798828125
+    ],
+    "peak_memory_gib_including_warmup": 6.474320411682129,
+    "host_range_ms": [
+      7873.100208118558,
+      7906.83993906714
+    ],
+    "cuda_event_range_ms": [
+      7873.0703125,
+      7906.798828125
+    ]
+  },
+  "sdpa": {
+    "operators": {
+      "aten::scaled_dot_product_attention": 1133,
+      "aten::_scaled_dot_product_efficient_attention": 1133,
+      "aten::_efficient_attention_forward": 1133
+    },
+    "observed_backends": [
+      "efficient"
+    ],
+    "trace_kernel_name_matches": {
+      "fmha_cutlassF_bf16_aligned_64x64_rf_sm80(PyTorchMemEffAttention::AttentionKernel<cutlass::bfloat16_t, cutlass::arch::Sm80, true, 64, 64, 64, true, true>::Params)": 1133
+    },
+    "trace_kernel_name_filter": [
+      "attention",
+      "fmha"
+    ],
+    "linked_backend_calls": {
+      "efficient": 1133
+    },
+    "linked_device_names": {
+      "efficient": {
+        "fmha_cutlassF_bf16_aligned_64x64_rf_sm80(PyTorchMemEffAttention::AttentionKernel<cutlass::bfloat16_t, cutlass::arch::Sm80, true, 64, 64, 64, true, true>::Params)": 1133
+      }
+    },
+    "root_coverage": {
+      "public_calls": 1133,
+      "by_backend": {
+        "efficient": 1133
+      },
+      "failures": {},
+      "orphan_backend_calls": 0
+    }
+  },
+  "measured": {
+    "device": 0,
+    "estimate_window_ns": 7975915364,
+    "busy_ns": 7866442656,
+    "idle_ns": 109472708,
+    "kernel_union_ns": 7866289883,
+    "kernel_activity_count": 80197,
+    "copy_union_ns": 48034,
+    "copy_bytes_by_direction": {
+      "DtoD": 1152,
+      "DtoH": 40
+    },
+    "copies_missing_byte_count": 0,
+    "work_partition_ns": {
+      "kernel_only": 7866289883,
+      "memory_only": 152773,
+      "overlap": 0,
+      "idle": 109472708
+    },
+    "phase_partition_ns": {
+      "clean": 30383811,
+      "direct": 5781036612,
+      "embedding": 301985687,
+      "hubs": 472463251,
+      "head": 269106580,
+      "local": 559084359,
+      "scalars": 452355411,
+      "readout": 26945,
+      "idle": 109472708
+    },
+    "phase_activity": {
+      "clean": {
+        "activity_count": 485,
+        "work": {
+          "kernel": {
+            "count": 485,
+            "raw_sum_ns": 30383811,
+            "union_ns": 30383811
+          },
+          "copy": {
+            "count": 0,
+            "raw_sum_ns": 0,
+            "union_ns": 0
+          },
+          "memset": {
+            "count": 0,
+            "raw_sum_ns": 0,
+            "union_ns": 0
+          }
+        },
+        "union_ns": 30383811
+      },
+      "direct": {
+        "activity_count": 41608,
+        "work": {
+          "kernel": {
+            "count": 41488,
+            "raw_sum_ns": 5780944385,
+            "union_ns": 5780944385
+          },
+          "copy": {
+            "count": 0,
+            "raw_sum_ns": 0,
+            "union_ns": 0
+          },
+          "memset": {
+            "count": 120,
+            "raw_sum_ns": 92227,
+            "union_ns": 92227
+          }
+        },
+        "union_ns": 5781036612
+      },
+      "embedding": {
+        "activity_count": 2290,
+        "work": {
+          "kernel": {
+            "count": 2286,
+            "raw_sum_ns": 301982808,
+            "union_ns": 301982808
+          },
+          "copy": {
+            "count": 0,
+            "raw_sum_ns": 0,
+            "union_ns": 0
+          },
+          "memset": {
+            "count": 4,
+            "raw_sum_ns": 2879,
+            "union_ns": 2879
+          }
+        },
+        "union_ns": 301985687
+      },
+      "hubs": {
+        "activity_count": 3411,
+        "work": {
+          "kernel": {
+            "count": 3399,
+            "raw_sum_ns": 472454482,
+            "union_ns": 472454482
+          },
+          "copy": {
+            "count": 0,
+            "raw_sum_ns": 0,
+            "union_ns": 0
+          },
+          "memset": {
+            "count": 12,
+            "raw_sum_ns": 8769,
+            "union_ns": 8769
+          }
+        },
+        "union_ns": 472463251
+      },
+      "head": {
+        "activity_count": 18446,
+        "work": {
+          "kernel": {
+            "count": 18445,
+            "raw_sum_ns": 269105716,
+            "union_ns": 269105716
+          },
+          "copy": {
+            "count": 0,
+            "raw_sum_ns": 0,
+            "union_ns": 0
+          },
+          "memset": {
+            "count": 1,
+            "raw_sum_ns": 864,
+            "union_ns": 864
+          }
+        },
+        "union_ns": 269106580
+      },
+      "local": {
+        "activity_count": 6866,
+        "work": {
+          "kernel": {
+            "count": 6866,
+            "raw_sum_ns": 559084359,
+            "union_ns": 559084359
+          },
+          "copy": {
+            "count": 0,
+            "raw_sum_ns": 0,
+            "union_ns": 0
+          },
+          "memset": {
+            "count": 0,
+            "raw_sum_ns": 0,
+            "union_ns": 0
+          }
+        },
+        "union_ns": 559084359
+      },
+      "scalars": {
+        "activity_count": 7261,
+        "work": {
+          "kernel": {
+            "count": 7217,
+            "raw_sum_ns": 452309361,
+            "union_ns": 452309361
+          },
+          "copy": {
+            "count": 44,
+            "raw_sum_ns": 46050,
+            "union_ns": 46050
+          },
+          "memset": {
+            "count": 0,
+            "raw_sum_ns": 0,
+            "union_ns": 0
+          }
+        },
+        "union_ns": 452355411
+      },
+      "readout": {
+        "activity_count": 13,
+        "work": {
+          "kernel": {
+            "count": 11,
+            "raw_sum_ns": 24961,
+            "union_ns": 24961
+          },
+          "copy": {
+            "count": 2,
+            "raw_sum_ns": 1984,
+            "union_ns": 1984
+          },
+          "memset": {
+            "count": 0,
+            "raw_sum_ns": 0,
+            "union_ns": 0
+          }
+        },
+        "union_ns": 26945
+      }
+    },
+    "host_apis": {
+      "scope": "calls_contained_in_estimate_window",
+      "raw_by_class": {
+        "launch": {
+          "count": 80197,
+          "sum": 6298816384,
+          "mean": 78541.79562826539,
+          "median": 3565,
+          "p90": 154609,
+          "max": 1666033
+        },
+        "other": {
+          "count": 8560,
+          "sum": 18398078,
+          "mean": 2149.3081775700934,
+          "median": 411.0,
+          "p90": 865,
+          "max": 1625891
+        },
+        "copy": {
+          "count": 46,
+          "sum": 574870,
+          "mean": 12497.173913043478,
+          "median": 11611.0,
+          "p90": 16397,
+          "max": 67856
+        },
+        "host_wait": {
+          "count": 10,
+          "sum": 347762484,
+          "mean": 34776248.4,
+          "median": 40111301.5,
+          "p90": 40324190,
+          "max": 68744902
+        },
+        "capture_drain": {
+          "count": 1,
+          "sum": 5535,
+          "mean": 5535.0,
+          "median": 5535,
+          "p90": 5535,
+          "max": 5535
+        }
+      },
+      "raw_by_domain": {
+        "cuda_runtime": {
+          "count": 86581,
+          "sum": 6456772299,
+          "mean": 74574.93328790381,
+          "median": 3485,
+          "p90": 129248,
+          "max": 68744902
+        },
+        "cuda_driver": {
+          "count": 2233,
+          "sum": 208785052,
+          "mean": 93499.79937304075,
+          "median": 3524,
+          "p90": 305812,
+          "max": 1663512
+        }
+      },
+      "functions": {
+        "cudaLaunchKernel": {
+          "launch": {
+            "count": 77964,
+            "sum": 6090031332,
+            "mean": 78113.37709712175,
+            "median": 3566.0,
+            "p90": 154206,
+            "max": 1666033
+          }
+        },
+        "cudaDeviceGetAttribute": {
+          "other": {
+            "count": 2260,
+            "sum": 794854,
+            "mean": 351.70530973451326,
+            "median": 349.0,
+            "p90": 500,
+            "max": 1010
+          }
+        },
+        "cuLaunchKernel": {
+          "launch": {
+            "count": 2233,
+            "sum": 208785052,
+            "mean": 93499.79937304075,
+            "median": 3524,
+            "p90": 305812,
+            "max": 1663512
+          }
+        },
+        "cudaStreamIsCapturing": {
+          "other": {
+            "count": 2869,
+            "sum": 1587154,
+            "mean": 553.2080864412687,
+            "median": 594,
+            "p90": 857,
+            "max": 1139
+          }
+        },
+        "cudaOccupancyMaxActiveBlocksPerMultiprocessor": {
+          "other": {
+            "count": 3204,
+            "sum": 1840369,
+            "mean": 574.397315855181,
+            "median": 476.0,
+            "p90": 905,
+            "max": 3733
+          }
+        },
+        "cudaMemsetAsync": {
+          "other": {
+            "count": 137,
+            "sum": 14153467,
+            "mean": 103309.97810218978,
+            "median": 12634,
+            "p90": 338532,
+            "max": 1625891
+          }
+        },
+        "cudaMemcpyAsync": {
+          "copy": {
+            "count": 46,
+            "sum": 574870,
+            "mean": 12497.173913043478,
+            "median": 11611.0,
+            "p90": 16397,
+            "max": 67856
+          }
+        },
+        "cudaOccupancyMaxActiveBlocksPerMultiprocessorWithFlags": {
+          "other": {
+            "count": 18,
+            "sum": 17899,
+            "mean": 994.3888888888889,
+            "median": 773.0,
+            "p90": 1246,
+            "max": 4951
+          }
+        },
+        "cudaPeekAtLastError": {
+          "other": {
+            "count": 72,
+            "sum": 4335,
+            "mean": 60.208333333333336,
+            "median": 48.0,
+            "p90": 128,
+            "max": 158
+          }
+        },
+        "cudaStreamSynchronize": {
+          "host_wait": {
+            "count": 10,
+            "sum": 347762484,
+            "mean": 34776248.4,
+            "median": 40111301.5,
+            "p90": 40324190,
+            "max": 68744902
+          }
+        },
+        "cudaDeviceSynchronize": {
+          "capture_drain": {
+            "count": 1,
+            "sum": 5535,
+            "mean": 5535.0,
+            "median": 5535,
+            "p90": 5535,
+            "max": 5535
+          }
+        }
+      },
+      "thread_union_ns": 6665557351,
+      "thread_union_by_class_ns": {
+        "other": 18398078,
+        "host_wait": 347762484,
+        "launch": 6298816384,
+        "copy": 574870,
+        "capture_drain": 5535
+      },
+      "linked_launches": {
+        "count": 80197,
+        "sum": 6298816384,
+        "mean": 78541.79562826539,
+        "median": 3565,
+        "p90": 154609,
+        "max": 1666033
+      }
+    },
+    "attribution": {
+      "linked": 80380,
+      "attributed": 80380
+    },
+    "final_device_drain": {
+      "last_submission_end_ns": 5147682301307735,
+      "last_activity_end_ns": 5147682301309766,
+      "reason": null,
+      "host_process": 1163503,
+      "host_thread": 1163503,
+      "annotation_row": 370226,
+      "annotation_boundary_ns": [
+        5147682301427685,
+        5147682301488652
+      ],
+      "api_row": 736484,
+      "api_name": "cudaDeviceSynchronize",
+      "api_correlation": 1063897,
+      "api_boundary_ns": [
+        5147682301469290,
+        5147682301474825
+      ]
+    },
+    "estimate_window_over_ordinary_host_median": 1.0125152857145292,
+    "estimate_window_over_ordinary_cuda_event_median": 1.0125176994514877,
+    "timing_scope": "Kineto timing uses the recorded estimate annotation boundary. The ordinary samples time the same estimate recipe without Kineto. The clocks and boundaries differ. Their ratios describe the instrumentation difference."
+  },
+  "modeled_comparison": {
+    "attention": "efficient",
+    "host_issue_seconds_per_linked_launch": 7.85417956282654e-05,
+    "original_seconds_per_launch": 5e-06,
+    "phases": {
+      "clean": {
+        "measured_kernel_union_ns": 30383811,
+        "measured_activity_union_ns": 30383811,
+        "compute_s": 0.004007237318511701,
+        "dram_s": 0.02229802666666667,
+        "roofline_s": 0.023127618145360324,
+        "kernel_union_over_roofline": 1.3137457912454924,
+        "estimated_launch_count": 444,
+        "original_launch_s": 0.00222,
+        "original_predicted_s": 0.023127618145360324,
+        "calibrated_launch_s": 0.03487255725894984,
+        "calibrated_predicted_s": 0.03487255725894984
+      },
+      "direct": {
+        "measured_kernel_union_ns": 5780944385,
+        "measured_activity_union_ns": 5781036612,
+        "compute_s": 0.7236341587611581,
+        "dram_s": 3.4272624463703703,
+        "roofline_s": 3.581138506309289,
+        "kernel_union_over_roofline": 1.6142755648280762,
+        "estimated_launch_count": 36736,
+        "original_launch_s": 0.18368,
+        "original_predicted_s": 3.581138506309289,
+        "calibrated_launch_s": 2.8853114041999577,
+        "calibrated_predicted_s": 3.581138506309289
+      },
+      "embedding": {
+        "measured_kernel_union_ns": 301982808,
+        "measured_activity_union_ns": 301985687,
+        "compute_s": 0.04000490981955003,
+        "dram_s": 0.17636007827777778,
+        "roofline_s": 0.18506862713878838,
+        "kernel_union_over_roofline": 1.6317341986523424,
+        "estimated_launch_count": 2029,
+        "original_launch_s": 0.010145000000000001,
+        "original_predicted_s": 0.18506862713878838,
+        "calibrated_launch_s": 0.1593613033297505,
+        "calibrated_predicted_s": 0.18506862713878838
+      },
+      "hubs": {
+        "measured_kernel_union_ns": 472454482,
+        "measured_activity_union_ns": 472463251,
+        "compute_s": 0.058502954943154606,
+        "dram_s": 0.28066929557407405,
+        "roofline_s": 0.2931767568652803,
+        "kernel_union_over_roofline": 1.6115004717686434,
+        "estimated_launch_count": 3008,
+        "original_launch_s": 0.015040000000000001,
+        "original_predicted_s": 0.2931767568652803,
+        "calibrated_launch_s": 0.23625372124982233,
+        "calibrated_predicted_s": 0.2931767568652803
+      },
+      "head": {
+        "measured_kernel_union_ns": 269105716,
+        "measured_activity_union_ns": 269106580,
+        "compute_s": 0.000636797212099019,
+        "dram_s": 0.4179643354074074,
+        "roofline_s": 0.41798061730335395,
+        "kernel_union_over_roofline": 0.6438234330964051,
+        "estimated_launch_count": 13321,
+        "original_launch_s": 0.06660500000000001,
+        "original_predicted_s": 0.41798061730335395,
+        "calibrated_launch_s": 1.0462552595641235,
+        "calibrated_predicted_s": 1.0462552595641235
+      },
+      "local": {
+        "measured_kernel_union_ns": 559084359,
+        "measured_activity_union_ns": 559084359,
+        "compute_s": 0.07065282791760603,
+        "dram_s": 0.3450688900740741,
+        "roofline_s": 0.3835342653699683,
+        "kernel_union_over_roofline": 1.4577168443103539,
+        "estimated_launch_count": 5596,
+        "original_launch_s": 0.02798,
+        "original_predicted_s": 0.3835342653699683,
+        "calibrated_launch_s": 0.43951988833577316,
+        "calibrated_predicted_s": 0.43951988833577316
+      },
+      "scalars": {
+        "measured_kernel_union_ns": 452309361,
+        "measured_activity_union_ns": 452355411,
+        "compute_s": 0.06400846830527018,
+        "dram_s": 0.28849690785185184,
+        "roofline_s": 0.3017703715109503,
+        "kernel_union_over_roofline": 1.4988527824494762,
+        "estimated_launch_count": 6336,
+        "original_launch_s": 0.03168,
+        "original_predicted_s": 0.3017703715109503,
+        "calibrated_launch_s": 0.4976408171006896,
+        "calibrated_predicted_s": 0.4976408171006896
+      },
+      "readout": {
+        "measured_kernel_union_ns": 24961,
+        "measured_activity_union_ns": 26945,
+        "compute_s": 1.788646288209607e-10,
+        "dram_s": 1.517037037037037e-07,
+        "roofline_s": 1.517037037037037e-07,
+        "kernel_union_over_roofline": 164.537841796875,
+        "estimated_launch_count": 3,
+        "original_launch_s": 1.5000000000000002e-05,
+        "original_predicted_s": 1.5000000000000002e-05,
+        "calibrated_launch_s": 0.0002356253868847962,
+        "calibrated_predicted_s": 0.0002356253868847962
+      }
+    },
+    "total": {
+      "measured_kernel_union_ns": 7866289883,
+      "measured_activity_union_ns": 7866442656,
+      "compute_s": 0.9614473544562149,
+      "dram_s": 4.958120131925926,
+      "roofline_s": 5.185796914346695,
+      "kernel_union_over_roofline": 1.5168912344480023,
+      "estimated_launch_count": 67473,
+      "original_launch_s": 0.337365,
+      "original_predicted_s": 5.185796914346695,
+      "calibrated_launch_s": 5.299450576425952,
+      "calibrated_predicted_s": 5.299450576425952,
+      "estimate_window_minus_original_s": 2.7901184496533054,
+      "estimate_window_minus_calibrated_s": 2.676464787574049,
+      "measured_launch_count_predicted_s": 6.298816384,
+      "estimate_window_minus_measured_launch_count_prediction_s": 1.6770989800000002
+    },
+    "launch_scope": "Canonical linked CUDA launch API duration sum divided by unique linked calls. Kineto affects the host issue duration. The predictions take the maximum of the GPU floor and the modeled issue time.",
+    "floor_scope": "Compute and device DRAM times use analytic FLOPs and logical bytes. GPU activity and idle intervals leave the compute, DRAM, and causal idle breakdown unknown."
+  },
+  "annotation_cpu_total_us": {
+    "estimate": 7975915.364,
+    "clean": 9631.169,
+    "direct": 5659613.749,
+    "embedding": 334010.84800000023,
+    "hubs": 457228.58300000057,
+    "head": 487909.4929999998,
+    "local": 480963.199,
+    "scalars": 545907.9280000003,
+    "readout": 251.3840000005439,
+    "capture_drain": 60.967000000178814
+  },
+  "model_mfu": {
+    "needed": 0.09172969162941852,
+    "dense_executed": 0.12148879382584467,
+    "dense_bf16_peak_flops_per_second": 362050000000000.0,
+    "scope": "Analytic FLOPs normalized by ordinary CUDA event median and L40S dense BF16 peak."
+  },
+  "input_sha256": {
+    "manifest.json": "754fa2658011eec149df5fa6d55abbe022cb5bcf808c9ca17add34782343fb58",
+    "trace.json": "17676c474ac5151cf8f30de00c3a90665b76f26744096aeeb474e7e1fbcfada2",
+    "profile.txt": "3bb89fd2f2a5c68707370f8e8ecab765c6052798ef74beddc02ba5d2add655e4",
+    "trace-summary.json": "af39611f591b96ba13cc9e7d5c29d22eb7f34bbbe9b3306ba07d5516947b423e"
+  }
+}
