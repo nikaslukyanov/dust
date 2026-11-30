@@ -167,6 +167,7 @@ def test_resume_after_allocation_decision(tmp_path, finished):
 
 @pytest.mark.parametrize(('problem', 'message'), [
     ('provenance', 'Manifest case matrix or training configuration differs'),
+    ('configuration', 'checkpoint configuration or data differs'),
     ('test-data', 'checkpoint configuration or data differs'),
     ('timing', 'timing disagrees'),
     ('weights', 'best weights disagree'),
@@ -179,9 +180,13 @@ def test_resealed_artifacts_fail_without_writes(tmp_path, finished, problem, mes
         manifest = read_json(path)
         manifest['selection_evidence']['audit_sha256'] = '0' * 64
         path.write_text(json.dumps(manifest))
-    elif problem == 'test-data':
+    elif problem in ('configuration', 'test-data'):
         state = checkpoint(folder)
-        state['extra']['fingerprint']['test_sha256'] = '0' * 64
+        fingerprint = state['extra']['fingerprint']
+        if problem == 'configuration':
+            fingerprint['recipe']['momentum'] = 0.95
+        else:
+            fingerprint['test_sha256'] = '0' * 64
         torch.save(state, folder / 'state.pt')
     elif problem == 'timing':
         path = folder / 'result.json'
