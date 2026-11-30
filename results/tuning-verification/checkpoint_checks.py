@@ -223,7 +223,7 @@ def native_storage_case(case):
     from accounting import RunMeters
     from checkpoint import validation_checkpoint_identity
 
-    ab, folder, metadata, _ = case
+    ab, folder, metadata, rows = case
     state = load(folder / 'state.pt')
     best = load(folder / 'best.pt')
     for tensors in (state['model'], state['extra']['best_state'], best):
@@ -241,7 +241,7 @@ def native_storage_case(case):
     state['cuda_rng'] = [cuda_fixture(seed)]
     torch.save(best, folder / 'best.pt')
 
-    metadata['settings']['mode'] = 'l40s'
+    metadata = dict(metadata, settings=dict(metadata['settings'], mode='l40s'))
     ab.write_json(folder / 'config.json', metadata)
     state['extra']['fingerprint'].update(validation_checkpoint_identity(metadata))
     result = ab.read_json(folder / 'result.json')
@@ -252,7 +252,7 @@ def native_storage_case(case):
     meters.update(step_gpu_ms=[row['step_gpu_ms'] for row in records[1:]], peak_memory_bytes=1024**3)
     result['timing'].update(RunMeters(**meters).summary(world=metadata['settings']['world']))
     rewrite_timing_case(ab, folder, state, result, records)
-    return case, state, result, records
+    return (ab, folder, metadata, rows), state, result, records
 
 
 def test_native_storage(native_storage_case):
