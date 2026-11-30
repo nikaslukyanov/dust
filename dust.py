@@ -16,6 +16,7 @@ No autograd or backward pass is used. One update (DUST.step):
      two-sided weight-space ES. Then one SGD step.
 """
 import argparse
+from collections.abc import Sequence
 from contextlib import contextmanager, nullcontext
 from dataclasses import asdict, dataclass
 from datetime import timedelta
@@ -44,7 +45,7 @@ from checkpoint import (  # noqa: E402
 )
 from tracking import WandbLogger  # noqa: E402
 from groups import LOCAL_GROUPS, layer_of  # noqa: E402
-from multiplexing import KINDS, centered, code_length, codebook  # noqa: E402
+from multiplexing import KINDS, centered, code_length, code_spec, codebook  # noqa: E402
 from run_metrics import TrainingLog, dust_update_cost, gradient_probe, validate_completed_result  # noqa: E402
 
 
@@ -293,7 +294,7 @@ class DUST:
             sums = torch.stack([(a - b).square().sum(), (a * b).sum(), a.square().sum(), b.square().sum()])
             self.split[name] = sums, paired_rows
 
-    def multiplexed_errors(self, groups, passes, start, kind='hadamard', *, split=False):
+    def multiplexed_errors(self, groups, passes, start, kind='hadamard', *, split=False, order=None, columns=None):
         """Estimate several groups' output errors from shared, sign-coded forward passes (method C).
 
         groups: [(sites, sigma), ...], all in block ``start`` or the one after it -- only groups that
@@ -302,7 +303,8 @@ class DUST:
         ``passes`` draws for ``passes`` forward passes, where separate evaluation needs
         ``len(groups) * passes``.
 
-        The passes run in code sequences of M = code_length(len(groups)). Within a sequence every
+        The passes run in code sequences of M = order, which defaults to code_length(len(groups)).
+        Hadamard columns can be selected explicitly. Within a sequence every
         site keeps one noise field a and pass m applies sigma * C[m, g] * a (multiplexing.codebook;
         'rademacher' redraws its signs for every sequence). A group's error is its code column
         correlated with the per-token loss drops, times a: the same estimator as direct_errors with
@@ -313,24 +315,50 @@ class DUST:
         An unpaired final sequence still contributes to the full estimate. The draw count is the
         number of paired rows. A group with fewer than two sequences adds no split entry.
         """
-        n, order = self.settings.nrep, code_length(len(groups))
-        if passes % order or passes % n or (order % n and n % order):
+        n = self.settings.nrep
+        if not isinstance(groups, Sequence) or isinstance(groups, str):
+            raise ValueError('Multiplexed groups must be a sequence of (sites, sigma) pairs')
+        group_count = len(groups)
+        order, columns = code_spec(group_count, kind, order, columns)
+        if type(passes) is not int or passes <= 0 or passes % order or passes % n or (order % n and n % order):
             raise ValueError(f'{passes} passes cannot be run as code sequences of {order} in chunks of {n}')
-        layers = [layer_of(site) for sites, _ in groups for site in sites]
+        n_layer = self.model.config.n_layer
+        if type(start) is not int or not 0 <= start < n_layer:
+            raise ValueError('Multiplexed groups need a valid start block')
+        placed, layers = {}, set()
+        hubs = {f'o@{layer}' for layer in range(start, min(start + 2, n_layer))}
+        for group, spec in enumerate(groups):
+            if not isinstance(spec, Sequence) or len(spec) != 2:
+                raise ValueError('Each multiplexed group needs sites and sigma')
+            sites, sigma = spec
+            if not isinstance(sites, Sequence) or not sites or isinstance(sites, str):
+                raise ValueError('Each multiplexed group needs a sequence of sites')
+            try:
+                valid_sigma = math.isfinite(sigma) and sigma > 0
+            except TypeError as error:
+                raise ValueError('Multiplexed sigma must be finite and positive') from error
+            if not valid_sigma:
+                raise ValueError('Multiplexed sigma must be finite and positive')
+            for site in sites:
+                if not isinstance(site, str) or (site not in self.modules and site not in hubs):
+                    raise ValueError(f'Unknown multiplexed site {site!r}')
+                if site in placed:
+                    raise ValueError(f'Duplicate multiplexed site {site!r}')
+                placed[site] = group, sigma
+                layers.add(layer_of(site))
         if None in layers or min(layers) != start or max(layers) > start + 1:
             raise ValueError('Multiplexed groups must sit in the start block or the one after it')
         x, y = self.x.repeat(n, 1), self.y.repeat(n, 1)
         resume = None
         if self.suffix:
             resume = start, self.streams[start].repeat(n, 1, 1), self.streams[0].repeat(n, 1, 1)
-        placed = {site: (g, sigma) for g, (sites, sigma) in enumerate(groups) for site in sites}
         width = lambda s: self.model.config.n_embd if s.startswith('o@') else self.outputs[s].shape[-1]
         errors = {s: torch.zeros(self.batch, self.length, width(s), device=self.device) for s in placed}
         half_rows = passes // (2 * order) * order if split else 0
         halves = {}
         if half_rows:
             halves = {s: [torch.zeros_like(error), torch.zeros_like(error)] for s, error in errors.items()}
-        fixed = codebook(len(groups), kind).to(self.device) if kind == 'hadamard' else None
+        fixed = codebook(group_count, kind, columns=columns, order=order).to(self.device) if columns else None
         fields, codes = {}, {}  # per running code sequence: every site's noise field, and the code
         half_slices = []
 
@@ -346,7 +374,7 @@ class DUST:
             for sequence in dict.fromkeys(p // order for p in index):
                 if sequence not in fields:
                     fields[sequence] = {s: self.noise(self.batch, self.length, width(s)) for s in placed}
-                    codes[sequence] = fixed if fixed is not None else codebook(len(groups), kind, self.noise)
+                    codes[sequence] = fixed if fixed is not None else codebook(group_count, kind, self.noise, order=order)
             signs = torch.stack([codes[p // order][p % order] for p in index])                # [n, groups]
             weights = torch.stack([centered(codes[p // order])[p % order] for p in index])     # [n, groups]
             noise = {s: torch.stack([fields[p // order][s] for p in index]) for s in placed}   # [n, b, t, d]
