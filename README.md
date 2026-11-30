@@ -513,6 +513,34 @@ needed and dense-executed attention counts. Decode and reassembly time are inclu
 timing. The ledger records applied rows, independent Gaussian directions, and code sequences per
 group. Rademacher's centering factor is the theoretical expectation under ideal independent signs.
 
+## Three-group multiplexing diagnostics
+
+Run all three groupings and seven methods on a frozen CPU toy model. Use a new output path and
+run from the same [verified source layout](#two-group-multiplexing-diagnostics).
+
+```bash
+OMP_NUM_THREADS=1 python3 scripts/multiplex_rate_diagnostics.py --toy --output runs/multiplex-rates-toy
+```
+
+Use `--dry-run` to print the planned matrix, method order, and run command. Select smaller
+comparisons with `--groupings`, `--methods`, or `--layers`. The `adjacent-writers` grouping needs
+a next block. For one L40S, omit `--toy` and supply the prepared FineWeb directory with
+`--data-dir`. Use `--include-initialized --checkpoint PATH` to compare seeded weights with a
+checkpoint. The defaults use 24 passes, two rows per batch of perturbations, three discarded
+warm-ups, and perturbation seeds 200 through 207.
+
+`hadamard-4` uses columns 1, 2, and 3 at rate 3/4. The XOR of any two columns lands on the third.
+`hadamard-8` uses columns 1, 2, and 4 at rate 3/8, which cancels those cross-curvature terms.
+Both Rademacher methods redraw signs for each sequence. Their triple-product predictions are
+expectations. The work ledger reports independent directions separately from applied rows.
+`separate/3` matches the total row count. In `adjacent-writers`, its next-block writer group
+replays fewer blocks, so read the actual suffix FLOPs in the ledger.
+
+The `writer-hidden-hub` grouping scores the attention output projection's input derivative as
+an activation error. The result reports its cosine separately from the matrix-gradient mean.
+Each cell retains per-seed scores and timings, target statistics, and matched deltas when the
+`separate/3` baseline is present. The comparisons measure estimates at frozen weights and data.
+
 ## Offline profile analysis
 
 Run either command from the repository root. Use a new output path in an existing directory.

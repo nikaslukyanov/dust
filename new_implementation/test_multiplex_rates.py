@@ -42,6 +42,10 @@ def test_default_and_explicit_code_lengths():
     torch.testing.assert_close(codebook(3, order=4), implicit[:4])
     assert codebook(3, 'rademacher', normal(42), order=4).shape == (4, 3)
     assert torch.equal(codebook(2), codebook(2, order=4, columns=(1, 2)))
+    with pytest.raises(ValueError):
+        codebook(3.0, order=4)
+    with pytest.raises(ValueError):
+        codebook(3, 'rademacher', lambda *_: torch.ones(4, 2), order=4)
 
 
 @pytest.mark.parametrize('options', [
@@ -184,10 +188,16 @@ def test_hub_reference_is_the_chunked_mean_loss_input_derivative(toy, monkeypatc
     def fail(*args):
         raise RuntimeError('interrupted backward')
 
-    monkeypatch.setattr(model, 'forward_from', fail)
-    with pytest.raises(RuntimeError, match='interrupted backward'):
-        strict_rate_reference(model, x, y, targets, 2)
-    assert not module._forward_pre_hooks
+    seen.clear()
+    handle = module.register_forward_pre_hook(lambda module, inputs: seen.append(inputs[0]))
+    try:
+        monkeypatch.setattr(model.lm_head, 'forward', fail)
+        with pytest.raises(RuntimeError, match='interrupted backward'):
+            strict_rate_reference(model, x, y, targets, 2)
+        assert len(seen) == 1 and not seen[0]._backward_hooks
+        assert set(module._forward_pre_hooks) == {handle.id}
+    finally:
+        handle.remove()
 
 
 @pytest.mark.parametrize('scheme,draws,directions,starts', [

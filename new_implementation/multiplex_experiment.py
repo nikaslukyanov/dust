@@ -166,16 +166,20 @@ def work_counts(config, batch, layer, nrep, passes, method):
     )
 
 
-def strict_reference(model, x, y, layers, chunk):
+def strict_matrix_reference(model, x, y, names, chunk):
     settings = dict(precision='fp32', chunk=chunk)
     with torch.inference_mode(False):
         gradients, loss = gc.reference_gradients(model, x, y, precision='fp32', chunk=chunk,
                                                  precision_settings=settings)
-    sites = [site + '.weight' for layer in layers for group in block_groups(layer).values() for site in group]
-    reference = {name: gradients[name] for name in sites}
+    reference = {name: gradients[name] for name in names}
     if not math.isfinite(loss) or any(not torch.isfinite(value).all() for value in reference.values()):
         raise FloatingPointError('Non-finite FP32 reference loss or selected gradient')
     return reference, dict(**settings, loss=loss)
+
+
+def strict_reference(model, x, y, layers, chunk):
+    names = [site + '.weight' for layer in layers for group in block_groups(layer).values() for site in group]
+    return strict_matrix_reference(model, x, y, names, chunk)
 
 
 def sample_quality(reference, gradients, layer):
@@ -262,6 +266,20 @@ def _run_matched_methods(estimator, cells, reference, seeds, warmup):
         raise
 
 
+def frozen_capture(estimator, x, y):
+    meters = RunMeters(warmup=0)
+    with measure(meters):
+        estimator.capture(x, y)
+    clean_loss = estimator.clean_loss[y != -1].mean().item()
+    if not math.isfinite(clean_loss):
+        raise FloatingPointError('Non-finite clean capture loss')
+    return dict(
+        batched_forward_calls=1, sequence_rows=len(x), loss=clean_loss,
+        full_forward_flops=_forward_flops(estimator.model.config, len(x), 0),
+        host_ms=meters.step_host_ms[0], cuda_event_ms=meters.step_gpu_ms[0] if x.is_cuda else None,
+    )
+
+
 def run_frozen_comparison(model, x, y, cells, state, *, seeds, warmup, reference_chunk, persist):
     """Share one reference and one cached capture across all cells of a frozen model and batch."""
     layers = list(dict.fromkeys(cell['layer'] for cell in cells))
@@ -269,17 +287,7 @@ def run_frozen_comparison(model, x, y, cells, state, *, seeds, warmup, reference
     estimator = DUST(model, experiment_recipe(cells[0]['nrep'], model.config.n_layer))
     try:
         with torch.inference_mode(), torch.autocast(x.device.type, enabled=False):
-            meters = RunMeters(warmup=0)
-            with measure(meters):
-                estimator.capture(x, y)
-            clean_loss = estimator.clean_loss[y != -1].mean().item()
-            if not math.isfinite(clean_loss):
-                raise FloatingPointError('Non-finite clean capture loss')
-            state['capture'] = dict(
-                batched_forward_calls=1, sequence_rows=len(x), loss=clean_loss,
-                full_forward_flops=_forward_flops(model.config, len(x), 0),
-                host_ms=meters.step_host_ms[0], cuda_event_ms=meters.step_gpu_ms[0] if x.is_cuda else None,
-            )
+            state['capture'] = frozen_capture(estimator, x, y)
             for (nrep, layer, _), matching in groupby(cells, lambda c: (c['nrep'], c['layer'], c['sigma'])):
                 matched_cells = list(matching)
                 estimator.settings = experiment_recipe(nrep, model.config.n_layer)

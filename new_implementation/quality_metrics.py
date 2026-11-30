@@ -28,18 +28,21 @@ def _matrices_by_type(matrix_types):
     return by_type
 
 
+def compare_tensor(reference, estimate):
+    r, e = reference.flatten().double(), estimate.flatten().double()
+    ref_norm, est_norm = r.norm().item(), e.norm().item()
+    cosine = (r.dot(e) / (ref_norm * est_norm)).clamp(-1, 1).item() if ref_norm and est_norm else None
+    return dict(cosine=cosine, rel_norm=est_norm / ref_norm if ref_norm else None,
+                ref_norm=ref_norm, est_norm=est_norm)
+
+
 def compare_matrices(reference, estimate):
     """Compare each weight matrix and average the defined cosines with equal matrix weights."""
     matrix_types = _matrix_types(reference)
     matrices = {}
     for name, layer_type in matrix_types.items():
-        r = reference[name].flatten().double()
-        e = estimate[name].flatten().double()
-        ref_norm, est_norm = r.norm().item(), e.norm().item()
-        cosine = (r.dot(e) / (ref_norm * est_norm)).clamp(-1, 1).item() if ref_norm and est_norm else None
-        matrices[name] = dict(layer_type=layer_type, layer=layer_of(name), cosine=cosine,
-                              rel_norm=est_norm / ref_norm if ref_norm else None,
-                              ref_norm=ref_norm, est_norm=est_norm)
+        matrices[name] = dict(layer_type=layer_type, layer=layer_of(name),
+                              **compare_tensor(reference[name], estimate[name]))
 
     layer_types = {}
     for layer_type, names in _matrices_by_type(matrix_types).items():
@@ -69,14 +72,14 @@ def summarize_matrix_samples(samples):
 
 
 class MatrixStatistics:
-    """Online per-matrix statistics with one float64 running mean on CPU.
+    """Online statistics with one float64 running mean per selected tensor on CPU.
 
     Empirical bias compares the finite-seed mean to the reference. It includes sampling error
     and can be positive for an unbiased estimator.
     """
 
-    def __init__(self, reference):
-        self.reference = {name: tensor for name, tensor in reference.items() if tensor.ndim == 2}
+    def __init__(self, reference, *, matrices_only=True):
+        self.reference = {name: tensor for name, tensor in reference.items() if not matrices_only or tensor.ndim == 2}
         self.seed_count = 0
         self.means = {}
         self.squared_deviations = {}

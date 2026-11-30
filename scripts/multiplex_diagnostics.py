@@ -72,10 +72,10 @@ def checked_archive(source):
     return archive_sha256
 
 
-def checked_source():
-    source = source_identity(extra_files=SOURCE_FILES)
+def checked_source(*, extra_files=(), startup_modules=STARTUP_MODULES):
+    source = source_identity(extra_files=(*SOURCE_FILES, *extra_files))
     project_paths = [Path(name) for name in source['files'] if name.endswith('.py')]
-    preloaded = STARTUP_MODULES.intersection(path.stem for path in project_paths)
+    preloaded = startup_modules.intersection(path.stem for path in project_paths)
     if preloaded:
         names = ', '.join(sorted(preloaded))
         raise RuntimeError(f'Project modules loaded before the diagnostic CLI started: {names}')
@@ -99,8 +99,8 @@ def checked_source():
     return source
 
 
-def parse_args(argv):
-    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+def comparison_parser(description, methods, *, passes, seeds):
+    parser = argparse.ArgumentParser(description=description, allow_abbrev=False)
     parser.add_argument('--output', type=Path, required=True, help='New directory for manifest and result JSON.')
     parser.add_argument('--toy', action='store_true', help='Use the synthetic CPU model and batch.')
     parser.add_argument('--data-dir', type=Path, help='Prepared FineWeb directory (default: data).')
@@ -111,34 +111,49 @@ def parse_args(argv):
     parser.add_argument('--layers', nargs='+', type=int, default=[0])
     parser.add_argument('--sigmas', nargs='+', type=float, default=[0.2])
     parser.add_argument('--nrep', nargs='+', type=int, choices=(1, 2, 4, 8, 16), default=[2])
-    parser.add_argument('--passes', type=int, default=16)
-    parser.add_argument('--methods', nargs='+', choices=METHODS, default=list(METHODS))
-    parser.add_argument('--seeds', nargs='+', type=int, default=list(range(100, 105)), help='Paired perturbation seeds.')
+    parser.add_argument('--passes', type=int, default=passes)
+    parser.add_argument('--methods', nargs='+', choices=methods, default=list(methods))
+    parser.add_argument('--seeds', nargs='+', type=int, default=list(seeds), help='Paired perturbation seeds.')
     parser.add_argument('--warmup', type=int, default=3, help='Discarded estimates per cell.')
     parser.add_argument('--reference-chunk', type=int, default=1, help='Sequences per FP32 backward pass.')
     parser.add_argument('--dry-run', action='store_true', help='Print the planned cells without creating files.')
-    args = parser.parse_args(argv)
+    return parser
+
+
+def validate_comparison_args(args, *, extra_fields=()):
     config, batch = (TOY_CONFIG, TOY_BATCH) if args.toy else (GPTConfig(), 8)
     args.checkpoint = [path.resolve() for path in args.checkpoint]
+    validate_seeds([args.seed])
+    validate_seeds(args.seeds)
+    if len(args.seeds) < 5:
+        raise ValueError('--seeds needs at least five perturbation seeds')
+    if args.toy and args.data_dir:
+        raise ValueError('--data-dir requires the FineWeb CUDA diagnostic')
+    for field in ('layers', 'sigmas', 'nrep', 'methods', 'checkpoint', *extra_fields):
+        values = getattr(args, field)
+        if len(set(values)) != len(values):
+            raise ValueError(f'--{field} values must be unique')
+    if min(args.layers) < 0 or max(args.layers) >= config.n_layer:
+        raise ValueError(f'--layers must be in 0 through {config.n_layer - 1}')
+    if any(not math.isfinite(sigma) or sigma <= 0 for sigma in args.sigmas):
+        raise ValueError('--sigmas must be finite and positive')
+    if args.warmup < 3:
+        raise ValueError('--warmup needs at least three discarded estimates')
+    if not 1 <= args.reference_chunk <= batch:
+        raise ValueError(f'--reference-chunk must be between 1 and {batch}')
+    for path in args.checkpoint:
+        if not path.is_file():
+            raise ValueError(f'Checkpoint does not exist: {path}')
+    if args.output.exists() or args.output.is_symlink():
+        raise ValueError(f'Choose a new output directory: {args.output}')
+    return config, batch
+
+
+def parse_args(argv):
+    parser = comparison_parser(__doc__, METHODS, passes=16, seeds=range(100, 105))
+    args = parser.parse_args(argv)
     try:
-        validate_seeds([args.seed])
-        validate_seeds(args.seeds)
-        if len(args.seeds) < 5:
-            raise ValueError('--seeds needs at least five perturbation seeds')
-        if args.toy and args.data_dir:
-            raise ValueError('--data-dir requires the FineWeb CUDA diagnostic')
-        for field in ('layers', 'sigmas', 'nrep', 'methods', 'checkpoint'):
-            values = getattr(args, field)
-            if len(set(values)) != len(values):
-                raise ValueError(f'--{field} values must be unique')
-        if min(args.layers) < 0 or max(args.layers) >= config.n_layer:
-            raise ValueError(f'--layers must be in 0 through {config.n_layer - 1}')
-        if any(not math.isfinite(sigma) or sigma <= 0 for sigma in args.sigmas):
-            raise ValueError('--sigmas must be finite and positive')
-        if args.warmup < 3:
-            raise ValueError('--warmup needs at least three discarded estimates')
-        if not 1 <= args.reference_chunk <= batch:
-            raise ValueError(f'--reference-chunk must be between 1 and {batch}')
+        config, batch = validate_comparison_args(args)
         for nrep in args.nrep:
             divisor = 2 * nrep if 'separate/2' in args.methods else nrep
             if args.passes <= 0 or args.passes % divisor:
@@ -146,26 +161,19 @@ def parse_args(argv):
             order = code_length(2)
             if any(method in KINDS for method in args.methods) and args.passes % order:
                 raise ValueError(f'--passes must be divisible by the code length {order}')
-        for path in args.checkpoint:
-            if not path.is_file():
-                raise ValueError(f'Checkpoint does not exist: {path}')
-        if args.output.exists() or args.output.is_symlink():
-            raise ValueError(f'Choose a new output directory: {args.output}')
     except ValueError as error:
         parser.error(str(error))
     return args, config, batch
 
 
-def comparison_plan(args, config, batch):
+def checkpoint_paths(args):
     checkpoints = [str(path) for path in args.checkpoint]
     if args.include_initialized or not checkpoints:
         checkpoints.insert(0, None)
-    cells = [
-        dict(checkpoint=checkpoint, nrep=nrep, layer=layer, sigma=sigma, passes=args.passes, method=method,
-             work=work_counts(config, batch, layer, nrep, args.passes, method))
-        for checkpoint, nrep, layer, sigma, method
-        in product(checkpoints, args.nrep, args.layers, args.sigmas, args.methods)
-    ]
+    return checkpoints
+
+
+def comparison_manifest(args, config, batch, cells):
     return dict(
         schema_version=1, mode='cpu-toy' if args.toy else 'l40s', config=dict(**asdict(config), batch_size=batch),
         data_dir=None if args.toy else str((args.data_dir or Path('data')).resolve()),
@@ -181,7 +189,17 @@ def comparison_plan(args, config, batch):
     )
 
 
-def compare_checkpoint(args, config, x, y, cells, state, persist):
+def comparison_plan(args, config, batch):
+    cells = [
+        dict(checkpoint=checkpoint, nrep=nrep, layer=layer, sigma=sigma, passes=args.passes, method=method,
+             work=work_counts(config, batch, layer, nrep, args.passes, method))
+        for checkpoint, nrep, layer, sigma, method
+        in product(checkpoint_paths(args), args.nrep, args.layers, args.sigmas, args.methods)
+    ]
+    return comparison_manifest(args, config, batch, cells)
+
+
+def compare_checkpoint(args, config, x, y, cells, state, persist, run_comparison=run_frozen_comparison):
     path = cells[0]['checkpoint']
     model = make_model(config, x.device, args.seed).eval()
     if path is not None:
@@ -192,19 +210,19 @@ def compare_checkpoint(args, config, x, y, cells, state, persist):
             raise RuntimeError(f'Checkpoint changed during loading: {path}')
     state['model_state_sha256'] = model_state_hash(model, include_nonpersistent_buffers=True)
     try:
-        run_frozen_comparison(model, x, y, cells, state, seeds=args.seeds, warmup=args.warmup,
-                              reference_chunk=args.reference_chunk, persist=persist)
+        run_comparison(model, x, y, cells, state, seeds=args.seeds, warmup=args.warmup,
+                       reference_chunk=args.reference_chunk, persist=persist)
     finally:
         state['model_state_sha256_after'] = model_state_hash(model, include_nonpersistent_buffers=True)
         if state['model_state_sha256_after'] != state['model_state_sha256']:
             raise RuntimeError('Frozen model parameters or buffers changed')
 
 
-def run(args, config, plan, argv):
+def run(args, config, plan, argv, *, script=SCRIPT, verify_source=checked_source, run_comparison=run_frozen_comparison):
     output = args.output
     output.mkdir(parents=True, exist_ok=False)
     manifest_path, result_path = output / 'manifest.json', output / 'result.json'
-    manifest = dict(**plan, reproduction_argv=[sys.executable, str(SCRIPT), *argv],
+    manifest = dict(**plan, reproduction_argv=[sys.executable, str(script), *argv],
                     cwd=str(Path.cwd()))
     result = dict(schema_version=1, status='partial', frozen_states=[],
                   cells=[dict(**cell, status='pending', samples=[]) for cell in plan['cells']])
@@ -216,7 +234,7 @@ def run(args, config, plan, argv):
     persist()
     precision = torch.get_float32_matmul_precision()
     try:
-        manifest['source'] = checked_source()
+        manifest['source'] = verify_source()
         manifest['runtime'] = actual_runtime(args.toy)
         torch.set_float32_matmul_precision(plan['estimate_float32_matmul_precision'])
         manifest['runtime'].update(
@@ -240,12 +258,12 @@ def run(args, config, plan, argv):
         for _, cells in groupby(result['cells'], lambda cell: cell['checkpoint']):
             state = dict(checkpoint=None, batch_sha256=manifest['data']['tensor_sha256'])
             result['frozen_states'].append(state)
-            compare_checkpoint(args, config, x, y, list(cells), state, persist)
+            compare_checkpoint(args, config, x, y, list(cells), state, persist, run_comparison)
             state['inputs_targets_sha256_after'] = data_hash(x, y)
             if state['inputs_targets_sha256_after'] != manifest['data']['inputs_targets_sha256']:
                 raise RuntimeError('Frozen batch changed')
             persist()
-        result['source_after'] = checked_source()
+        result['source_after'] = verify_source()
         if result['source_after'] != manifest['source']:
             raise RuntimeError('Diagnostic source changed during the run')
         if any(cell['status'] != 'complete' for cell in result['cells']):
