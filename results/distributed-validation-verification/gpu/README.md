@@ -10,7 +10,7 @@ The run used the eight-layer, width-512 model with context 2048 and vocabulary
 perturbation draws. The verifier selected six training rows from a permutation
 of the 488 prepared FineWeb rows with seed 43. It used model seed 42 and the
 first eight rows from each held-out split. The run used a custom recipe with
-initial direct population 456, 656 group draws per update, and `nrep=2`. The D
+initial direct population 456, 656 group draws on the first update, and `nrep=2`. The D
 cases used a four-row Hadamard code. There were three updates per completed
 case. The protocol supports functional claims about those updates. It supplies
 no performance or training-quality measurements. [Protocol and data digests](archive/proof/specification.json)
