@@ -6,7 +6,6 @@ import json
 import os
 import pickle
 import platform
-from dataclasses import asdict
 from pathlib import Path
 import subprocess
 import sys
@@ -20,12 +19,10 @@ sys.path.insert(0, str(ROOT))
 from dust import (  # noqa: E402
     GPTConfig, Recipe, atomic_write_text, data_hash, load_sequences, train,
 )
-from accounting import validate_checkpoint_accounting  # noqa: E402
-from allocation import Allocator  # noqa: E402
-from checkpoint import ResumePayload, campaign_checkpoint_identity, read_metrics_prefix  # noqa: E402
+from checkpoint import ResumePayload, read_metrics_prefix  # noqa: E402
 from toy import toy_data, toy_sequences  # noqa: E402
 from ab_results import (  # noqa: E402
-    backprop_config, check_checkpoint_log, check_history, check_records, dust_checkpoint_configuration,
+    backprop_config, check_checkpoint_identity, check_checkpoint_progress, check_history, check_records, fingerprint,
     summarize_campaign, validate_backprop_result, validate_result,
 )
 from campaign_matrix import (  # noqa: E402,F401
@@ -87,10 +84,6 @@ def write_json(path, value):
     atomic_write_text(path, json.dumps(value, indent=2, allow_nan=False) + '\n')
 
 
-def fingerprint(value):
-    return hashlib.sha256(json.dumps(value, sort_keys=True, allow_nan=False).encode()).hexdigest()
-
-
 def source_identity(commit, matrix=None):
     files = (*SOURCE_FILES, 'baselines/backprop.py') if matrix in TEN_MILLION_CONTROLS else SOURCE_FILES
     return dict(commit=commit, files={name: sha256(ROOT / name) for name in files})
@@ -149,9 +142,12 @@ def tensor_identity(tensor):
 def loaded_data_identity(manifest, rows):
     tensors = {name: tensor_identity(tensor) for name, tensor in zip(('train', 'validation', 'test'), rows)
                if tensor is not None}
-    return dict(tensors=tensors, orders={
-        str(seed): tensor_identity(seed_order(seed, len(rows[0]))) for seed in manifest['seeds']
-    })
+    training, validation, _ = rows
+    orders = {str(seed): seed_order(seed, len(training)) for seed in manifest['seeds']}
+    return dict(tensors=tensors,
+                orders={seed: tensor_identity(order) for seed, order in orders.items()},
+                training_validation_sha256={seed: data_hash(training[order], validation)
+                                            for seed, order in orders.items()})
 
 
 def load_data(manifest, directory):
@@ -259,6 +255,7 @@ def case_metadata(manifest, case, seed, runtime):
         data = manifest['loaded_data']
         metadata.update(test_enabled=manifest['test_enabled'], data=dict(
             **data['tensors'], order=data['orders'][str(seed)],
+            training_validation_sha256=data['training_validation_sha256'][str(seed)],
         ))
     if manifest.get('matrix') in TEN_MILLION_CONTROLS:
         metadata['matrix'] = manifest['matrix']
@@ -321,56 +318,25 @@ def preflight_checkpoint(folder, metadata, training, validation, testing):
     if not isinstance(state, dict) or not isinstance(state.get('extra'), dict):
         raise ValueError('invalid checkpoint metadata')
     extra = state['extra']
-    validate_checkpoint_accounting(extra)
     case, settings = metadata['case'], metadata['settings']
     step = state['step']
     interval = settings['checkpoint_interval']
     if (type(step) is not int or not 1 <= step <= settings['steps'] or state['world'] != 1 or state['rank'] != 0
             or (step != settings['steps'] and step % interval)):
         raise ValueError('invalid saved checkpoint step or rank')
-    expected = dict(dust_checkpoint_configuration(metadata), data_sha256=data_hash(training, validation))
     strict = 'test_enabled' in metadata
-    if strict:
-        expected.update(campaign_checkpoint_identity(metadata, test_enabled=testing is not None))
-        if testing is not None:
-            expected['test_sha256'] = data_hash(testing)
-    if extra['fingerprint'] != expected:
-        raise ValueError('checkpoint configuration or data differs')
+    check_checkpoint_identity(extra, metadata, data_hash(training, validation),
+                              data_hash(testing) if strict and testing is not None else None)
     records, prefix = read_metrics_prefix(folder / 'metrics.jsonl', step)
     changes, totals = check_records(records, case, settings, step, validation_only=strict)
     check_history(extra['history'], records)
     if strict:
         if type(state['world']) is not int or type(state['rank']) is not int:
             raise ValueError('invalid saved checkpoint rank')
-        last_allocation = {key: value for key, value in changes[-1].items() if key != 'step'}
-        check_checkpoint_log(extra, records, last_allocation, totals, case, settings)
-        check_next_recipe(state, case, records[-1], last_allocation)
+        check_checkpoint_progress(state, records, changes, totals, case, settings)
     else:
         prefix = ''.join(json.dumps(row) + '\n' for row in records)
     return ResumePayload(state, prefix)
-
-
-def check_next_recipe(state, case, last_row, last_allocation):
-    base = Recipe(**case['initial_recipe'])
-    options, saved = case['allocation'], state['allocator_state']
-    decision = 'allocation_noise' in last_row
-    if options is None:
-        if saved is not None:
-            raise ValueError('fixed checkpoint has allocator state')
-        expected = base
-    else:
-        allocator = Allocator(base, **{key: value for key, value in options.items()
-                                       if key not in ('budget', 'objective')})
-        allocator.validate_state(saved)
-        allocator.load_state_dict(saved)
-        expected = allocator.recipe(base)
-        if decision and (last_row['allocation_noise'] != allocator.sigmas()
-                         or last_row['allocation_agreement'] != allocator.agreement()):
-            raise ValueError('checkpoint has an invalid allocation decision')
-
-    previous = {**asdict(base), **last_allocation}
-    if fingerprint(state['settings']) != fingerprint(asdict(expected)) or (asdict(expected) != previous) != decision:
-        raise ValueError('checkpoint has invalid settings for the next step')
 
 
 def run_dust_case(folder, metadata, rows, device):

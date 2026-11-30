@@ -1,7 +1,8 @@
 """Validate A/B run records and aggregate within-seed comparisons."""
+import hashlib
 import json
 import math
-from dataclasses import replace
+from dataclasses import asdict, replace
 from functools import partial
 from pathlib import Path
 import pickle
@@ -13,14 +14,20 @@ from check_baseline_results import distribution
 
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from dust import GPTConfig, Recipe  # noqa: E402
+from dust import GPTConfig, Recipe, make_optimizer  # noqa: E402
 from accounting import RunMeters, validate_checkpoint_accounting  # noqa: E402
-from allocation import unit_counts, with_counts  # noqa: E402
-from checkpoint import campaign_checkpoint_identity, check_tensors, read_metrics_prefix  # noqa: E402
+from allocation import Allocator, unit_counts, with_counts  # noqa: E402
+from checkpoint import (  # noqa: E402
+    campaign_checkpoint_identity, check_tensors, read_metrics_prefix, validate_training_state,
+)
 from model import GPT  # noqa: E402
 from run_metrics import (  # noqa: E402
     allocation, backprop_update_cost, duration_fits, dust_update_cost, timing_totals_fit, validate_completed_result,
 )
+
+
+def fingerprint(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, allow_nan=False).encode()).hexdigest()
 
 
 def read_records(folder, last_step=None):
@@ -149,7 +156,32 @@ def check_best(records, step, value):
         raise ValueError('does not select the first best validation checkpoint')
 
 
-def check_checkpoint_log(extra, records, last_allocation, totals, case, settings):
+def check_next_recipe(state, case, last_row, last_allocation):
+    base = Recipe(**case['initial_recipe'])
+    options, saved = case['allocation'], state['allocator_state']
+    decision = 'allocation_noise' in last_row
+    if options is None:
+        if saved is not None:
+            raise ValueError('fixed checkpoint has allocator state')
+        expected = base
+    else:
+        allocator = Allocator(base, **{key: value for key, value in options.items()
+                                       if key not in ('budget', 'objective')})
+        allocator.validate_state(saved)
+        allocator.load_state_dict(saved)
+        expected = allocator.recipe(base)
+        if decision and (last_row['allocation_noise'] != allocator.sigmas()
+                         or last_row['allocation_agreement'] != allocator.agreement()):
+            raise ValueError('checkpoint has an invalid allocation decision')
+
+    previous = {**asdict(base), **last_allocation}
+    if fingerprint(state['settings']) != fingerprint(asdict(expected)) or (asdict(expected) != previous) != decision:
+        raise ValueError('checkpoint has invalid settings for the next step')
+
+
+def check_checkpoint_progress(state, records, changes, totals, case, settings):
+    last_allocation = {key: value for key, value in changes[-1].items() if key != 'step'}
+    extra = state['extra']
     check_best(records, extra['best_step'], number(extra, 'best'))
     log = extra['log']
     if log['last_allocation'] != last_allocation:
@@ -170,6 +202,7 @@ def check_checkpoint_log(extra, records, last_allocation, totals, case, settings
             or meters['eval_seconds'] != []
             or type(meters['peak_memory_bytes']) is not int or meters['peak_memory_bytes'] < 0):
         raise ValueError('checkpoint log meters differ from metrics.jsonl')
+    check_next_recipe(state, case, records[-1], last_allocation)
 
 
 def check_decision_time(saved_totals, totals, case):
@@ -196,45 +229,83 @@ def summarize_metrics(records, result, warmup):
     )
 
 
-def dust_checkpoint_configuration(metadata):
+def check_checkpoint_identity(extra, metadata, data_sha256, test_sha256=None):
+    validate_checkpoint_accounting(extra)
     case, settings = metadata['case'], metadata['settings']
-    return dict(model=settings['model'], recipe=case['requested_recipe'], seed=metadata['seed'], world=1,
-                suffix=True, batch_size=settings['batch_size'], allocation=case['allocation'],
-                multiplex=case.get('multiplex'))
+    expected = dict(model=settings['model'], recipe=case['requested_recipe'], seed=metadata['seed'], world=1,
+                    suffix=True, batch_size=settings['batch_size'], allocation=case['allocation'],
+                    multiplex=case.get('multiplex'), data_sha256=data_sha256)
+    saved = extra['fingerprint']
+    if 'test_enabled' in metadata:
+        expected.update(campaign_checkpoint_identity(metadata, test_enabled=test_sha256 is not None))
+        if test_sha256 is not None:
+            expected['test_sha256'] = test_sha256
+        matches = fingerprint(saved) == fingerprint(expected)
+    else:
+        matches = saved == expected
+    if not matches:
+        raise ValueError('checkpoint configuration or data differs')
 
 
-def check_final_checkpoint(folder, metadata, result, records, history, totals):
+def check_cpu_rng(state, seed, name):
+    try:
+        generator = torch.Generator().set_state(state)
+    except (TypeError, RuntimeError) as error:
+        raise ValueError(f'invalid checkpoint {name} RNG state') from error
+    if generator.initial_seed() != seed or not torch.equal(generator.get_state(), state):
+        raise ValueError(f'invalid checkpoint {name} RNG state')
+
+
+def check_philox_rng(state, seed, name):
+    # PyTorch's native CUDA state stores the seed and offset in two 64-bit words.
+    if (isinstance(state, torch.Tensor) and state.dtype == torch.uint8 and state.shape == (16,)
+            and state.layout == torch.strided and state.is_contiguous()):
+        raw = bytes(state.tolist())
+        offset = int.from_bytes(raw[8:], 'little', signed=True)
+        if int.from_bytes(raw[:8], 'little') == seed and offset >= 0 and offset % 4 == 0:
+            return
+    raise ValueError(f'invalid checkpoint {name} RNG state')
+
+
+def check_final_rng(state, metadata):
+    seed = metadata['seed']
+    check_cpu_rng(state['torch_rng'], seed, 'CPU')
+    cuda = state['cuda_rng']
+    if metadata['settings']['mode'] == 'cpu-toy':
+        if cuda is not None:
+            raise ValueError('unexpected checkpoint CUDA RNG state in a CPU run')
+        check_cpu_rng(state['generator'], seed + 3, 'perturbation')
+    else:
+        if not isinstance(cuda, list) or len(cuda) != 1:
+            raise ValueError('invalid checkpoint CUDA RNG state list')
+        check_philox_rng(cuda[0], seed, 'CUDA')
+        check_philox_rng(state['generator'], seed + 3, 'perturbation')
+
+
+def check_final_checkpoint(folder, metadata, result, records, allocation_history, totals):
     try:
         state = torch.load(folder / 'state.pt', map_location='cpu', weights_only=True, mmap=True)
         weights = torch.load(folder / 'best.pt', map_location='cpu', weights_only=True, mmap=True)
     except (pickle.UnpicklingError, EOFError, RuntimeError) as error:
         raise ValueError('unreadable completed DUST checkpoint or best weights') from error
 
-    settings = metadata['settings']
+    case, settings, data = metadata['case'], metadata['settings'], metadata['data']
     expected = dict(step=settings['steps'], world=1, rank=0)
     if any(type(state[key]) is not int or state[key] != value for key, value in expected.items()):
         raise ValueError('invalid saved checkpoint step or rank')
     extra = state['extra']
-    validate_checkpoint_accounting(extra)
-    identity = dict(dust_checkpoint_configuration(metadata),
-                    **campaign_checkpoint_identity(metadata, test_enabled=True),
-                    test_sha256=metadata['data']['test']['sha256'])
-    saved = extra['fingerprint']
-    if not identity.keys() <= saved.keys() or any(
-        type(saved[key]) is not type(value) or saved[key] != value for key, value in identity.items()
-    ):
-        raise ValueError('checkpoint configuration or data differs')
-    last_allocation = {key: value for key, value in history[-1].items() if key != 'step'}
-    check_checkpoint_log(extra, records, last_allocation, totals, metadata['case'], settings)
+    check_checkpoint_identity(extra, metadata, data['training_validation_sha256'], data['test']['sha256'])
+    check_checkpoint_progress(state, records, allocation_history, totals, case, settings)
+    if len(extra['history']) != len(result['history']):
+        raise ValueError('Completed result history disagrees with its checkpoint')
     validate_completed_result(result, extra, world=1, test_enabled=True)
 
-    check_tensors(weights, artifact_model(settings).state_dict(), 'best weights')
-    saved_best = extra['best_state']
-    if not isinstance(saved_best, dict) or weights.keys() != saved_best.keys() or any(
-        not isinstance(saved_best[name], torch.Tensor) or saved_best[name].dtype != value.dtype
-        or saved_best[name].layout != value.layout or not torch.equal(saved_best[name], value)
-        for name, value in weights.items()
-    ):
+    model = artifact_model(settings)
+    optimizer = make_optimizer(model, Recipe(**case['requested_recipe']))
+    validate_training_state(state, model, optimizer)
+    check_final_rng(state, metadata)
+    check_tensors(weights, model.state_dict(), 'best weights')
+    if any(not torch.equal(extra['best_state'][name], value) for name, value in weights.items()):
         raise ValueError('Completed best weights disagree with their checkpoint')
 
 
