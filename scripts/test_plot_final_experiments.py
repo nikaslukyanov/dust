@@ -127,6 +127,52 @@ def test_quality_keeps_layer_type_seeds_fitted_ordinates_and_work():
     assert quality['paper']['coordinate_precision'] == .00053
 
 
+def test_final_figure_legend_distinguishes_all_training_seeds():
+    figure = pytest.importorskip('matplotlib.figure')
+    from scripts.plot_final_experiments import seed_legend
+
+    seeds = (42, 43, 44, 95, 96, 97)
+    fig = figure.Figure()
+    seed_legend(fig, 'Training seeds', seeds)
+    legend, = fig.legends
+    markers = {line.get_label(): line.get_marker() for line in legend.get_lines()}
+    assert len(set(markers.values())) == len(seeds), markers
+
+
+def test_load_archives_hashes_nested_training_inventories(tmp_path, monkeypatch):
+    from scripts import plot_final_experiments as plots
+
+    training = tmp_path / 'training'
+    campaigns = {
+        'b-selected': training_fixture(),
+        'd-training': training_fixture('b-agreement', 'd-hadamard-agreement', (95, 96)),
+        'controls-10m': training_fixture('backprop', 'fixed'),
+    }
+    expected = {}
+    for name, report in campaigns.items():
+        inventory = training / 'archive' / name / 'SHA256SUMS'
+        inventory.parent.mkdir(parents=True)
+        contents = f'{name} inventory\n'.encode()
+        inventory.write_bytes(contents)
+        expected[name] = sha256(contents).hexdigest()
+        report['receipt'] = {'campaign': name}
+    (training / 'report.json').write_text(json.dumps(dict(campaigns=campaigns)))
+
+    quality = tmp_path / 'quality'
+    quality.mkdir()
+    (quality / 'artifact-sha256.json').write_text('{}')
+    (quality / 'report.json').write_text(json.dumps(dict(quality_fixture(), artifact_sha256={})))
+    verifier = tmp_path / 'verify.py'
+    verifier.write_text('import json\n\ndef verify(directory):\n'
+                        '    return json.loads((directory / "report.json").read_text())\n')
+    monkeypatch.setattr(plots, 'TRAINING_VERIFIER', verifier)
+    monkeypatch.setattr(plots, 'QUALITY_VERIFIER', verifier)
+
+    _, inputs = plots.load_archives(training, quality)
+    assert {name: entry['inventory_sha256']
+            for name, entry in inputs['training']['campaigns'].items()} == expected
+
+
 def test_verification_failure_creates_no_output(tmp_path, monkeypatch):
     from scripts import plot_final_experiments as plots
 
