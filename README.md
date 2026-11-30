@@ -411,6 +411,28 @@ and no clock for validation completion. Training seconds and GPU-hours exclude v
 gradient probes, and checkpoint writes. The frozen gradient-quality plots summarize three
 perturbation seeds on one model and batch per ladder.
 
+### Rebuild the B and C pilot figures
+
+With Python 3.11 or newer and the plotting dependency installed, run the pilot figure command
+with a new output directory.
+
+```bash
+python scripts/plot_pilots.py --output runs/pilot-plots
+```
+
+The command verifies both archives and writes seven figures in PNG and PDF. The B budget
+pilot shows validation loss and cost differences within two training seeds for all 13
+comparisons. The C multiplexing pilot shows layer cosine, CUDA event time, and analytic
+suffix work across all 180 cells. Its paired figures show the cosine difference from
+Separate/2 within each perturbation seed at matched suffix work. The bars show sample
+standard deviations. All 360 C contrasts and the seed observations are in `plot-data.json`.
+The command writes `manifest.json` last, with input identities and output hashes.
+
+Use `--b-directory` for a copy of [results/b-pilot](results/b-pilot/README.md) and
+`--c-directory` for a copy of [results/multiplex-pilot-verification](results/multiplex-pilot-verification/README.md)
+that contains its `archive/` subdirectory. If rendering stops partway, use a new
+`--output` path for the retry or remove the incomplete directory before reusing that path.
+
 ## Matched Kineto calibration
 
 Run all five cases on CPU with the scale-2 toy recipe. Use a new output directory for each case.

@@ -89,7 +89,7 @@ def test_c_plot_subtracts_within_perturbation_seed_before_summarizing():
 def test_cli_verifies_binary_archives_and_exports_full_rosters(tmp_path):
     b_copy, c_copy = tmp_path / 'b', tmp_path / 'c'
     b_copy.mkdir()
-    for name in ('evidence.tar.gz', 'source.tar.gz'):
+    for name in ('SHA256SUMS', 'evidence.tar.gz', 'source.tar.gz'):
         shutil.copyfile(B / name, b_copy / name)
     shutil.copytree(C / 'archive', c_copy / 'archive')
     (b_copy / 'paired-summary.json').write_text('untrusted summary')
@@ -174,7 +174,11 @@ def test_output_refuses_existing_paths_and_archive_overlap(tmp_path):
     supplied.mkdir()
     alias = tmp_path / 'alias'
     alias.symlink_to(supplied, target_is_directory=True)
+    c_archive = tmp_path / 'c-archive'
+    shutil.copytree(C / 'archive', c_archive)
+    (supplied / 'archive').symlink_to(c_archive, target_is_directory=True)
     for path, args in ((alias / 'invalid-plot-output', ('--b-directory', supplied)),
+                       (c_archive / 'invalid-plot-output', ('--c-directory', supplied)),
                        (B / 'invalid-plot-output', ('--b-directory', supplied)),
                        (C / 'archive/invalid-plot-output', ('--c-directory', supplied))):
         result = run_cli(path, *args)

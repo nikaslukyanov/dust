@@ -671,8 +671,11 @@ these are the refinements the lectures call for, grouped by file.
 - [x] **Archived A/B and frozen quality plots:** regenerate validation trajectories, paired
       seed differences, applied allocations, and gradient quality from audited records.
       See the [figure commands](../README.md#rebuild-the-archived-experiment-figures).
-- [ ] **Remaining plots:** multiplexing limits and the best model at a fixed budget after
-      the comparison runs. The 10M quality ladder and report figures remain open.
+- [x] **Archived B budget pilot and C multiplexing-limit plots:** regenerate the paired
+      validation and cost differences, frozen multiplexing sweep, and paired cosine differences.
+      See the [pilot figure command](../README.md#rebuild-the-b-and-c-pilot-figures).
+- [ ] **Remaining plots:** the best model at a fixed budget after the comparison runs,
+      the 10M quality ladder, and report figures.
 
 ## Literature — done (3 subagents)
 
