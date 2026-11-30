@@ -69,6 +69,8 @@ def test_full_case(case):
     before = inventory(folder)
     summary, receipt = audit_case(case)
     saved = ab.read_json(folder / 'result.json')
+    log = load(folder / 'state.pt')['extra']['log']
+    assert saved['timing']['totals']['checkpoint_seconds'] > log['totals']['checkpoint_seconds']
     assert receipt['updates'] == 5
     assert receipt['best_step'] == saved['best_step']
     assert receipt['best_val'] == saved['best_val']
@@ -109,6 +111,43 @@ def test_case_corruption(case, problem, message):
     rewrite_state(ab, folder, state, reseal=problem != 'receipt')
     before = inventory(folder)
     with pytest.raises(ValueError, match=message):
+        audit_case(case)
+    assert inventory(folder) == before
+
+
+@pytest.mark.parametrize('problem', [
+    'checkpoint-total', 'elapsed-before-row', 'elapsed-before-checkpoint',
+    'host-quantile', 'checkpoint-time-regression', 'checkpoint-time-exceeds-elapsed',
+    'timed-scopes-exceed-elapsed',
+])
+def test_resealed_timing_corruption(case, problem):
+    ab, folder, metadata, _ = case
+    result = ab.read_json(folder / 'result.json')
+    timing = result['timing']
+    state = load(folder / 'state.pt')
+    log = state['extra']['log']
+    if problem == 'checkpoint-total':
+        key = 'allocation_seconds' if metadata['case']['allocation'] is not None else 'eval_seconds'
+        assert log['totals'][key] > 0
+        log['totals'][key] /= 2
+        rewrite_state(ab, folder, state, reseal=False)
+    elif problem == 'timed-scopes-exceed-elapsed':
+        log['totals']['eval_seconds'] = timing['totals']['eval_seconds'] = log['elapsed']
+        rewrite_state(ab, folder, state, reseal=False)
+    elif problem == 'elapsed-before-row':
+        timing['elapsed_seconds'] = result['history'][-1]['train_seconds']
+    elif problem == 'elapsed-before-checkpoint':
+        timing['elapsed_seconds'] = result['history'][-1]['elapsed_seconds']
+    elif problem == 'host-quantile':
+        timing['host_p90_ms'] *= 2
+    elif problem == 'checkpoint-time-regression':
+        timing['totals']['checkpoint_seconds'] = log['totals']['checkpoint_seconds'] / 2
+    else:
+        timing['totals']['checkpoint_seconds'] = log['totals']['checkpoint_seconds'] + timing['elapsed_seconds']
+    ab.write_json(folder / 'result.json', result)
+    ab.write_json(folder / 'complete.json', ab.result_hashes(folder))
+    before = inventory(folder)
+    with pytest.raises(ValueError, match='result timing disagrees'):
         audit_case(case)
     assert inventory(folder) == before
 
