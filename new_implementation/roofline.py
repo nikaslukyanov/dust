@@ -255,10 +255,13 @@ def _direct_setup(config, tokens, nrep, sites, start):
     return once
 
 
-def _error_update(tokens, rows, width):
+def _error_update(tokens, rows, width, *, split=False):
+    contraction = _matmul('split reward-weighted noise' if split else 'reward-weighted noise', 2 * rows * width,
+                          (rows * width + rows + tokens * width) * ACT)
+    if split:
+        return [contraction, _ew('split contribution', tokens * width, ACT + 3 * F32, kernels=2)]
     return [
-        _matmul('reward-weighted noise', 2 * rows * width,
-                (rows * width + rows + tokens * width) * ACT),
+        contraction,
         _ew('error update', tokens * width, ACT + F32 + 2 * F32 + 3 * F32, kernels=3),
     ]
 
@@ -325,13 +328,32 @@ def _coded_direct(ledger, config, tokens, nrep, sites, passes, start, order, kin
     ledger.add(chunk, chunks)
 
 
-def _code_order(recipe, world, split, multiplex):
+def _coded_split_cost(ledger, tokens, nrep, sites, passes, order, gradients, statistics_sizes):
+    """Each whole-code half reuses full chunks and recomputes the contribution from partial chunks."""
+    half_rows = passes // (2 * order) * order
+    if not half_rows:
+        return
+
+    additions = 0
+    for first in (0, half_rows):
+        end = first + half_rows
+        first_chunk, last_chunk = first // nrep, (end - 1) // nrep
+        additions += last_chunk - first_chunk + 1
+        for chunk in {first_chunk, last_chunk}:
+            rows = min(end, (chunk + 1) * nrep) - max(first, chunk * nrep)
+            if rows < nrep:
+                for _, width in sites:
+                    ledger.add(_error_update(tokens, rows * tokens, width, split=True))
+    _split_cost(ledger, tokens, additions, sites, gradients, statistics_sizes)
+
+
+def _code_order(recipe, world, multiplex):
     from multiplexing import KINDS, code_length
 
     if multiplex not in KINDS:
         raise ValueError(f'multiplex must be None or one of {KINDS}')
-    if split or recipe.writers != recipe.hidden:
-        raise ValueError('Multiplexing needs equal writer and hidden draws, and no split measurement')
+    if recipe.writers != recipe.hidden:
+        raise ValueError('Multiplexing needs equal writer and hidden draws')
     order, nrep = code_length(2), recipe.nrep
     if any((draws // world) % order for draws in recipe.writers) or (order % nrep and nrep % order):
         raise ValueError(f'Passes cannot be run as code sequences of {order} in chunks of {nrep}')
@@ -359,7 +381,7 @@ def update_ops(recipe, config, world=1, batch=8, suffix=True, attention='efficie
         raise ValueError('Population/chunk size is incompatible with this GPU count.')
     if not slabs or config.vocab_size % SLAB or recipe.head % (world * recipe.nrep * slabs):
         raise ValueError('Head draws must visit each slab equally on every GPU.')
-    order = _code_order(recipe, world, split, multiplex) if multiplex is not None else None
+    order = _code_order(recipe, world, multiplex) if multiplex is not None else None
     tokens, nrep, n = batch * config.sequence_len, recipe.nrep, config.n_embd
     phases = (*PHASES[:-1], 'readout') if scope == 'estimate' else PHASES
     ledgers = {phase: Ledger() for phase in phases}
@@ -385,9 +407,13 @@ def update_ops(recipe, config, world=1, batch=8, suffix=True, attention='efficie
     for layer in range(config.n_layer):
         start = layer if suffix else None
         if order is not None:
-            _coded_direct(direct, config, tokens, nrep, writers + hidden, recipe.writers[layer] // world,
-                          start, order, multiplex, attention)
-            direct.add(writer_gradients + hidden_gradients)
+            sites = writers + hidden
+            passes = recipe.writers[layer] // world
+            gradients = writer_gradients + hidden_gradients
+            _coded_direct(direct, config, tokens, nrep, sites, passes, start, order, multiplex, attention)
+            direct.add(gradients)
+            if split:
+                _coded_split_cost(direct, tokens, nrep, sites, passes, order, gradients, (n * n, 4 * n * n, 4 * n * n))
         else:
             direct_group(direct, writers, recipe.writers[layer], start, writer_gradients, (n * n, 4 * n * n))
             direct_group(direct, hidden, recipe.hidden[layer], start, hidden_gradients, (4 * n * n,))
