@@ -142,11 +142,25 @@ variance trace, or empirical bias vector from tensors requires the original
 vectors. Population bias, training-seed variation, convergence, and held-out
 validation performance are outside this frozen pilot.
 
-To repeat the native run, extract the original source tar and use the
-manifest-verified FineWeb data and checkpoint. Run the following from the
-extracted source with the reported PyTorch environment, one L40S, and a
-fresh output directory. The original Slurm script includes the source,
-launch, and checkpoint hash checks and the scratch data copy.
+To repeat the native run, first stage the source and its identity receipts
+from the repository root. The extracted directory must be named `source`,
+with `source.tar` and `launch.json` in its parent directory.
+
+```bash
+archive_dir="$PWD/results/multiplex-code-rates-verification/archive"
+repro_dir=$(mktemp -d)
+mkdir "$repro_dir/source"
+gzip -dc "$archive_dir/source.tar.gz" > "$repro_dir/source.tar"
+cp "$archive_dir/launch.json" "$repro_dir/launch.json"
+tar -xf "$repro_dir/source.tar" -C "$repro_dir/source"
+cd "$repro_dir/source"
+```
+
+Set `fineweb_data` and `checkpoint` to absolute paths for the manifest-verified
+FineWeb data and checkpoint, and `new_output` to a fresh output directory.
+Run the following with the reported PyTorch environment and one L40S.
+The original Slurm script includes the source, launch, and checkpoint hash
+checks and the scratch data copy.
 
 ```bash
 python3 -IB scripts/multiplex_rate_diagnostics.py \
