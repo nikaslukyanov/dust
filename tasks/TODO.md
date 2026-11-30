@@ -473,9 +473,15 @@ more draws to the groups whose estimate is least reliable.
       seeds 91/92. CPU verification covers all 16 cases, interruption/resume, completed-case skips,
       and reproducible selection bound to verified inputs. Selection reports paired seed results
       and an observed-checkpoint FLOP-cap comparison. [Commands](../README.md#validation-only-optimizer-search).
-- [ ] **(GPU) Optimizer tuning and final evaluation.** Run and audit the 16-case L40S tuning
-      campaign, freeze its selection receipt, and evaluate selected settings on separate final
-      seeds. Equal draws do not imply equal compute. No tuned quality or speed claim yet.
+- [x] **(GPU) Optimizer tuning.** CPU job `14177024` audited all 16 L40S checkpoint states and
+      the frozen selection receipt. Both methods selected learning rate 0.25 and momentum 0.90.
+      [Native optimizer tuning report](https://github.com/nikaslukyanov/dust/tree/patrick-optimizer-tuning-results/results/tuning-verification/native).
+- [x] **Reserved-seed campaign implementation.** `b-selected` freezes the audited settings
+      and compares both methods on seeds 42/43/44. The CPU toy verifies all six cases, recovery
+      after an allocation decision, and test loss at the selected validation checkpoint.
+      [Commands](../README.md#reserved-seed-b128-comparison).
+- [ ] **(GPU) Reserved-seed evaluation.** Run and audit the six native `b-selected` cases.
+      Compare paired held-out loss, time, and modeled FLOPs at the shared draw budget.
 
 ## Track 3 — perturb several groups at once and untangle them (C) — built and CPU-tested; first result is negative
 

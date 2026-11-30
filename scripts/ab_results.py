@@ -14,12 +14,12 @@ from check_baseline_results import distribution
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from dust import GPTConfig, Recipe  # noqa: E402
-from accounting import RunMeters  # noqa: E402
+from accounting import RunMeters, validate_checkpoint_accounting  # noqa: E402
 from allocation import unit_counts, with_counts  # noqa: E402
-from checkpoint import check_tensors, read_metrics_prefix  # noqa: E402
+from checkpoint import campaign_checkpoint_identity, check_tensors, read_metrics_prefix  # noqa: E402
 from model import GPT  # noqa: E402
 from run_metrics import (  # noqa: E402
-    allocation, backprop_update_cost, duration_fits, dust_update_cost, timing_totals_fit,
+    allocation, backprop_update_cost, duration_fits, dust_update_cost, timing_totals_fit, validate_completed_result,
 )
 
 
@@ -196,12 +196,54 @@ def summarize_metrics(records, result, warmup):
     )
 
 
+def dust_checkpoint_configuration(metadata):
+    case, settings = metadata['case'], metadata['settings']
+    return dict(model=settings['model'], recipe=case['requested_recipe'], seed=metadata['seed'], world=1,
+                suffix=True, batch_size=settings['batch_size'], allocation=case['allocation'],
+                multiplex=case.get('multiplex'))
+
+
+def check_final_checkpoint(folder, metadata, result, records, history, totals):
+    try:
+        state = torch.load(folder / 'state.pt', map_location='cpu', weights_only=True, mmap=True)
+        weights = torch.load(folder / 'best.pt', map_location='cpu', weights_only=True, mmap=True)
+    except (pickle.UnpicklingError, EOFError, RuntimeError) as error:
+        raise ValueError('unreadable completed DUST checkpoint or best weights') from error
+
+    settings = metadata['settings']
+    expected = dict(step=settings['steps'], world=1, rank=0)
+    if any(type(state[key]) is not int or state[key] != value for key, value in expected.items()):
+        raise ValueError('invalid saved checkpoint step or rank')
+    extra = state['extra']
+    validate_checkpoint_accounting(extra)
+    identity = dict(dust_checkpoint_configuration(metadata),
+                    **campaign_checkpoint_identity(metadata, test_enabled=True),
+                    test_sha256=metadata['data']['test']['sha256'])
+    saved = extra['fingerprint']
+    if not identity.keys() <= saved.keys() or any(
+        type(saved[key]) is not type(value) or saved[key] != value for key, value in identity.items()
+    ):
+        raise ValueError('checkpoint configuration or data differs')
+    last_allocation = {key: value for key, value in history[-1].items() if key != 'step'}
+    check_checkpoint_log(extra, records, last_allocation, totals, metadata['case'], settings)
+    validate_completed_result(result, extra, world=1, test_enabled=True)
+
+    check_tensors(weights, artifact_model(settings).state_dict(), 'best weights')
+    saved_best = extra['best_state']
+    if not isinstance(saved_best, dict) or weights.keys() != saved_best.keys() or any(
+        not isinstance(saved_best[name], torch.Tensor) or saved_best[name].dtype != value.dtype
+        or saved_best[name].layout != value.layout or not torch.equal(saved_best[name], value)
+        for name, value in weights.items()
+    ):
+        raise ValueError('Completed best weights disagree with their checkpoint')
+
+
 def validate_result(folder, case, settings, *, test_enabled=True, include_validation_checkpoints=False,
-                    control_run=False):
+                    checkpoint_metadata=None, report_peak_memory=False):
     result = json.loads((folder / 'result.json').read_text())
     records = read_records(folder)
     history, totals = check_records(records, case, settings, settings['steps'],
-                                    validation_only=not test_enabled or control_run)
+                                    validation_only=not test_enabled or checkpoint_metadata is not None)
     check_history(result['history'], records)
     check_best(records, result['best_step'], number(result, 'best_val'))
     if test_enabled:
@@ -214,9 +256,11 @@ def validate_result(folder, case, settings, *, test_enabled=True, include_valida
     elapsed = number(timing, 'elapsed_seconds', positive=True)
     if elapsed < totals['train_seconds']:
         raise ValueError('elapsed time is shorter than training time')
+    if checkpoint_metadata is not None:
+        check_final_checkpoint(folder, checkpoint_metadata, result, records, history, totals)
     report = dict(metrics=dict(summarize_metrics(records, result, settings['warmup_steps']),
                                elapsed_seconds=elapsed), allocation_history=history)
-    if control_run:
+    if report_peak_memory:
         peak_memory = number(timing, 'peak_memory_gib', positive=settings['mode'] == 'l40s')
         if peak_memory != (records[-1]['peak_memory_gib'] if settings['mode'] == 'l40s' else 0.0):
             raise ValueError('Peak memory differs from metrics.jsonl')
@@ -228,14 +272,17 @@ def validate_result(folder, case, settings, *, test_enabled=True, include_valida
     return report
 
 
-def backprop_model(settings):
+def artifact_model(settings):
     with torch.device('meta'):
         model = GPT(GPTConfig(**settings['model']))
+    if settings['mode'] == 'l40s':
+        model.transformer.wte.bfloat16()
+        model.value_embeds.bfloat16()
     return model
 
 
 def backprop_config(metadata):
-    model = backprop_model(metadata['settings'])
+    model = artifact_model(metadata['settings'])
     optimizer = metadata['case']['optimizer']
     embedding = model.transformer.wte.weight
     other_count = sum(parameter.numel() for name, parameter in model.named_parameters()
@@ -322,15 +369,11 @@ def validate_backprop_result(folder, settings, *, test_enabled):
         raise ValueError('backprop timing has invalid evaluation time')
     check_totals(saved_totals, totals)
 
-    model = backprop_model(settings)
-    if settings['mode'] == 'l40s':
-        model.transformer.wte.bfloat16()
-        model.value_embeds.bfloat16()
     try:
         weights = torch.load(folder / 'best.pt', map_location='cpu', weights_only=True, mmap=True)
     except (pickle.UnpicklingError, EOFError, RuntimeError) as error:
         raise ValueError('unreadable backprop best tensors') from error
-    check_tensors(weights, model.state_dict(), 'backprop best')
+    check_tensors(weights, artifact_model(settings).state_dict(), 'backprop best')
     metrics = summarize_metrics(records, result, settings['warmup_steps'])
     return dict(metrics=dict(metrics, elapsed_seconds=elapsed, peak_memory_gib=timing['peak_memory_gib']),
                 allocation_history=[])

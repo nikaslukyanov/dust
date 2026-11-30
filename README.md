@@ -230,9 +230,10 @@ After both GPU jobs complete, run the summary on an allocated Insomnia CPU node.
 The `b-optimizer` matrix compares fixed B128 tilted allocation and adaptive variance allocation
 at interval 4. Each method gets the same four learning-rate/momentum pairs: learning rates
 0.175 and 0.25 crossed with momentum 0.90 and 0.95. Seeds 91 and 92 are tuning seeds.
-Each GPU case runs 16 updates at 1,488 draws per update; the toy runs five updates. The model,
+Each GPU case runs 16 updates at 1,488 draws per update. The toy runs five updates. The model,
 data, special parameter-group rates, and training settings follow the B pilot. Test loss is
-not evaluated. Native GPU verification and the tuning results are pending.
+reserved for the final campaign. CPU job `14177024` audited all 16 native checkpoints and the
+selection receipt. [Native optimizer tuning report](https://github.com/nikaslukyanov/dust/tree/patrick-optimizer-tuning-results/results/tuning-verification/native).
 
 Run the 16-case CPU campaign, verify its summary, and save its selection receipt:
 
@@ -267,6 +268,35 @@ each seed. A secondary table uses the selected settings and each run's best obse
 within the fixed method's modeled dense-executed FLOP cap. It records actual work and unused
 budget; it is an at-most-compute comparison, not an exact equal-compute experiment. Neither
 table establishes a final winner. Final seeds 42, 43, and 44 remain separate from tuning.
+
+### Reserved-seed B128 comparison
+
+`b-selected` uses the audited `b-optimizer` selections. Fixed B128 tilted and adaptive variance
+at interval 4 both start with learning rate 0.25, momentum 0.90, 128 direct draws, and 1,488 total
+draws per update. The plan records the selected case names and the pilot commit and artifact
+hashes. On each of seeds 42, 43, and 44, both cases run 61 updates on the existing 1M-token data
+with the 8-layer, width-512 model. Each case evaluates the 544 test rows at its first minimum
+validation checkpoint.
+
+Run all six cases on the five-update CPU toy and verify the paired summary.
+
+```bash
+OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 scripts/ab_experiment.py run --toy --matrix b-selected --output runs/b-selected-toy
+python3 scripts/ab_experiment.py summary --output runs/b-selected-toy
+```
+
+On an Insomnia login node with the prepared 1M data and CUDA environment, preview and submit
+the three seed jobs. After completion, verify the summary on an allocated CPU node.
+
+```bash
+.venv/baseline-cu128/bin/python scripts/launch_ab.py --dry-run --matrix b-selected --output runs/b-selected-gpu
+python3 scripts/launch_ab.py --matrix b-selected --output runs/b-selected-gpu
+.venv/baseline-cu128/bin/python runs/b-selected-gpu/source/scripts/ab_experiment.py summary --output runs/b-selected-gpu
+```
+
+The summary pairs validation loss, test loss, timing, and work within each seed. Training totals
+use all updates. Step-time quantiles discard the first three updates. Both methods have the
+same draw budget. Needed and executed modeled FLOPs track each method's actual allocations.
 
 ### Method C learning-rate pilot
 
