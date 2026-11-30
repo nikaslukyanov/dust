@@ -1,0 +1,298 @@
+{
+  "version": 2,
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "settings": {
+    "model": {
+      "sequence_len": 2048,
+      "vocab_size": 4096,
+      "n_layer": 8,
+      "n_head": 8,
+      "n_kv_head": 8,
+      "n_embd": 512,
+      "window_pattern": "SSSL"
+    },
+    "steps": 61,
+    "batch_size": 8,
+    "train_sequences": 488,
+    "training_tokens": 999424,
+    "evaluation_interval": 2,
+    "validation_sequences": 544,
+    "test_sequences": 544,
+    "checkpoint_interval": 10,
+    "warmup_steps": 3,
+    "execution": "cached-suffix",
+    "world": 1,
+    "probe_interval": 0,
+    "mode": "l40s",
+    "matmul_precision": "high"
+  },
+  "cases": [
+    {
+      "name": "b128-tilted-lr0.25-m0.90",
+      "method": "dust",
+      "requested_recipe": {
+        "writers": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 8,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.9,
+        "gamma": 0.98
+      },
+      "initial_recipe": {
+        "writers": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 8,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.9,
+        "gamma": 0.98
+      },
+      "allocation": null,
+      "multiplex": null,
+      "control": null,
+      "match": null,
+      "budget_label": "B128",
+      "direct_k": 128,
+      "total_draws": 1488
+    },
+    {
+      "name": "variance-update-i4-lr0.25-m0.90",
+      "method": "dust",
+      "requested_recipe": {
+        "writers": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 8,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.9,
+        "gamma": 0.98
+      },
+      "initial_recipe": {
+        "writers": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 8,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.9,
+        "gamma": 0.98
+      },
+      "allocation": {
+        "policy": "variance",
+        "interval": 4,
+        "ema": 0.7,
+        "rate": 0.5,
+        "minimum": 4,
+        "budget": "draws",
+        "objective": "update"
+      },
+      "multiplex": null,
+      "control": "b128-tilted-lr0.25-m0.90",
+      "match": "identical-start",
+      "budget_label": "B128",
+      "direct_k": 128,
+      "total_draws": 1488
+    }
+  ],
+  "runs": [
+    {
+      "seed": 42,
+      "path": "seed-42",
+      "order": [
+        "b128-tilted-lr0.25-m0.90",
+        "variance-update-i4-lr0.25-m0.90"
+      ],
+      "paths": {
+        "b128-tilted-lr0.25-m0.90": "seed-42/b128-tilted-lr0.25-m0.90",
+        "variance-update-i4-lr0.25-m0.90": "seed-42/variance-update-i4-lr0.25-m0.90"
+      }
+    },
+    {
+      "seed": 43,
+      "path": "seed-43",
+      "order": [
+        "variance-update-i4-lr0.25-m0.90",
+        "b128-tilted-lr0.25-m0.90"
+      ],
+      "paths": {
+        "b128-tilted-lr0.25-m0.90": "seed-43/b128-tilted-lr0.25-m0.90",
+        "variance-update-i4-lr0.25-m0.90": "seed-43/variance-update-i4-lr0.25-m0.90"
+      }
+    },
+    {
+      "seed": 44,
+      "path": "seed-44",
+      "order": [
+        "b128-tilted-lr0.25-m0.90",
+        "variance-update-i4-lr0.25-m0.90"
+      ],
+      "paths": {
+        "b128-tilted-lr0.25-m0.90": "seed-44/b128-tilted-lr0.25-m0.90",
+        "variance-update-i4-lr0.25-m0.90": "seed-44/variance-update-i4-lr0.25-m0.90"
+      }
+    }
+  ],
+  "summary_path": "summary.json",
+  "selection_evidence": {
+    "pilot_commit": "d67a1a2211524c459c9eced14ca971986ae688b1",
+    "manifest_sha256": "bd756ca8a78c5f57d2fb3c50216d33abc83ae80cbd7b24d286814bb8ec6a21b9",
+    "summary_sha256": "75c7344c27d34f5320b6e53f208ec111c5aa1389be28cc80f06159dac2a9d144",
+    "selection_sha256": "ea34ee57fa647f7263971bd4e3f60b7eea51adb9ac703f8f65e343e7f9bf3f7a",
+    "audit_sha256": "d1e7f61ed1d26e4ad454f1ddafe1f803833e9a1836993156e3b2d0c19cd16e61",
+    "selected": {
+      "fixed": "b128-tilted-lr0.25-m0.90",
+      "adaptive": "variance-update-i4-lr0.25-m0.90"
+    }
+  },
+  "matrix": "b-selected",
+  "tokens": "1M",
+  "test_enabled": true
+}

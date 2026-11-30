@@ -1,0 +1,390 @@
+{
+  "version": 2,
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "settings": {
+    "model": {
+      "sequence_len": 2048,
+      "vocab_size": 4096,
+      "n_layer": 8,
+      "n_head": 8,
+      "n_kv_head": 8,
+      "n_embd": 512,
+      "window_pattern": "SSSL"
+    },
+    "steps": 61,
+    "batch_size": 8,
+    "train_sequences": 488,
+    "training_tokens": 999424,
+    "evaluation_interval": 2,
+    "validation_sequences": 544,
+    "test_sequences": 544,
+    "checkpoint_interval": 10,
+    "warmup_steps": 3,
+    "execution": "cached-suffix",
+    "world": 1,
+    "probe_interval": 0,
+    "mode": "l40s",
+    "matmul_precision": "high"
+  },
+  "cases": [
+    {
+      "name": "b128-tilted-lr0.25-m0.90",
+      "method": "dust",
+      "requested_recipe": {
+        "writers": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 8,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.9,
+        "gamma": 0.98
+      },
+      "initial_recipe": {
+        "writers": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 8,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.9,
+        "gamma": 0.98
+      },
+      "allocation": null,
+      "multiplex": null,
+      "control": null,
+      "match": null,
+      "budget_label": "B128",
+      "direct_k": 128,
+      "total_draws": 1488
+    },
+    {
+      "name": "variance-update-i4-lr0.25-m0.90",
+      "method": "dust",
+      "requested_recipe": {
+        "writers": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 8,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.9,
+        "gamma": 0.98
+      },
+      "initial_recipe": {
+        "writers": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hidden": [
+          12,
+          8,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "hubs": [
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 8,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.9,
+        "gamma": 0.98
+      },
+      "allocation": {
+        "policy": "variance",
+        "interval": 4,
+        "ema": 0.7,
+        "rate": 0.5,
+        "minimum": 4,
+        "budget": "draws",
+        "objective": "update"
+      },
+      "multiplex": null,
+      "control": "b128-tilted-lr0.25-m0.90",
+      "match": "identical-start",
+      "budget_label": "B128",
+      "direct_k": 128,
+      "total_draws": 1488
+    }
+  ],
+  "runs": [
+    {
+      "seed": 42,
+      "path": "seed-42",
+      "order": [
+        "b128-tilted-lr0.25-m0.90",
+        "variance-update-i4-lr0.25-m0.90"
+      ],
+      "paths": {
+        "b128-tilted-lr0.25-m0.90": "seed-42/b128-tilted-lr0.25-m0.90",
+        "variance-update-i4-lr0.25-m0.90": "seed-42/variance-update-i4-lr0.25-m0.90"
+      }
+    },
+    {
+      "seed": 43,
+      "path": "seed-43",
+      "order": [
+        "variance-update-i4-lr0.25-m0.90",
+        "b128-tilted-lr0.25-m0.90"
+      ],
+      "paths": {
+        "b128-tilted-lr0.25-m0.90": "seed-43/b128-tilted-lr0.25-m0.90",
+        "variance-update-i4-lr0.25-m0.90": "seed-43/variance-update-i4-lr0.25-m0.90"
+      }
+    },
+    {
+      "seed": 44,
+      "path": "seed-44",
+      "order": [
+        "b128-tilted-lr0.25-m0.90",
+        "variance-update-i4-lr0.25-m0.90"
+      ],
+      "paths": {
+        "b128-tilted-lr0.25-m0.90": "seed-44/b128-tilted-lr0.25-m0.90",
+        "variance-update-i4-lr0.25-m0.90": "seed-44/variance-update-i4-lr0.25-m0.90"
+      }
+    }
+  ],
+  "summary_path": "summary.json",
+  "selection_evidence": {
+    "pilot_commit": "d67a1a2211524c459c9eced14ca971986ae688b1",
+    "manifest_sha256": "bd756ca8a78c5f57d2fb3c50216d33abc83ae80cbd7b24d286814bb8ec6a21b9",
+    "summary_sha256": "75c7344c27d34f5320b6e53f208ec111c5aa1389be28cc80f06159dac2a9d144",
+    "selection_sha256": "ea34ee57fa647f7263971bd4e3f60b7eea51adb9ac703f8f65e343e7f9bf3f7a",
+    "audit_sha256": "d1e7f61ed1d26e4ad454f1ddafe1f803833e9a1836993156e3b2d0c19cd16e61",
+    "selected": {
+      "fixed": "b128-tilted-lr0.25-m0.90",
+      "adaptive": "variance-update-i4-lr0.25-m0.90"
+    }
+  },
+  "matrix": "b-selected",
+  "tokens": "1M",
+  "test_enabled": true,
+  "loaded_data": {
+    "tensors": {
+      "train": {
+        "shape": [
+          488,
+          2049
+        ],
+        "sha256": "c436f0aaa75aabdbf4c3aa432ada0f850d227928ea9474bfe3a1f3a42b0662ca"
+      },
+      "validation": {
+        "shape": [
+          544,
+          2049
+        ],
+        "sha256": "bb0c2193696a971a3c0642eeb6ea1f2e1996a553a25ba659762730e62a84c61f"
+      },
+      "test": {
+        "shape": [
+          544,
+          2049
+        ],
+        "sha256": "91ece088b168d12b417e4377884cb15569bd4d77a0cdeada8eee4a71ad862aa1"
+      }
+    },
+    "orders": {
+      "42": {
+        "shape": [
+          488
+        ],
+        "sha256": "ff803a4221a0ae0bb572d6239313a35a4e0f6d2afd451baebd789608ab7c004e"
+      },
+      "43": {
+        "shape": [
+          488
+        ],
+        "sha256": "19c2815b35c909ad9bbccd822d9f8d061559424263d5fb3fdd395756b7f5e1fc"
+      },
+      "44": {
+        "shape": [
+          488
+        ],
+        "sha256": "bc98b3182ec7058586f882d06613ebc0c50f0ad6902768ca80b60b29c799ff70"
+      }
+    },
+    "training_validation_sha256": {
+      "42": "76bb6c06124a521f14b5371462d10e2bc822333783c20a232f7fdf04d62c924c",
+      "43": "2252800fc0220b179a421b3267bbf1c62f1bbd2dee18717c8515a56ca7b2b52f",
+      "44": "ad2fd5dc191ce0909d492d6b5b2a5d83c45c38d2f2a0e6a00a46f3e4ef97314a"
+    }
+  },
+  "source": {
+    "commit": "ff8f98836a046bc36ac4f62dd6cc5a6b8fb21bcf",
+    "files": {
+      "dust.py": "17878dc327a3194d17fb1aa5deeabb7cb3e9559f2781ed992c0c4e46e48d8de8",
+      "model.py": "96c83b63457035db87dd9bedba7935c0a15a0a0ed987a899e09d4a566ec35212",
+      "requirements.txt": "1dbe24f35ad8d47aeeff3b482d0fe2d5115cd1c879a153caf53caffb14830f98",
+      "scripts/ab_experiment.py": "de6d27991e2215fc8b8ec6074965e73fb83c4e76f4677d6be6dcee2cc54f008a",
+      "scripts/ab_results.py": "0b6a4a0663ef266025f5d0d0ecdbbc70f6e82ac93a20f264b6f0ee65c366b0c7",
+      "scripts/campaign_matrix.py": "ecef62a6dafaa49a918e7896869ec1531fa94f4bb054a5ff35204f3e501e192b",
+      "scripts/check_baseline_results.py": "db5e58edeaa3e7ead1d9556640d540081100f0ba5f0f2001e8779a4ebb665dca",
+      "scripts/verify_data.py": "802d428d88cb763ecc99c34f67590b90ff85b4887b1fdac2d73bd28582e4b246",
+      "scripts/launch_ab.py": "f37dd1f8db37a3680ac94ec024acb76a737fc21fff8c044a2836fad3fec1845f",
+      "scripts/ab_gpu.sbatch": "8002334e59043d762fb366302be7901cce4f94cb75589b8c5d8f7be530257869",
+      "scripts/setup_baseline_gpu.sbatch": "66a32478d4ab8e6e04d62771236cc8cb4ca3f34844d4b50e1d215953b8d5ac76",
+      "scripts/optimizer_selection.py": "a8d04267ea27f40b213ab8357438648b71711d0ef53734f0d7e3c72a0c94cf40",
+      "new_implementation/accounting.py": "66b5acbb26719f70f9eb02bb19c228bf985e7b74d05a6099768db4f9f47acdbc",
+      "new_implementation/allocation.py": "02975b866bff7e1c2c20641d0d771be3aee2df89227ead5a213273bd76bef21a",
+      "new_implementation/checkpoint.py": "7a51f87a812b5e8f5eec39a225c08b03c4b0776d1752a491fb6a3bdb7e2ab66b",
+      "new_implementation/groups.py": "7ae9ca2f732edaef49f35b1ef552bb96ec1812a6d5be47c9c084ab7dd210487d",
+      "new_implementation/multiplexing.py": "d60a593ce79c534f5cf68078a37e800fe25123e01c2a2f61bcaf835d41fb17ee",
+      "new_implementation/run_metrics.py": "b31dcd6cea4206cf234f978d658b00d4376058e494185c9009e56da4789e25bd",
+      "new_implementation/toy.py": "52172035502fb7550341def02c0bd88e2c4658f4505af5a89f578f02ec9c0125",
+      "new_implementation/tracking.py": "be370755cb3f5bc60df294b370685c63d1ad8b9666bdf9c179177603b8e9875d"
+    }
+  },
+  "data": {
+    "manifest_sha256": "72ef758235245db94b56c3958dca85d1f3b81cdc623b3ed17c82199bdda2d215",
+    "tokenizer_sha256": "a15168ae52f4a1b1c80b270a5e18a2ce3e038b5e3772a1ad3982044602da0ae7",
+    "files": {
+      "train_1M.pt": "f9996e06a0a617c5acf25e3454ccfbbe550db89f1ab0d587fe7d48b7d38efd7d",
+      "val.pt": "8d123afe426b7789a47e7959a17f912ee58436941fa02e32bf4662373cf1e52c",
+      "test.pt": "cf7185682b3cae85d35024890f94fe6dd8192cad9122815a43fcccb6e61b9483"
+    }
+  },
+  "runtime_requirements": {
+    "device": "cuda:0",
+    "gpu": "NVIDIA L40S",
+    "gpus": 1,
+    "precision": "bfloat16 autocast",
+    "torch": "2.10.0",
+    "cuda": "12.8"
+  }
+}

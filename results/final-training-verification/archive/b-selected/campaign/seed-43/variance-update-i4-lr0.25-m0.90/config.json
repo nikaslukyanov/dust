@@ -1,0 +1,192 @@
+{
+  "campaign_sha256": "98694f409629d4d052bb0dc1d097289cc6a3add29c55d20bc8c967d964fc9f85",
+  "case": {
+    "name": "variance-update-i4-lr0.25-m0.90",
+    "method": "dust",
+    "requested_recipe": {
+      "writers": [
+        12,
+        8,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "hidden": [
+        12,
+        8,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "hubs": [
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "embedding": 8,
+      "head": 1024,
+      "local": {
+        "q": 2,
+        "v": 20,
+        "gate": 6,
+        "k": 12,
+        "ve": 8
+      },
+      "nrep": 2,
+      "lr": 0.25,
+      "momentum": 0.9,
+      "gamma": 0.98
+    },
+    "initial_recipe": {
+      "writers": [
+        12,
+        8,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "hidden": [
+        12,
+        8,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "hubs": [
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "embedding": 8,
+      "head": 1024,
+      "local": {
+        "q": 2,
+        "v": 20,
+        "gate": 6,
+        "k": 12,
+        "ve": 8
+      },
+      "nrep": 2,
+      "lr": 0.25,
+      "momentum": 0.9,
+      "gamma": 0.98
+    },
+    "allocation": {
+      "policy": "variance",
+      "interval": 4,
+      "ema": 0.7,
+      "rate": 0.5,
+      "minimum": 4,
+      "budget": "draws",
+      "objective": "update"
+    },
+    "multiplex": null,
+    "control": "b128-tilted-lr0.25-m0.90",
+    "match": "identical-start",
+    "budget_label": "B128",
+    "direct_k": 128,
+    "total_draws": 1488
+  },
+  "settings": {
+    "model": {
+      "sequence_len": 2048,
+      "vocab_size": 4096,
+      "n_layer": 8,
+      "n_head": 8,
+      "n_kv_head": 8,
+      "n_embd": 512,
+      "window_pattern": "SSSL"
+    },
+    "steps": 61,
+    "batch_size": 8,
+    "train_sequences": 488,
+    "training_tokens": 999424,
+    "evaluation_interval": 2,
+    "validation_sequences": 544,
+    "test_sequences": 544,
+    "checkpoint_interval": 10,
+    "warmup_steps": 3,
+    "execution": "cached-suffix",
+    "world": 1,
+    "probe_interval": 0,
+    "mode": "l40s",
+    "matmul_precision": "high"
+  },
+  "seed": 43,
+  "runtime": {
+    "device": "cuda:0",
+    "python": "3.11.5",
+    "torch": "2.10.0+cu128",
+    "system": "Linux",
+    "architecture": "x86_64",
+    "torch_threads": 8,
+    "gpu": "NVIDIA L40S",
+    "gpu_memory_bytes": 47803596800,
+    "compute_capability": [
+      8,
+      9
+    ],
+    "cuda": "12.8",
+    "matmul_precision": "high",
+    "autocast": "bfloat16",
+    "deterministic_algorithms": false,
+    "deterministic_warn_only": false,
+    "cuda_matmul_tf32": true,
+    "cudnn_deterministic": false,
+    "cudnn_benchmark": false,
+    "cublas_workspace_config": null
+  },
+  "test_enabled": true,
+  "data": {
+    "train": {
+      "shape": [
+        488,
+        2049
+      ],
+      "sha256": "c436f0aaa75aabdbf4c3aa432ada0f850d227928ea9474bfe3a1f3a42b0662ca"
+    },
+    "validation": {
+      "shape": [
+        544,
+        2049
+      ],
+      "sha256": "bb0c2193696a971a3c0642eeb6ea1f2e1996a553a25ba659762730e62a84c61f"
+    },
+    "test": {
+      "shape": [
+        544,
+        2049
+      ],
+      "sha256": "91ece088b168d12b417e4377884cb15569bd4d77a0cdeada8eee4a71ad862aa1"
+    },
+    "order": {
+      "shape": [
+        488
+      ],
+      "sha256": "19c2815b35c909ad9bbccd822d9f8d061559424263d5fb3fdd395756b7f5e1fc"
+    },
+    "training_validation_sha256": "2252800fc0220b179a421b3267bbf1c62f1bbd2dee18717c8515a56ca7b2b52f"
+  }
+}
