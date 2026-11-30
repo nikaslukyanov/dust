@@ -1,14 +1,58 @@
 """Verify the saved seed-43 10M quality ladder and compare its cosines with Figure 5."""
 
 from collections import defaultdict
+import gzip
+import hashlib
+import io
+import json
 import math
 from pathlib import Path
+import shlex
 from statistics import mean, stdev
+import sys
+import tarfile
+import zlib
 
-from extract_figure5 import LAYER_TYPES, POPULATIONS
+from extract_figure5 import LAYER_TYPES, POPULATIONS, SVG_SHA256, csv_text, paper_fits
 
 HERE = Path(__file__).resolve().parent
 SEEDS = [0, 1, 2]
+SOURCE_COMMIT = "a6993a7ed943b7de8af4fb3609def49dccccb03c"
+SOURCE_FULL_SHA256 = "2fa2c08d107e507a4a2181089a2d803aabb8f8d7443f2562d83f3dd3f5abf03a"
+SOURCE_EXPORT_SHA256 = "2f1ad7929fc86b04117bbabb7cae4d8468b8b5cfc6667bf58eb8fee9399cabed"
+LAUNCH_SHA256 = "334d91329e4a232741e4fc25890f6a7c33b2654aa3395ef523ee4f36afb48d26"
+RECEIPT_SHA256 = "0dacaad7187a213dedcbee0f4bd3d97daaaca9dc467f3cc420836c76577be144"
+CHECKPOINT_SHA256 = "feef79e687079a00a8c78694523bc0ef8c0b136b3fe49c332fc8f449f12a5f63"
+MODEL_STATE_SHA256 = "71daec133d9fd87ee8ee5700dbae1ba56fbc5201fe59198b5c2950fe372a935f"
+DATA_MANIFEST_SHA256 = "72ef758235245db94b56c3958dca85d1f3b81cdc623b3ed17c82199bdda2d215"
+BATCH_TENSOR_SHA256 = "1e204526b83e3fa1e27e5f0aa50f35129fff84b34bbfb7d2e4993acb6a3e8951"
+TRAIN_FILE = "train_1M.pt"
+JOB = "14177318"
+AUDIT_JOB = "14177317"
+REMOTE = "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129"
+CHECKOUT = f"{REMOTE}/quality-10m-source-a6993a7"
+BATCH = f"{REMOTE}/quality-10m-a6993a7-20261130"
+CHECKPOINT = f"{REMOTE}/controls-10m-43ad4c7-20261130/seed-43/backprop/best.pt"
+PAPER_CSV = "figure5-dust-10m-fits.csv"
+PAPER_HTML = HERE.parents[1] / "literature/general/dust_qlabs_webpage.html"
+AUDIT_CODE = ("audit.sbatch", "seed43_backprop.py", "results/final-controls-verification/audit.py",
+              "results/tuning-verification/audit.py")
+EVIDENCE_FILES = {
+    "data-manifest.json", "environment.txt", f"job-{JOB}.log.gz", "launch.json", "manifest.json",
+    "native-files.sha256", "nvidia-smi.txt.gz", "result.json.gz", "sacct.txt", "source-full.sha256", "source.tar.gz", "submission.json",
+    *(f"launch/{name}" for name in ("native-dry-run.log", "plan.json", "scheduler.txt.gz", "stage.sh",
+                                    "staging.log", "submission.log")),
+    *(f"checkpoint-audit/{name}" for name in (
+        *AUDIT_CODE, "inputs.sha256", f"job-{AUDIT_JOB}.log", "purpose.json", "receipt.json",
+        "sacct.txt.gz", "submission.txt")),
+}
+LIMITATIONS = [
+    "The local sample SD describes three perturbation seeds on one checkpoint and one fixed batch.",
+    "Figure 5 ordinates come from digitized fitted curves. SVG coordinate precision is not statistical uncertainty.",
+    "Agreement within noise remains open without the paper's replicate data, checkpoint, and batch identities.",
+    "The verifier checks saved scalars and provenance. It does not rerun CUDA or recompute gradient vectors.",
+    "The fit residuals describe the four tested populations. They do not establish a GPU quality or speed ranking.",
+]
 NORM_METRICS = ("cosine", "rel_norm", "ref_norm", "est_norm")
 DRAW_GROUPS = ("embedding", "gate", "head", "hidden", "k", "q", "scalars", "v", "ve", "writers")
 
@@ -129,9 +173,9 @@ def verify_sample(sample, layout, capacity):
         matrix = matrices[name]
         match_fields(matrix, name, layer_type=layer_type, layer=layer)
         ref, est, cosine = (matrix[key] for key in ("ref_norm", "est_norm", "cosine"))
-        require(ref >= 0 and est >= 0, f"{name}: negative norm")
+        require(all(type(norm) in (int, float) and norm >= 0 for norm in (ref, est)), f"{name}: invalid norm")
         close(matrix["rel_norm"], est / ref if ref else None, f"{name} norm ratio")
-        defined = cosine is not None and -1 <= cosine <= 1
+        defined = type(cosine) in (int, float) and -1 <= cosine <= 1
         require(defined if ref and est else cosine is None, f"{name}: invalid cosine")
         by_type[layer_type].append(cosine)
     by_type["mlp"] = by_type["mlp_in"] + by_type["mlp_out"]
@@ -150,8 +194,9 @@ def verify_population(row, plan, capacity, layout):
     match_fields(row, context, status="complete", population=k, recipe=plan["recipe"],
                  analytic_cost=plan["analytic_cost"])
     samples = row["samples"]
-    require([sample["seed"] for sample in samples] == SEEDS, f"{context}: wrong perturbation seeds")
-    for sample in samples:
+    require(len(samples) == len(SEEDS), f"{context}: wrong perturbation seed count")
+    for sample, seed in zip(samples, SEEDS):
+        match_fields(sample, f"{context} perturbation", seed=seed)
         verify_sample(sample, layout, capacity)
         require(set(sample["per_group"]) == set(DRAW_GROUPS), f"{context}: unexpected legacy groups")
 
@@ -213,3 +258,230 @@ def verify_result(result, manifest):
         verify_population(row, plan, capacity, layout)
     verify_fits(quality["fit_by_layer_type"], populations)
     return populations
+
+
+def sha256(content):
+    return hashlib.sha256(content).hexdigest()
+
+
+def read_gzip(path):
+    return gzip.decompress(path.read_bytes())
+
+
+def read_json(content):
+    def finite(text):
+        value = float(text)
+        require(math.isfinite(value), f"Non-finite JSON number {text}")
+        return value
+
+    return json.loads(content, parse_float=finite, parse_constant=finite)
+
+
+def verify_inventory(directory, evidence):
+    allowed = {"artifact-sha256.json", "evidence", PAPER_CSV, "README.md",
+               "extract_figure5.py", "test_verify.py", "verify.py", "__pycache__"}
+    unexpected = {path.name for path in directory.iterdir()} - allowed
+    require(not unexpected, f"Unexpected archive entries: {sorted(unexpected)}")
+    inventory_path = directory / "artifact-sha256.json"
+    require(not inventory_path.is_symlink(), "Unexpected checksum inventory symlink")
+    inventory = read_json(inventory_path.read_bytes())
+    require(not evidence.is_symlink(), "Unexpected evidence directory symlink")
+    actual = set()
+    for path in evidence.rglob("*"):
+        require(not path.is_symlink(), f"Unexpected evidence symlink {path.relative_to(evidence)}")
+        if path.is_file():
+            actual.add(path.relative_to(evidence).as_posix())
+    require(actual == EVIDENCE_FILES, f"Missing or extra evidence files: {sorted(actual ^ EVIDENCE_FILES)}")
+    expected = {f"evidence/{name}" for name in EVIDENCE_FILES} | {PAPER_CSV}
+    require(set(inventory) == expected, "Unexpected archive checksum inventory")
+    for filename, digest in inventory.items():
+        path = directory / filename
+        require(not path.is_symlink() and sha256(path.read_bytes()) == digest,
+                f"Checksum mismatch: {filename}")
+    return inventory
+
+
+def shipped_recipe(k):
+    scale = k // 256
+    writers = [scale * n for n in (38, 32, 16, 10, 6, 4, 2, 2)]
+    hubs = [scale * n for n in (6, 6, 4, 2, 2, 2, 2, 2)]
+    special = k == 16384
+    if special:
+        writers = [2176, 1792, 896, 512, 384, 256, 128, 128]
+        hubs = [768, 640, 512, 256, 256, 256, 256, 256]
+    local = {name: scale * count for name, count in dict(q=2, v=20, gate=6, k=12, ve=8).items()}
+    return dict(writers=writers, hidden=writers, hubs=hubs, embedding=10 * scale, head=4 * k, local=local,
+                nrep=16 if special else 2 if k == 256 else 8,
+                lr=.175 if k == 256 else .25, momentum=.95, gamma=.99 if special else .98)
+
+
+def verify_launch(evidence, manifest):
+    launch_bytes = (evidence / "launch.json").read_bytes()
+    require(sha256(launch_bytes) == LAUNCH_SHA256, "Unexpected native launch SHA-256")
+    launch = read_json(launch_bytes)
+    match_fields(launch, "native launch", commit=SOURCE_COMMIT)
+    plan = launch["plan"]
+    dry_run, sbatch, inner = (evidence / "launch/native-dry-run.log").read_text().strip().rsplit("\n", 2)
+    require(read_json(dry_run) == plan and shlex.split(sbatch) == launch["sbatch_argv"]
+            and shlex.split(inner) == [*launch["inner_argv_before_scratch"], "$scratch"],
+            "Dry run disagrees with native launch")
+    submitted = (evidence / "launch/submission.log").read_text().splitlines()
+    require(submitted == [sbatch, f"Submitted Slurm job {JOB}"], "Unexpected launch submission record")
+    handoff = read_json((evidence / "launch/plan.json").read_bytes())
+    match_fields(handoff, "launch plan", status="submitted", source_commit=SOURCE_COMMIT,
+                 source_archive_sha256=SOURCE_FULL_SHA256, source_checkout=CHECKOUT, batch=BATCH,
+                 candidate_checkpoint=CHECKPOINT, candidate_seed=43, job=int(JOB),
+                 populations=list(POPULATIONS), perturbation_seeds=SEEDS, warmup=1, recipe_tokens="10M",
+                 checkpoint_audit_job=int(AUDIT_JOB), checkpoint_audit_receipt_sha256=RECEIPT_SHA256,
+                 checkpoint_sha256=CHECKPOINT_SHA256)
+    match_fields(plan, "native plan", schema_version=2, command="quality", mode="l40s", seed=43,
+                 checkpoint=CHECKPOINT, data_dir=f"{CHECKOUT}/data",
+                 config=dict(n_layer=8, sequence_len=2048, vocab_size=4096, n_head=8, n_kv_head=8,
+                             n_embd=512, window_pattern="SSSL", batch_size=8),
+                 options=dict(populations=list(POPULATIONS), seeds=SEEDS, reference_chunk=1, warmup=1,
+                              recipe_tokens="10M"),
+                 execution=dict(suffix=True, world=1, multiplex=None, precision="bf16",
+                                float32_matmul_precision="high", inference_mode=True,
+                                perturbation_rng=dict(seed_argument="--seeds", reseed_before_estimate=True,
+                                                      warmup_seed=0),
+                                reference=dict(precision="fp32", float32_matmul_precision="highest", chunk=1)))
+    require([row["population"] for row in plan["recipes"]] == list(POPULATIONS), "Unexpected planned populations")
+    for row in plan["recipes"]:
+        k = row["population"]
+        recipe = shipped_recipe(k)
+        match_fields(row, f"K={k} launch", recipe=recipe)
+        cost = row["analytic_cost"]
+        direct_draws = sum(recipe["writers"]) + sum(recipe["hidden"]) + sum(recipe["hubs"]) + recipe["embedding"]
+        match_fields(cost, f"K={k} launch cost", population_K=k, direct_forwards=direct_draws,
+                     world=1, batch=8, suffix=True)
+        require(direct_draws == k, f"K={k}: recipe does not sum to the requested population")
+
+    match_fields(manifest, "manifest", **{name: value for name, value in plan.items() if name != "data_dir"})
+    match_fields(manifest, "manifest", cwd=f"{BATCH}/source")
+    data_dir = manifest["data_dir"]
+    scratch = Path(data_dir)
+    require(scratch.parent == Path("/tmp") and scratch.name.startswith(f"dust-diagnostics-{JOB}-"),
+            "Unexpected staged data directory")
+    argv = launch["inner_argv_before_scratch"]
+    expected = [argv[0], f"{manifest['cwd']}/{argv[1]}", *argv[2:], data_dir]
+    match_fields(manifest, "manifest", reproduction_argv=expected)
+    match_fields(manifest["source"], "manifest source", commit=SOURCE_COMMIT, launch_sha256=LAUNCH_SHA256)
+    match_fields(manifest["model_state"], "model state", model_seed=43, initialization="checkpoint",
+                 sha256=MODEL_STATE_SHA256, checkpoint=dict(path=CHECKPOINT, sha256=CHECKPOINT_SHA256))
+
+
+def verify_source(evidence, manifest):
+    # The cluster regenerated the full launch digest. Only the relevant Git tree members are stored here.
+    require((evidence / "source-full.sha256").read_text().split() == [SOURCE_FULL_SHA256, "-"],
+            "Unexpected full source archive digest")
+    require(SOURCE_FULL_SHA256 in (evidence / "launch/staging.log").read_text(), "Missing staged source digest")
+    source = manifest["source"]["files"]
+    require(len(source) == 27, "Unexpected diagnostic source file count")
+    files = {**source, "tokenizer/tokenizer.json": manifest["data"]["tokenizer_sha256"]}
+    expected_dirs = {str(Path(name).parent) for name in files} - {"."}
+    original = read_gzip(evidence / "source.tar.gz")
+    require(sha256(original) == SOURCE_EXPORT_SHA256, "Unexpected scoped Git archive digest")
+    with tarfile.open(fileobj=io.BytesIO(original)) as archive:
+        require(archive.pax_headers.get("comment") == SOURCE_COMMIT, "Git source archive commit mismatch")
+        members = archive.getmembers()
+        require(len(members) == len(files) + len(expected_dirs), "Unexpected Git source archive member count")
+        require({m.name for m in members if m.isdir()} == expected_dirs and
+                {m.name for m in members if m.isfile()} == files.keys(), "Unexpected Git source archive members")
+        for name, digest in files.items():
+            require(sha256(archive.extractfile(name).read()) == digest, f"Source hash mismatch: {name}")
+
+
+def verify_checkpoint(evidence):
+    audit = evidence / "checkpoint-audit"
+    receipt = (audit / "receipt.json").read_bytes()
+    require(sha256(receipt) == RECEIPT_SHA256, "Unexpected checkpoint audit receipt SHA-256")
+    receipt = read_json(receipt)
+    match_fields(receipt, "checkpoint receipt", status="pass", matrix="controls-10m", mode="l40s",
+                 scope="single-backprop-checkpoint-provenance")
+    original = receipt["verified_case"]
+    match_fields(original, "checkpoint receipt", seed=43, case="backprop", path="seed-43/backprop",
+                 updates=610, best_step=610)
+    require(original["checksums"]["best.pt"] == CHECKPOINT_SHA256, "Checkpoint hash disagrees with its audit")
+    require((audit / "submission.txt").read_text().strip() == AUDIT_JOB, "Unexpected checkpoint audit job")
+    require(any(line.split()[:1] == [AUDIT_JOB] and line.split()[2:4] == ["COMPLETED", "0:0"]
+                for line in read_gzip(audit / "sacct.txt.gz").decode().splitlines()), "Checkpoint audit job did not complete")
+    checksums = dict(line.split()[::-1] for line in (audit / "inputs.sha256").read_text().splitlines())
+    require(set(checksums) == set(AUDIT_CODE), "Unexpected checkpoint audit code inventory")
+    for name, digest in checksums.items():
+        require(sha256((audit / name).read_bytes()) == digest, f"Checkpoint audit input hash mismatch: {name}")
+
+
+def verify_runtime_and_data(evidence, manifest):
+    runtime = manifest["runtime"]
+    match_fields(runtime, "runtime", device="cuda:0", system="Linux", torch="2.10.0+cu128", gpu="NVIDIA L40S",
+                 cuda="12.8", compute_capability=[8, 9], gpu_memory_bytes=47803596800,
+                 torch_threads=11, float32_matmul_precision="high")
+    match_fields(read_json((evidence / "submission.json").read_bytes()), "submission", job_id=JOB)
+    environment = (evidence / "environment.txt").read_text().splitlines()
+    require(environment[:3] == [f"Slurm job {JOB}", "Allocated CPU threads 11", "ins038"],
+            "Unexpected Slurm runtime environment")
+    require("NVIDIA L40S" in read_gzip(evidence / "nvidia-smi.txt.gz").decode(), "Unexpected NVIDIA device")
+    sacct = (evidence / "sacct.txt").read_text().strip().split("|")
+    require(sacct[:3] == [JOB, "COMPLETED", "0:0"] and sacct[4] == environment[2] and sacct[6] != "Unknown",
+            "Quality job did not complete successfully on the recorded node")
+
+    data_bytes = (evidence / "data-manifest.json").read_bytes()
+    require(sha256(data_bytes) == DATA_MANIFEST_SHA256, "Unexpected prepared-data manifest SHA-256")
+    data = read_json(data_bytes)
+    match_fields(manifest["data"], "frozen batch", source=TRAIN_FILE, first_row=0, row_count=8,
+                 shape=[8, 2049], dtype="torch.int64", tensor_sha256=BATCH_TENSOR_SHA256,
+                 manifest_sha256=DATA_MANIFEST_SHA256, tokenizer_sha256=data["tokenizer_sha256"],
+                 files={TRAIN_FILE: data["files"][TRAIN_FILE]["sha256"]})
+
+
+def verify_original_native_files(evidence, result_bytes):
+    native = {
+        "diagnostics/result.json": result_bytes,
+        "diagnostics/manifest.json": (evidence / "manifest.json").read_bytes(),
+        "nvidia-smi.txt": read_gzip(evidence / "nvidia-smi.txt.gz"),
+        f"job-{JOB}.log": read_gzip(evidence / f"job-{JOB}.log.gz"),
+        **{name: (evidence / name).read_bytes() for name in ("environment.txt", "launch.json", "submission.json")},
+    }
+    checksums = dict(line.split()[::-1] for line in (evidence / "native-files.sha256").read_text().splitlines())
+    require(checksums == {name: sha256(content) for name, content in native.items()},
+            "Original native file hashes do not match the cluster checksum record")
+
+
+def verify(directory=HERE):
+    """Return the validated original manifest, result, and descriptive paper comparison."""
+    directory = Path(directory)
+    evidence = directory / "evidence"
+    try:
+        inventory = verify_inventory(directory, evidence)
+        manifest = read_json((evidence / "manifest.json").read_bytes())
+        result_bytes = read_gzip(evidence / "result.json.gz")
+        result = read_json(result_bytes)
+        verify_launch(evidence, manifest)
+        verify_source(evidence, manifest)
+        verify_checkpoint(evidence)
+        verify_runtime_and_data(evidence, manifest)
+        populations = verify_result(result, manifest)
+        verify_original_native_files(evidence, result_bytes)
+        page = PAPER_HTML.read_bytes()
+        require(csv_text(page).encode() == (directory / PAPER_CSV).read_bytes(),
+                "Figure 5 CSV disagrees with the published SVG")
+        rows, trends = compare_paper(populations, paper_fits(page))
+    except (OSError, EOFError, KeyError, TypeError, AttributeError, IndexError, OverflowError,
+            tarfile.TarError, zlib.error) as error:
+        raise ValueError(f"Malformed quality archive: {error}") from error
+    paper = dict(url="https://qlabs.sh/research/dust/#fig-5", svg_sha256=SVG_SHA256,
+                 csv_sha256=inventory[PAPER_CSV], coordinate_precision=0.1 / 188.4)
+    return dict(status="pass", manifest=manifest, result=result, comparison_rows=rows, trends=trends,
+                limitations=LIMITATIONS.copy(), paper=paper, artifact_sha256=inventory,
+                result_sha256=sha256(result_bytes))
+
+
+if __name__ == "__main__":
+    if len(sys.argv) > 2:
+        raise SystemExit("Usage: verify.py [ARCHIVE_DIRECTORY]")
+    try:
+        report = verify(*sys.argv[1:])
+    except ValueError as error:
+        raise SystemExit(str(error)) from error
+    print(json.dumps({name: report[name] for name in (
+        "status", "result_sha256", "comparison_rows", "trends", "paper", "limitations")}, indent=2))
