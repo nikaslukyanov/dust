@@ -710,8 +710,8 @@ Preview the bounded native comparison at block 3:
 ```
 
 This plans 42 cells, 336 retained estimates, and 126 warm-ups. Remove `--dry-run` inside a
-single-L40S allocation to execute it. CPU implementation and independent verification are
-complete; native GPU execution remains pending.
+single-L40S allocation to execute it. Job `14176900` completed the native comparison.
+[Higher code-rate pilot results and verifier](results/multiplex-code-rates-verification/README.md).
 
 `hadamard-4` uses columns 1, 2, and 3 at rate 3/4. The XOR of any two columns lands on the third.
 `hadamard-8` uses columns 1, 2, and 4 at rate 3/8, which cancels those cross-curvature terms.

@@ -1,0 +1,4 @@
+Mon Nov 30 02:20:02 AM UTC 2026
+JobID|State|ExitCode|Start|End|Elapsed|NodeList|AllocTRES
+14176898|COMPLETED|0:0|2026-11-29T21:02:54|2026-11-29T21:19:38|00:16:44|ins057|billing=12,cpu=12,gres/gpu:l40s=1,gres/gpu=1,mem=64G,node=1
+14176900|COMPLETED|0:0|2026-11-29T21:02:59|2026-11-29T21:08:26|00:05:27|ins057|billing=12,cpu=12,gres/gpu:l40s=1,gres/gpu=1,mem=64G,node=1

@@ -1,0 +1,2 @@
+JobID|JobName|State|ExitCode|Elapsed|Start|End|NodeList|AllocTRES
+14176900|dust-code-rates|COMPLETED|0:0|00:05:27|2026-11-29T21:02:59|2026-11-29T21:08:26|ins057|billing=12,cpu=12,gres/gpu:l40s=1,gres/gpu=1,mem=64G,node=1
