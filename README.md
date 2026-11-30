@@ -408,6 +408,43 @@ unavailable. A GPU run with missing or degraded evidence exits nonzero and prese
 artifacts. All five L40S cases completed with ordinary timings and one independently audited Kineto
 capture per case. See the [L40S calibration record](results/gpu-calibration/README.md).
 
+## Matched Nsight Systems capture
+
+The Nsight runner pairs ordinary Kineto calibration with a separate Nsight Systems process.
+Both use the same frozen model, batch, recipe, precision, and perturbation RNG state before
+capture. The Nsight child replays the warm-up and retained estimates to reach that state;
+those replay timings are not ordinary benchmark samples. NVTX labels cover the estimate,
+its phases, and a final CUDA drain. Labels are disabled during normal training.
+
+Preview a source-snapshot L40S launch on Insomnia:
+
+```bash
+.venv/baseline-cu128/bin/python scripts/launch_nsys.py --case stock --output runs/nsys-stock --dry-run
+```
+
+Remove `--dry-run` to submit. Repeat with a new directory for each of `matched`, `split`,
+`hadamard`, and `rademacher`. The default Nsight executable is
+`/usr/local/cuda-12.3/bin/nsys`; override it with `--nsys PATH` if needed. To run inside an
+existing single-L40S allocation:
+
+```bash
+.venv/baseline-cu128/bin/python scripts/nsys_calibration.py --case stock --data-dir data --output runs/nsys-stock-direct
+```
+
+The launcher saves paired artifacts under `runs/nsys-stock/nsys/`; the direct runner uses
+its output directory. Both retain the raw `.nsys-rep`, SQLite export, reduced timeline,
+ordinary measurements, child manifests, exact commands, tool version, exit codes, and logs.
+`completion.json` binds the artifact hashes only after both captures and the timeline pass
+validation. Failures preserve partial evidence without a completion marker. Use a new
+directory when retrying.
+
+The estimate includes split-statistic accumulation when enabled. The separate host readout
+of those statistics is outside this capture. Nsight window ratios include instrumentation
+and a final drain; they are not estimator speedups. The report leaves the Nsight attention
+backend and modeled bottleneck comparison unknown. A host launch duration or idle gap alone
+does not establish its cause. Local CLI, failure-path, and reader verification passed;
+production DUST capture on L40S remains pending.
+
 ## Two-group multiplexing diagnostics
 
 Compare a block's attention and MLP output projections against its MLP input projection on a
@@ -508,7 +545,8 @@ These gaps show when the trace records no GPU work. Their cause requires further
 Use the [detailed roofline Python API](new_implementation/README.md#model-estimate-costs) to
 model fixed, split-measurement, and coded estimates. The offline work has CPU and archival
 verification and [matched L40S captures](results/gpu-calibration/README.md). Production NVTX and
-Nsight Systems timelines remain pending. See the [offline verification record](results/profile-calibration-verification/README.md).
+The [matched Nsight capture runner](#matched-nsight-systems-capture) is implemented; production
+L40S timelines remain pending. See the [offline verification record](results/profile-calibration-verification/README.md).
 
 ## Outputs
 

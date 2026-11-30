@@ -597,8 +597,13 @@ these are the refinements the lectures call for, grouped by file.
       issuing phases from Kineto and Nsight Systems SQLite schema `3.4.0`. Per-window status records
       incomplete kernel evidence and invalid ownership. See the [command reference](../README.md#offline-profile-analysis)
       and [Kineto verification record](../results/profile-calibration-verification/README.md).
-- [ ] **(GPU) Launch-overhead investigation.** Add production NVTX ranges and a Nsight Systems
-      timeline. Use the timeline to investigate the causes of idle gaps. Use Nsight Compute
+- [x] **Nsight capture implementation.** Opt-in NVTX phase labels and a separate capture process
+      preserve ordinary calibration timing. The paired runner verifies frozen identities and RNG,
+      retains raw reports, exports SQLite, and records completion only after timeline validation.
+      Local CPU, CLI, and failure checks passed independent review.
+      [Commands and scope](../README.md#matched-nsight-systems-capture).
+- [ ] **(GPU) Launch-overhead investigation.** Run the five paired production captures on L40S.
+      Use their timelines to investigate the causes of idle gaps. Use Nsight Compute
       where a confirmed GPU bottleneck warrants it and the tool is available. Compiled-region
       counters remain excluded with compilation.
 - [ ] **gradient_check — fair reference + a cost axis.** Reference under normal-grad FP32, DUST estimate
