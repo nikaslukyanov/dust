@@ -1,0 +1,4 @@
+native/** -text
+summary.json -text
+native/cases/*/ordinary/profile.txt whitespace=-blank-at-eol
+native/job/nvidia-smi.txt whitespace=-blank-at-eol

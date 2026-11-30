@@ -1,0 +1,23 @@
+{
+  "argv": [
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/nsys-280c98c-20261130/source/scripts/gpu_diagnostics.py",
+    "calibrate",
+    "--output",
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/nsys-280c98c-20261130/stock/ordinary",
+    "--seed",
+    "42",
+    "--case",
+    "stock",
+    "--warmup",
+    "3",
+    "--repeats",
+    "5",
+    "--data-dir",
+    "/tmp/dust-nsys-14176898-6uXAJu"
+  ],
+  "cwd": "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/nsys-280c98c-20261130/source",
+  "returncode": 0,
+  "stdout": "commands/ordinary.stdout",
+  "stderr": "commands/ordinary.stderr"
+}

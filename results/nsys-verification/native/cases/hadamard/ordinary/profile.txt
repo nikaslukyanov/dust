@@ -1,0 +1,31 @@
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                                                   Name    Self CPU %      Self CPU   CPU total %     CPU total  CPU time avg     Self CUDA   Self CUDA %    CUDA total  CUDA time avg    # of Calls  
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                                            dust/direct         0.00%       0.000us         0.00%       0.000us       0.000us        3.012s        59.33%        3.012s        3.012s             1  
+                                    Command Buffer Full        53.86%        2.787s        53.86%        2.787s     194.752us        1.829s        36.02%        1.829s     127.807us         14308  
+                     aten::_efficient_attention_forward         0.12%       6.305ms         2.34%     121.217ms     155.208us     943.970ms        18.59%        1.260s       1.613ms           781  
+fmha_cutlassF_bf16_aligned_64x64_rf_sm80(PyTorchMemE...         0.00%       0.000us         0.00%       0.000us       0.000us     943.970ms        18.59%     943.970ms       1.209ms           781  
+                                            aten::copy_         0.83%      42.868ms        28.48%        1.474s     121.661us     920.510ms        18.13%        1.305s     107.713us         12113  
+                                               aten::mm         0.93%      47.995ms         6.20%     320.676ms      82.098us     628.553ms        12.38%     854.410ms     218.743us          3906  
+                                             dust/local         0.00%       0.000us         0.00%       0.000us       0.000us     562.795ms        11.09%     562.795ms     562.795ms             1  
+                                              aten::mul         0.97%      50.136ms        10.48%     542.193ms      60.689us     504.631ms         9.94%     706.377ms      79.066us          8934  
+void at::native::unrolled_elementwise_kernel<at::nat...         0.00%       0.000us         0.00%       0.000us       0.000us     481.903ms         9.49%     481.903ms     212.667us          2266  
+                                              dust/hubs         0.00%       0.000us         0.00%       0.000us       0.000us     472.065ms         9.30%     472.065ms     472.065ms             1  
+                                           dust/scalars         0.00%       0.000us         0.00%       0.000us       0.000us     462.336ms         9.11%     462.336ms     462.336ms             1  
+                                              aten::pow         0.14%       7.302ms         5.21%     269.509ms     218.403us     428.709ms         8.44%        1.673s       1.356ms          1234  
+void at::native::vectorized_elementwise_kernel<4, at...         0.00%       0.000us         0.00%       0.000us       0.000us     427.928ms         8.43%     427.928ms     731.500us           585  
+void at::native::vectorized_elementwise_kernel<4, at...         0.00%       0.000us         0.00%       0.000us       0.000us     382.028ms         7.52%     382.028ms      67.413us          5667  
+                                              dust/head         0.00%       0.000us         0.00%       0.000us       0.000us     329.426ms         6.49%     329.426ms     329.426ms             1  
+                                         dust/embedding         0.00%       0.000us         0.00%       0.000us       0.000us     302.751ms         5.96%     302.751ms     302.751ms             1  
+                                              aten::add         0.68%      35.210ms         6.69%     346.288ms      45.727us     296.254ms         5.84%     388.765ms      51.336us          7573  
+         ampere_bf16_s1688gemm_bf16_128x128_ldg8_f2f_tn         0.00%       0.000us         0.00%       0.000us       0.000us     244.465ms         4.82%     244.465ms     362.707us           674  
+                                  aten::_fused_rms_norm         0.32%      16.633ms         3.83%     198.313ms      77.134us     231.293ms         4.56%     305.760ms     118.927us          2571  
+void at::native::vectorized_elementwise_kernel<4, at...         0.00%       0.000us         0.00%       0.000us       0.000us     227.138ms         4.47%     227.138ms      49.528us          4586  
+void at::native::(anonymous namespace)::vectorized_l...         0.00%       0.000us         0.00%       0.000us       0.000us     213.457ms         4.20%     213.457ms      87.090us          2451  
+void at::native::elementwise_kernel<128, 4, at::nati...         0.00%       0.000us         0.00%       0.000us       0.000us     205.058ms         4.04%     205.058ms      39.779us          5155  
+void cutlass::Kernel2<cutlass_80_tensorop_bf16_s1681...         0.00%       0.000us         0.00%       0.000us       0.000us     200.899ms         3.96%     200.899ms     177.944us          1129  
+                                        aten::clamp_min         0.07%       3.588ms         2.36%     122.292ms     209.047us     194.815ms         3.84%     284.906ms     487.018us           585  
+void at::native::vectorized_elementwise_kernel<4, at...         0.00%       0.000us         0.00%       0.000us       0.000us     194.815ms         3.84%     194.815ms     333.017us           585  
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+Self CPU time total: 5.174s
+Self CUDA time total: 5.077s

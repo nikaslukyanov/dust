@@ -1,0 +1,15 @@
+{
+  "argv": [
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+    "-S",
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/nsys-280c98c-20261130/source/scripts/summarize_trace.py",
+    "--nsys-sqlite",
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/nsys-280c98c-20261130/hadamard/capture.sqlite",
+    "--output",
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/nsys-280c98c-20261130/hadamard/trace-summary.json"
+  ],
+  "cwd": "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/nsys-280c98c-20261130/source",
+  "returncode": 0,
+  "stdout": "commands/reduce.stdout",
+  "stderr": "commands/reduce.stderr"
+}
