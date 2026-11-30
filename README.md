@@ -896,7 +896,8 @@ without a `dust/estimate` window can show activity unions and gaps inside the ob
 These gaps show when the trace records no GPU work. Their cause requires further evidence.
 
 Use the [detailed roofline Python API](new_implementation/README.md#model-estimate-costs) to
-model fixed, split-measurement, and coded estimates. The offline work has CPU and archival
+model fixed estimates, split measurement, coded replay, and coded split measurement for Track D.
+The offline work has CPU and archival
 verification and [matched L40S captures](results/gpu-calibration/README.md). The
 [matched Nsight capture runner](#matched-nsight-systems-capture) produced
 [five production L40S timelines](results/nsys-verification/README.md). See the
