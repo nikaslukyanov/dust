@@ -305,10 +305,11 @@ deliberately broken version of the code must fail it. Run: `python -m pytest new
       val + best weights. Fixed `checkpoint.load_state` for CUDA generators (`set_state` needs a CPU
       tensor) — verified on GPU by the preflight resume check (L40S: weight difference 0.0, generator
       state identical). Backprop baseline has logging but no resume.
-- [ ] **Recover a torn metrics tail.** Direct `dust.train` resume currently parses JSON rows beyond
-      the committed checkpoint before truncating them. A partially written later row can block
-      recovery. Validate the committed prefix and saved next-step state before rewriting artifacts;
-      cover a malformed trailing row in the campaign/recovery verification.
+- [x] **Recover a torn metrics tail.** Resume reads the committed prefix and ignores a malformed
+      later row. Direct coded recovery verifies the saved next-step allocation and exact continuation
+      in `test_coded_adaptive_resume_uses_the_saved_next_step_recipe`; campaign recovery covers
+      both ASCII and invalid-UTF-8 tails in `test_b_pilot_recovery.py`. The direct fixed path also
+      reproduced uninterrupted state; an invalid committed row was rejected without file changes.
 - [x] **`toy.py` + `--toy` / `--device`** — CPU smoke runs of both trainers (DUST: val 8.32 → ~2.1 in
       40 steps, ~15 s). **`test_training.py`**: train() = bare `DUST.step` loop; both methods learn; logged
       cost = steps × analytic cost (draws checked against `groups`); eval excluded from train time; the
@@ -343,8 +344,9 @@ deliberately broken version of the code must fail it. Run: `python -m pytest new
 
 ## Validation — todo (needs GPU time)
 
-- [ ] **(GPU)** Confirm the new two-half step gives identical numbers to the old fused step under a
-      matched seed.
+- [x] **(GPU)** The split estimate/apply path matched the original fused update for two full-replay
+      updates on L40S under the recorded seed and runtime contract.
+      [Exact state and RNG verification](../results/upstream-equivalence-verification/README.md).
 - [ ] **(GPU)** Confirm our "quality improves with more draws" curve matches the paper's within noise.
       This is the cheapest convincing proof the estimator is faithful — the gate for baseline A.
 - [x] **(GPU)** Launch-bound test on real hardware: **GPU-bound** (2× batch → 2.19× step time;
