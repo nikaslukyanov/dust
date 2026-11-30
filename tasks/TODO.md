@@ -83,7 +83,8 @@ covers the first two items below in one go.
 - [x] **(GPU) Track 2 (B):** fixed, adaptive, and matched measurement cases completed at equal
       draw budgets for seeds 42, 43, and 44. [Results and audit](../results/ab-three-seed/README.md).
       The smaller-budget and interval pilot is also [audited](../results/b-pilot/README.md).
-      Optimizer tuning and final comparisons remain open.
+      The equal-budget optimizer search is [audited](../results/tuning-verification/native/README.md).
+      The reserved-seed evaluation is running; its final archive remains open.
 - [x] **Track 3 (C) on GPU:** the frozen bf16 σ sweep completed on the real model.
       [L40S pilot archive](../results/multiplex-pilot-verification/README.md)
 - The remaining GPU work is tracked under multiplexing and the 10M-token follow-up in
@@ -229,7 +230,8 @@ sweeps used one repetition per seed. Their logs do not identify the SDPA kernel.
       no-grad/inference estimate equivalence.
       [Protocol, results and limitations](../results/gradient-quality-verification/README.md).
 - [x] **10M recipes for the frozen quality diagnostic.** Use `quality --recipe-tokens 10M`
-      with the validated 10M backprop checkpoint. The native L40S ladder remains pending.
+      with the validated 10M backprop checkpoint. Native L40S job `14177318` is running;
+      its completed artifact audit and descriptive paper comparison remain pending.
       [Launch command](../README.md#frozen-model-diagnostics).
 - [x] **Frozen-model diagnostics CLI** (`scripts/gpu_diagnostics.py`): `profile` keeps ordinary,
       synchronized-phase, and profiler timings separate. `quality` reuses one model and batch for
@@ -657,9 +659,11 @@ these are the refinements the lectures call for, grouped by file.
       [Timeline analysis](../results/nsys-verification/README.md) and
       [counter-permission evidence](../results/nsys-verification/counter-permission/README.md).
       Compiled-region counters remain excluded with compilation.
-- [ ] **gradient_check — fair reference + a cost axis.** Reference under normal-grad FP32, DUST estimate
-      under `inference_mode` (not the same memory profile — note it); fold a cost axis into the
-      quality-vs-population curve; judge variants by steps/s **and** time-to-target, not step time alone.
+- [x] **gradient_check reference and cost axes.** The strict FP32 reference and inference-mode
+      DUST estimator passed the native equivalence audit. Their memory scopes are documented.
+      The [archived figures](../README.md#rebuild-the-archived-experiment-figures) include quality
+      versus needed and executed FLOPs, validation versus training time, and explicit unmet targets.
+      Final campaign targets and the 10M ladder are tracked under Remaining plots below.
 - **OUT OF SCOPE (2026-11-18) — the launch-bound fix.** Kept for reference only. Vectorize the population into one batched
       forward; keep the inner loop sync-free and shapes static; then CUDA Graphs /
       `torch.compile(mode="reduce-overhead")` on the fixed-shape forward. First audit the hooks for
@@ -696,8 +700,10 @@ these are the refinements the lectures call for, grouped by file.
       exited `0:0`. The [campaign report](../results/ab-three-seed/README.md) has raw records,
       exact scheduler submissions, the storage recovery, and the independent arithmetic audit.
       For future launches, use the [A/B instructions](../README.md#fixed-versus-adaptive-allocation).
-- [ ] **Budget sweeps and learning-rate tuning** (plan P4): extend the runner to sweep
-      method, budget, and seed with equal-budget learning-rate tuning.
+- [x] **Budget sweeps and learning-rate tuning** (plan P4). The finite budget and interval
+      [pilot](../results/b-pilot/README.md) and equal-budget B/C
+      [optimizer search](../results/tuning-verification/native/README.md) are implemented and audited.
+      The selected B configuration has a separate reserved-seed evaluation above.
 - [ ] **Matrix:** freeze the comparison set; run all four variants at the small scale, then the best at
       the larger scale; 3 seeds on the key comparisons; a backprop reference per model size.
 - [x] **Archived A/B and frozen quality plots:** regenerate validation trajectories, paired
