@@ -1,0 +1,1283 @@
+{
+  "schema_version": 1,
+  "mode": "l40s",
+  "config": {
+    "sequence_len": 2048,
+    "vocab_size": 4096,
+    "n_layer": 8,
+    "n_head": 8,
+    "n_kv_head": 8,
+    "n_embd": 512,
+    "window_pattern": "SSSL",
+    "batch_size": 8
+  },
+  "data_dir": "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/data",
+  "seed": 42,
+  "seeds": [
+    400,
+    401,
+    402,
+    403,
+    404,
+    405,
+    406,
+    407
+  ],
+  "warmup": 3,
+  "reference_chunk": 1,
+  "estimate_precision": "bf16 autocast",
+  "estimate_float32_matmul_precision": "high",
+  "timing_scope": {
+    "calibration": "Retained calibration includes split estimation, readout and allocator observation and update. Calibration warm-ups include split estimation and skip allocator observation.",
+    "evaluation": "Each sample includes reseeding, the clean pass, replay, gradient normalization and copies. Estimator construction, reference, scoring, calibration and warm-ups are outside these samples.",
+    "clocks": "Host time ends before final CUDA timing synchronization. CUDA event time can include idle gaps."
+  },
+  "work_scope": "Analytic FLOPs for the recipe used by each sample, with needed and dense-executed attention. Includes one clean pass and counts shared writer and hidden replay once. Draws include all groups. Population and direct forwards cover the direct-loss groups. Split measurement, allocator logic and reference backward are outside the FLOP counts.",
+  "cells": [
+    {
+      "checkpoint": null,
+      "method": "A",
+      "code": null,
+      "policy": null,
+      "controls": [],
+      "initial_recipe": {
+        "writers": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hidden": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hubs": [
+          6,
+          6,
+          6,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_work": {
+        "flops": 239685767004160.0,
+        "flops_executed": 317621421473792.0,
+        "forward_equivalents": 214.6037313544937,
+        "draws": 1616,
+        "population": 256,
+        "direct_forwards": 256,
+        "direct_forward_calls": 128,
+        "shared_suffix_rows": 0,
+        "shared_forward_calls": 0
+      }
+    },
+    {
+      "checkpoint": null,
+      "method": "B-variance",
+      "code": null,
+      "policy": "variance",
+      "controls": [
+        "A"
+      ],
+      "initial_recipe": {
+        "writers": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hidden": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hubs": [
+          6,
+          6,
+          6,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_work": {
+        "flops": 239685767004160.0,
+        "flops_executed": 317621421473792.0,
+        "forward_equivalents": 214.6037313544937,
+        "draws": 1616,
+        "population": 256,
+        "direct_forwards": 256,
+        "direct_forward_calls": 128,
+        "shared_suffix_rows": 0,
+        "shared_forward_calls": 0
+      }
+    },
+    {
+      "checkpoint": null,
+      "method": "B-agreement",
+      "code": null,
+      "policy": "agreement",
+      "controls": [
+        "A"
+      ],
+      "initial_recipe": {
+        "writers": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hidden": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hubs": [
+          6,
+          6,
+          6,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_work": {
+        "flops": 239685767004160.0,
+        "flops_executed": 317621421473792.0,
+        "forward_equivalents": 214.6037313544937,
+        "draws": 1616,
+        "population": 256,
+        "direct_forwards": 256,
+        "direct_forward_calls": 128,
+        "shared_suffix_rows": 0,
+        "shared_forward_calls": 0
+      }
+    },
+    {
+      "checkpoint": null,
+      "method": "C-hadamard",
+      "code": "hadamard",
+      "policy": null,
+      "controls": [],
+      "initial_recipe": {
+        "writers": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hidden": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hubs": [
+          6,
+          6,
+          6,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_work": {
+        "flops": 155766065463296.0,
+        "flops_executed": 210144159858688.0,
+        "forward_equivalents": 139.46584849258687,
+        "draws": 1616,
+        "population": 256,
+        "direct_forwards": 152,
+        "direct_forward_calls": 76,
+        "shared_suffix_rows": 104,
+        "shared_forward_calls": 52
+      }
+    },
+    {
+      "checkpoint": null,
+      "method": "C-rademacher",
+      "code": "rademacher",
+      "policy": null,
+      "controls": [],
+      "initial_recipe": {
+        "writers": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hidden": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hubs": [
+          6,
+          6,
+          6,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_work": {
+        "flops": 155766065463296.0,
+        "flops_executed": 210144159858688.0,
+        "forward_equivalents": 139.46584849258687,
+        "draws": 1616,
+        "population": 256,
+        "direct_forwards": 152,
+        "direct_forward_calls": 76,
+        "shared_suffix_rows": 104,
+        "shared_forward_calls": 52
+      }
+    },
+    {
+      "checkpoint": null,
+      "method": "D-hadamard-variance",
+      "code": "hadamard",
+      "policy": "variance",
+      "controls": [
+        "C-hadamard",
+        "B-variance"
+      ],
+      "initial_recipe": {
+        "writers": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hidden": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hubs": [
+          6,
+          6,
+          6,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_work": {
+        "flops": 155766065463296.0,
+        "flops_executed": 210144159858688.0,
+        "forward_equivalents": 139.46584849258687,
+        "draws": 1616,
+        "population": 256,
+        "direct_forwards": 152,
+        "direct_forward_calls": 76,
+        "shared_suffix_rows": 104,
+        "shared_forward_calls": 52
+      }
+    },
+    {
+      "checkpoint": null,
+      "method": "D-hadamard-agreement",
+      "code": "hadamard",
+      "policy": "agreement",
+      "controls": [
+        "C-hadamard",
+        "B-agreement"
+      ],
+      "initial_recipe": {
+        "writers": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hidden": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hubs": [
+          6,
+          6,
+          6,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_work": {
+        "flops": 155766065463296.0,
+        "flops_executed": 210144159858688.0,
+        "forward_equivalents": 139.46584849258687,
+        "draws": 1616,
+        "population": 256,
+        "direct_forwards": 152,
+        "direct_forward_calls": 76,
+        "shared_suffix_rows": 104,
+        "shared_forward_calls": 52
+      }
+    },
+    {
+      "checkpoint": null,
+      "method": "D-rademacher-variance",
+      "code": "rademacher",
+      "policy": "variance",
+      "controls": [
+        "C-rademacher",
+        "B-variance"
+      ],
+      "initial_recipe": {
+        "writers": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hidden": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hubs": [
+          6,
+          6,
+          6,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_work": {
+        "flops": 155766065463296.0,
+        "flops_executed": 210144159858688.0,
+        "forward_equivalents": 139.46584849258687,
+        "draws": 1616,
+        "population": 256,
+        "direct_forwards": 152,
+        "direct_forward_calls": 76,
+        "shared_suffix_rows": 104,
+        "shared_forward_calls": 52
+      }
+    },
+    {
+      "checkpoint": null,
+      "method": "D-rademacher-agreement",
+      "code": "rademacher",
+      "policy": "agreement",
+      "controls": [
+        "C-rademacher",
+        "B-agreement"
+      ],
+      "initial_recipe": {
+        "writers": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hidden": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hubs": [
+          6,
+          6,
+          6,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_work": {
+        "flops": 155766065463296.0,
+        "flops_executed": 210144159858688.0,
+        "forward_equivalents": 139.46584849258687,
+        "draws": 1616,
+        "population": 256,
+        "direct_forwards": 152,
+        "direct_forward_calls": 76,
+        "shared_suffix_rows": 104,
+        "shared_forward_calls": 52
+      }
+    },
+    {
+      "checkpoint": "/insomnia001/home/pts2125/hpml/dust/runs/baseline-gpu-20261118-172822/seed-42/backprop/best.pt",
+      "method": "A",
+      "code": null,
+      "policy": null,
+      "controls": [],
+      "initial_recipe": {
+        "writers": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hidden": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hubs": [
+          6,
+          6,
+          6,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_work": {
+        "flops": 239685767004160.0,
+        "flops_executed": 317621421473792.0,
+        "forward_equivalents": 214.6037313544937,
+        "draws": 1616,
+        "population": 256,
+        "direct_forwards": 256,
+        "direct_forward_calls": 128,
+        "shared_suffix_rows": 0,
+        "shared_forward_calls": 0
+      }
+    },
+    {
+      "checkpoint": "/insomnia001/home/pts2125/hpml/dust/runs/baseline-gpu-20261118-172822/seed-42/backprop/best.pt",
+      "method": "B-variance",
+      "code": null,
+      "policy": "variance",
+      "controls": [
+        "A"
+      ],
+      "initial_recipe": {
+        "writers": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hidden": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hubs": [
+          6,
+          6,
+          6,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_work": {
+        "flops": 239685767004160.0,
+        "flops_executed": 317621421473792.0,
+        "forward_equivalents": 214.6037313544937,
+        "draws": 1616,
+        "population": 256,
+        "direct_forwards": 256,
+        "direct_forward_calls": 128,
+        "shared_suffix_rows": 0,
+        "shared_forward_calls": 0
+      }
+    },
+    {
+      "checkpoint": "/insomnia001/home/pts2125/hpml/dust/runs/baseline-gpu-20261118-172822/seed-42/backprop/best.pt",
+      "method": "B-agreement",
+      "code": null,
+      "policy": "agreement",
+      "controls": [
+        "A"
+      ],
+      "initial_recipe": {
+        "writers": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hidden": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hubs": [
+          6,
+          6,
+          6,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_work": {
+        "flops": 239685767004160.0,
+        "flops_executed": 317621421473792.0,
+        "forward_equivalents": 214.6037313544937,
+        "draws": 1616,
+        "population": 256,
+        "direct_forwards": 256,
+        "direct_forward_calls": 128,
+        "shared_suffix_rows": 0,
+        "shared_forward_calls": 0
+      }
+    },
+    {
+      "checkpoint": "/insomnia001/home/pts2125/hpml/dust/runs/baseline-gpu-20261118-172822/seed-42/backprop/best.pt",
+      "method": "C-hadamard",
+      "code": "hadamard",
+      "policy": null,
+      "controls": [],
+      "initial_recipe": {
+        "writers": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hidden": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hubs": [
+          6,
+          6,
+          6,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_work": {
+        "flops": 155766065463296.0,
+        "flops_executed": 210144159858688.0,
+        "forward_equivalents": 139.46584849258687,
+        "draws": 1616,
+        "population": 256,
+        "direct_forwards": 152,
+        "direct_forward_calls": 76,
+        "shared_suffix_rows": 104,
+        "shared_forward_calls": 52
+      }
+    },
+    {
+      "checkpoint": "/insomnia001/home/pts2125/hpml/dust/runs/baseline-gpu-20261118-172822/seed-42/backprop/best.pt",
+      "method": "C-rademacher",
+      "code": "rademacher",
+      "policy": null,
+      "controls": [],
+      "initial_recipe": {
+        "writers": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hidden": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hubs": [
+          6,
+          6,
+          6,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_work": {
+        "flops": 155766065463296.0,
+        "flops_executed": 210144159858688.0,
+        "forward_equivalents": 139.46584849258687,
+        "draws": 1616,
+        "population": 256,
+        "direct_forwards": 152,
+        "direct_forward_calls": 76,
+        "shared_suffix_rows": 104,
+        "shared_forward_calls": 52
+      }
+    },
+    {
+      "checkpoint": "/insomnia001/home/pts2125/hpml/dust/runs/baseline-gpu-20261118-172822/seed-42/backprop/best.pt",
+      "method": "D-hadamard-variance",
+      "code": "hadamard",
+      "policy": "variance",
+      "controls": [
+        "C-hadamard",
+        "B-variance"
+      ],
+      "initial_recipe": {
+        "writers": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hidden": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hubs": [
+          6,
+          6,
+          6,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_work": {
+        "flops": 155766065463296.0,
+        "flops_executed": 210144159858688.0,
+        "forward_equivalents": 139.46584849258687,
+        "draws": 1616,
+        "population": 256,
+        "direct_forwards": 152,
+        "direct_forward_calls": 76,
+        "shared_suffix_rows": 104,
+        "shared_forward_calls": 52
+      }
+    },
+    {
+      "checkpoint": "/insomnia001/home/pts2125/hpml/dust/runs/baseline-gpu-20261118-172822/seed-42/backprop/best.pt",
+      "method": "D-hadamard-agreement",
+      "code": "hadamard",
+      "policy": "agreement",
+      "controls": [
+        "C-hadamard",
+        "B-agreement"
+      ],
+      "initial_recipe": {
+        "writers": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hidden": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hubs": [
+          6,
+          6,
+          6,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_work": {
+        "flops": 155766065463296.0,
+        "flops_executed": 210144159858688.0,
+        "forward_equivalents": 139.46584849258687,
+        "draws": 1616,
+        "population": 256,
+        "direct_forwards": 152,
+        "direct_forward_calls": 76,
+        "shared_suffix_rows": 104,
+        "shared_forward_calls": 52
+      }
+    },
+    {
+      "checkpoint": "/insomnia001/home/pts2125/hpml/dust/runs/baseline-gpu-20261118-172822/seed-42/backprop/best.pt",
+      "method": "D-rademacher-variance",
+      "code": "rademacher",
+      "policy": "variance",
+      "controls": [
+        "C-rademacher",
+        "B-variance"
+      ],
+      "initial_recipe": {
+        "writers": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hidden": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hubs": [
+          6,
+          6,
+          6,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_work": {
+        "flops": 155766065463296.0,
+        "flops_executed": 210144159858688.0,
+        "forward_equivalents": 139.46584849258687,
+        "draws": 1616,
+        "population": 256,
+        "direct_forwards": 152,
+        "direct_forward_calls": 76,
+        "shared_suffix_rows": 104,
+        "shared_forward_calls": 52
+      }
+    },
+    {
+      "checkpoint": "/insomnia001/home/pts2125/hpml/dust/runs/baseline-gpu-20261118-172822/seed-42/backprop/best.pt",
+      "method": "D-rademacher-agreement",
+      "code": "rademacher",
+      "policy": "agreement",
+      "controls": [
+        "C-rademacher",
+        "B-agreement"
+      ],
+      "initial_recipe": {
+        "writers": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hidden": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hubs": [
+          6,
+          6,
+          6,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_work": {
+        "flops": 155766065463296.0,
+        "flops_executed": 210144159858688.0,
+        "forward_equivalents": 139.46584849258687,
+        "draws": 1616,
+        "population": 256,
+        "direct_forwards": 152,
+        "direct_forward_calls": 76,
+        "shared_suffix_rows": 104,
+        "shared_forward_calls": 52
+      }
+    }
+  ],
+  "diagnostic": "frozen_adaptive_multiplexing",
+  "calibration_seeds": [
+    300,
+    301,
+    302,
+    303,
+    304,
+    305,
+    306,
+    307
+  ],
+  "evaluation_seeds": [
+    400,
+    401,
+    402,
+    403,
+    404,
+    405,
+    406,
+    407
+  ],
+  "warmup_seeds": [
+    490,
+    491,
+    492
+  ],
+  "allocation": {
+    "budget": "draws",
+    "objective": "update",
+    "interval": 4,
+    "ema": 0.7,
+    "rate": 0.5
+  },
+  "estimate_counts": {
+    "calibration": 96,
+    "evaluation": 144,
+    "warmup": 90
+  },
+  "memory_scope": {
+    "reference": "Reference CUDA allocations include resident model and batch and the one-sequence FP32 backward.",
+    "evaluation": "Estimate CUDA allocations include model, batch, retained reference and live estimator tensors. Reported sample peaks exclude warm-ups and quality scoring.",
+    "calibration": "Calibration CUDA allocations include model, batch and the current estimator cache."
+  },
+  "metric_scope": "Signed cosine and norms compare full gradient groups and individual matrices. Layer-type means weight matrices equally. Bias and variance are finite-seed estimates. Paired differences are method minus baseline within each evaluation seed. Each frozen model state is a separate descriptive condition.",
+  "reproduction_argv": [
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/.venv/baseline-cu128/bin/python",
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/d-frozen-b28ea44-20261130/source/scripts/adaptive_multiplex_diagnostics.py",
+    "--data-dir",
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/b-pilot-source-b2b9e7c/data",
+    "--include-initialized",
+    "--checkpoint",
+    "/insomnia001/home/pts2125/hpml/dust/runs/baseline-gpu-20261118-172822/seed-42/backprop/best.pt",
+    "--seed",
+    "42",
+    "--calibration-seeds",
+    "300",
+    "301",
+    "302",
+    "303",
+    "304",
+    "305",
+    "306",
+    "307",
+    "--evaluation-seeds",
+    "400",
+    "401",
+    "402",
+    "403",
+    "404",
+    "405",
+    "406",
+    "407",
+    "--warmup-seeds",
+    "490",
+    "491",
+    "492",
+    "--output",
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/d-frozen-b28ea44-20261130/diagnostics"
+  ]
+}
