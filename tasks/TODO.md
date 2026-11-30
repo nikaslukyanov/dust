@@ -639,11 +639,13 @@ these are the refinements the lectures call for, grouped by file.
       retains raw reports, exports SQLite, and records completion only after timeline validation.
       Local CPU, CLI, and failure checks passed independent review.
       [Commands and scope](../README.md#matched-nsight-systems-capture).
-- [ ] **(GPU) Launch-overhead investigation.** Run the five paired production captures on L40S.
-      Use their timelines to investigate the causes of idle gaps. Use Nsight Compute
-      where a confirmed GPU bottleneck warrants it and the tool is available. Compiled-region
-      counters remain excluded with compilation.
-      [Five completed native captures and timeline analysis](../results/nsys-verification/README.md).
+- [x] **(GPU) Launch-overhead investigation.** Five paired production captures on L40S
+      quantify GPU busy intervals, idle gaps, and issuing phases. The bounded Nsight Compute
+      probe `14177020` returned `ERR_NVGPUCTRPERM`; hardware-counter attribution is unavailable
+      on the tested allocation. The timelines do not establish a bandwidth or compute limiter.
+      [Timeline analysis](../results/nsys-verification/README.md) and
+      [counter-permission evidence](../results/nsys-verification/counter-permission/README.md).
+      Compiled-region counters remain excluded with compilation.
 - [ ] **gradient_check — fair reference + a cost axis.** Reference under normal-grad FP32, DUST estimate
       under `inference_mode` (not the same memory profile — note it); fold a cost axis into the
       quality-vs-population curve; judge variants by steps/s **and** time-to-target, not step time alone.
