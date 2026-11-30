@@ -192,7 +192,7 @@ def test_c_retune_selection_known_answers():
     assert (full['seeds'][0]['seed'], full['seeds'][1]['seed']) == (93, 94)
     assert full['seeds'][0]['delta'] == dict(
         best_val=-1, draws=0, analytic_needed_flops=-50_549_882_880,
-        analytic_executed_flops=-52_176_421_760, training_seconds=2, elapsed_seconds=2,
+        analytic_executed_flops=-52_177_141_760, training_seconds=2, elapsed_seconds=2,
     )
     assert half['seeds'][1]['delta'] == dict(
         best_val=3, draws=120, analytic_needed_flops=0,

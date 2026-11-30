@@ -11,7 +11,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 DEFAULT_SEEDS = (42, 43, 44)
 B_PILOT_SEEDS = (81, 82)
 B_OPTIMIZER = 'b-optimizer'
-CAMPAIGN_SEEDS = {'b-pilot': B_PILOT_SEEDS, B_OPTIMIZER: (91, 92)}
+C_RETUNE = 'c-retune'
+CAMPAIGN_SEEDS = {'b-pilot': B_PILOT_SEEDS, B_OPTIMIZER: (91, 92), C_RETUNE: (93, 94)}
+C_RETUNE_LRS = (0.125, 0.25)
+C_RETUNE_METHODS = ('fixed-full', 'fixed-half', 'hadamard', 'rademacher')
 OPTIMIZER_LRS = (0.175, 0.25)
 OPTIMIZER_MOMENTA = (0.90, 0.95)
 WARMUP_STEPS = 3
@@ -131,6 +134,32 @@ def _optimizer_cases(low_tilted, minimum):
     return cases
 
 
+def _c_retune_cases(toy):
+    from dust import recipe
+    from groups import population, total_draws
+    from multiplexing import KINDS
+    from toy import toy_recipe
+
+    stock = toy_recipe(scale=2) if toy else recipe('1M', 256)
+    writers = [36, 32, 16, 8, 8, 4, 4, 4]
+    full = stock if toy else replace(stock, writers=writers, hidden=writers, hubs=[4, 4, 4, 2, 2, 2, 2, 2])
+    half = replace(full, writers=[count // 2 for count in full.writers],
+                   hidden=[count // 2 for count in full.hidden])
+
+    def case(name, variant, start, multiplex=None):
+        return dict(
+            name=name, method='dust', variant=variant, requested_recipe=asdict(start),
+            initial_recipe=asdict(start), allocation=None, multiplex=multiplex, control=None,
+            direct_k=population(start), total_draws=total_draws(start),
+        )
+
+    cases = [case('stock-a', 'stock-a', stock)]
+    for lr, method in product(C_RETUNE_LRS, C_RETUNE_METHODS):
+        start = replace(half if method == 'fixed-half' else full, lr=lr, momentum=0.95)
+        cases.append(case(f'{method}-lr{lr:g}', method, start, method if method in KINDS else None))
+    return cases
+
+
 def campaign_plan(matrix, *, toy=False):
     """Return a sealed validation-only campaign plan."""
     if matrix not in CAMPAIGN_SEEDS:
@@ -142,20 +171,23 @@ def campaign_plan(matrix, *, toy=False):
     settings.update(steps=steps, training_tokens=steps * settings['batch_size'] * settings['model']['sequence_len'],
                     test_sequences=0)
 
-    cases = _fixed_cases(toy)
-    low_tilted = cases[0]
-    minimum = 2 * settings['world'] * low_tilted['initial_recipe']['nrep']
-    if matrix == B_OPTIMIZER:
-        cases = _optimizer_cases(low_tilted, minimum)
+    if matrix == C_RETUNE:
+        cases = _c_retune_cases(toy)
     else:
-        cells = [
-            ('measure-variance', 'variance', 'update', 0),
-            ('measure-agreement', 'agreement', 'update', 0),
-        ]
-        for policy, objective in (('variance', 'update'), ('variance', 'gradient'), ('agreement', 'update')):
-            for interval in (1, 4, 8):
-                cells.append((f'{policy}-{objective}-i{interval}', policy, objective, interval))
-        cases.extend(_adaptive_case(low_tilted, *cell, minimum) for cell in cells)
+        cases = _fixed_cases(toy)
+        low_tilted = cases[0]
+        minimum = 2 * settings['world'] * low_tilted['initial_recipe']['nrep']
+        if matrix == B_OPTIMIZER:
+            cases = _optimizer_cases(low_tilted, minimum)
+        else:
+            cells = [
+                ('measure-variance', 'variance', 'update', 0),
+                ('measure-agreement', 'agreement', 'update', 0),
+            ]
+            for policy, objective in (('variance', 'update'), ('variance', 'gradient'), ('agreement', 'update')):
+                for interval in (1, 4, 8):
+                    cells.append((f'{policy}-{objective}-i{interval}', policy, objective, interval))
+            cases.extend(_adaptive_case(low_tilted, *cell, minimum) for cell in cells)
 
     names = [case['name'] for case in cases]
     for offset, run in enumerate(plan['runs']):
