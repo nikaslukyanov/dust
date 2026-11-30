@@ -206,6 +206,40 @@ def test_resealed_artifacts_fail_without_writes(tmp_path, finished, problem, mes
     assert file_snapshot(output) == before
 
 
+@pytest.mark.parametrize(('field', 'replacement', 'message'), [
+    ('data_sha256', '0' * 64, 'checkpoint configuration or data differs'),
+    ('lr', 0.125, 'checkpoint has invalid settings for the next step'),
+    ('allocator_state', None, 'invalid allocation state'),
+    ('model', {}, 'invalid checkpoint model tensors'),
+    ('optimizer', {}, 'invalid checkpoint optimizer parameter groups'),
+    ('generator', torch.zeros(1, dtype=torch.uint8), 'checkpoint perturbation RNG state'),
+    ('torch_rng', torch.zeros(1, dtype=torch.uint8), 'checkpoint CPU RNG state'),
+    ('cuda_rng', [torch.zeros(1, dtype=torch.uint8)], 'checkpoint CUDA RNG state'),
+    ('history', {'step': 6}, 'Completed result history disagrees with its checkpoint'),
+])
+def test_resealed_checkpoint_fails_summary_and_skip(tmp_path, finished, field, replacement, message):
+    output = shutil.copytree(finished, tmp_path / 'altered')
+    folder = output / 'seed-42' / ADAPTIVE
+    state = checkpoint(folder)
+    if field == 'data_sha256':
+        state['extra']['fingerprint'][field] = replacement
+    elif field == 'lr':
+        state['settings'][field] = replacement
+    elif field == 'history':
+        state['extra'][field].append(replacement)
+    else:
+        state[field] = replacement
+    torch.save(state, folder / 'state.pt')
+    (folder / 'complete.json').write_text(json.dumps(result_hashes(folder)))
+
+    before = file_snapshot(output)
+    summary = cli(RUNNER, 'summary', '--output', output)
+    skip = cli(RUNNER, *run_args(output), '--seed', 42)
+    assert (summary.returncode, skip.returncode) == (2, 2), (summary.stdout, skip.stdout)
+    assert message in summary.stderr and message in skip.stderr, (summary.stderr, skip.stderr)
+    assert file_snapshot(output) == before
+
+
 def test_native_dry_run_and_data_filename(tmp_path):
     output = tmp_path / "selected space ' quote"
     dry = check(cli('scripts/launch_ab.py', '--dry-run', '--matrix', MATRIX, '--output', output))
