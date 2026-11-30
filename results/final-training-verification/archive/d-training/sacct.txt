@@ -1,0 +1,6 @@
+14177361|dust-ab|COMPLETED|0:0|2026-11-29T23:18:05|2026-11-29T23:29:48|ins056|billing=8,cpu=8,gres/gpu:l40s=1,gres/gpu=1,mem=32G,node=1
+14177459|dust-gpu-env|COMPLETED|0:0|2026-11-29T22:56:43|2026-11-29T22:58:25|ins094|billing=4,cpu=4,mem=16G,node=1
+14177460|dust-ab|COMPLETED|0:0|2026-11-29T23:18:05|2026-11-29T23:26:48|ins056|billing=8,cpu=8,gres/gpu:l40s=1,gres/gpu=1,mem=32G,node=1
+14177461|dust-ab|COMPLETED|0:0|2026-11-29T23:18:05|2026-11-29T23:26:45|ins060|billing=8,cpu=8,gres/gpu:l40s=1,gres/gpu=1,mem=32G,node=1
+14177462|dust-ab|COMPLETED|0:0|2026-11-29T23:18:05|2026-11-29T23:26:41|ins060|billing=8,cpu=8,gres/gpu:l40s=1,gres/gpu=1,mem=32G,node=1
+14177467|dust-d-training-summary|COMPLETED|0:0|2026-11-29T23:27:14|2026-11-29T23:27:57|ins051|billing=4,cpu=4,mem=16G,node=1

@@ -1,0 +1,613 @@
+{
+  "version": 2,
+  "seeds": [
+    95,
+    96,
+    97
+  ],
+  "settings": {
+    "model": {
+      "sequence_len": 2048,
+      "vocab_size": 4096,
+      "n_layer": 8,
+      "n_head": 8,
+      "n_kv_head": 8,
+      "n_embd": 512,
+      "window_pattern": "SSSL"
+    },
+    "steps": 16,
+    "batch_size": 8,
+    "train_sequences": 488,
+    "training_tokens": 262144,
+    "evaluation_interval": 2,
+    "validation_sequences": 544,
+    "test_sequences": 544,
+    "checkpoint_interval": 10,
+    "warmup_steps": 3,
+    "execution": "cached-suffix",
+    "world": 1,
+    "probe_interval": 0,
+    "mode": "l40s",
+    "matmul_precision": "high"
+  },
+  "cases": [
+    {
+      "name": "a-fixed",
+      "method": "dust",
+      "requested_recipe": {
+        "writers": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hidden": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hubs": [
+          6,
+          6,
+          6,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_recipe": {
+        "writers": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hidden": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hubs": [
+          6,
+          6,
+          6,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "allocation": null,
+      "multiplex": null,
+      "control": null,
+      "direct_k": 256,
+      "total_draws": 1616
+    },
+    {
+      "name": "b-agreement",
+      "method": "dust",
+      "requested_recipe": {
+        "writers": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hidden": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hubs": [
+          6,
+          6,
+          6,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_recipe": {
+        "writers": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hidden": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hubs": [
+          6,
+          6,
+          6,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "allocation": {
+        "policy": "agreement",
+        "interval": 4,
+        "ema": 0.7,
+        "rate": 0.5,
+        "minimum": 4,
+        "budget": "draws",
+        "objective": "update"
+      },
+      "multiplex": null,
+      "control": "a-fixed",
+      "direct_k": 256,
+      "total_draws": 1616,
+      "match": "identical-start"
+    },
+    {
+      "name": "c-hadamard",
+      "method": "dust",
+      "requested_recipe": {
+        "writers": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hidden": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hubs": [
+          6,
+          6,
+          6,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_recipe": {
+        "writers": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hidden": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hubs": [
+          6,
+          6,
+          6,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "allocation": null,
+      "multiplex": "hadamard",
+      "control": "a-fixed",
+      "direct_k": 256,
+      "total_draws": 1616,
+      "match": "direct-draws"
+    },
+    {
+      "name": "d-hadamard-agreement",
+      "method": "dust",
+      "requested_recipe": {
+        "writers": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hidden": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hubs": [
+          6,
+          6,
+          6,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "initial_recipe": {
+        "writers": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hidden": [
+          28,
+          24,
+          12,
+          8,
+          8,
+          8,
+          8,
+          8
+        ],
+        "hubs": [
+          6,
+          6,
+          6,
+          4,
+          4,
+          4,
+          4,
+          4
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.25,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "allocation": {
+        "policy": "agreement",
+        "interval": 4,
+        "ema": 0.7,
+        "rate": 0.5,
+        "minimum": 4,
+        "budget": "draws",
+        "objective": "update"
+      },
+      "multiplex": "hadamard",
+      "control": "c-hadamard",
+      "direct_k": 256,
+      "total_draws": 1616,
+      "match": "identical-start"
+    }
+  ],
+  "runs": [
+    {
+      "seed": 95,
+      "path": "seed-95",
+      "order": [
+        "a-fixed",
+        "b-agreement",
+        "c-hadamard",
+        "d-hadamard-agreement"
+      ],
+      "paths": {
+        "a-fixed": "seed-95/a-fixed",
+        "b-agreement": "seed-95/b-agreement",
+        "c-hadamard": "seed-95/c-hadamard",
+        "d-hadamard-agreement": "seed-95/d-hadamard-agreement"
+      }
+    },
+    {
+      "seed": 96,
+      "path": "seed-96",
+      "order": [
+        "b-agreement",
+        "c-hadamard",
+        "d-hadamard-agreement",
+        "a-fixed"
+      ],
+      "paths": {
+        "a-fixed": "seed-96/a-fixed",
+        "b-agreement": "seed-96/b-agreement",
+        "c-hadamard": "seed-96/c-hadamard",
+        "d-hadamard-agreement": "seed-96/d-hadamard-agreement"
+      }
+    },
+    {
+      "seed": 97,
+      "path": "seed-97",
+      "order": [
+        "c-hadamard",
+        "d-hadamard-agreement",
+        "a-fixed",
+        "b-agreement"
+      ],
+      "paths": {
+        "a-fixed": "seed-97/a-fixed",
+        "b-agreement": "seed-97/b-agreement",
+        "c-hadamard": "seed-97/c-hadamard",
+        "d-hadamard-agreement": "seed-97/d-hadamard-agreement"
+      }
+    }
+  ],
+  "summary_path": "summary.json",
+  "selection_evidence": {
+    "pilot_commit": "b28ea442e4fd0f8f215326ecd81a228eab2e215f",
+    "manifest_sha256": "7dd2efd195207ffdbdf1a36ea1ce6192931a347f03e41fa99ae7d435f74aee48",
+    "result_sha256": "4c369c506583725982d18daf8934de708a752def5b0938b6c57b89ab8d4c35ac",
+    "selected": {
+      "multiplex": "hadamard",
+      "policy": "agreement"
+    },
+    "scope": "Frozen gradient alignment and cost on initialized and trained states"
+  },
+  "extra_comparisons": [
+    {
+      "name": "d-hadamard-agreement",
+      "control": "b-agreement",
+      "match": "direct-draws"
+    }
+  ],
+  "matrix": "d-training",
+  "tokens": "1M",
+  "test_enabled": true,
+  "loaded_data": {
+    "tensors": {
+      "train": {
+        "shape": [
+          488,
+          2049
+        ],
+        "sha256": "c436f0aaa75aabdbf4c3aa432ada0f850d227928ea9474bfe3a1f3a42b0662ca"
+      },
+      "validation": {
+        "shape": [
+          544,
+          2049
+        ],
+        "sha256": "bb0c2193696a971a3c0642eeb6ea1f2e1996a553a25ba659762730e62a84c61f"
+      },
+      "test": {
+        "shape": [
+          544,
+          2049
+        ],
+        "sha256": "91ece088b168d12b417e4377884cb15569bd4d77a0cdeada8eee4a71ad862aa1"
+      }
+    },
+    "orders": {
+      "95": {
+        "shape": [
+          488
+        ],
+        "sha256": "d3b101914a7635b9fd57883d5409c7cbdfc380b362c7cc2e647594d028c3519b"
+      },
+      "96": {
+        "shape": [
+          488
+        ],
+        "sha256": "3bfc7a40249018953c30aab37018a8a201bba9a0f72cea150efbc1369cd972fe"
+      },
+      "97": {
+        "shape": [
+          488
+        ],
+        "sha256": "bea0220c7ef59d8493acaf523012f1fec5cd137b1ab717d72235847272e0e526"
+      }
+    },
+    "training_validation_sha256": {
+      "95": "1b8a3ad2cb724592a780a810768a88a698e9f086ca6fcd9c19e09cba4f7d86ca",
+      "96": "2b1018fe8b632e720c309d5332361192039de039a0bbd1f17ca1557801990886",
+      "97": "253a098e58471ba4c447d381946855a6447048701a0d80bbade4f452ee7e3935"
+    }
+  },
+  "source": {
+    "commit": "1ac39b7e5390fb95c14bc2e0f1e85a7f218903ad",
+    "files": {
+      "dust.py": "9fe6417e4010a43a9186bba450b35ff5013efd2731e2abac5e157cd2c676ffe2",
+      "model.py": "96c83b63457035db87dd9bedba7935c0a15a0a0ed987a899e09d4a566ec35212",
+      "requirements.txt": "1dbe24f35ad8d47aeeff3b482d0fe2d5115cd1c879a153caf53caffb14830f98",
+      "scripts/ab_experiment.py": "58f9bb7a6ad3e212293dd517b2d76bf2fd4f3463a2fedf52960eef66daaab47b",
+      "scripts/ab_results.py": "379e4ab3e341b89319d274be2d39221b9206ec650171dd648460b7451b255098",
+      "scripts/campaign_matrix.py": "a66abb16d39d859aa6d6e9cd70523793c8c2ffb493917d136e503fb34c197321",
+      "scripts/check_baseline_results.py": "db5e58edeaa3e7ead1d9556640d540081100f0ba5f0f2001e8779a4ebb665dca",
+      "scripts/verify_data.py": "802d428d88cb763ecc99c34f67590b90ff85b4887b1fdac2d73bd28582e4b246",
+      "scripts/launch_ab.py": "f37dd1f8db37a3680ac94ec024acb76a737fc21fff8c044a2836fad3fec1845f",
+      "scripts/ab_gpu.sbatch": "8002334e59043d762fb366302be7901cce4f94cb75589b8c5d8f7be530257869",
+      "scripts/setup_baseline_gpu.sbatch": "3c93ccfbb99899e83c790f410b142ef26c3429e9a3d1758797a7f8db0ecbb6f4",
+      "scripts/optimizer_selection.py": "a8d04267ea27f40b213ab8357438648b71711d0ef53734f0d7e3c72a0c94cf40",
+      "new_implementation/accounting.py": "66b5acbb26719f70f9eb02bb19c228bf985e7b74d05a6099768db4f9f47acdbc",
+      "new_implementation/allocation.py": "02975b866bff7e1c2c20641d0d771be3aee2df89227ead5a213273bd76bef21a",
+      "new_implementation/checkpoint.py": "7a51f87a812b5e8f5eec39a225c08b03c4b0776d1752a491fb6a3bdb7e2ab66b",
+      "new_implementation/groups.py": "7ae9ca2f732edaef49f35b1ef552bb96ec1812a6d5be47c9c084ab7dd210487d",
+      "new_implementation/multiplexing.py": "d60a593ce79c534f5cf68078a37e800fe25123e01c2a2f61bcaf835d41fb17ee",
+      "new_implementation/run_metrics.py": "b31dcd6cea4206cf234f978d658b00d4376058e494185c9009e56da4789e25bd",
+      "new_implementation/toy.py": "52172035502fb7550341def02c0bd88e2c4658f4505af5a89f578f02ec9c0125",
+      "new_implementation/tracking.py": "be370755cb3f5bc60df294b370685c63d1ad8b9666bdf9c179177603b8e9875d"
+    }
+  },
+  "data": {
+    "manifest_sha256": "72ef758235245db94b56c3958dca85d1f3b81cdc623b3ed17c82199bdda2d215",
+    "tokenizer_sha256": "a15168ae52f4a1b1c80b270a5e18a2ce3e038b5e3772a1ad3982044602da0ae7",
+    "files": {
+      "train_1M.pt": "f9996e06a0a617c5acf25e3454ccfbbe550db89f1ab0d587fe7d48b7d38efd7d",
+      "val.pt": "8d123afe426b7789a47e7959a17f912ee58436941fa02e32bf4662373cf1e52c",
+      "test.pt": "cf7185682b3cae85d35024890f94fe6dd8192cad9122815a43fcccb6e61b9483"
+    }
+  },
+  "runtime_requirements": {
+    "device": "cuda:0",
+    "gpu": "NVIDIA L40S",
+    "gpus": 1,
+    "precision": "bfloat16 autocast",
+    "torch": "2.10.0",
+    "cuda": "12.8"
+  }
+}
