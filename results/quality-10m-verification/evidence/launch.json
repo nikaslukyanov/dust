@@ -1,0 +1,483 @@
+{
+  "commit": "a6993a7ed943b7de8af4fb3609def49dccccb03c",
+  "plan": {
+    "schema_version": 2,
+    "command": "quality",
+    "mode": "l40s",
+    "config": {
+      "sequence_len": 2048,
+      "vocab_size": 4096,
+      "n_layer": 8,
+      "n_head": 8,
+      "n_kv_head": 8,
+      "n_embd": 512,
+      "window_pattern": "SSSL",
+      "batch_size": 8
+    },
+    "seed": 43,
+    "options": {
+      "populations": [
+        256,
+        1024,
+        4096,
+        16384
+      ],
+      "seeds": [
+        0,
+        1,
+        2
+      ],
+      "reference_chunk": 1,
+      "warmup": 1,
+      "recipe_tokens": "10M"
+    },
+    "data_dir": "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/quality-10m-source-a6993a7/data",
+    "checkpoint": "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/controls-10m-43ad4c7-20261130/seed-43/backprop/best.pt",
+    "execution": {
+      "suffix": true,
+      "world": 1,
+      "multiplex": null,
+      "precision": "bf16",
+      "float32_matmul_precision": "high",
+      "perturbation_rng": {
+        "seed_argument": "--seeds",
+        "reseed_before_estimate": true,
+        "warmup_seed": 0
+      },
+      "inference_mode": true,
+      "reference": {
+        "precision": "fp32",
+        "float32_matmul_precision": "highest",
+        "chunk": 1
+      }
+    },
+    "recipes": [
+      {
+        "population": 256,
+        "recipe": {
+          "writers": [
+            38,
+            32,
+            16,
+            10,
+            6,
+            4,
+            2,
+            2
+          ],
+          "hidden": [
+            38,
+            32,
+            16,
+            10,
+            6,
+            4,
+            2,
+            2
+          ],
+          "hubs": [
+            6,
+            6,
+            4,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "embedding": 10,
+          "head": 1024,
+          "local": {
+            "q": 2,
+            "v": 20,
+            "gate": 6,
+            "k": 12,
+            "ve": 8
+          },
+          "nrep": 2,
+          "lr": 0.175,
+          "momentum": 0.95,
+          "gamma": 0.98
+        },
+        "analytic_cost": {
+          "suffix": true,
+          "world": 1,
+          "batch": 8,
+          "draws": {
+            "writers": 110,
+            "hidden": 110,
+            "hubs": 26,
+            "embedding": 10,
+            "head": 1024,
+            "q": 16,
+            "v": 160,
+            "gate": 24,
+            "k": 96,
+            "ve": 32,
+            "scalars": 8
+          },
+          "total_draws": 1616,
+          "population_K": 256,
+          "flops_total": 268673424031744.0,
+          "flops_per_group": {
+            "writers": 101600857161728.0,
+            "hidden": 101600857161728.0,
+            "hubs": 20722177015808.0,
+            "embedding": 11168760463360,
+            "head": 4398046511104.0,
+            "q": 670568546304.0,
+            "v": 4693979824128.0,
+            "gate": 842400792576.0,
+            "k": 2905797033984.0,
+            "ve": 1083086733312.0,
+            "scalars": 17870016741376
+          },
+          "flops_clean_forward": 1116876046336,
+          "forward_equivalents": 240.55796067356655,
+          "forward_equivalents_per_gpu": 240.55796067356655,
+          "direct_forwards": 256,
+          "count": "needed",
+          "flops_total_executed": 355760731062272.0,
+          "note": "forward_equivalents = update FLOPs / one clean forward. population_K excludes head, attention-internal and scalar draws. Every direct draw pays a full head recompute, which suffix caching does not remove. FLOPs predict wall-clock only when the step is GPU-bound; DUST issues many tiny forwards through Python hooks, so confirm with profiling.launch_bound_test before reading forward_equivalents as time.",
+          "accounting_version": "local-attention-baselines-v1",
+          "flops_clean_forward_executed": 1443109011456,
+          "forward_equivalents_executed": 246.52380952380952
+        }
+      },
+      {
+        "population": 1024,
+        "recipe": {
+          "writers": [
+            152,
+            128,
+            64,
+            40,
+            24,
+            16,
+            8,
+            8
+          ],
+          "hidden": [
+            152,
+            128,
+            64,
+            40,
+            24,
+            16,
+            8,
+            8
+          ],
+          "hubs": [
+            24,
+            24,
+            16,
+            8,
+            8,
+            8,
+            8,
+            8
+          ],
+          "embedding": 40,
+          "head": 4096,
+          "local": {
+            "q": 8,
+            "v": 80,
+            "gate": 24,
+            "k": 48,
+            "ve": 32
+          },
+          "nrep": 8,
+          "lr": 0.25,
+          "momentum": 0.95,
+          "gamma": 0.98
+        },
+        "analytic_cost": {
+          "suffix": true,
+          "world": 1,
+          "batch": 8,
+          "draws": {
+            "writers": 440,
+            "hidden": 440,
+            "hubs": 104,
+            "embedding": 40,
+            "head": 4096,
+            "q": 64,
+            "v": 640,
+            "gate": 96,
+            "k": 384,
+            "ve": 128,
+            "scalars": 8
+          },
+          "total_draws": 6440,
+          "population_K": 1024,
+          "flops_total": 1014999254302720.0,
+          "flops_per_group": {
+            "writers": 406403428646912.0,
+            "hidden": 406403428646912.0,
+            "hubs": 82888708063232.0,
+            "embedding": 44675041853440,
+            "head": 17592186044416.0,
+            "q": 2011705638912.0,
+            "v": 18105350750208.0,
+            "gate": 3008574259200.0,
+            "k": 10952619589632.0,
+            "ve": 3971318022144.0,
+            "scalars": 17870016741376
+          },
+          "flops_clean_forward": 1116876046336,
+          "forward_equivalents": 908.7841552628021,
+          "forward_equivalents_per_gpu": 908.7841552628021,
+          "direct_forwards": 1024,
+          "count": "needed",
+          "flops_total_executed": 1342847294898176.0,
+          "note": "forward_equivalents = update FLOPs / one clean forward. population_K excludes head, attention-internal and scalar draws. Every direct draw pays a full head recompute, which suffix caching does not remove. FLOPs predict wall-clock only when the step is GPU-bound; DUST issues many tiny forwards through Python hooks, so confirm with profiling.launch_bound_test before reading forward_equivalents as time.",
+          "accounting_version": "local-attention-baselines-v1",
+          "flops_clean_forward_executed": 1443109011456,
+          "forward_equivalents_executed": 930.5238095238095
+        }
+      },
+      {
+        "population": 4096,
+        "recipe": {
+          "writers": [
+            608,
+            512,
+            256,
+            160,
+            96,
+            64,
+            32,
+            32
+          ],
+          "hidden": [
+            608,
+            512,
+            256,
+            160,
+            96,
+            64,
+            32,
+            32
+          ],
+          "hubs": [
+            96,
+            96,
+            64,
+            32,
+            32,
+            32,
+            32,
+            32
+          ],
+          "embedding": 160,
+          "head": 16384,
+          "local": {
+            "q": 32,
+            "v": 320,
+            "gate": 96,
+            "k": 192,
+            "ve": 128
+          },
+          "nrep": 8,
+          "lr": 0.25,
+          "momentum": 0.95,
+          "gamma": 0.98
+        },
+        "analytic_cost": {
+          "suffix": true,
+          "world": 1,
+          "batch": 8,
+          "draws": {
+            "writers": 1760,
+            "hidden": 1760,
+            "hubs": 416,
+            "embedding": 160,
+            "head": 16384,
+            "q": 256,
+            "v": 2560,
+            "gate": 384,
+            "k": 1536,
+            "ve": 512,
+            "scalars": 8
+          },
+          "total_draws": 25736,
+          "population_K": 4096,
+          "flops_total": 4000302575386624.0,
+          "flops_per_group": {
+            "writers": 1625613714587648.0,
+            "hidden": 1625613714587648.0,
+            "hubs": 331554832252928.0,
+            "embedding": 178700167413760,
+            "head": 70368744177664.0,
+            "q": 7376254009344.0,
+            "v": 71750834454528.0,
+            "gate": 11673268125696.0,
+            "k": 43139909812224.0,
+            "ve": 15524243177472.0,
+            "scalars": 17870016741376
+          },
+          "flops_clean_forward": 1116876046336,
+          "forward_equivalents": 3581.688933619744,
+          "forward_equivalents_per_gpu": 3581.688933619744,
+          "direct_forwards": 4096,
+          "count": "needed",
+          "flops_total_executed": 5291193550241792.0,
+          "note": "forward_equivalents = update FLOPs / one clean forward. population_K excludes head, attention-internal and scalar draws. Every direct draw pays a full head recompute, which suffix caching does not remove. FLOPs predict wall-clock only when the step is GPU-bound; DUST issues many tiny forwards through Python hooks, so confirm with profiling.launch_bound_test before reading forward_equivalents as time.",
+          "accounting_version": "local-attention-baselines-v1",
+          "flops_clean_forward_executed": 1443109011456,
+          "forward_equivalents_executed": 3666.5238095238096
+        }
+      },
+      {
+        "population": 16384,
+        "recipe": {
+          "writers": [
+            2176,
+            1792,
+            896,
+            512,
+            384,
+            256,
+            128,
+            128
+          ],
+          "hidden": [
+            2176,
+            1792,
+            896,
+            512,
+            384,
+            256,
+            128,
+            128
+          ],
+          "hubs": [
+            768,
+            640,
+            512,
+            256,
+            256,
+            256,
+            256,
+            256
+          ],
+          "embedding": 640,
+          "head": 65536,
+          "local": {
+            "q": 128,
+            "v": 1280,
+            "gate": 384,
+            "k": 768,
+            "ve": 512
+          },
+          "nrep": 16,
+          "lr": 0.25,
+          "momentum": 0.95,
+          "gamma": 0.99
+        },
+        "analytic_cost": {
+          "suffix": true,
+          "world": 1,
+          "batch": 8,
+          "draws": {
+            "writers": 6272,
+            "hidden": 6272,
+            "hubs": 3200,
+            "embedding": 640,
+            "head": 65536,
+            "q": 1024,
+            "v": 10240,
+            "gate": 1536,
+            "k": 6144,
+            "ve": 2048,
+            "scalars": 8
+          },
+          "total_draws": 102920,
+          "population_K": 16384,
+          "flops_total": 1.5656691882262528e+16,
+          "flops_per_group": {
+            "writers": 5760165324259328.0,
+            "hidden": 5760165324259328.0,
+            "hubs": 2525974419734528.0,
+            "embedding": 714800669655040,
+            "head": 281474976710656.0,
+            "q": 28834447491072.0,
+            "v": 286332769271808.0,
+            "gate": 46332043591680.0,
+            "k": 171889070702592.0,
+            "ve": 61735943798784.0,
+            "scalars": 17870016741376
+          },
+          "flops_clean_forward": 1116876046336,
+          "forward_equivalents": 14018.289615598384,
+          "forward_equivalents_per_gpu": 14018.289615598384,
+          "direct_forwards": 16384,
+          "count": "needed",
+          "flops_total_executed": 2.0710744618172416e+16,
+          "note": "forward_equivalents = update FLOPs / one clean forward. population_K excludes head, attention-internal and scalar draws. Every direct draw pays a full head recompute, which suffix caching does not remove. FLOPs predict wall-clock only when the step is GPU-bound; DUST issues many tiny forwards through Python hooks, so confirm with profiling.launch_bound_test before reading forward_equivalents as time.",
+          "accounting_version": "local-attention-baselines-v1",
+          "flops_clean_forward_executed": 1443109011456,
+          "forward_equivalents_executed": 14351.47619047619
+        }
+      }
+    ]
+  },
+  "sbatch_argv": [
+    "sbatch",
+    "--parsable",
+    "--output=/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/quality-10m-a6993a7-20261130/job-%j.log",
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/quality-10m-a6993a7-20261130/source/scripts/diagnostics_gpu.sbatch",
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/quality-10m-source-a6993a7",
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/quality-10m-a6993a7-20261130",
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/quality-10m-source-a6993a7/data",
+    "quality",
+    "--output",
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/quality-10m-a6993a7-20261130/diagnostics",
+    "--seed",
+    "43",
+    "--checkpoint",
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/controls-10m-43ad4c7-20261130/seed-43/backprop/best.pt",
+    "--populations",
+    "256",
+    "1024",
+    "4096",
+    "16384",
+    "--seeds",
+    "0",
+    "1",
+    "2",
+    "--reference-chunk",
+    "1",
+    "--warmup",
+    "1",
+    "--recipe-tokens",
+    "10M"
+  ],
+  "inner_argv_before_scratch": [
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/quality-10m-source-a6993a7/.venv/baseline-cu128/bin/python",
+    "scripts/gpu_diagnostics.py",
+    "quality",
+    "--output",
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/quality-10m-a6993a7-20261130/diagnostics",
+    "--seed",
+    "43",
+    "--checkpoint",
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/controls-10m-43ad4c7-20261130/seed-43/backprop/best.pt",
+    "--populations",
+    "256",
+    "1024",
+    "4096",
+    "16384",
+    "--seeds",
+    "0",
+    "1",
+    "2",
+    "--reference-chunk",
+    "1",
+    "--warmup",
+    "1",
+    "--recipe-tokens",
+    "10M",
+    "--data-dir"
+  ]
+}
