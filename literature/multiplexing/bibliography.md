@@ -79,8 +79,8 @@ All PDFs in this folder verified as real PDFs (>40 KB) with correct titles/autho
   Method C's decode `r̂ = (1/M) Cᵀ ΔL`. Important caveat it makes explicit: exact recovery relies on the
   measurement being **linear** in the encoded quantities — precisely the assumption Method C must defend.
 
-### Nijima et al. (2025) — Hadamard Transform Spectral Imaging
-- **Citation:** J. Nijima, Z. Ninkov, D. Vorobiev, K. Kearney, "Performance analysis of a Hadamard
+### Nijim et al. (2025) — Hadamard Transform Spectral Imaging
+- **Citation:** J. Nijim, Z. Ninkov, D. Vorobiev, K. Kearney, "Performance analysis of a Hadamard
   Transform Spectral Imaging system," arXiv:2510.20195, 2025. (Classical source: Harwit & Sloane,
   *Hadamard Transform Optics*, 1979.)
 - **URL:** https://arxiv.org/abs/2510.20195  (file: `nijima2025_hadamard_spectral_imaging.pdf`)
@@ -174,7 +174,7 @@ switched-on perturbations):
 - **On (i), multiplexing is genuine variance reduction**, ∝ M (Fellgett/matched-filter advantage),
   and orthogonal/Hadamard codes are provably optimal (Choromanski Thm 3.2 lower MSE; Rowland optimality;
   Salimans antithetic). This is the real win, and it is exactly the regime where Hadamard spectroscopy's
-  multiplex advantage holds (Nijima: read-noise-dominated).
+  multiplex advantage holds (Nijim: read-noise-dominated).
 - **On (ii), multiplexing does NOT reduce variance — it CREATES error.** The nonlinear cross-terms are
   aliased (Hadamard) or injected as O(σ²/√M) noise (Rademacher). This is the Fellgett *disadvantage*
   (shot-noise regime). Orthogonality cannot remove it because it is signal-dependent.
