@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 
 import pytest
@@ -64,7 +65,7 @@ def rewrite_state(ab, folder, state, *, reseal=True):
 
 
 def test_full_case(case):
-    ab, folder, metadata, _ = case
+    ab, folder, metadata, (training, validation) = case
     before = inventory(folder)
     summary, receipt = audit_case(case)
     saved = ab.read_json(folder / 'result.json')
@@ -74,6 +75,8 @@ def test_full_case(case):
     assert receipt['rng']['perturbation_cpu']['seed'] == metadata['seed'] + 3
     assert receipt['rng']['torch_cpu']['seed'] == metadata['seed']
     assert summary['completion_sha256'] == before[Path('complete.json')][0]
+    with pytest.raises(ValueError, match='checkpoint configuration or data differs'):
+        audit_case((ab, folder, metadata, (training.flip(0), validation)))
     assert inventory(folder) == before
 
 
@@ -174,7 +177,8 @@ def test_summary_and_selection(campaign):
     first = manifest['cases'][0]['name']
     losses = []
     for seed in manifest['seeds']:
-        records = [json.loads(line) for line in (batch / f'seed-{seed}' / first / 'metrics.jsonl').read_text().splitlines()]
+        metrics = batch / f'seed-{seed}' / first / 'metrics.jsonl'
+        records = [json.loads(line) for line in metrics.read_text().splitlines()]
         checkpoints = [(row['val_loss'], row['step']) for row in records if 'val_loss' in row]
         loss, step = min(checkpoints)
         losses.append(loss)
@@ -241,3 +245,33 @@ def test_stale_source(campaign, tmp_path):
                      dict(manifest['source'], commit='0' * 40)):
         with pytest.raises(ValueError, match='source'):
             audit.verify_source(source, dict(manifest, source=identity))
+
+
+def test_native_cli_checks_pins_and_receipt_path(campaign, tmp_path):
+    import audit
+
+    ab, batch, toy_manifest, _ = campaign
+    fixture = tmp_path / 'native'
+    shutil.copytree(batch / 'source', fixture / 'source')
+    commit = os.environ['TUNING_AUDIT_COMMIT']
+    manifest = ab.selected_plan(False, matrix=batch.name)
+    ab.write_json(fixture / 'launch.json', dict(matrix=batch.name, commit=commit, seeds=manifest['seeds']))
+    manifest.update(
+        source=dict(toy_manifest['source'], commit=commit), data={}, loaded_data={},
+        runtime_requirements=dict(device='cuda:0', gpu='NVIDIA L40S', gpus=1, precision='bfloat16 autocast',
+                                  torch='2.10.0', cuda='12.8'),
+    )
+    ab.write_json(fixture / 'manifest.json', manifest)
+    for name in ('summary.json', 'selection.json'):
+        ab.write_json(fixture / name, {})
+    before = inventory(fixture)
+    command = [sys.executable, '-B', audit.__file__, str(fixture), str(tmp_path / 'prepared-data')]
+    for receipt, message in [
+        (fixture / 'audit.json', 'write the audit receipt outside the campaign'),
+        (tmp_path / 'audit.json', 'prepared-data/manifest.json'),
+    ]:
+        result = subprocess.run([*command, str(receipt)], cwd=tmp_path, capture_output=True, text=True)
+        assert result.returncode == 2, result.stdout + result.stderr
+        assert message in result.stderr
+        assert not receipt.exists()
+        assert inventory(fixture) == before
