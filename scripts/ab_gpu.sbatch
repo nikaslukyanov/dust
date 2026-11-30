@@ -23,7 +23,8 @@ export PYTHONNOUSERSITE=1 PYTHONUNBUFFERED=1 TOKENIZERS_PARALLELISM=false
 export OMP_NUM_THREADS="$SLURM_CPUS_PER_TASK" MKL_NUM_THREADS="$SLURM_CPUS_PER_TASK"
 scratch=$(mktemp -d "/tmp/dust-ab-${SLURM_JOB_ID}-XXXXXX")
 trap 'rm -rf -- "$scratch"' EXIT
-cp "$repo/data/"{train_1M.pt,val.pt,test.pt,manifest.json} "$scratch/"
+training_file=$(python3 -E -S -B "$batch/source/scripts/campaign_matrix.py" "$batch/launch.json")
+cp "$repo/data/$training_file" "$repo/data/"{val.pt,test.pt,manifest.json} "$scratch/"
 nvidia-smi > "$batch/seed-$seed/nvidia-smi-${SLURM_JOB_ID}.txt"
 cd "$batch/source"
 "$repo/.venv/baseline-cu128/bin/python" scripts/ab_experiment.py run \

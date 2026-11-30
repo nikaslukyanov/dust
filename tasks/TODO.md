@@ -689,6 +689,9 @@ these are the refinements the lectures call for, grouped by file.
 - [x] **Archived B budget pilot and C multiplexing-limit plots:** regenerate the paired
       validation and cost differences, frozen multiplexing sweep, and paired cosine differences.
       See the [pilot figure command](../README.md#rebuild-the-b-and-c-pilot-figures).
+- [ ] **Bounded 10M controls:** run the [native validation-only smoke](../README.md#bounded-10m-controls)
+      before scheduling the three-seed stock DUST and backprop comparison. Use the measured smoke
+      time and storage to size that run.
 - [ ] **Remaining plots:** the best model at a fixed budget after the comparison runs,
       the 10M quality ladder, and report figures.
 

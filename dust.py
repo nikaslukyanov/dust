@@ -40,8 +40,8 @@ sys.path.append(str(Path(__file__).resolve().parent / 'new_implementation'))
 from accounting import ACCOUNTING_VERSION, validate_checkpoint_accounting  # noqa: E402
 from allocation import Allocator, draw_costs  # noqa: E402
 from checkpoint import (  # noqa: E402
-    descriptor_path, file_hash, load_state, read_distributed_state, read_metrics_prefix, save_state,
-    validate_distributed_training, validate_training_state, validation_checkpoint_identity,
+    campaign_checkpoint_identity, descriptor_path, file_hash, load_state, read_distributed_state,
+    read_metrics_prefix, save_state, validate_distributed_training, validate_training_state,
 )
 from tracking import WandbLogger  # noqa: E402
 from groups import LOCAL_GROUPS, layer_of  # noqa: E402
@@ -867,12 +867,12 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
     fingerprint = dict(model=asdict(config), recipe=asdict(settings), seed=seed, world=world,
                        suffix=suffix, batch_size=batch_size, data_sha256=data_hash(training, validation),
                        allocation=allocation, multiplex=multiplex)
-    if testing is None:
-        fingerprint.update(validation_checkpoint_identity(metadata))
-    elif world > 1:
+    if testing is None or (world == 1 and metadata is not None and metadata.get('test_enabled') is True):
+        fingerprint.update(campaign_checkpoint_identity(metadata, test_enabled=testing is not None))
+    if testing is not None and (world > 1 or 'test_enabled' in fingerprint):
         fingerprint['test_sha256'] = data_hash(testing)
-    if resume_payload is not None and (not resume or testing is not None or world > 1):
-        raise ValueError('A resume payload requires single-process validation-only resume')
+    if resume_payload is not None and (not resume or world > 1):
+        raise ValueError('A resume payload requires single-process resume')
 
     model = make_model(config, device, seed)
     optimizer = make_optimizer(model, settings)

@@ -36,9 +36,9 @@ class ResumePayload:
     metrics_prefix: str
 
 
-def validation_checkpoint_identity(metadata):
+def campaign_checkpoint_identity(metadata, *, test_enabled):
     encoded = json.dumps(metadata, sort_keys=True, allow_nan=False).encode()
-    return dict(test_enabled=False, metadata_sha256=hashlib.sha256(encoded).hexdigest())
+    return dict(test_enabled=test_enabled, metadata_sha256=hashlib.sha256(encoded).hexdigest())
 
 
 def read_metrics_prefix(path, step):
