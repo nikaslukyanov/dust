@@ -1,0 +1,14 @@
+{
+  "status": "submitted",
+  "job": 14176925,
+  "source_commit": "b28ea442e4fd0f8f215326ecd81a228eab2e215f",
+  "source_archive_sha256": "b81c80be28f2e38697d050ef01b761249dc5c93fe20cda7ceaef4a80d097aee7",
+  "batch": "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/d-frozen-b28ea44-20261130",
+  "cells": 18,
+  "calibration_estimates": 96,
+  "evaluation_estimates": 144,
+  "warmup_estimates": 90,
+  "gpu": "one L40S",
+  "time_limit": "01:00:00",
+  "gate": "Independentacceptance194tests andreal120estimateCPUproof;parentintegration84passed41.52seconds;nativedryrunandSlurmfeasibilitypassed"
+}

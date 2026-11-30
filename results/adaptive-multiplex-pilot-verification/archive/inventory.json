@@ -1,0 +1,70 @@
+{
+  "d-frozen-sacct-20261130.txt": {
+    "compressed_sha256": "d9777763e1ce93ee58ae86d003ade4599f67c073b5038da8459a00d1ffd02b8d",
+    "sha256": "183adf62af9858a65a0a8c5ab2e9574435a2a31b5f7e3ed909a9317c970da111",
+    "size": 725
+  },
+  "diagnostics.sbatch": {
+    "sha256": "265b8c10f144fbe39cdfbfda3b4c677bd108445eb9d4fcdfbe4fa680a8a29fe3",
+    "size": 1411
+  },
+  "diagnostics/manifest.json": {
+    "sha256": "7dd2efd195207ffdbdf1a36ea1ce6192931a347f03e41fa99ae7d435f74aee48",
+    "size": 31381
+  },
+  "diagnostics/result.json": {
+    "compressed_sha256": "15d9bc2e8083d4fad6efdb2f70d9829bd2a87ef1fc311d03eb5b3692c1c992c7",
+    "sha256": "4c369c506583725982d18daf8934de708a752def5b0938b6c57b89ab8d4c35ac",
+    "size": 7603658
+  },
+  "environment.txt": {
+    "sha256": "69db37d7a2febfeec3e7c18a50b686d1dea9f4b8899b3dd514a6c83bad5d7bbc",
+    "size": 122
+  },
+  "inputs.sha256": {
+    "sha256": "3a467fd88b1c0904831057243194660e2b4173707b81a99881e0b5fc25ea7917",
+    "size": 240
+  },
+  "job-14176925.log": {
+    "sha256": "3d4392fc3784890dfe2d0af298ee202d0ccc35f5266b7df012a34c69d6596299",
+    "size": 153
+  },
+  "launch.json": {
+    "sha256": "49dd7cae915946d059bff5aa3f084e4d07fd422a5958380fd3a784d2cb708dd3",
+    "size": 1978
+  },
+  "native-dry-run.json": {
+    "sha256": "2a61f19afb5404029493d7901c446892c536a8e29715b072084dc5f237887f67",
+    "size": 26590
+  },
+  "native-dry-run.stderr": {
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "size": 0
+  },
+  "nvidia-smi.txt": {
+    "compressed_sha256": "4474dbf4c463feb71f3eb0bf14f52592eb74ea55eb4e0dcdde4561cf5d8b521a",
+    "sha256": "c3771f46d675e624fc6482b121335dcd9d0e458189fb8ac50b57960f1f528268",
+    "size": 1778
+  },
+  "slurm-test-only.txt": {
+    "sha256": "bfdba68d77eca15b1a5cfe1df1360dfefd684e2058c8786cfc2ae1823d6f2c8f",
+    "size": 109
+  },
+  "source.tar": {
+    "compressed_sha256": "952cbf6d3fb39b579e488e468e55a97def709909a7ebfeb70502e6f312661960",
+    "sha256": "b81c80be28f2e38697d050ef01b761249dc5c93fe20cda7ceaef4a80d097aee7",
+    "size": 84183040
+  },
+  "staging.txt": {
+    "sha256": "15245d337fbf960ae51c0ba668c721e6be2996d9cc486947b671d2386d890772",
+    "size": 54
+  },
+  "submission.json": {
+    "sha256": "be6f349f778bcb167134ae81d0fca59d11233b792cd767ee3929bcdc442d635f",
+    "size": 599
+  },
+  "submission.txt": {
+    "sha256": "668374911c1d830943729b886d11be2fdbb61ed97c512f28c1513b85ec8e89ca",
+    "size": 9
+  }
+}
