@@ -1,0 +1,449 @@
+{
+  "campaign_sha256": "b6e4c682b11bf09dfe94c70a21631e30ba71066d8c37965df2633afec9ec1fe7",
+  "case": {
+    "name": "d-hadamard-agreement",
+    "method": "dust",
+    "requested_recipe": {
+      "writers": [
+        28,
+        24,
+        12,
+        8,
+        8,
+        8,
+        8,
+        8
+      ],
+      "hidden": [
+        28,
+        24,
+        12,
+        8,
+        8,
+        8,
+        8,
+        8
+      ],
+      "hubs": [
+        6,
+        6,
+        6,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "embedding": 10,
+      "head": 1024,
+      "local": {
+        "q": 2,
+        "v": 20,
+        "gate": 6,
+        "k": 12,
+        "ve": 8
+      },
+      "nrep": 2,
+      "lr": 0.25,
+      "momentum": 0.95,
+      "gamma": 0.98
+    },
+    "initial_recipe": {
+      "writers": [
+        28,
+        24,
+        12,
+        8,
+        8,
+        8,
+        8,
+        8
+      ],
+      "hidden": [
+        28,
+        24,
+        12,
+        8,
+        8,
+        8,
+        8,
+        8
+      ],
+      "hubs": [
+        6,
+        6,
+        6,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "embedding": 10,
+      "head": 1024,
+      "local": {
+        "q": 2,
+        "v": 20,
+        "gate": 6,
+        "k": 12,
+        "ve": 8
+      },
+      "nrep": 2,
+      "lr": 0.25,
+      "momentum": 0.95,
+      "gamma": 0.98
+    },
+    "allocation": {
+      "policy": "agreement",
+      "interval": 4,
+      "ema": 0.7,
+      "rate": 0.5,
+      "minimum": 4,
+      "budget": "draws",
+      "objective": "update"
+    },
+    "multiplex": "hadamard",
+    "control": "c-hadamard",
+    "direct_k": 256,
+    "total_draws": 1616,
+    "match": "identical-start"
+  },
+  "settings": {
+    "model": {
+      "sequence_len": 2048,
+      "vocab_size": 4096,
+      "n_layer": 8,
+      "n_head": 8,
+      "n_kv_head": 8,
+      "n_embd": 512,
+      "window_pattern": "SSSL"
+    },
+    "steps": 16,
+    "batch_size": 8,
+    "train_sequences": 488,
+    "training_tokens": 262144,
+    "evaluation_interval": 2,
+    "validation_sequences": 544,
+    "test_sequences": 544,
+    "checkpoint_interval": 10,
+    "warmup_steps": 3,
+    "execution": "cached-suffix",
+    "world": 1,
+    "probe_interval": 0,
+    "mode": "l40s",
+    "matmul_precision": "high"
+  },
+  "seed": 96,
+  "runtime": {
+    "device": "cuda:0",
+    "python": "3.11.5",
+    "torch": "2.10.0+cu128",
+    "system": "Linux",
+    "architecture": "x86_64",
+    "torch_threads": 8,
+    "gpu": "NVIDIA L40S",
+    "gpu_memory_bytes": 47803596800,
+    "compute_capability": [
+      8,
+      9
+    ],
+    "cuda": "12.8",
+    "matmul_precision": "high",
+    "autocast": "bfloat16",
+    "deterministic_algorithms": false,
+    "deterministic_warn_only": false,
+    "cuda_matmul_tf32": true,
+    "cudnn_deterministic": false,
+    "cudnn_benchmark": false,
+    "cublas_workspace_config": null
+  },
+  "test_enabled": true,
+  "data": {
+    "train": {
+      "shape": [
+        488,
+        2049
+      ],
+      "sha256": "c436f0aaa75aabdbf4c3aa432ada0f850d227928ea9474bfe3a1f3a42b0662ca"
+    },
+    "validation": {
+      "shape": [
+        544,
+        2049
+      ],
+      "sha256": "bb0c2193696a971a3c0642eeb6ea1f2e1996a553a25ba659762730e62a84c61f"
+    },
+    "test": {
+      "shape": [
+        544,
+        2049
+      ],
+      "sha256": "91ece088b168d12b417e4377884cb15569bd4d77a0cdeada8eee4a71ad862aa1"
+    },
+    "order": {
+      "shape": [
+        488
+      ],
+      "sha256": "3bfc7a40249018953c30aab37018a8a201bba9a0f72cea150efbc1369cd972fe"
+    },
+    "training_validation_sha256": "2b1018fe8b632e720c309d5332361192039de039a0bbd1f17ca1557801990886"
+  },
+  "reward_centering": {
+    "coded": "code-column mean over the full code sequence",
+    "uncoded_direct": "per-token local draw-chunk mean, skipped at nrep=1",
+    "rescaling": false
+  },
+  "adaptive_multiplexing": {
+    "code_order": 4,
+    "budget": 256,
+    "budget_kind": "draws",
+    "units": {
+      "coded.0": {
+        "members": [
+          "writers.0",
+          "hidden.0"
+        ],
+        "quantum": 4,
+        "minimum": 8,
+        "cost": 2
+      },
+      "coded.1": {
+        "members": [
+          "writers.1",
+          "hidden.1"
+        ],
+        "quantum": 4,
+        "minimum": 8,
+        "cost": 2
+      },
+      "coded.2": {
+        "members": [
+          "writers.2",
+          "hidden.2"
+        ],
+        "quantum": 4,
+        "minimum": 8,
+        "cost": 2
+      },
+      "coded.3": {
+        "members": [
+          "writers.3",
+          "hidden.3"
+        ],
+        "quantum": 4,
+        "minimum": 8,
+        "cost": 2
+      },
+      "coded.4": {
+        "members": [
+          "writers.4",
+          "hidden.4"
+        ],
+        "quantum": 4,
+        "minimum": 8,
+        "cost": 2
+      },
+      "coded.5": {
+        "members": [
+          "writers.5",
+          "hidden.5"
+        ],
+        "quantum": 4,
+        "minimum": 8,
+        "cost": 2
+      },
+      "coded.6": {
+        "members": [
+          "writers.6",
+          "hidden.6"
+        ],
+        "quantum": 4,
+        "minimum": 8,
+        "cost": 2
+      },
+      "coded.7": {
+        "members": [
+          "writers.7",
+          "hidden.7"
+        ],
+        "quantum": 4,
+        "minimum": 8,
+        "cost": 2
+      },
+      "hubs.0": {
+        "members": [
+          "hubs.0"
+        ],
+        "quantum": 2,
+        "minimum": 4,
+        "cost": 1
+      },
+      "hubs.1": {
+        "members": [
+          "hubs.1"
+        ],
+        "quantum": 2,
+        "minimum": 4,
+        "cost": 1
+      },
+      "hubs.2": {
+        "members": [
+          "hubs.2"
+        ],
+        "quantum": 2,
+        "minimum": 4,
+        "cost": 1
+      },
+      "hubs.3": {
+        "members": [
+          "hubs.3"
+        ],
+        "quantum": 2,
+        "minimum": 4,
+        "cost": 1
+      },
+      "hubs.4": {
+        "members": [
+          "hubs.4"
+        ],
+        "quantum": 2,
+        "minimum": 4,
+        "cost": 1
+      },
+      "hubs.5": {
+        "members": [
+          "hubs.5"
+        ],
+        "quantum": 2,
+        "minimum": 4,
+        "cost": 1
+      },
+      "hubs.6": {
+        "members": [
+          "hubs.6"
+        ],
+        "quantum": 2,
+        "minimum": 4,
+        "cost": 1
+      },
+      "hubs.7": {
+        "members": [
+          "hubs.7"
+        ],
+        "quantum": 2,
+        "minimum": 4,
+        "cost": 1
+      },
+      "embedding": {
+        "members": [
+          "embedding"
+        ],
+        "quantum": 2,
+        "minimum": 4,
+        "cost": 1
+      }
+    },
+    "code_kind": "hadamard",
+    "requested_recipe": {
+      "writers": [
+        28,
+        24,
+        12,
+        8,
+        8,
+        8,
+        8,
+        8
+      ],
+      "hidden": [
+        28,
+        24,
+        12,
+        8,
+        8,
+        8,
+        8,
+        8
+      ],
+      "hubs": [
+        6,
+        6,
+        6,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "embedding": 10,
+      "head": 1024,
+      "local": {
+        "q": 2,
+        "v": 20,
+        "gate": 6,
+        "k": 12,
+        "ve": 8
+      },
+      "nrep": 2,
+      "lr": 0.25,
+      "momentum": 0.95,
+      "gamma": 0.98
+    },
+    "effective_recipe": {
+      "writers": [
+        28,
+        24,
+        12,
+        8,
+        8,
+        8,
+        8,
+        8
+      ],
+      "hidden": [
+        28,
+        24,
+        12,
+        8,
+        8,
+        8,
+        8,
+        8
+      ],
+      "hubs": [
+        6,
+        6,
+        6,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "embedding": 10,
+      "head": 1024,
+      "local": {
+        "q": 2,
+        "v": 20,
+        "gate": 6,
+        "k": 12,
+        "ve": 8
+      },
+      "nrep": 2,
+      "lr": 0.25,
+      "momentum": 0.95,
+      "gamma": 0.98
+    },
+    "policy": "agreement",
+    "interval": 4,
+    "ema": 0.7,
+    "rate": 0.5,
+    "objective": "update",
+    "measurement": {
+      "coded_halves": "equal numbers of complete code sequences",
+      "variance": "row-equivalent",
+      "signal": "squared norm of the mean",
+      "normalization": "raw token sums before valid-token division"
+    }
+  }
+}
