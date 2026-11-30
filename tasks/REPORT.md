@@ -157,7 +157,8 @@ In the separate C learning-rate pilot, fixed-full, fixed-half, Hadamard, and Rad
 each selected matrix learning rate 0.25 at momentum 0.95. Each case ran 16 updates on one L40S
 per seed, with two tuning seeds and validation only. At the selected rate, Hadamard and Rademacher
 increased mean best validation loss relative to fixed-half by 0.10310 and 0.01565, respectively,
-at equal suffix rows and modeled training FLOPs. The paired differences had sample SDs of
+across matched 16-update budgets with equal suffix rows and modeled training FLOPs. The paired
+differences had sample SDs of
 0.17113 and 0.03207 across the two seeds. The short pilot establishes no coded winner.
 [C tuning controls and seed-level evidence](../results/tuning-verification/native/README.md#c-same-rate-controls)
 
@@ -175,9 +176,10 @@ eight perturbation seeds per cell on one frozen batch.
 
 On a single L40S, fixed C matched D with allocation frozen for both code kinds. Variance and
 agreement runs changed allocations and resumed with exact untimed state and history. Native
-NCCL verification on two L40S GPUs passed fixed, adaptive, and coded recovery checks with a
-custom legal world-two recipe. The checks cover interrupted commits, corrupt rank payloads,
-and reopening completed runs. They establish functional behavior on the tested recipe.
+NCCL verification on two L40S GPUs passed fixed-control comparisons and adaptive recovery checks
+with and without coding on a custom legal world-two recipe. The checks cover interrupted runs,
+staging and publication failures, a rank payload hash mismatch, and reopening completed runs.
+They establish functional behavior on the tested recipe.
 [D CUDA archive](../results/adaptive-multiplexing-verification/gpu/README.md) · [Two-L40S NCCL verification](../results/distributed-validation-verification/gpu/README.md) · [CPU Gloo verification](../results/distributed-validation-verification/README.md)
 
 In the L40S frozen pilot, D Hadamard variance increased mean-group cosine over fixed C Hadamard
