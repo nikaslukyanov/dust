@@ -148,6 +148,16 @@ class DUST:
         if antithetic and settings.nrep % 2:
             raise ValueError('Antithetic draws need an even nrep')
         self.antithetic = antithetic
+        # Method C variants (Track 3, round 2), both off by default:
+        # - multiplex_match_lr: multiply the multiplexed estimates by (1 - 1/nrep), the shrink plain DUST's
+        #   reward centering applies, so C takes the same size of step at the same learning rate. Without
+        #   it C steps (1 / (1 - 1/nrep))x larger: 2x at nrep 2.
+        # - multiplex_hubs: each block's hub (o@layer) rides the writers' and hidden layer's coded passes as
+        #   a third group, on Hadamard columns 1, 2, 3 of H4 (rate 3/4: 3 directions per 4 passes, where the
+        #   sum-free 2-group code tests 2). The price: the writer-hidden cross-curvature aliases onto the hub
+        #   column (and each pair onto the third). The hubs phase is then skipped.
+        self.multiplex_match_lr = False
+        self.multiplex_hubs = False
         if multiplex is not None and multiplex not in KINDS:
             raise ValueError(f'multiplex must be None or one of {KINDS}')
         self.multiplex = multiplex
@@ -418,7 +428,8 @@ class DUST:
 
         if halves:
             self._record_split(halves, 2 * half_rows)
-        return {s: error / passes for s, error in errors.items()}
+        scale = (1 - 1 / n) / passes if self.multiplex_match_lr else 1 / passes
+        return {s: error * scale for s, error in errors.items()}
 
     def split_statistics(self):
         """The current estimate's split-half measurements, per parameter or o@ hub site.
@@ -622,6 +633,7 @@ class DUST:
             self.capture(x, y)
         r, world, split = self.settings, self.world, self.measure_split
         gradients, self.split = {}, {}
+        coded_hubs = {}  # layer -> hub error, when the hubs ride the coded passes (multiplex_hubs)
         with self.phase('direct'):
             for layer in range(self.model.config.n_layer):
                 prefix = f'transformer.h.{layer}.'
@@ -633,7 +645,15 @@ class DUST:
                     if r.writers[layer] != r.hidden[layer]:
                         raise ValueError('Multiplexing needs equal writer and hidden draws')
                     coded = [(sites, 0.2) for sites, _ in groups]
-                    found = self.multiplexed_errors(coded, r.writers[layer] // world, layer, self.multiplex, split=split)
+                    hub = f'o@{layer}'
+                    code = {}
+                    if self.multiplex_hubs:  # rate 3/4: writers, hidden and hub on H4 columns 1-3
+                        coded.append(([hub], 0.2 if layer < self.model.config.n_layer // 2 else 0.4))
+                        code = dict(order=4, columns=(1, 2, 3))
+                    found = self.multiplexed_errors(coded, r.writers[layer] // world, layer, self.multiplex,
+                                                    split=split, **code)
+                    if self.multiplex_hubs:
+                        coded_hubs[layer] = found.pop(hub)
                     for site, error in found.items():
                         gradients[site + '.weight'] = self.reassemble(site, error)
                     continue
@@ -652,6 +672,9 @@ class DUST:
         with self.phase('hubs'):
             targets = {}
             for layer in range(self.model.config.n_layer):
+                if layer in coded_hubs:
+                    targets[layer] = average_ranks(coded_hubs[layer])
+                    continue
                 site = f'o@{layer}'
                 sigma = 0.2 if layer < self.model.config.n_layer // 2 else 0.4
                 errors = self.direct_errors([site], r.hubs[layer] // world, sigma, layer, split)
@@ -850,7 +873,8 @@ def completed_distributed_result(output, extra, testing, world):
 def train(config, settings, training, validation, testing, output, *, steps, eval_interval, seed=42,
           device=torch.device('cpu'), rank=0, world=1, suffix=True, batch_size=8, checkpoint_interval=0,
           resume=False, probe_interval=0, probe_seeds=(0,), allocation=None, multiplex=None, metadata=None,
-          wandb=None, echo=print, resume_payload=None, antithetic=False):
+          wandb=None, echo=print, resume_payload=None, antithetic=False, multiplex_match_lr=False,
+          multiplex_hubs=False, draw_schedule=None):
     """Train with DUST and write the run to ``output``; returns result.json's contents (rank 0) or None.
 
     ``training`` rows are consumed in order, ``batch_size`` per step; every rank sees the same batch and
@@ -906,6 +930,14 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
         raise ValueError('A resume payload requires single-process resume')
     if antithetic:  # only in the fingerprint when on, so older checkpoints still resume
         fingerprint['antithetic'] = True
+    if multiplex_match_lr or multiplex_hubs:
+        if multiplex is None:
+            raise ValueError('multiplex_match_lr / multiplex_hubs need multiplex')
+        fingerprint.update(multiplex_match_lr=multiplex_match_lr, multiplex_hubs=multiplex_hubs)
+    if draw_schedule is not None:
+        if allocation is not None:
+            raise ValueError('A draw schedule with adaptive allocation is not built')
+        fingerprint['draw_schedule'] = draw_schedule
 
     model = make_model(config, device, seed)
     optimizer = make_optimizer(model, settings)
@@ -915,13 +947,22 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
                                    suffix=suffix, multiplex=multiplex, **allocation)
     estimator = DUST(model, allocator.recipe(settings) if allocator else settings, seed, rank, world,
                      suffix=suffix, multiplex=multiplex, antithetic=antithetic)
-    estimator.measure_split = allocator is not None
+    estimator.multiplex_match_lr, estimator.multiplex_hubs = multiplex_match_lr, multiplex_hubs
+    schedule = None
+    if draw_schedule is not None:
+        from schedule import DrawSchedule
+        schedule = DrawSchedule(settings, steps=steps, world=world, **draw_schedule)
+        estimator.settings = schedule.recipe(1)
+    estimator.measure_split = allocator is not None or (schedule is not None and schedule.kind == 'norm')
     if adaptive_multiplexing:
         metadata = dict(metadata or {}, **adaptive_multiplexing_metadata(
             allocator, settings, multiplex, allocation.get('objective', 'update'),
         ))
     cost = partial(dust_update_cost, config=config, world=world, batch=batch_size, suffix=suffix,
                    multiplex=multiplex is not None)
+    if multiplex_hubs:  # the hubs ride the coded passes: their own passes cost nothing
+        coded_cost = cost
+        cost = lambda recipe: coded_cost(dataclass_replace(recipe, hubs=[0] * len(recipe.hubs)))
     run_log = TrainingLog(cost, world=world)
 
     if not resume and output.exists() and any(output.iterdir()):
@@ -980,6 +1021,8 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
         if allocator is not None and restored_allocator is None:
             allocator.load_state_dict(allocator_state)
             estimator.settings = allocator.recipe(settings)
+        if schedule is not None:
+            schedule.load_state_dict(allocator_state)
         best, best_step, best_state, history = extra['best'], extra['best_step'], extra['best_state'], extra['history']
         run_log.load_state_dict(extra['log'])
         if rank == 0 and world == 1:
@@ -1029,14 +1072,21 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
         batch = training[(step - 1) * batch_size:step * batch_size].to(device)
         reallocated = False
         estimator.phase_seconds = {}
+        if schedule is not None:
+            estimator.settings = schedule.recipe(step)
         with run_log.step():
             loss = estimator.step(batch[:, :-1].contiguous(), batch[:, 1:].contiguous(), optimizer)
+            if schedule is not None:
+                schedule.observe(estimator.split_statistics())
             if allocator is not None:
                 with run_log.timed('allocation'):  # the decision's own cost; the measurement is in the step
                     allocator.observe(estimator.split_statistics())
                     reallocated = allocator.update(step)
         record = run_log.record(step, loss, estimator.settings)  # charged the allocation this step ran
         record['phase_seconds'], estimator.phase_seconds = estimator.phase_seconds, None
+        if schedule is not None:
+            record['draw_factor'] = schedule.factor(step)
+            record['writers'] = list(estimator.settings.writers)
         if reallocated:
             estimator.settings = allocator.recipe(estimator.settings)
             record['allocation_noise'] = allocator.sigmas()
@@ -1059,7 +1109,7 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
                 save_state(
                     state_file, model=model, optimizer=optimizer, estimator=estimator, step=step,
                     settings=asdict(estimator.settings), rank=rank, world=world,
-                    allocator_state=allocator.state_dict() if allocator else None,
+                    allocator_state=allocator.state_dict() if allocator else (schedule.state_dict() if schedule else None),
                     extra=dict(accounting_version=ACCOUNTING_VERSION, fingerprint=fingerprint,
                                best=best, best_step=best_step, best_state=best_state,
                                history=history, log=run_log.state_dict()),
@@ -1156,6 +1206,28 @@ def main():
                              'forward passes. Needs an even nrep.')
     parser.add_argument('--fast', action='store_true',
                         help='Fused kernels and flash/flex attention (model.set_fast): the same math, fewer kernels.')
+    parser.add_argument('--lr-scale', type=float, default=1.0,
+                        help='Multiply the recipe learning rate of the transformer blocks and head (the tuning sweep).')
+    parser.add_argument('--lr', type=float,
+                        help='Override the recipe learning rate of the transformer blocks and head (the tuning '
+                             'sweep; applied before --lr-scale).')
+    parser.add_argument('--momentum', type=float, help='Override the recipe momentum (the tuning sweep).')
+    parser.add_argument('--allocation-cap', type=float,
+                        help='With --adaptive: keep every unit within [recipe / CAP, recipe * CAP] draws (round 2).')
+    parser.add_argument('--allocation-rate', type=float, default=0.5,
+                        help='With --adaptive: fraction of the way each recompute moves to its target.')
+    parser.add_argument('--allocation-ema', type=float, default=0.7,
+                        help='With --adaptive: weight of the old measurement in the running average.')
+    parser.add_argument('--multiplex-match-lr', action='store_true',
+                        help='With --multiplex: shrink the coded estimates by (1 - 1/nrep) like plain DUST, so the '
+                             'same learning rate takes the same size of step (method C round 2).')
+    parser.add_argument('--multiplex-hubs', action='store_true',
+                        help='With --multiplex hadamard: each block\'s hub joins the coded passes as a third group '
+                             '(rate-3/4 code on H4 columns 1-3); the hubs phase is skipped (method C round 2).')
+    parser.add_argument('--draw-schedule', choices=('ramp', 'norm'),
+                        help='Scale writer/hidden draws over training (method B round 2): ramp from --draw-start to '
+                             '1, or follow the norm test from the split-half noise-to-signal ratio.')
+    parser.add_argument('--draw-start', type=float, default=0.25, help='With --draw-schedule: the starting factor.')
     parser.add_argument('--allocation-policy', choices=('variance', 'agreement'), default='variance',
                         help='With --adaptive: draws in proportion to per-draw noise (variance), or to equalize '
                              'a moment-based proxy for half-population cosine (agreement, also moves the hubs).')
@@ -1188,6 +1260,12 @@ def main():
         parser.error('--checkpoint-interval and --probe-interval must be >= 0, --probe-seeds >= 1')
     if args.allocation_interval < 0:
         parser.error('--allocation-interval must be >= 0')
+    if (args.multiplex_match_lr or args.multiplex_hubs) and not args.multiplex:
+        parser.error('--multiplex-match-lr / --multiplex-hubs need --multiplex')
+    if args.multiplex_hubs and args.multiplex != 'hadamard':
+        parser.error('--multiplex-hubs needs --multiplex hadamard')
+    if args.draw_schedule and args.adaptive:
+        parser.error('--draw-schedule with --adaptive is not built')
     if args.fast:
         import model as model_module
         model_module.set_fast(True)
@@ -1196,6 +1274,13 @@ def main():
         allocation = dict(policy=args.allocation_policy, interval=args.allocation_interval,
                           budget=args.allocation_budget,
                           objective=args.allocation_objective)
+        # round-2 options only when changed, so round-1 checkpoints keep their fingerprint
+        if args.allocation_rate != 0.5:
+            allocation['rate'] = args.allocation_rate
+        if args.allocation_ema != 0.7:
+            allocation['ema'] = args.allocation_ema
+        if args.allocation_cap is not None:
+            allocation['cap'] = args.allocation_cap
 
     if args.toy:
         from toy import TOY_BATCH, TOY_CONFIG, TOY_EVAL_INTERVAL, TOY_STEPS, toy_data, toy_recipe
@@ -1209,6 +1294,12 @@ def main():
         if args.direct_multiple:
             up = lambda counts: [-(-k // args.direct_multiple) * args.direct_multiple for k in counts]
             settings = dataclass_replace(settings, writers=up(settings.writers), hidden=up(settings.hidden))
+        if args.lr is not None:
+            settings = dataclass_replace(settings, lr=args.lr)
+        if args.lr_scale != 1.0:
+            settings = dataclass_replace(settings, lr=settings.lr * args.lr_scale)
+        if args.momentum is not None:
+            settings = dataclass_replace(settings, momentum=args.momentum)
         if args.direct_scale != 1.0:
             if args.direct_scale <= 0:
                 parser.error('--direct-scale must be positive')
@@ -1253,6 +1344,9 @@ def main():
         multiplex=args.multiplex,
         antithetic=args.antithetic,
         fast=args.fast,
+        multiplex_match_lr=args.multiplex_match_lr,
+        multiplex_hubs=args.multiplex_hubs,
+        draw_schedule=dict(kind=args.draw_schedule, start=args.draw_start) if args.draw_schedule else None,
         reward_centering='per-token local draw-chunk mean; skipped at nrep=1; no rescaling',
         execution='full-replay' if args.full_replay else 'cached-suffix',
         device=str(device),
@@ -1273,6 +1367,8 @@ def main():
         suffix=not args.full_replay, checkpoint_interval=args.checkpoint_interval, resume=args.resume,
         probe_interval=args.probe_interval, probe_seeds=tuple(range(args.probe_seeds)),
         allocation=allocation, multiplex=args.multiplex, metadata=metadata, antithetic=args.antithetic,
+        multiplex_match_lr=args.multiplex_match_lr, multiplex_hubs=args.multiplex_hubs,
+        draw_schedule=dict(kind=args.draw_schedule, start=args.draw_start) if args.draw_schedule else None,
         wandb=wandb_options(args), echo=lambda line: print(line, flush=True),
     )
     if world > 1:

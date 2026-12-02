@@ -138,6 +138,55 @@ for task in $tasks; do
             "$out/fastgrid/three-quarter" "$out/fastgrid/half" "$out/fastgrid/half-anti" \
             "$out/fastgrid/quarter" "$out/fastgrid/quarter-anti" | tee "$out/fastgrid-comparison.txt"
         ;;
+    bc2)
+        # B and C round 2, plain path. Bar: the uniform draw-count curve (full = track2/fixed).
+        run() {
+            local name=$1; shift
+            local resume=()
+            if ls "$out/bc2/$name"/state*.pt >/dev/null 2>&1; then resume=(--resume); fi
+            "$py" -u dust.py --device cuda --tokens 1M --population 256 --seed "$seed" \
+                --probe-interval 10 --checkpoint-interval 10 "$@" ${resume[@]+"${resume[@]}"} \
+                --output "$out/bc2/$name" 2>&1 | tee -a "$out/bc2-$name.log"
+        }
+        run uniform-0.75 --direct-scale 0.75
+        run uniform-0.5 --direct-scale 0.5
+        run uniform-0.25 --direct-scale 0.25
+        run c-match-lr --direct-multiple 4 --multiplex hadamard --multiplex-match-lr
+        run c-hubs --direct-multiple 4 --multiplex hadamard --multiplex-match-lr --multiplex-hubs
+        run b-ramp --draw-schedule ramp --draw-start 0.25
+        run b-norm --draw-schedule norm --draw-start 0.25
+        run b-half-gradient --adaptive --direct-scale 0.5 --allocation-objective gradient
+        run b-cap2-gradient --adaptive --allocation-cap 2 --allocation-objective gradient
+        "$py" new_implementation/compare_runs.py "$out/track2/fixed" \
+            "$out/bc2/uniform-0.75" "$out/bc2/uniform-0.5" "$out/bc2/uniform-0.25" \
+            "$out/bc2/c-match-lr" "$out/bc2/c-hubs" "$out/bc2/b-ramp" "$out/bc2/b-norm" \
+            "$out/bc2/b-half-gradient" "$out/bc2/b-cap2-gradient" | tee "$out/bc2-comparison.txt"
+        ;;
+    tune-*)
+        # Paper Appendix F protocol: momentum x lr grid per method/budget cell, plain path.
+        # GRID (env) overrides the points, e.g. GRID="0.3:0.95 0.2:0.98" for edge extensions / extra seeds.
+        cell=${task#tune-}
+        case "$cell" in
+            cache) flags=() ;;                                   # full recipe, 100%
+            cut41) flags=(--direct-scale 0.41) ;;                # matches C+hubs FLOPs (1.505e14 vs 1.514e14)
+            chubs) flags=(--direct-multiple 4 --multiplex hadamard --multiplex-match-lr --multiplex-hubs) ;;
+            cut91) flags=(--direct-scale 0.91) ;;                # matches B FLOPs (2.514e14 vs 2.527e14)
+            bcap2) flags=(--adaptive --allocation-cap 2 --allocation-objective gradient) ;;
+            *) echo "Unknown tune cell: $cell" >&2; exit 2 ;;
+        esac
+        grid=${GRID:-"0.1:0.9 0.15:0.9 0.2:0.9 0.25:0.9 0.1:0.95 0.15:0.95 0.2:0.95 0.25:0.95 0.1:0.98 0.15:0.98 0.2:0.98 0.25:0.98"}
+        for point in $grid; do
+            lr=${point%:*}; mom=${point#*:}
+            dir="$out/tune/$cell/lr$lr-m$mom"
+            if [ -f "$dir/result.json" ]; then continue; fi
+            resume=()
+            if ls "$dir"/state*.pt >/dev/null 2>&1; then resume=(--resume); fi
+            "$py" -u dust.py --device cuda --tokens 1M --population 256 --seed "$seed" \
+                --probe-interval 10 --checkpoint-interval 10 --lr "$lr" --momentum "$mom" \
+                ${flags[@]+"${flags[@]}"} ${resume[@]+"${resume[@]}"} \
+                --output "$dir" 2>&1 | tee -a "$out/tune-$cell-lr$lr-m$mom.log" || true
+        done
+        ;;
     *) echo "Unknown task: $task" >&2; exit 2 ;;
     esac
 done
