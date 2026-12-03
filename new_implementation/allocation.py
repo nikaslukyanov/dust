@@ -179,6 +179,26 @@ class AllocationUnit:
     cost: int | float
 
 
+def capped(target, low, high, budget, costs):
+    """``target`` held within [low, high] per unit at the same total cost: clip, give the freed (or
+    missing) budget to the units still inside their bounds in proportion to their targets, repeat."""
+    fixed, result = {}, dict(target)
+    for _ in range(len(target) + 1):
+        free = [u for u in result if u not in fixed]
+        spare = budget - sum(costs[u] * fixed[u] for u in fixed)
+        current = sum(costs[u] * result[u] for u in free)
+        if free and current > 0:
+            for u in free:
+                result[u] *= spare / current
+        violations = {u: min(max(result[u], low[u]), high[u]) for u in free
+                      if not low[u] <= result[u] <= high[u]}
+        if not violations:
+            break
+        fixed.update(violations)
+        result.update(violations)
+    return result
+
+
 class Allocator:
     """Holds the current draws per unit and re-decides them from the split-half measurement.
 
@@ -201,7 +221,7 @@ class Allocator:
     """
 
     def __init__(self, recipe, world=1, policy='variance', interval=4, ema=0.7, rate=0.5, minimum=None,
-                 weights=None, costs=None, code_order=None):
+                 weights=None, costs=None, code_order=None, cap=None):
         if policy not in POLICIES:
             raise ValueError(f'policy must be one of {POLICIES}')
         if interval < 0 or not 0 <= ema < 1 or not 0 < rate <= 1:
@@ -248,6 +268,11 @@ class Allocator:
             if (code_order is not None and type(count) is not int) or count % spec.quantum:
                 raise ValueError(f'{unit} draws must be integer multiples of {spec.quantum}')
 
+        # cap (round 2): keep each unit within [recipe / cap, recipe * cap] draws, so B adjusts the paper's
+        # hand-tuned recipe instead of replacing it. None: uncapped (round 1).
+        if cap is not None and cap < 1:
+            raise ValueError('cap must be >= 1')
+        self.cap, self.initial = cap, dict(counts)
         self.budget = sum(self.costs[unit] * count for unit, count in counts.items())
         self.ceiling = 1000 * sum(physical.values())
         if code_order is None:
@@ -330,6 +355,9 @@ class Allocator:
         if not self.interval or step % self.interval or not set(self.counts) <= set(self.variance):
             return False
         target = self.target()
+        if self.cap is not None:
+            target = capped(target, {u: self.initial[u] / self.cap for u in target},
+                            {u: self.initial[u] * self.cap for u in target}, self.budget, self.costs)
         blended = {unit: count + self.rate * (target[unit] - count) for unit, count in self.counts.items()}
         counts = self._round(blended)
         changed = counts != self.counts
