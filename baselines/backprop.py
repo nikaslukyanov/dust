@@ -130,6 +130,9 @@ def main():
     parser.add_argument('--steps', type=int, help='Stop early; keep the full selected training subset.')
     parser.add_argument('--toy', action='store_true',
                         help='Tiny model and synthetic data (new_implementation/toy.py): a CPU smoke run.')
+    parser.add_argument('--batch-size', type=int, default=8,
+                        help='Sequences per update (a divisor of 8). Steps and the eval interval grow by '
+                             '8 / batch size, so the training tokens are unchanged (as dust.py --batch-size).')
     wandb_arguments(parser)
     parser.add_argument('--device', help='cuda (default), cpu or mps. Only --toy runs are practical off CUDA.')
     args = parser.parse_args()
@@ -172,6 +175,11 @@ def main():
         validation = load_sequences(paths['val'], 544)
         testing = load_sequences(paths['test'], 544)
         data = dict(sha256={name: file_hash(path) for name, path in paths.items()})
+    # --batch-size B: the same sequences in smaller updates; steps and the eval interval grow by 8 / B.
+    base_batch = len(training) // steps
+    if args.batch_size < 1 or base_batch % args.batch_size:
+        parser.error(f'--batch-size must divide the recipe batch ({base_batch})')
+    steps, interval = steps * (base_batch // args.batch_size), interval * (base_batch // args.batch_size)
     if args.steps is not None and not 1 <= args.steps <= steps:
         parser.error(f'--steps must be between 1 and {steps}')
     order = torch.randperm(len(training), generator=torch.Generator().manual_seed(args.seed + 1))
@@ -180,8 +188,8 @@ def main():
 
     metadata = dict(
         method='backprop', tokens='toy' if args.toy else args.tokens, seed=args.seed, steps=steps,
-        lr=args.lr, momentum=args.momentum, weight_decay=0.0,
-        training_tokens=steps * 8 * config.sequence_len,
+        lr=args.lr, momentum=args.momentum, weight_decay=0.0, batch_size=args.batch_size,
+        training_tokens=steps * args.batch_size * config.sequence_len,
         validation_sequences=len(validation), test_sequences=len(testing), model=asdict(config),
         device=str(device),
         source_sha256=file_hash(Path(__file__)),
@@ -192,7 +200,8 @@ def main():
     )
     print(f"Backprop SGD: {metadata['tokens']}, {steps} steps, device={device}", flush=True)
     train(config, training, validation, testing, args.output, steps=steps, eval_interval=interval,
-          lr=args.lr, momentum=args.momentum, seed=args.seed, device=device, metadata=metadata,
+          lr=args.lr, momentum=args.momentum, seed=args.seed, device=device, batch_size=args.batch_size,
+          metadata=metadata,
           wandb=wandb_options(args), echo=lambda line: print(line, flush=True))
 
 

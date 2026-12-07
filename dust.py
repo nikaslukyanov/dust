@@ -1204,6 +1204,9 @@ def main():
     parser.add_argument('--antithetic', action='store_true',
                         help='Direct draws in antithetic pairs (a, -a): a central difference per pair at the same '
                              'forward passes. Needs an even nrep.')
+    parser.add_argument('--batch-size', type=int, default=8,
+                        help='Sequences per update (a divisor of 8). Steps and the eval interval grow by '
+                             '8 / batch size, so the training tokens are unchanged.')
     parser.add_argument('--fast', action='store_true',
                         help='Fused kernels and flash/flex attention (model.set_fast): the same math, fewer kernels.')
     parser.add_argument('--lr-scale', type=float, default=1.0,
@@ -1323,6 +1326,13 @@ def main():
         validation = load_sequences(paths['val'], 544)
         testing = load_sequences(paths['test'], 544)
         data = dict(sha256={k: file_hash(v) for k, v in paths.items()}) if rank == 0 else {}
+    # --batch-size B: the same training sequences in smaller updates. The recipe's batch (8) must be a
+    # multiple of B; steps and the evaluation interval grow by 8 / B, so the token budget, the data
+    # order and the number of validation checks are unchanged. The draw counts are per update.
+    base_batch = len(training) // steps
+    if args.batch_size < 1 or base_batch % args.batch_size:
+        parser.error(f'--batch-size must divide the recipe batch ({base_batch})')
+    steps, interval = steps * (base_batch // args.batch_size), interval * (base_batch // args.batch_size)
     if args.steps is not None and not 1 <= args.steps <= steps:
         parser.error(f'--steps must be between 1 and {steps}')
     order = torch.randperm(len(training), generator=torch.Generator().manual_seed(args.seed + 1))
@@ -1335,7 +1345,8 @@ def main():
         seed=args.seed,
         world=world,
         steps=steps,
-        training_tokens=steps * 8 * config.sequence_len,
+        batch_size=args.batch_size,
+        training_tokens=steps * args.batch_size * config.sequence_len,
         validation_sequences=len(validation),
         test_sequences=len(testing),
         model=asdict(config),
@@ -1364,7 +1375,7 @@ def main():
     train(
         config, settings, training, validation, testing, args.output,
         steps=steps, eval_interval=interval, seed=args.seed, device=device, rank=rank, world=world,
-        suffix=not args.full_replay, checkpoint_interval=args.checkpoint_interval, resume=args.resume,
+        batch_size=args.batch_size, suffix=not args.full_replay, checkpoint_interval=args.checkpoint_interval, resume=args.resume,
         probe_interval=args.probe_interval, probe_seeds=tuple(range(args.probe_seeds)),
         allocation=allocation, multiplex=args.multiplex, metadata=metadata, antithetic=args.antithetic,
         multiplex_match_lr=args.multiplex_match_lr, multiplex_hubs=args.multiplex_hubs,
