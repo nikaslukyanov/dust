@@ -41,6 +41,13 @@ The detailed checklist below preserves the individual tasks and their evidence.
 - [x] **Local regression verification.** The CPU suite passed 751 tests at `0b3a1da`.
   The final plotting review passed 28 focused checks. Feature branches and the final
   integration were pushed. [Verification and branch revisions](REMAINING.md)
+- [x] **W&B backfill script.** `new_implementation/wandb_backfill.py` replays every saved run
+  under `results/` (config, per-step metrics, final result) into W&B, grouped by campaign and
+  seed, and attaches the profiler traces as artifacts. Offline by default, stable run ids, no
+  GPU time (`new_implementation/test_wandb_backfill.py`).
+- [ ] **Publish the W&B backfill.** Agree with the team to reverse the 2026-11-28 "no online
+  W&B" decision, `wandb login`, run the backfill and `wandb sync`, and put the project link in
+  the README and report.
 
 ### Left to do when external access is available
 
