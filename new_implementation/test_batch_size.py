@@ -91,3 +91,28 @@ def test_batches_cover_the_same_sequences_in_order(monkeypatch, tmp_path):
 def test_batch_size_must_divide_the_recipe_batch(tmp_path):
     result = cli('--output', str(tmp_path / 'bad'), '--batch-size', '3')
     assert result.returncode != 0 and 'must divide' in result.stderr
+
+
+def backprop_cli(*args):
+    return subprocess.run([sys.executable, 'baselines/backprop.py', '--toy', '--device', 'cpu', *args], cwd=ROOT,
+                          capture_output=True, text=True, timeout=600)
+
+
+def test_backprop_half_batch_keeps_tokens_flops_and_evaluations(tmp_path):
+    """The backprop control for approach 1: the same counting identities as DUST's --batch-size."""
+    full, half = tmp_path / 'bp8', tmp_path / 'bp4'
+    for output, extra in ((full, ['--steps', '10']), (half, ['--batch-size', '4', '--steps', '20'])):
+        result = backprop_cli('--output', str(output), *extra)
+        assert result.returncode == 0, result.stderr[-2000:]
+    a, b = json.loads((full / 'config.json').read_text()), json.loads((half / 'config.json').read_text())
+    assert (a['batch_size'], a['steps'], b['batch_size'], b['steps']) == (8, 10, 4, 20)
+    assert a['training_tokens'] == b['training_tokens'] == 10 * 8 * TOY_CONFIG.sequence_len
+    ra, rb = records(full), records(half)
+    assert ra[-1]['flops'] == pytest.approx(rb[-1]['flops'], rel=1e-9)
+    evaluated = lambda rs: [r['step'] for r in rs if 'val_loss' in r and r.get('step', 0) > 0]
+    assert evaluated(ra) == [1, 5, 10] and evaluated(rb) == [1, 10, 20]
+
+
+def test_backprop_batch_size_must_divide_the_recipe_batch(tmp_path):
+    result = backprop_cli('--output', str(tmp_path / 'bad'), '--batch-size', '3')
+    assert result.returncode != 0 and 'must divide' in result.stderr
