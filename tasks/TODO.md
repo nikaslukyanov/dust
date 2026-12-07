@@ -42,6 +42,13 @@ The detailed checklist below preserves the individual tasks and their evidence.
   The final plotting review passed 28 focused checks. Feature branches and the final
   integration were pushed. [Verification and branch revisions](REMAINING.md)
 
+- [x] **Local-horizon rewards (negative, CPU).** `--local-horizon K` reruns only K blocks per
+  writer/hidden draw and scores the stream change against the deeper estimated error (the paper's
+  attention-output trick over K blocks). Correct against autograd with an exact target, but DUST's
+  own per-token target is too noisy: block cosine to backprop fell to about 0 on the toy model and
+  toy training became unstable. Not run on GPU.
+  [Evidence](../results/local-horizon-cpu/README.md)
+
 ### Left to do when external access is available
 
 - [ ] **Hardware-counter attribution.** Obtain cluster permission for Nsight Compute,

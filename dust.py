@@ -138,8 +138,21 @@ class DUST:
     draws per group, half the forward passes for those two groups.
     """
 
-    def __init__(self, model, settings, seed=42, rank=0, world=1, suffix=True, multiplex=None, antithetic=False):
+    def __init__(self, model, settings, seed=42, rank=0, world=1, suffix=True, multiplex=None, antithetic=False,
+                 local_horizon=0):
         self.model, self.settings, self.world, self.suffix = model, settings, world, suffix
+        # Local-horizon rewards (off at 0): a writer or hidden-layer draw at block l reruns only blocks
+        # l..l+k-1 and scores each token's change in the stream entering block l+k against the estimated
+        # error there, -<g_hat, delta>, the paper's attention-output trick (Section 2.3) over k blocks.
+        # g_hat is block l+k-1's mlp.c_proj error: that projection adds straight into the stream, so its
+        # error is the stream's. Blocks are then estimated deepest first, and k >= 2 (k = 1 would need a
+        # block's own estimate). Blocks with l + k >= n_layer keep the full suffix. See local_direct_errors.
+        if local_horizon and not (suffix and 2 <= local_horizon):
+            raise ValueError('local_horizon must be 0, or >= 2 with cached-suffix execution')
+        if local_horizon and multiplex is not None:
+            raise ValueError('local_horizon with multiplexing is not built')
+        self.local_horizon = local_horizon
+        self.stream_targets_override = None  # tests and the oracle pilot: {block: error entering it}
         # Antithetic direct draws: within each chunk, draws come in pairs (a, -a), so a pair's centered
         # reward is a central difference: the curvature term cancels exactly, at the same forward passes.
         # The estimate's expectation is then the full gradient, where independent draws give (1 - 1/n)
@@ -308,6 +321,49 @@ class DUST:
             self._record_split(halves, paired * n)
         scale = (1 - 1 / n) / draws if self.antithetic else 1 / draws
         return {s: error * scale for s, error in errors.items()}
+
+    def local_direct_errors(self, sites, draws, sigma, start, stop, target):
+        """Like direct_errors, but each draw reruns only blocks start..stop-1 (local-horizon rewards).
+
+        Each token's reward is its linearized loss change <target_t, delta_t>, where delta is the change
+        in the stream entering block stop and target its estimated error (b, t, n_embd), as
+        local_errors scores attention outputs. Rewards are centered across each chunk of draws like
+        direct_errors'. The target already carries DUST's (1 - 1/n) centering shrink, so the centered
+        independent-draw estimate is divided by (1 - 1/n) once: its expectation is then J^T target,
+        the same scale as the full-suffix estimate. Antithetic pairs center into a central difference
+        with expectation J^T target already, so they are not rescaled.
+        """
+        n = self.settings.nrep
+        idx = self.x.repeat(n, 1)
+        stream, x0 = self.streams[start].repeat(n, 1, 1), self.streams[0].repeat(n, 1, 1)
+        clean = self.streams[stop].float()
+        target = target.float()
+        width = lambda s: self.outputs[s].shape[-1]
+        errors = {s: torch.zeros(self.batch, self.length, width(s), device=self.device) for s in sites}
+
+        for _ in range(draws // n):
+            if self.antithetic:
+                half = {s: self.noise(n // 2 * self.batch, self.length, width(s)) for s in sites}
+                noise = {s: torch.cat([a, -a]) for s, a in half.items()}
+            else:
+                noise = {s: self.noise(n * self.batch, self.length, width(s)) for s in sites}
+            self.jitter = {s: sigma * a for s, a in noise.items()}
+            try:
+                with self.autocast():
+                    perturbed = self.model.blocks_from(start, stop, stream, x0, idx)
+            finally:
+                self.jitter = {}
+            delta = perturbed.float().view(n, self.batch, self.length, -1) - clean
+            change = torch.einsum('nbtd,btd->nbt', delta, target)  # linearized loss change per token
+            if n > 1:
+                change = change - change.mean(0, keepdim=True)
+            for site, a in noise.items():
+                errors[site] += torch.einsum(
+                    'nbt,nbtd->btd', change.to(self.dtype), a.view(n, self.batch, self.length, -1),
+                ).float() / sigma
+
+        shrink = 1 - 1 / n if n > 1 and not self.antithetic else 1.0
+        return {s: error / (shrink * draws) for s, error in errors.items()}
 
     def _record_split(self, halves, paired_rows):
         for site, (a, b) in halves.items():
@@ -634,9 +690,27 @@ class DUST:
         r, world, split = self.settings, self.world, self.measure_split
         gradients, self.split = {}, {}
         coded_hubs = {}  # layer -> hub error, when the hubs ride the coded passes (multiplex_hubs)
+        n_layer, k = self.model.config.n_layer, self.local_horizon
+        if k and split:
+            raise ValueError('local_horizon with split measurement is not built')
+        stream_targets = {}  # block m -> estimated error of the stream entering it (local horizon)
         with self.phase('direct'):
-            for layer in range(self.model.config.n_layer):
+            for layer in (reversed(range(n_layer)) if k else range(n_layer)):
                 prefix = f'transformer.h.{layer}.'
+                if k and layer + k < n_layer:  # local horizon: rerun blocks layer..layer+k-1 only
+                    stop = layer + k
+                    if self.stream_targets_override is not None:
+                        target = self.stream_targets_override[stop]
+                    else:
+                        target = stream_targets[stop]
+                    for sites, count in ([prefix + 'attn.c_proj', prefix + 'mlp.c_proj'], r.writers[layer]), \
+                                        ([prefix + 'mlp.c_fc'], r.hidden[layer]):
+                        for site, error in self.local_direct_errors(sites, count // world, 0.2, layer, stop,
+                                                                    target).items():
+                            gradients[site + '.weight'] = self.reassemble(site, error)
+                            if site == prefix + 'mlp.c_proj':
+                                stream_targets[layer + 1] = average_ranks(error)
+                    continue
                 groups = [
                     ([prefix + 'attn.c_proj', prefix + 'mlp.c_proj'], r.writers[layer]),
                     ([prefix + 'mlp.c_fc'], r.hidden[layer]),
@@ -660,6 +734,8 @@ class DUST:
                 for sites, count in groups:
                     for site, error in self.direct_errors(sites, count // world, 0.2, layer, split).items():
                         gradients[site + '.weight'] = self.reassemble(site, error)
+                        if k and site == prefix + 'mlp.c_proj':
+                            stream_targets[layer + 1] = average_ranks(error)
 
         with self.phase('embedding'):
             site = 'transformer.wte'
@@ -874,7 +950,7 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
           device=torch.device('cpu'), rank=0, world=1, suffix=True, batch_size=8, checkpoint_interval=0,
           resume=False, probe_interval=0, probe_seeds=(0,), allocation=None, multiplex=None, metadata=None,
           wandb=None, echo=print, resume_payload=None, antithetic=False, multiplex_match_lr=False,
-          multiplex_hubs=False, draw_schedule=None):
+          multiplex_hubs=False, draw_schedule=None, local_horizon=0):
     """Train with DUST and write the run to ``output``; returns result.json's contents (rank 0) or None.
 
     ``training`` rows are consumed in order, ``batch_size`` per step; every rank sees the same batch and
@@ -930,6 +1006,8 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
         raise ValueError('A resume payload requires single-process resume')
     if antithetic:  # only in the fingerprint when on, so older checkpoints still resume
         fingerprint['antithetic'] = True
+    if local_horizon:  # only in the fingerprint when on, so older checkpoints still resume
+        fingerprint['local_horizon'] = local_horizon
     if multiplex_match_lr or multiplex_hubs:
         if multiplex is None:
             raise ValueError('multiplex_match_lr / multiplex_hubs need multiplex')
@@ -946,7 +1024,7 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
         allocator = make_allocator(model, optimizer, config, settings, world=world, batch_size=batch_size,
                                    suffix=suffix, multiplex=multiplex, **allocation)
     estimator = DUST(model, allocator.recipe(settings) if allocator else settings, seed, rank, world,
-                     suffix=suffix, multiplex=multiplex, antithetic=antithetic)
+                     suffix=suffix, multiplex=multiplex, antithetic=antithetic, local_horizon=local_horizon)
     estimator.multiplex_match_lr, estimator.multiplex_hubs = multiplex_match_lr, multiplex_hubs
     schedule = None
     if draw_schedule is not None:
@@ -959,7 +1037,7 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
             allocator, settings, multiplex, allocation.get('objective', 'update'),
         ))
     cost = partial(dust_update_cost, config=config, world=world, batch=batch_size, suffix=suffix,
-                   multiplex=multiplex is not None)
+                   multiplex=multiplex is not None, local_horizon=local_horizon)
     if multiplex_hubs:  # the hubs ride the coded passes: their own passes cost nothing
         coded_cost = cost
         cost = lambda recipe: coded_cost(dataclass_replace(recipe, hubs=[0] * len(recipe.hubs)))
@@ -1204,6 +1282,9 @@ def main():
     parser.add_argument('--antithetic', action='store_true',
                         help='Direct draws in antithetic pairs (a, -a): a central difference per pair at the same '
                              'forward passes. Needs an even nrep.')
+    parser.add_argument('--local-horizon', type=int, default=0, metavar='K',
+                        help='Writer and hidden-layer draws rerun only K >= 2 blocks and score the stream change '
+                             'against the estimated error there (DUST.local_direct_errors). 0: off.')
     parser.add_argument('--fast', action='store_true',
                         help='Fused kernels and flash/flex attention (model.set_fast): the same math, fewer kernels.')
     parser.add_argument('--lr-scale', type=float, default=1.0,
@@ -1344,6 +1425,7 @@ def main():
         multiplex=args.multiplex,
         antithetic=args.antithetic,
         fast=args.fast,
+        local_horizon=args.local_horizon,
         multiplex_match_lr=args.multiplex_match_lr,
         multiplex_hubs=args.multiplex_hubs,
         draw_schedule=dict(kind=args.draw_schedule, start=args.draw_start) if args.draw_schedule else None,
@@ -1369,7 +1451,7 @@ def main():
         allocation=allocation, multiplex=args.multiplex, metadata=metadata, antithetic=args.antithetic,
         multiplex_match_lr=args.multiplex_match_lr, multiplex_hubs=args.multiplex_hubs,
         draw_schedule=dict(kind=args.draw_schedule, start=args.draw_start) if args.draw_schedule else None,
-        wandb=wandb_options(args), echo=lambda line: print(line, flush=True),
+        local_horizon=args.local_horizon, wandb=wandb_options(args), echo=lambda line: print(line, flush=True),
     )
     if world > 1:
         torch.distributed.destroy_process_group()
