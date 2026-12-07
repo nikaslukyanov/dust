@@ -127,7 +127,8 @@ class CostRecord:
         return asdict(self)
 
 
-def analytic_cost(recipe, config, world=1, batch=8, suffix=True, multiplex=False, count='needed'):
+def analytic_cost(recipe, config, world=1, batch=8, suffix=True, multiplex=False, count='needed',
+                  local_horizon=0):
     """Expected FLOPs and forward-equivalents of one DUST.estimate update, from the Recipe alone.
 
     ``count`` picks the attention convention of every FLOP field ('needed' or 'executed', module
@@ -145,6 +146,9 @@ def analytic_cost(recipe, config, world=1, batch=8, suffix=True, multiplex=False
     The population-wide total sums group costs across all ranks and adds one clean capture pass.
     ``forward_equivalents_per_gpu`` uses one clean capture plus the group costs divided by ``world``.
     Local attention baselines run on every rank; perturbation draws are split.
+
+    ``local_horizon`` k > 0 models DUST(local_horizon=k): a writer or hidden draw at block L with
+    L + k < n_layer reruns blocks L..L+k-1 only, with no head (its scoring dot product is not counted).
     """
     if count not in COUNTS:
         raise ValueError(f'count must be one of {COUNTS}')
@@ -163,6 +167,9 @@ def analytic_cost(recipe, config, world=1, batch=8, suffix=True, multiplex=False
             draws_here = group_draw_count(recipe, group, layer)
             start = suffix_start_block(f'o@{layer}', config.n_layer) if suffix else 0
             total_draws += draws_here
+            if local_horizon and group != 'hubs' and layer + local_horizon < config.n_layer:
+                total_flops += draws_here * sum(blocks[layer:layer + local_horizon])  # k blocks, no head
+                continue
             total_flops += draws_here * (suffix_flops[start] + head_full)  # blocks reran + full head/CE
         return total_draws, total_flops
 
@@ -212,7 +219,7 @@ def analytic_cost(recipe, config, world=1, batch=8, suffix=True, multiplex=False
         direct_forwards=direct_forwards, count=count,
         flops_total_executed=(total_flops if count == 'executed' else analytic_cost(
             recipe, config, world=world, batch=batch, suffix=suffix, multiplex=multiplex,
-            count='executed').flops_total),
+            count='executed', local_horizon=local_horizon).flops_total),
     )
 
 
