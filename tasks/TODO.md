@@ -42,6 +42,12 @@ The detailed checklist below preserves the individual tasks and their evidence.
   The final plotting review passed 28 focused checks. Feature branches and the final
   integration were pushed. [Verification and branch revisions](REMAINING.md)
 
+- [x] **`--batch-size B` (approach 1 setup).** The same 1M training sequences in smaller,
+  more frequent updates: steps and the eval interval grow by 8 / B, so tokens, data order, total
+  FLOPs and validation checks are unchanged (`new_implementation/test_batch_size.py`).
+- [ ] **(GPU) Approach 1 grid** (`scripts/batchgrid.sbatch`): batch 8/4/2 at full draws, batch 4
+  at learning rate x0.7, and batch 4 vs 8 at half draws, all with `--fast`. Seed 42 first.
+
 ### Left to do when external access is available
 
 - [ ] **Hardware-counter attribution.** Obtain cluster permission for Nsight Compute,
