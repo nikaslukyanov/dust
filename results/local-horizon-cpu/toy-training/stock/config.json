@@ -1,0 +1,72 @@
+{
+  "tokens": "toy",
+  "population": 34,
+  "seed": 42,
+  "world": 1,
+  "steps": 40,
+  "training_tokens": 20480,
+  "validation_sequences": 32,
+  "test_sequences": 32,
+  "model": {
+    "sequence_len": 64,
+    "vocab_size": 4096,
+    "n_layer": 4,
+    "n_head": 4,
+    "n_kv_head": 4,
+    "n_embd": 64,
+    "window_pattern": "SSSL"
+  },
+  "recipe": {
+    "writers": [
+      4,
+      4,
+      2,
+      2
+    ],
+    "hidden": [
+      4,
+      4,
+      2,
+      2
+    ],
+    "hubs": [
+      2,
+      2,
+      2,
+      2
+    ],
+    "embedding": 2,
+    "head": 64,
+    "local": {
+      "q": 2,
+      "v": 2,
+      "gate": 2,
+      "k": 2,
+      "ve": 2
+    },
+    "nrep": 2,
+    "lr": 0.25,
+    "momentum": 0.95,
+    "gamma": 0.98
+  },
+  "allocation": null,
+  "multiplex": null,
+  "antithetic": false,
+  "fast": false,
+  "local_horizon": 0,
+  "multiplex_match_lr": false,
+  "multiplex_hubs": false,
+  "draw_schedule": null,
+  "reward_centering": "per-token local draw-chunk mean; skipped at nrep=1; no rescaling",
+  "execution": "cached-suffix",
+  "device": "cpu",
+  "checkpoint_interval": 0,
+  "probe_interval": 0,
+  "probe_seeds": 1,
+  "source_sha256": "322d819547fb3fb26202ead0943b167e9efd0655b4acaec28dfb369e50b3373c",
+  "model_sha256": "ea9fddb4acf10b3130e521dab685bf7cfa8e0bcafa21d09f993bde39e2fa9bfa",
+  "torch_version": "2.10.0+cpu",
+  "data": {
+    "source": "toy (new_implementation/toy.py)"
+  }
+}

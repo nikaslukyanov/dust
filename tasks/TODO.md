@@ -41,6 +41,32 @@ The detailed checklist below preserves the individual tasks and their evidence.
 - [x] **Local regression verification.** The CPU suite passed 751 tests at `0b3a1da`.
   The final plotting review passed 28 focused checks. Feature branches and the final
   integration were pushed. [Verification and branch revisions](REMAINING.md)
+- [x] **W&B backfill script.** `new_implementation/wandb_backfill.py` replays every saved run
+  under `results/` (config, per-step metrics, final result) into W&B, grouped by campaign and
+  seed, and attaches the profiler traces as artifacts. Offline by default, stable run ids, no
+  GPU time (`new_implementation/test_wandb_backfill.py`).
+- [ ] **Publish the W&B backfill.** Agree with the team to reverse the 2026-11-28 "no online
+  W&B" decision, `wandb login`, run the backfill and `wandb sync`, and put the project link in
+  the README and report.
+
+- [x] **`--batch-size B` (approach 1 setup).** The same 1M training sequences in smaller,
+  more frequent updates: steps and the eval interval grow by 8 / B, so tokens, data order, total
+  FLOPs and validation checks are unchanged (`new_implementation/test_batch_size.py`).
+- [x] **(GPU) Approach 1 grid, seed 42** (`scripts/batchgrid.sbatch`, L40S): at equal FLOPs batch 4
+  reaches test 5.905 vs 6.060 at batch 8 (-0.155); batch 2 5.940; lr x0.7 hurts (5.946); batch 4 at
+  half draws 5.929 at 63% of the FLOPs. One seed.
+- [ ] **(GPU) Approach 1 seeds 43/44** (`ARMS="b8 b8-half b4 b2 b4-half"`).
+- [x] **Backprop `--batch-size`** (`baselines/backprop.py`, tested in `test_batch_size.py`).
+- [ ] **(GPU) Backprop batch control** (`scripts/backprop_batch.sbatch`): batch 8/4/2, seeds 42-44,
+  so a DUST-vs-backprop comparison at batch 4 is fair.
+- [x] **Future GPU runs log to W&B** (`scripts/wandb_env.sh`, sourced by both sbatch scripts):
+  team entity/project, online or offline + sync; the key stays in `~/.dust_wandb_key` on the cluster.
+- [x] **Local-horizon rewards (negative, CPU).** `--local-horizon K` reruns only K blocks per
+  writer/hidden draw and scores the stream change against the deeper estimated error (the paper's
+  attention-output trick over K blocks). Correct against autograd with an exact target, but DUST's
+  own per-token target is too noisy: block cosine to backprop fell to about 0 on the toy model and
+  toy training became unstable. Not run on GPU.
+  [Evidence](../results/local-horizon-cpu/README.md)
 
 ### Left to do when external access is available
 

@@ -285,17 +285,13 @@ class GPT(nn.Module):
         x0 = norm(self.transformer.wte(idx))
         return self.forward_from(0, x0, x0, idx, targets, loss_reduction, streams)
 
-    def forward_from(self, start, x, x0, idx, targets=None, loss_reduction='mean', streams=None):
-        """Run blocks start onward, then the head, from the residual stream x entering block start.
-
-        x is the stream before block start's residual mix (the previous block's output, or x0 for
-        block 0), so forward_from(0, x0, x0, idx) is the full forward. If streams is a list, the stream
-        entering each block run is appended to it; after a full forward streams[i] enters block i and
-        streams[0] is x0, which is what DUST caches to rerun only the blocks a perturbation reaches.
-        """
+    def blocks_from(self, start, stop, x, x0, idx, streams=None):
+        """Run blocks start..stop-1 from the stream x entering block start; return the stream entering
+        block stop (before its residual mix). forward_from is blocks_from(start, n_layer) plus the head.
+        DUST's local-horizon draws call it alone to rerun only a few blocks."""
         B, T = idx.size()
         cos_sin = (self.cos[:, :T], self.sin[:, :T])
-        for i in range(start, self.config.n_layer):
+        for i in range(start, stop):
             block = self.transformer.h[i]
             if streams is not None:
                 streams.append(x)
@@ -305,6 +301,17 @@ class GPT(nn.Module):
                 x = self.resid_lambdas[i] * x + self.x0_lambdas[i] * x0
             ve = self.value_embeds[str(i)](idx) if str(i) in self.value_embeds else None
             x = block(x, ve, cos_sin, self.window_sizes[i])
+        return x
+
+    def forward_from(self, start, x, x0, idx, targets=None, loss_reduction='mean', streams=None):
+        """Run blocks start onward, then the head, from the residual stream x entering block start.
+
+        x is the stream before block start's residual mix (the previous block's output, or x0 for
+        block 0), so forward_from(0, x0, x0, idx) is the full forward. If streams is a list, the stream
+        entering each block run is appended to it; after a full forward streams[i] enters block i and
+        streams[0] is x0, which is what DUST caches to rerun only the blocks a perturbation reaches.
+        """
+        x = self.blocks_from(start, self.config.n_layer, x, x0, idx, streams)
         x = norm_for_matmul(x)
         if FAST and targets is not None:
             return _run(_capped_ce, self.lm_head(x), targets, self.config.vocab_size, loss_reduction)
