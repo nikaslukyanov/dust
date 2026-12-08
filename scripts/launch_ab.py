@@ -106,6 +106,9 @@ def main():
             if args.matrix is not None:
                 launch['matrix'] = args.matrix
             if evidence is not None:
+                from ab_experiment import validate_sigma_promotion, verified_data
+
+                validate_sigma_promotion(evidence, verified_data(ROOT / 'data', args.matrix), launch['commit'])
                 launch['sigma_evidence'] = evidence
             snapshot(batch, launch)
 

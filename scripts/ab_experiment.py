@@ -94,7 +94,10 @@ def write_json(path, value):
 def source_identity(commit, matrix=None):
     files = (*SOURCE_FILES, 'baselines/backprop.py') if matrix in TEN_MILLION_CONTROLS else SOURCE_FILES
     if matrix == P1_SIGMA:
-        files = (*files, 'new_implementation/quality_protocol.py')
+        from gpu_diagnostics import SOURCE_FILES as diagnostic_files
+        from sigma_experiment import SOURCE_FILES as sigma_files
+
+        files = tuple(dict.fromkeys((*files, *diagnostic_files, *sigma_files)))
     return dict(commit=commit, files={name: sha256(ROOT / name) for name in files})
 
 
@@ -215,6 +218,8 @@ def prepare_gpu(output, directory):
         manifest['loaded_data'] = loaded_data_identity(manifest, rows)
     else:
         data = verified_data(directory)
+    if manifest.get('matrix') == P1_SIGMA:
+        validate_sigma_promotion(manifest['sigma_evidence'], data, launch['commit'])
     manifest.update(source=source_identity(launch['commit'], manifest.get('matrix')), data=data,
                     runtime_requirements=dict(device='cuda:0', gpu='NVIDIA L40S', gpus=1,
                                               precision='bfloat16 autocast', torch='2.10.0', cuda='12.8'))
@@ -355,21 +360,27 @@ def preflight_checkpoint(folder, metadata, training, validation, testing):
     return ResumePayload(state, prefix)
 
 
-def capture_retry_work(folder, prefix, step):
-    suffix = (folder / 'metrics.jsonl').read_text()[len(prefix):]
-    if not suffix:
+def capture_retry_work(folder, prefix, step, *, archive=None):
+    source = folder if archive is None else archive / 'case'
+    metrics = source / 'metrics.jsonl'
+    suffix = metrics.read_text()[len(prefix):] if metrics.exists() else ''
+    if not suffix and archive is None:
         return
     records = [json.loads(line) for line in suffix.splitlines(keepends=True) if line.endswith('\n')]
+    updates = [row for row in records if row['step'] > step]
     launches = folder / 'retry-work.json'
     previous = read_json(launches) if launches.exists() else []
     digest = hashlib.sha256(suffix.encode()).hexdigest()
-    if any(row['discarded_metrics_sha256'] == digest for row in previous):
+    archived_case = None if archive is None else f'{archive.name}/case'
+    if any(row['discarded_metrics_sha256'] == digest and row.get('archived_case') == archived_case for row in previous):
         return
     previous.append(dict(
-        after_step=step, discarded_metrics_sha256=digest, steps=[row['step'] for row in records],
-        host_ms=sum(row['step_host_ms'] for row in records),
-        cuda_ms=sum(row['step_gpu_ms'] for row in records) if records and 'step_gpu_ms' in records[0] else None,
-        partial_last_record=not suffix.endswith('\n'),
+        after_step=step, archived_case=archived_case, discarded_metrics_sha256=digest,
+        steps=[row['step'] for row in updates],
+        host_ms=sum(row['step_host_ms'] for row in updates) if updates else None,
+        cuda_ms=sum(row['step_gpu_ms'] for row in updates) if updates and 'step_gpu_ms' in updates[0] else None,
+        partial_last_record=bool(suffix) and not suffix.endswith('\n'),
+        unrecorded_work='unknown',
     ))
     write_json(launches, previous)
 
@@ -407,6 +418,9 @@ def run_dust_case(folder, metadata, rows, device):
           resume=resume, resume_payload=payload, allocation=case['allocation'], multiplex=case.get('multiplex'),
           metadata=metadata, sigma=case.get('sigma'), gpu_time_cap_seconds=settings.get('gpu_time_cap_seconds'),
           echo=lambda line: print(line, flush=True))
+    if metadata.get('matrix') == P1_SIGMA:
+        for archived in sorted(folder.parent.glob(f'.interrupted-{folder.name}-*')):
+            capture_retry_work(folder, '', 0, archive=archived)
 
 
 def run_backprop_case(folder, metadata, rows, device):
@@ -638,9 +652,25 @@ def read_sigma_evidence(output):
     if read_json(summary) != verified:
         raise ValueError('Saved summary differs from the verified frozen experiment')
     protocol = read_json(output / 'protocol.json')
+    common = protocol['common']
     return dict(protocol_sha256=verified['protocol_sha256'], selection_sha256=protocol['selection_sha256'],
-                summary_sha256=sha256(summary), decision=verified['decision'],
-                training=protocol['training'], cases=protocol['cases'])
+                summary_sha256=sha256(summary), decision=verified['decision'], mode=common['mode'],
+                source=common['source'], data=common['data'], training=protocol['training'], cases=protocol['cases'])
+
+
+def validate_sigma_promotion(evidence, data, commit):
+    if evidence.get('mode') != 'l40s' or evidence['decision'] != 'pass':
+        raise ValueError('Native P1 training requires a passing L40S frozen gate')
+    frozen_source, frozen_data = evidence['source'], evidence['data']
+    if frozen_source['commit'] != commit:
+        raise ValueError('Training source commit differs from the frozen sigma experiment')
+    for name, digest in frozen_source['files'].items():
+        path = ROOT / name
+        if not path.resolve().is_relative_to(ROOT.resolve()) or sha256(path) != digest:
+            raise ValueError(f'{name}: training source differs from the frozen sigma experiment')
+    if (frozen_data['files']['train_1M.pt'] != data['files']['train_1M.pt']
+            or any(frozen_data[key] != data[key] for key in ('manifest_sha256', 'tokenizer_sha256'))):
+        raise ValueError('Training data differs from the frozen sigma experiment')
 
 
 def main():
