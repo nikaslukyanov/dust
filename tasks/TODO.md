@@ -316,10 +316,12 @@ sweeps used one repetition per seed. Their logs do not identify the SDPA kernel.
       CPU checks use `87f9a8b`, and the staged setup checks use `a5071a2`.
       [CPU evidence and report regeneration](../results/p1-adaptive-sigma-verification/README.md) ·
       [Toy, Slurm preview, resume, and summary commands](../README.md#hidden-activation-sigma-experiment).
-- [ ] **P1 native verification and frozen gate.** Insomnia SSH timed out before authentication.
-      No P1 Slurm jobs were submitted. Run the L40S smoke, calibration, and matched frozen
-      estimates at initialization and the verified 10M checkpoint. Advance to native training
-      only if the locked frozen gate passes. Freeze selected weights before the separate test pass.
+- [ ] **P1 native verification and frozen gate.** Cluster access was restored on December 8.
+      CPU setup job `14308749` completed. One-L40S smoke job `14308757` is queued.
+      CPU follow-up `14308857` verifies the smoke before submitting frozen evaluation.
+      Calibration and frozen evaluation remain pending verified smoke artifacts. Advance to
+      native training only if the locked frozen gate passes. Freeze selected weights before
+      the separate test pass. [Native preparation and job status](../results/p1-adaptive-sigma-native/README.md) ·
       [Development design](p1-protocol-draft.json).
 - [x] **10M recipes for the frozen quality diagnostic.** Use `quality --recipe-tokens 10M`
       with the validated 10M backprop checkpoint. Native L40S job `14177318` completed.

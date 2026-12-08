@@ -1,0 +1,54 @@
+{
+  "at": "2026-12-08T06:12:47.480934+00:00",
+  "before": {
+    "argv": [
+      "scontrol",
+      "show",
+      "job",
+      "14308757"
+    ],
+    "returncode": 0,
+    "stdout": "JobId=14308757 JobName=dust-p1-smoke\n   UserId=pts2125(562312) GroupId=user(500) MCS_label=N/A\n   Priority=3932 Nice=0 Account=edu QOS=free\n   JobState=PENDING Reason=Priority Dependency=(null)\n   Requeue=0 Restarts=0 BatchFlag=1 Reboot=0 ExitCode=0:0\n   RunTime=00:00:00 TimeLimit=00:15:00 TimeMin=N/A\n   SubmitTime=2026-12-08T00:58:22 EligibleTime=2026-12-08T00:58:22\n   AccrueTime=2026-12-08T00:58:22\n   StartTime=2026-12-10T00:15:00 EndTime=2026-12-10T00:30:00 Deadline=N/A\n   SuspendTime=None SecsPreSuspend=0 LastSchedEval=2026-12-08T01:12:19 Scheduler=Main\n   Partition=short AllocNode:Sid=2402-login-002:3500417\n   ReqNodeList=(null) ExcNodeList=(null)\n   NodeList= SchedNodeList=ins038\n   NumNodes=1-1 NumCPUs=11 NumTasks=1 CPUs/Task=11 ReqB:S:C:T=0:0:*:*\n   ReqTRES=cpu=8,mem=64G,node=1,billing=8,gres/gpu=1\n   AllocTRES=(null)\n   Socks/Node=* NtasksPerN:B:S:C=0:0:*:* CoreSpec=*\n   MinCPUsNode=11 MinMemoryNode=64G MinTmpDiskNode=0\n   Features=l40s DelayBoot=00:00:00\n   OverSubscribe=OK Contiguous=0 Licenses=(null) LicensesAlloc=(null) Network=(null)\n   Command=/insomnia001/depts/edu/users/pts2125/dust-p0-p1-20261208-c39aa6f/smoke/smoke.sbatch\n   WorkDir=/insomnia001/home/pts2125\n   StdErr=/insomnia001/depts/edu/users/pts2125/dust-p0-p1-20261208-c39aa6f/smoke/job-14308757.log\n   StdIn=/dev/null\n   StdOut=/insomnia001/depts/edu/users/pts2125/dust-p0-p1-20261208-c39aa6f/smoke/job-14308757.log\n   TresPerNode=gres/gpu:1\n   TresPerTask=cpu=8\n   \n\n",
+    "stderr": ""
+  },
+  "policy": "https://columbiauniversity.atlassian.net/wiki/spaces/rcs/pages/1169162241/New%2BQueue%2BSystem",
+  "reason": "Allowed edu burst queue test-only predicts Dec8 rather than Dec10; preserve same job and no automatic restart into existing smoke output",
+  "preview": {
+    "argv": [
+      "sbatch",
+      "--test-only",
+      "--partition=burst",
+      "--qos=burst",
+      "--no-requeue",
+      "--time=00:15:00",
+      "/insomnia001/depts/edu/users/pts2125/dust-p0-p1-20261208-c39aa6f/smoke/smoke.sbatch"
+    ],
+    "returncode": 0,
+    "stdout": "",
+    "stderr": "sbatch: Job 14308789 to start at 2026-12-08T12:09:06 a using 8 processors on nodes ins039 in partition burst\n"
+  },
+  "update": {
+    "argv": [
+      "scontrol",
+      "update",
+      "JobId=14308757",
+      "Partition=burst",
+      "QOS=burst",
+      "Requeue=0"
+    ],
+    "returncode": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "after": {
+    "argv": [
+      "scontrol",
+      "show",
+      "job",
+      "14308757"
+    ],
+    "returncode": 0,
+    "stdout": "JobId=14308757 JobName=dust-p1-smoke\n   UserId=pts2125(562312) GroupId=user(500) MCS_label=N/A\n   Priority=3932 Nice=0 Account=edu QOS=burst\n   JobState=PENDING Reason=None Dependency=(null)\n   Requeue=0 Restarts=0 BatchFlag=1 Reboot=0 ExitCode=0:0\n   RunTime=00:00:00 TimeLimit=00:15:00 TimeMin=N/A\n   SubmitTime=2026-12-08T00:58:22 EligibleTime=2026-12-08T00:58:22\n   AccrueTime=Unknown\n   StartTime=2026-12-10T00:15:00 EndTime=2026-12-10T00:30:00 Deadline=N/A\n   SuspendTime=None SecsPreSuspend=0 LastSchedEval=2026-12-08T01:12:19 Scheduler=Main\n   Partition=burst AllocNode:Sid=2402-login-002:3500417\n   ReqNodeList=(null) ExcNodeList=(null)\n   NodeList= SchedNodeList=ins038\n   NumNodes=1-1 NumCPUs=11 NumTasks=1 CPUs/Task=11 ReqB:S:C:T=0:0:*:*\n   ReqTRES=cpu=8,mem=64G,node=1,billing=8,gres/gpu=1\n   AllocTRES=(null)\n   Socks/Node=* NtasksPerN:B:S:C=0:0:*:* CoreSpec=*\n   MinCPUsNode=11 MinMemoryNode=64G MinTmpDiskNode=0\n   Features=l40s DelayBoot=00:00:00\n   OverSubscribe=OK Contiguous=0 Licenses=(null) LicensesAlloc=(null) Network=(null)\n   Command=/insomnia001/depts/edu/users/pts2125/dust-p0-p1-20261208-c39aa6f/smoke/smoke.sbatch\n   WorkDir=/insomnia001/home/pts2125\n   StdErr=/insomnia001/depts/edu/users/pts2125/dust-p0-p1-20261208-c39aa6f/smoke/job-14308757.log\n   StdIn=/dev/null\n   StdOut=/insomnia001/depts/edu/users/pts2125/dust-p0-p1-20261208-c39aa6f/smoke/job-14308757.log\n   TresPerNode=gres/gpu:1\n   TresPerTask=cpu=8\n   \n\n",
+    "stderr": ""
+  }
+}

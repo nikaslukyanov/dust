@@ -6,10 +6,12 @@ estimates and 18 held-out warm-ups. The run used seed-42 initialization
 and a synthetic checkpoint from one seed-43 DUST update. Both evaluation
 points also ran the separate rows 0–7 stock check. The archived report
 accounts for the discarded attempt separately. CUDA cost ratios are
-null. L40S smoke, calibration, frozen measurements, and the conditional
-native training campaign remain pending. This verification submitted zero
-Slurm jobs. SSH timed out before authentication at the last recorded
-cluster check. [Native status](verification/native-status.json) ·
+null. This CPU verification submitted zero Slurm jobs. Its archived
+native-status receipt records the earlier SSH timeout. Access was restored
+on December 8, and native verification is now queued. Native calibration,
+frozen measurements, and conditional training remain pending.
+[Native preparation and job status](../p1-adaptive-sigma-native/README.md) ·
+[Earlier native status](verification/native-status.json) ·
 [Frozen and retry audit](verification/p1-author/final/verify_public_frozen.log)
 
 An uninterrupted toy campaign and a campaign interrupted with SIGINT
