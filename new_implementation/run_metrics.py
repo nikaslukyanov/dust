@@ -247,8 +247,7 @@ def gradient_probe(estimator, x, y, seeds=(0,), sync=False, precision='fp32', ch
     if cuda:
         torch.cuda.synchronize(x.device)
         torch.cuda.reset_peak_memory_stats(x.device)
-    state = estimator.generator.get_state()
-    try:
+    with estimator.preserve_estimation_state():
         reference, _ = gc.reference_gradients(estimator.model, x, y, precision=precision, chunk=chunk)
         if len(seeds) == 1:
             estimate, _ = gc.estimate_gradients(estimator, x, y, seed=seeds[0], sync=sync)
@@ -264,5 +263,3 @@ def gradient_probe(estimator, x, y, seeds=(0,), sync=False, precision='fp32', ch
             torch.cuda.synchronize(x.device)
             result['peak_memory_gib'] = torch.cuda.max_memory_allocated(x.device) / 1024 ** 3
         return result
-    finally:
-        estimator.generator.set_state(state)

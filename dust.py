@@ -285,6 +285,26 @@ class DUST:
             return None
         return dict(config=self.sigma_config.to_json(), controller=None if self.sigma is None else self.sigma.state_dict())
 
+    def checkpoint_sigma_state(self, step):
+        if self.sigma is not None:
+            if self.sigma.pending is not None:
+                raise ValueError('Cannot checkpoint a pending sigma transition')
+            if self.sigma.position != step:
+                raise ValueError('Controller sigma position disagrees with the checkpoint step')
+        return self.sigma_state_dict()
+
+    @contextmanager
+    def preserve_estimation_state(self):
+        generator = self.generator.get_state()
+        pending = None if self.sigma is None else self.sigma.pending
+        try:
+            with torch.random.fork_rng(devices=[self.device] if self.device.type == 'cuda' else []):
+                yield
+        finally:
+            self.generator.set_state(generator)
+            if self.sigma is not None:
+                self.sigma.pending = pending
+
     def load_sigma_state_dict(self, state, *, step=None):
         if self.sigma_config is None:
             if state is not None:
@@ -847,6 +867,8 @@ class DUST:
     @torch.no_grad()
     def apply(self, gradients, valid_tokens, optimizer):
         """Normalize the summed estimate to the mean-loss gradient, sync across ranks, take one SGD step."""
+        if self.sigma is not None and self.sigma.pending is None:
+            raise ValueError('An adaptive sigma update requires a completed estimate')
         try:
             optimizer.zero_grad(set_to_none=True)
             for name, parameter in self.model.named_parameters():
@@ -1032,7 +1054,7 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
           device=torch.device('cpu'), rank=0, world=1, suffix=True, batch_size=8, checkpoint_interval=0,
           resume=False, probe_interval=0, probe_seeds=(0,), allocation=None, multiplex=None, metadata=None,
           wandb=None, echo=print, resume_payload=None, antithetic=False, multiplex_match_lr=False,
-          multiplex_hubs=False, draw_schedule=None, local_horizon=0):
+          multiplex_hubs=False, draw_schedule=None, local_horizon=0, sigma=None):
     """Train with DUST and write the run to ``output``; returns result.json's contents (rank 0) or None.
 
     ``training`` rows are consumed in order, ``batch_size`` per step; every rank sees the same batch and
@@ -1074,6 +1096,8 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
     shared passes once and still counts both groups' draws. Combining ``multiplex`` with ``allocation``
     selects method D, which ties the writer and hidden counts and measures whole code sequences.
     """
+    if sigma not in (None, {'kind': 'stock'}) and (allocation is not None or draw_schedule is not None):
+        raise ValueError('Hidden sigma requires fixed draw counts without an allocator or draw schedule')
     adaptive_multiplexing = allocation is not None and multiplex is not None
     output = Path(output)
     state_file, metrics_file = output / 'state.pt', output / 'metrics.jsonl'
@@ -1106,7 +1130,10 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
         allocator = make_allocator(model, optimizer, config, settings, world=world, batch_size=batch_size,
                                    suffix=suffix, multiplex=multiplex, **allocation)
     estimator = DUST(model, allocator.recipe(settings) if allocator else settings, seed, rank, world,
-                     suffix=suffix, multiplex=multiplex, antithetic=antithetic, local_horizon=local_horizon)
+                     suffix=suffix, multiplex=multiplex, antithetic=antithetic, local_horizon=local_horizon,
+                     sigma=sigma)
+    if estimator.sigma_config is not None:
+        fingerprint['sigma'] = estimator.sigma_config.to_json()
     estimator.multiplex_match_lr, estimator.multiplex_hubs = multiplex_match_lr, multiplex_hubs
     schedule = None
     if draw_schedule is not None:
@@ -1137,8 +1164,7 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
                              if saved.get(key, missing) != fingerprint.get(key, missing))
         else:
             changed = sorted(key for key in fingerprint if saved.get(key) != fingerprint[key])
-            if 'test_enabled' in saved and 'test_enabled' not in fingerprint:
-                changed.append('test_enabled')
+            changed += [key for key in ('test_enabled', 'sigma') if key in saved and key not in fingerprint]
         if changed:
             raise ValueError(f'Cannot resume {output}: the run differs from the checkpoint in {changed}')
 
@@ -1244,6 +1270,8 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
                     reallocated = allocator.update(step)
         record = run_log.record(step, loss, estimator.settings)  # charged the allocation this step ran
         record['phase_seconds'], estimator.phase_seconds = estimator.phase_seconds, None
+        if estimator.sigma_config is not None:
+            record['sigma'] = estimator.sigma_record
         if schedule is not None:
             record['draw_factor'] = schedule.factor(step)
             record['writers'] = list(estimator.settings.writers)
@@ -1336,6 +1364,8 @@ def main():
     parser.add_argument('--toy-scale', type=int,
                         help='With --toy, multiply the direct-loss draw counts. Use 4 for adaptive multiplexing.')
     parser.add_argument('--device', help='cuda (default), cpu or mps. Only --toy runs are practical off CUDA.')
+    parser.add_argument('--sigma-json', type=json.loads,
+                        help='Explicit JSON object for hidden activation sigma (stock, fixed, or EMA).')
     parser.add_argument('--checkpoint-interval', type=int, default=0,
                         help='Save resumable state every N steps and at the end (0: never).')
     parser.add_argument('--resume', action='store_true',
@@ -1533,6 +1563,8 @@ def main():
         torch_version=torch.__version__,
         data=data,
     )
+    if args.sigma_json not in (None, {'kind': 'stock'}):
+        metadata['sigma'] = args.sigma_json
     if rank == 0:
         print(f"{metadata['tokens']}: {steps} steps, population={metadata['population']}, GPUs={world}, "
               f'device={device}', flush=True)
@@ -1544,7 +1576,8 @@ def main():
         allocation=allocation, multiplex=args.multiplex, metadata=metadata, antithetic=args.antithetic,
         multiplex_match_lr=args.multiplex_match_lr, multiplex_hubs=args.multiplex_hubs,
         draw_schedule=dict(kind=args.draw_schedule, start=args.draw_start) if args.draw_schedule else None,
-        local_horizon=args.local_horizon, wandb=wandb_options(args), echo=lambda line: print(line, flush=True),
+        local_horizon=args.local_horizon, sigma=args.sigma_json, wandb=wandb_options(args),
+        echo=lambda line: print(line, flush=True),
     )
     if world > 1:
         torch.distributed.destroy_process_group()
