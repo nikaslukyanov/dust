@@ -29,17 +29,18 @@ from dust import (  # noqa: E402
 )
 from accounting import RunMeters, analytic_cost, measure  # noqa: E402
 from calibration import CASES, SDPA_BACKENDS, calibration_workload, compare_capture  # noqa: E402
-from gradient_check import compare, estimate_gradients, reference_gradients  # noqa: E402
+from gradient_check import estimate_gradients, reference_gradients  # noqa: E402
 from multiplexing import KINDS  # noqa: E402
 from profiling import profile_estimate  # noqa: E402
 from quality_metrics import (  # noqa: E402
-    MatrixStatistics, compare_matrices, fit_quality_curves, summarize_matrix_samples,
+    MatrixStatistics, compare_gradients, fit_quality_curves, grouped_statistics, summarize_matrix_samples,
 )
 from roofline import ATTENTION_KERNELS, L40S, mfu  # noqa: E402
 from toy import TOY_BATCH, TOY_CONFIG, toy_recipe, toy_sequences  # noqa: E402
 from verify_data import sha256, verify_data  # noqa: E402
 
 TRAIN_FILE = 'train_1M.pt'
+TOY_ROW_COUNT = 256
 POPULATIONS = (256, 1024, 4096, 16384)
 SOURCE_FILES = (
     'dust.py', 'model.py', 'requirements.txt', 'scripts/diagnostics_gpu.sbatch',
@@ -48,7 +49,7 @@ SOURCE_FILES = (
        'launch_diagnostics', 'summarize_trace', 'verify_data')),
     *(f'new_implementation/{name}.py' for name in
       ('accounting', 'allocation', 'calibration', 'checkpoint', 'gradient_check', 'groups',
-       'multiplexing', 'profiling', 'quality_metrics', 'roofline', 'run_metrics', 'toy',
+       'multiplexing', 'profiling', 'quality_metrics', 'roofline', 'run_metrics', 'schedule', 'toy',
        'trace_summary', 'tracking')),
 )
 CALIBRATION_COMMANDS = ('calibrate', 'capture-nsys')
@@ -94,6 +95,8 @@ def parse_args(argv, *, launcher=False, paired=False):
         quality.add_argument('--scales', type=int, nargs='+', help='Positive toy recipe scales (default: 1 2).')
         quality.add_argument('--seeds', type=int, nargs='+', default=[0, 1, 2],
                              help='Distinct unsigned 32-bit perturbation seeds (default: 0 1 2).')
+        quality.add_argument('--batch-offset', type=int, default=0,
+                             help='First row of the frozen batch (default: 0).')
         quality.add_argument('--reference-chunk', type=int, default=1)
         quality.add_argument('--warmup', type=int, default=1, help='Discarded estimates per recipe (default: 1).')
     args = parser.parse_args(argv)
@@ -132,6 +135,8 @@ def parse_args(argv, *, launcher=False, paired=False):
                 raise ValueError('--seeds must be unsigned 32-bit integers')
             if args.warmup < 0:
                 raise ValueError('--warmup must be non-negative')
+            if args.batch_offset < 0 or (args.toy and args.batch_offset + TOY_BATCH > TOY_ROW_COUNT):
+                raise ValueError('--batch-offset is outside the valid row range')
             if not 1 <= args.reference_chunk <= 8:
                 raise ValueError('--reference-chunk must be between 1 and 8')
     except ValueError as error:
@@ -152,7 +157,7 @@ def diagnostic_plan(args):
     else:
         sizes = args.scales if args.toy else args.populations
         options = {f'{label}s': sizes, 'seeds': args.seeds, 'reference_chunk': args.reference_chunk,
-                   'warmup': args.warmup}
+                   'warmup': args.warmup, 'batch_offset': args.batch_offset}
         if recipe_tokens == '10M':
             options['recipe_tokens'] = recipe_tokens
         rng = dict(seed_argument='--seeds', reseed_before_estimate=True,
@@ -178,7 +183,11 @@ def diagnostic_plan(args):
                         forward_equivalents_executed=executed.forward_equivalents)
         workloads.append({label: size, 'recipe': asdict(settings), 'analytic_cost': cost})
     if args.command == 'quality':
-        execution['inference_mode'] = True
+        execution.update(
+            inference_mode=True, fast=False, treatment=dict(kind='stock'),
+            estimator=dict(world=execution['world'], suffix=execution['suffix'],
+                           multiplex=execution['multiplex'], antithetic=False, local_horizon=0),
+        )
         execution['reference'] = dict(precision='fp32', float32_matmul_precision='highest',
                                       chunk=args.reference_chunk)
     return dict(
@@ -195,6 +204,8 @@ def diagnostic_arguments(plan):
     if plan['checkpoint']:
         arguments.extend(['--checkpoint', plan['checkpoint']])
     for name, value in plan['options'].items():
+        if name == 'batch_offset' and value == 0:
+            continue
         values = value if isinstance(value, list) else [value]
         arguments.extend([f'--{name.replace("_", "-")}', *map(str, values)])
     return arguments
@@ -212,14 +223,24 @@ def source_identity(*, extra_files=()):
 
 def frozen_rows(args, plan):
     batch = plan['config']['batch_size']
+    offset = plan['options'].get('batch_offset', 0)
     if args.toy:
         rows = toy_sequences(batch, args.seed)
         identity = dict(source='toy rule', seed=args.seed)
+        if args.command == 'quality':
+            # Changing the size of a toy_sequences call changes every row. Keep its first
+            # call identical to stock and append a fixed tail from its own generator seed.
+            identity['tail_seed'] = args.seed + 1
+            if offset:
+                tail = toy_sequences(TOY_ROW_COUNT - batch, identity['tail_seed'])
+                rows = torch.cat((rows, tail))[offset:offset + batch]
     else:
         directory = Path(plan['data_dir'])
         identity = verify_data(directory, ROOT / 'tokenizer/tokenizer.json', (TRAIN_FILE,))
-        rows = load_sequences(directory / TRAIN_FILE, batch, plan['config']['sequence_len'])
-        identity.update(source=TRAIN_FILE, first_row=0, row_count=batch)
+        rows = load_sequences(directory / TRAIN_FILE, batch, plan['config']['sequence_len'], offset=offset)
+        identity.update(source=TRAIN_FILE, first_row=offset, row_count=batch)
+    if args.command == 'quality':
+        identity.update(first_row=offset, row_count=batch)
     return rows, dict(**identity, tensor_sha256=data_hash(rows), shape=list(rows.shape), dtype=str(rows.dtype))
 
 
@@ -529,8 +550,9 @@ def run_calibration(args, model, x, y, plan, result):
 
 def summarize_quality(samples):
     def summary(values):
-        values = list(values)
-        return dict(mean=mean(values), sample_sd=stdev(values))
+        defined = [value for value in values if value is not None]
+        return dict(mean=mean(defined) if defined else None,
+                    sample_sd=stdev(defined) if len(defined) > 1 else None)
 
     return dict(
         clean_loss=summary(sample['clean_loss'] for sample in samples),
@@ -554,10 +576,12 @@ def cuda_memory(device, resident_bytes):
     return dict(resident_bytes=resident_bytes, peak_allocated_bytes=torch.cuda.max_memory_allocated(device))
 
 
-def run_population(args, model, x, y, reference, population):
-    stats = MatrixStatistics(reference)
+def run_population(args, model, x, y, reference, population, execution):
+    stats = MatrixStatistics(reference, matrices_only=False)
     meters = RunMeters(warmup=args.warmup)
-    estimator = DUST(model, Recipe(**population['recipe']), seed=args.seed)
+    settings = Recipe(**population['recipe'])
+    cost = population['analytic_cost']
+    estimator = DUST(model, settings, seed=args.seed, **execution['estimator'])
     try:
         seeds = chain(repeat(args.seeds[0], args.warmup), args.seeds)
         for step, seed in enumerate(seeds):
@@ -568,24 +592,38 @@ def run_population(args, model, x, y, reference, population):
                 del estimate
                 continue
             memory = cuda_memory(x.device, resident)
-            groups = compare(reference, estimate)['per_group']
-            if not math.isfinite(loss) or any(not math.isfinite(value)
-                                              for metrics in groups.values() for value in metrics.values()):
+            metrics = compare_gradients(reference, estimate)
+            if not math.isfinite(loss) or any(
+                value is not None and not math.isfinite(value)
+                for group in metrics['per_group'].values() for value in group.values()
+            ):
                 raise FloatingPointError(f'Non-finite estimate metrics at perturbation seed {seed}')
-            per_matrix, per_layer_type = compare_matrices(reference, estimate)
             stats.add(estimate)
             del estimate
             population['samples'].append(dict(
-                seed=seed, clean_loss=loss, per_group=groups, host_ms=meters.step_host_ms[-1],
+                seed=seed, clean_loss=loss, host_ms=meters.step_host_ms[-1],
                 cuda_event_ms=meters.step_gpu_ms[-1] if x.is_cuda else None,
-                cuda_memory=memory, per_matrix=per_matrix, per_layer_type=per_layer_type,
+                cuda_memory=memory, **metrics,
             ))
         samples = population['samples']
         distribution = meters.summary()
         timing = {f'{key}_ms': distribution.get(f'{key}_ms')
                   for key in ('host_median', 'host_p10', 'host_p90', 'gpu_median', 'gpu_p10', 'gpu_p90')}
-        population.update(status='complete', timing=timing, matrix_statistics=stats.summary(),
-                          summary={**summarize_quality(samples), **summarize_matrix_samples(samples)})
+        # One loss forward per direct draw chunk, one clean capture, and two full
+        # loss forwards per scalar draw. Head and local errors operate on cached tensors.
+        direct_calls = cost['direct_forwards'] // settings.nrep
+        clean_and_scalar_calls = 1 + 2 * cost['draws']['scalars']
+        full_calls = clean_and_scalar_calls + settings.embedding // settings.nrep
+        statistics = stats.summary()
+        population.update(
+            status='complete', timing=timing,
+            estimator_work=dict(total_draws=cost['total_draws'], loss_forward_calls=direct_calls + clean_and_scalar_calls,
+                                full_loss_forward_calls=full_calls,
+                                extra_treatment_forward_calls=0),
+            matrix_statistics={name: values for name, values in statistics.items() if reference[name].ndim == 2},
+            group_statistics=grouped_statistics(statistics),
+            summary={**summarize_quality(samples), **summarize_matrix_samples(samples)},
+        )
     finally:
         estimator.close()
 
@@ -603,7 +641,13 @@ def run_quality(args, model, x, y, plan, result):
                          'and any estimator cache already resident before the estimate. Warm-ups are excluded.',
         ),
         metric_convention=dict(
-            per_group='Legacy cosine of the concatenated gradients within each draw group.',
+            per_group='Cosine and errors from the concatenated gradients within each draw group. '
+                      'A block uses only tensors associated with its index. '
+                      'MSE is squared error divided by coordinates. Relative error divides by the reference norm. '
+                      'Cosines with either norm zero and ratios with zero reference norm are null.',
+            estimator_work='Counts per successful estimate, from the completed stock recipe. '
+                           'One call can evaluate multiple draws. Head slab and attention-internal work '
+                           'is included in draw and FLOP accounting.',
             per_layer_type='Arithmetic mean of defined matrix cosines, with equal matrix weight. '
                            'The mlp series pools input and output matrices with the same weighting. '
                            'Sample standard deviation is across perturbation seeds.',
@@ -631,7 +675,7 @@ def run_quality(args, model, x, y, plan, result):
         population['status'] = 'running'
         write_json(result_path, result)
         try:
-            run_population(args, model, x, y, reference, population)
+            run_population(args, model, x, y, reference, population, plan['execution'])
         except torch.cuda.OutOfMemoryError as error:
             population.update(status='unavailable', error=error_details(error))
             label = f'toy scale {population["scale"]}' if args.toy else f'population {population["population"]}'
@@ -687,6 +731,8 @@ def run(args, plan, argv):
         write_json(manifest_path, manifest)
         x = rows[:, :-1].contiguous().to(device)
         y = rows[:, 1:].contiguous().to(device)
+        if args.command == 'quality':
+            result['manifest_sha256'] = sha256(manifest_path)
         complete = True
         if args.command == 'profile':
             run_profile(args, model, x, y, plan['recipes'][0], result)

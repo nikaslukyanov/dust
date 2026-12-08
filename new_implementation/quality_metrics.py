@@ -28,34 +28,101 @@ def _matrices_by_type(matrix_types):
     return by_type
 
 
-def compare_tensor(reference, estimate):
+def _tensor_totals(reference, estimate):
     r, e = reference.flatten().double(), estimate.flatten().double()
-    ref_norm, est_norm = r.norm().item(), e.norm().item()
-    cosine = (r.dot(e) / (ref_norm * est_norm)).clamp(-1, 1).item() if ref_norm and est_norm else None
-    return dict(cosine=cosine, rel_norm=est_norm / ref_norm if ref_norm else None,
-                ref_norm=ref_norm, est_norm=est_norm)
+    error = r - e
+    return r.dot(r).item(), e.dot(e).item(), r.dot(e).item(), error.dot(error).item(), r.numel()
+
+
+def _metrics(totals):
+    ref_squared, est_squared, dot, squared_error, coordinates = totals
+    ref_norm, est_norm = math.sqrt(ref_squared), math.sqrt(est_squared)
+    relative_squared_error = squared_error / ref_squared if ref_squared else None
+    cosine = dot / (ref_norm * est_norm) if ref_norm and est_norm else None
+    return dict(
+        cosine=min(max(cosine, -1), 1) if cosine is not None else None,
+        rel_norm=est_norm / ref_norm if ref_norm else None, ref_norm=ref_norm, est_norm=est_norm,
+        squared_error=squared_error, mse=squared_error / coordinates, coordinates=coordinates,
+        relative_squared_error=relative_squared_error,
+        relative_error=math.sqrt(relative_squared_error) if relative_squared_error is not None else None,
+    )
+
+
+def compare_tensor(reference, estimate):
+    return _metrics(_tensor_totals(reference, estimate))
+
+
+def _pooled_metrics(rows):
+    return _metrics(tuple(map(sum, zip(*rows))))
+
+
+def _matrix_comparisons(matrix_types, totals):
+    matrices = {
+        name: dict(layer_type=layer_type, layer=layer_of(name), **_metrics(totals[name]))
+        for name, layer_type in matrix_types.items()
+    }
+    layer_types = {}
+    for layer_type, names in _matrices_by_type(matrix_types).items():
+        metrics = _pooled_metrics(totals[name] for name in names)
+        cosines = [matrices[name]['cosine'] for name in names if matrices[name]['cosine'] is not None]
+        metrics.update(cosine=mean(cosines) if cosines else None, defined_matrices=len(cosines),
+                       total_matrices=len(names))
+        layer_types[layer_type] = metrics
+    return matrices, layer_types
 
 
 def compare_matrices(reference, estimate):
-    """Compare each weight matrix and average the defined cosines with equal matrix weights."""
+    """Compare matrices and retain the equal-matrix-weighted layer-type cosine."""
     matrix_types = _matrix_types(reference)
-    matrices = {}
-    for name, layer_type in matrix_types.items():
-        matrices[name] = dict(layer_type=layer_type, layer=layer_of(name),
-                              **compare_tensor(reference[name], estimate[name]))
+    totals = {name: _tensor_totals(reference[name], estimate[name]) for name in matrix_types}
+    return _matrix_comparisons(matrix_types, totals)
 
-    layer_types = {}
-    for layer_type, names in _matrices_by_type(matrix_types).items():
-        defined = [matrices[name]['cosine'] for name in names if matrices[name]['cosine'] is not None]
-        layer_types[layer_type] = dict(cosine=mean(defined) if defined else None,
-                                       defined_matrices=len(defined), total_matrices=len(names))
-    return matrices, layer_types
+
+def _grouped(values, aggregate):
+    groups = defaultdict(list)
+    blocks = defaultdict(lambda: defaultdict(list))
+    for name, value in values.items():
+        group, block = param_group(name), layer_of(name)
+        groups[group].append(value)
+        if block is not None:
+            blocks[str(block)][group].append(value)
+    return dict(
+        per_group={group: aggregate(rows) for group, rows in groups.items()},
+        per_block={block: {group: aggregate(rows) for group, rows in by_group.items()}
+                   for block, by_group in blocks.items()},
+    )
+
+
+def compare_gradients(reference, estimate):
+    """Compare normalized gradient tensors once, then pool their statistics by group and block."""
+    totals = {name: _tensor_totals(reference[name], estimate[name]) for name in sorted(reference)}
+    matrices, layer_types = _matrix_comparisons(_matrix_types(reference), totals)
+    return dict(**_grouped(totals, _pooled_metrics), per_matrix=matrices, per_layer_type=layer_types)
+
+
+def grouped_statistics(statistics):
+    def aggregate(rows):
+        seed_count = rows[0]['seed_count']
+        coordinates = sum(row['coordinates'] for row in rows)
+        variance_sum = (sum(row['sample_variance_per_coordinate'] * row['coordinates'] for row in rows)
+                        if seed_count > 1 else None)
+        return dict(
+            seed_count=seed_count, coordinates=coordinates,
+            empirical_bias_norm=math.hypot(*(row['empirical_bias_norm'] for row in rows)),
+            sample_variance_per_coordinate=variance_sum / coordinates if variance_sum is not None else None,
+            standard_error_norm=math.sqrt(variance_sum / seed_count) if variance_sum is not None else None,
+        )
+
+    return _grouped(statistics, aggregate)
 
 
 def _seed_summary(values):
     defined = [value for value in values if value is not None]
     n = len(defined)
     return dict(mean=mean(defined) if n else None, sample_sd=stdev(defined) if n > 1 else None, n=n)
+
+
+ERROR_METRICS = ('squared_error', 'mse', 'relative_squared_error', 'relative_error', 'coordinates')
 
 
 def summarize_matrix_samples(samples):
@@ -66,8 +133,8 @@ def summarize_matrix_samples(samples):
         }
 
     return dict(
-        per_matrix=summarize('per_matrix', ('cosine', 'rel_norm', 'ref_norm', 'est_norm')),
-        per_layer_type=summarize('per_layer_type', ('cosine',)),
+        per_matrix=summarize('per_matrix', ('cosine', 'rel_norm', 'ref_norm', 'est_norm', *ERROR_METRICS)),
+        per_layer_type=summarize('per_layer_type', ('cosine', *ERROR_METRICS)),
     )
 
 
