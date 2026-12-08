@@ -1,4 +1,3 @@
-"""Checkpoint and probe lifecycle for hidden sigma."""
 import pytest
 import torch
 
@@ -91,3 +90,39 @@ def test_checkpoint_rejects_pending_transition_and_wrong_position(tmp_path, data
     corrupt['sigma']['controller']['position'] = 2
     with pytest.raises(ValueError, match='sigma'):
         load_state(path, state=corrupt, **arguments)
+
+
+@pytest.mark.parametrize('changed', ['antithetic', 'fast'])
+def test_sigma_resume_rejects_omitted_execution_setting(tmp_path, changed):
+    import model as model_module
+    from dust import train
+    from toy import toy_data
+
+    training, validation, _ = toy_data(2, batch=1)
+    options = dict(eval_interval=1, batch_size=1, checkpoint_interval=1, sigma=EMA, echo=lambda _: None)
+    initial = dict(antithetic=changed == 'antithetic')
+    if changed == 'fast':
+        model_module.set_fast(True)
+    try:
+        train(TOY_CONFIG, toy_recipe(), training, validation, None, tmp_path, steps=1, **options, **initial)
+    finally:
+        if changed == 'fast':
+            model_module.set_fast(False)
+    with pytest.raises(ValueError, match=changed):
+        train(TOY_CONFIG, toy_recipe(), training, validation, None, tmp_path, steps=2, resume=True, **options)
+
+
+def test_training_resume_binds_controller_to_committed_log(tmp_path):
+    from dust import train
+    from toy import toy_data
+
+    training, validation, _ = toy_data(2, batch=1)
+    opts = dict(eval_interval=1, batch_size=1, checkpoint_interval=1, sigma=EMA, echo=lambda _: None)
+    train(TOY_CONFIG, toy_recipe(), training, validation, None, tmp_path, steps=1, **opts)
+    path = tmp_path / 'state.pt'
+    state = torch.load(path, weights_only=False)
+    block = state['sigma']['controller']['blocks'][0]
+    block.update(zero_count=block['valid_count'], ema=1.0, next_sigma=0.4)
+    torch.save(state, path)
+    with pytest.raises(ValueError, match='sigma.*history'):
+        train(TOY_CONFIG, toy_recipe(), training, validation, None, tmp_path, steps=2, resume=True, **opts)

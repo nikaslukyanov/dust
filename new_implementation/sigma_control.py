@@ -1,6 +1,4 @@
-"""Bounded per-block activation sigma for the hidden MLP projection."""
 from dataclasses import asdict, dataclass
-import math
 
 
 SCALES = (0.1, 0.2, 0.4)
@@ -8,7 +6,7 @@ INITIAL_SIGMA = 0.2
 
 
 def fraction(value):
-    return type(value) in (int, float) and math.isfinite(value) and 0 <= value <= 1
+    return type(value) in (int, float) and 0 <= value <= 1
 
 
 @dataclass(frozen=True)
@@ -125,6 +123,9 @@ class SigmaController:
                 if (type(sigma) not in (int, float) or sigma not in SCALES
                         or (ema is not None and not fraction(ema))
                         or type(zero) is not int or type(valid) is not int or not 0 <= zero <= valid
+                        or type(row['block']) is not int or type(row['draws']) is not int
+                        or (row['ema'] is not None and not fraction(row['ema']))
+                        or type(row['next_sigma']) not in (int, float)
                         or valid % draws or (position == 1 and (sigma != INITIAL_SIGMA or ema is not None))):
                     raise ValueError(error)
                 expected = self._transition(block, draws, sigma, ema, zero, valid, position)

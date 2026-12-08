@@ -1,4 +1,3 @@
-"""Causal hidden-sigma checks through the real DUST estimator and optimizer boundary."""
 from dataclasses import replace
 from unittest.mock import patch
 
@@ -60,7 +59,6 @@ def test_adaptive_initial_estimate_uses_stock_draws(data):
 
 
 def supply_hidden_rewards(run, rewards):
-    """Intercept losses at exactly the first hidden site, leaving the rest of estimate intact."""
     losses, noise = run.losses, run.noise
     captured = []
 
@@ -82,7 +80,6 @@ def supply_hidden_rewards(run, rewards):
 
 def test_fixed_hidden_injection_and_normalization(data):
     run = estimator(dict(kind='fixed', scales=[0.4, 0.2, 0.1, 0.2]))
-    # Each chunk's centered rewards are (+1, -1), before the negative gradient sign.
     reward = torch.tensor([[2.0], [0.0]]).expand(2, data[0].shape[1])
     intervention, captures = supply_hidden_rewards(run, iter([reward, reward]))
     with intervention:
@@ -90,7 +87,8 @@ def test_fixed_hidden_injection_and_normalization(data):
     assert len(captures) == 2
     assert all(torch.equal(jitter, 0.4 * noise) for noise, jitter in captures)
     first, second = (noise for noise, _ in captures)
-    error = (first[1] - first[0] + second[1] - second[0]) / (4 * 0.4)
+    centered_reward = torch.tensor([1.0, -1.0])[:, None, None]
+    error = -(centered_reward * (first + second)).sum(0) / (4 * 0.4)
     expected = error.T @ run.inputs[HIDDEN][0]
     torch.testing.assert_close(gradient[HIDDEN + '.weight'], expected)
 
@@ -169,3 +167,33 @@ def test_rejects_nonfinite_valid_rewards_and_discards_pending(data):
 def test_invalid_or_unsupported_settings(sigma, options):
     with pytest.raises(ValueError, match='sigma'):
         estimator(sigma, **options)
+
+
+def test_probe_context_cannot_advance_committed_history(data):
+    run = estimator(EMA)
+    before = run.sigma_state_dict()
+    with run.preserve_estimation_state():
+        run.estimate(*data)
+        run.commit_sigma()
+        assert run.sigma.state_dict()['position'] == 1
+    assert run.sigma_state_dict() == before
+
+
+def test_changed_chunk_size_cannot_silently_drop_hidden_draws(data):
+    run = estimator(EMA)
+    run.settings = replace(run.settings, nrep=3)
+    with pytest.raises(ValueError, match='sigma'):
+        run.estimate(*data)
+
+
+@pytest.mark.parametrize('field, bad', [('block', False), ('draws', 4.0), ('ema', False)])
+def test_state_rejects_boolean_and_float_substitutions(data, field, bad):
+    run = estimator(EMA)
+    zeros = torch.zeros(2, data[0].shape[1])
+    with supply_hidden_rewards(run, iter([zeros + 1, zeros + 1]))[0]:
+        run.estimate(*data)
+        run.commit_sigma()
+    state = run.sigma_state_dict()
+    state['controller']['blocks'][0][field] = bad
+    with pytest.raises(ValueError, match='sigma'):
+        run.load_sigma_state_dict(state)
