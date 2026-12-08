@@ -47,6 +47,7 @@ from tracking import WandbLogger  # noqa: E402
 from groups import LOCAL_GROUPS, layer_of  # noqa: E402
 from multiplexing import KINDS, centered, code_length, code_spec, codebook  # noqa: E402
 from run_metrics import TrainingLog, dust_update_cost, gradient_probe, validate_completed_result  # noqa: E402
+from sigma_control import SigmaConfig, SigmaController, fixed_records  # noqa: E402
 
 
 @dataclass
@@ -139,7 +140,18 @@ class DUST:
     """
 
     def __init__(self, model, settings, seed=42, rank=0, world=1, suffix=True, multiplex=None, antithetic=False,
-                 local_horizon=0):
+                 local_horizon=0, sigma=None):
+        self.sigma_config = SigmaConfig.parse(sigma, model.config.n_layer)
+        self.sigma = self.fixed_sigma_records = None
+        if self.sigma_config is not None:
+            if multiplex is not None or local_horizon or world != 1:
+                raise ValueError('Hidden sigma requires single-process uncoded estimates without local horizon')
+            if len(settings.hidden) != model.config.n_layer or any(draw <= 0 for draw in settings.hidden):
+                raise ValueError('Hidden sigma requires positive draws at every block')
+            if self.sigma_config.kind == 'ema':
+                self.sigma = SigmaController(self.sigma_config, settings.hidden)
+            else:
+                self.fixed_sigma_records = fixed_records(self.sigma_config.scales, settings.hidden)
         self.model, self.settings, self.world, self.suffix = model, settings, world, suffix
         # Local-horizon rewards (off at 0): a writer or hidden-layer draw at block l reruns only blocks
         # l..l+k-1 and scores each token's change in the stream entering block l+k against the estimated
@@ -268,7 +280,44 @@ class DUST:
         finally:
             self.capturing = False
 
-    def direct_errors(self, sites, draws, sigma, start=None, split=False):
+    def sigma_state_dict(self):
+        if self.sigma_config is None:
+            return None
+        return dict(config=self.sigma_config.to_json(), controller=None if self.sigma is None else self.sigma.state_dict())
+
+    def load_sigma_state_dict(self, state, *, step=None):
+        if self.sigma_config is None:
+            if state is not None:
+                raise ValueError('Checkpoint sigma configuration is enabled in the saved run only')
+        elif (not isinstance(state, dict) or state.keys() != {'config', 'controller'}
+              or state['config'] != self.sigma_config.to_json()):
+            raise ValueError('Checkpoint sigma configuration differs from the current run')
+        elif self.sigma is not None:
+            self.sigma.load_state_dict(state['controller'], step=step)
+        elif state['controller'] is not None:
+            raise ValueError('Fixed sigma checkpoint has controller state')
+
+    @property
+    def sigma_record(self):
+        blocks = self.sigma.committed if self.sigma is not None else self.fixed_sigma_records
+        return None if blocks is None else [asdict(block) for block in blocks]
+
+    @property
+    def pending_sigma_record(self):
+        blocks = self.sigma.pending if self.sigma is not None else self.fixed_sigma_records
+        return None if blocks is None else [asdict(block) for block in blocks]
+
+    def commit_sigma(self):
+        """Advance the controller explicitly after a valid estimate at frozen weights."""
+        if self.sigma is not None:
+            self.sigma.commit()
+        return self.sigma_record
+
+    def discard_sigma(self):
+        if self.sigma is not None:
+            self.sigma.pending = None
+
+    def direct_errors(self, sites, draws, sigma, start=None, split=False, *, observation=None):
         """One-sided loss drops, centered across each chunk of draws.
 
         start is the first block the sites can change; with cached-suffix execution each draw reruns
@@ -306,6 +355,10 @@ class DUST:
                 self.jitter = {}
 
             reward = self.clean_loss.unsqueeze(0) - perturbed_loss
+            if observation is not None:
+                mask, counts = observation
+                counts += torch.stack(((mask & (reward == 0)).count_nonzero(),
+                                       (mask & ~reward.isfinite()).count_nonzero()))
             if n > 1:
                 reward = reward - reward.mean(0, keepdim=True)
             for site, a in noise.items():
@@ -685,9 +738,19 @@ class DUST:
         allocator call this and inspect the estimate; apply() consumes it to take the SGD step.
         estimate() followed by apply() is identical to the old fused step().
         """
+        self.discard_sigma()
+        r, world, split = self.settings, self.world, self.measure_split
+        scales, counts = None, None
+        if self.sigma_config is not None:
+            draws = self.sigma.draws if self.sigma is not None else tuple(block.draws for block in self.fixed_sigma_records)
+            if split or tuple(r.hidden) != draws:
+                raise ValueError('Hidden sigma requires a fixed draw allocation without split measurement')
+            scales = self.sigma_config.scales if self.sigma is None else self.sigma.scales
+            if self.sigma is not None:
+                mask = y != -1
+                counts = torch.zeros((len(scales), 2), dtype=torch.int64, device=y.device)
         with self.phase('clean'):
             self.capture(x, y)
-        r, world, split = self.settings, self.world, self.measure_split
         gradients, self.split = {}, {}
         coded_hubs = {}  # layer -> hub error, when the hubs ride the coded passes (multiplex_hubs)
         n_layer, k = self.model.config.n_layer, self.local_horizon
@@ -731,8 +794,13 @@ class DUST:
                     for site, error in found.items():
                         gradients[site + '.weight'] = self.reassemble(site, error)
                     continue
-                for sites, count in groups:
-                    for site, error in self.direct_errors(sites, count // world, 0.2, layer, split).items():
+                for group, (sites, count) in enumerate(groups):
+                    if group == 1 and scales is not None:
+                        options = {} if counts is None else dict(observation=(mask, counts[layer]))
+                        errors = self.direct_errors(sites, count, scales[layer], layer, **options)
+                    else:
+                        errors = self.direct_errors(sites, count // world, 0.2, layer, split)
+                    for site, error in errors.items():
                         gradients[site + '.weight'] = self.reassemble(site, error)
                         if k and site == prefix + 'mlp.c_proj':
                             stream_targets[layer + 1] = average_ranks(error)
@@ -766,19 +834,31 @@ class DUST:
             gradients.update(self.scalar_gradients(8 // world))
 
         with self.phase('readout', timed=False):
-            valid_tokens = (y != -1).sum()
-            return gradients, valid_tokens, self.clean_loss[y != -1].mean().item()
+            mask = y != -1 if counts is None else mask
+            valid_tokens = mask.sum()
+            loss = self.clean_loss[mask].mean().item()
+            if counts is not None:
+                observations = counts.tolist()
+                if any(nonfinite for _, nonfinite in observations):
+                    raise FloatingPointError('Non-finite valid hidden sigma reward')
+                self.sigma.stage([zero for zero, _ in observations], valid_tokens.item())
+            return gradients, valid_tokens, loss
 
     @torch.no_grad()
     def apply(self, gradients, valid_tokens, optimizer):
         """Normalize the summed estimate to the mean-loss gradient, sync across ranks, take one SGD step."""
-        optimizer.zero_grad(set_to_none=True)
-        for name, parameter in self.model.named_parameters():
-            gradient = average_ranks((gradients[name] / valid_tokens).to(parameter.dtype))
-            if not torch.isfinite(gradient).all():
-                raise FloatingPointError(f'Non-finite estimate for {name}')
-            parameter.grad = gradient
-        optimizer.step()
+        try:
+            optimizer.zero_grad(set_to_none=True)
+            for name, parameter in self.model.named_parameters():
+                gradient = average_ranks((gradients[name] / valid_tokens).to(parameter.dtype))
+                if not torch.isfinite(gradient).all():
+                    raise FloatingPointError(f'Non-finite estimate for {name}')
+                parameter.grad = gradient
+            optimizer.step()
+            if self.sigma is not None:
+                self.sigma.commit()
+        finally:
+            self.discard_sigma()
 
     @torch.no_grad()
     def step(self, x, y, optimizer):
