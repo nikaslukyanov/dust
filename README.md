@@ -726,6 +726,82 @@ and no clock for validation completion. Training seconds and GPU-hours exclude v
 gradient probes, and checkpoint writes. The frozen gradient-quality plots summarize three
 perturbation seeds on one model and batch per ladder.
 
+### Hidden activation sigma experiment
+
+DUST starts each estimate with a fixed sigma per `mlp.c_fc` block. The EMA policy counts
+exact zero clean-minus-perturbed loss differences over valid targets before centering.
+The next estimate uses the resulting decision after a successful optimizer step. Frozen
+history commits the same decision at fixed weights. The candidate scales are 0.1, 0.2,
+and 0.4. Writers, hubs, attention internals, embedding, head, and scalars keep their
+existing scales. Enabled sigma policies require fixed draws, a single process, and an
+uncoded estimator without local horizon.
+
+Use the saved [development design](tasks/p1-protocol-draft.json) for calibration,
+sealed history, and the paired frozen decision. The sweep writes the chosen fixed
+vector and EMA rule to `selection.json`, then seals each checkpoint's history and
+locks `protocol.json` before any held-out estimate. The separately stored stock
+reproduction uses rows 0–7. The held-out runs rotate all three cases within each seed
+and batch. A retry reruns the whole matched batch if its receipt is incomplete.
+Successful receipts bind every case and the actual execution order.
+
+```bash
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+python3 scripts/sigma_experiment.py all --toy --draft tasks/p1-protocol-draft.json \
+	--output runs/p1-frozen-toy
+# Reissue the same command and output directory to resume or verify the completed sweep.
+python3 scripts/sigma_experiment.py summarize --output runs/p1-frozen-toy
+python3 scripts/ab_experiment.py run --toy --matrix p1-sigma \
+	--sigma-evidence runs/p1-frozen-toy --output runs/p1-campaign-toy
+# Reissue run with the same arguments to resume or check each completed case.
+python3 scripts/ab_experiment.py summary --output runs/p1-campaign-toy
+python3 scripts/ab_experiment.py select --output runs/p1-campaign-toy
+python3 scripts/ab_experiment.py test --output runs/p1-campaign-toy
+```
+
+Use `--sigma-json '{"kind":"fixed","scales":[0.2,0.2,0.2,0.2]}'` with `dust.py --toy` or
+`gpu_diagnostics.py quality --toy` for one explicit fixed treatment. Use
+`{"kind":"ema","decay":0.5,"low":0.35,"high":0.65,"update_interval":1,"minimum_valid_observations":1}`
+for a controller configuration. Omit the flag or pass `{"kind":"stock"}` to use stock sigma.
+The sweep reads its candidate rules from the design file.
+
+On Insomnia, set `P1_CALIBRATION_CHECKPOINT` to the seed-42 1M backprop best weights
+and `P1_EVALUATION_CHECKPOINT` to the seed-43 10M backprop best weights. The sweep verifies
+both checksums and `train_1M.pt` against the design. Preview the one-L40S launch first.
+
+```bash
+.venv/baseline-cu128/bin/python scripts/sigma_experiment.py all --slurm --dry-run \
+	--draft tasks/p1-protocol-draft.json --data-dir data \
+	--calibration-checkpoint "$P1_CALIBRATION_CHECKPOINT" \
+	--evaluation-checkpoint "$P1_EVALUATION_CHECKPOINT" --output runs/p1-frozen-native
+```
+
+Remove `--dry-run` to submit. To resume an interrupted allocation, rerun the
+`sbatch_argv` from that launch's `launch.json` after the previous job exits. Change
+the Slurm log name to retain the earlier attempt. The staged source and
+`runs/p1-frozen-native/sigma` output stay the same. Run the summary command on
+that inner directory with the same source snapshot.
+
+```bash
+.venv/baseline-cu128/bin/python scripts/launch_ab.py --matrix p1-sigma --dry-run \
+	--sigma-evidence runs/p1-frozen-native/sigma --output runs/p1-campaign-native
+```
+
+A live training launch requires a passing frozen gate. Run the same command without
+`--dry-run` to launch or resume the three training seeds. The summary reports
+matched validation checkpoints by update, draw count, and executed FLOPs. It also
+reports the best observed validation checkpoint within the common cumulative CUDA
+cap. Every completed update contributes to the cap, including warm-up. Checkpoint,
+evaluation, and discarded retry work have separate records. The trainer saves
+eligible weights to `best-cap.pt` and checks their hash in the completion receipt.
+CPU summaries report CUDA time and the cutoff decision as unavailable.
+
+Use `ab_experiment.py summary` and then `select` on the native campaign directory
+to freeze the treatment and selected checkpoint hashes. The adaptive treatment
+must meet the declared paired validation noninferiority margin against both
+controls. Run `ab_experiment.py test --output runs/p1-campaign-native --data-dir data`
+in a later L40S allocation against the matching staged source. Native verification
+and the scientific gate outcome are pending.
+
 ### Rebuild the B and C pilot figures
 
 With Python 3.11 or newer and the plotting dependency installed, run the pilot figure command

@@ -311,6 +311,14 @@ sweeps used one repetition per seed. Their logs do not identify the SDPA kernel.
       perturbation-seed means for quality and CUDA time intervals. CPU verification covers
       artifact integrity and time-cap checkpoint selection.
       [Protocol and commands](../README.md#paired-quality-decisions).
+- [x] **P1 bounded hidden sigma implementation.** Fixed per-block scales and delayed EMA decisions
+      use the existing estimator, training checkpoints, and diagnostic timing. The development
+      grid, sealed histories, paired diagnostic, and validation-only training campaign share
+      the source and receipt checks. [Toy, dry-run, Slurm, resume, and summary commands](../README.md#hidden-activation-sigma-experiment).
+- [ ] **P1 native verification and frozen gate.** Run matching L40S estimates at initialization
+      and the verified 10M checkpoint. Advance to the conditioned training campaign only after
+      the locked frozen gate passes. Freeze selected training weights before the later test pass.
+      [Development design](p1-protocol-draft.json).
 - [x] **10M recipes for the frozen quality diagnostic.** Use `quality --recipe-tokens 10M`
       with the validated 10M backprop checkpoint. Native L40S job `14177318` completed.
       The audit binds the seed 43 checkpoint, diagnostic batch, population recipes, and saved
