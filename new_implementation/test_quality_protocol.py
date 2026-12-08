@@ -313,3 +313,21 @@ def test_equal_matrix_weights_can_reverse_the_pooled_group_comparison():
     assert all(row['improvement']['mean'] == 1.5 for row in report['comparisons'])
     protocol['primary'].update(scope='per_group', groups=['hidden'])
     assert qp.compare_quality(protocol, runs)['decision'] == 'fail'
+
+
+def test_seed_cost_ratios_weight_unequal_batch_durations_by_time():
+    protocol, runs = fixture()
+    protocol['max_cuda_cost_ratio'] = 1.3
+    for run in runs:
+        duration = 8 if run.batch == 'b' else 4 if run.case == 'adaptive' else 2
+        for sample in run.result['quality']['populations'][0]['samples']:
+            sample.update(host_ms=duration, cuda_event_ms=duration)
+    report = qp.compare_quality(protocol, runs)
+    assert report['decision'] == 'pass'
+    for comparison in report['comparisons']:
+        assert comparison['cuda_cost_ratio']['mean'] == pytest.approx(1.2)
+        for seed in comparison['paired_by_seed']:
+            assert seed['host_cost_ratio'] == pytest.approx(1.2)
+            assert seed['cuda_cost_ratio'] == pytest.approx(1.2)
+            assert seed['batches']['a']['cuda_cost_ratio'] == 2
+            assert seed['batches']['b']['cuda_cost_ratio'] == 1

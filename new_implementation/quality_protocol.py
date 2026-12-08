@@ -217,6 +217,12 @@ def _interval(values):
                 ci95=[average - radius, average + radius] if radius is not None else None)
 
 
+def _cost_ratio(batches, field):
+    return sum(row['treatment'][field] for row in batches.values()) / sum(
+        row['control'][field] for row in batches.values()
+    )
+
+
 def _comparison(protocol, values, checkpoint, control):
     native = protocol['common']['mode'] == 'l40s'
     treatment = protocol['treatment']
@@ -236,8 +242,8 @@ def _comparison(protocol, values, checkpoint, control):
         seed_rows.append(dict(
             seed=seed, batches=batches,
             improvement=mean(row['improvement'] for row in batches.values()),
-            host_cost_ratio=mean(row['host_cost_ratio'] for row in batches.values()),
-            cuda_cost_ratio=mean(row['cuda_cost_ratio'] for row in batches.values()) if native else None,
+            host_cost_ratio=_cost_ratio(batches, 'host_ms'),
+            cuda_cost_ratio=_cost_ratio(batches, 'cuda_event_ms') if native else None,
         ))
     improvement = _interval([row['improvement'] for row in seed_rows])
     cost = _interval([row['cuda_cost_ratio'] for row in seed_rows]) if native else None
