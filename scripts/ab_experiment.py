@@ -488,6 +488,10 @@ def run_case(folder, metadata, rows, device):
     completed_case(folder, metadata, seal=True)
 
 
+def runtimes_match(left, right, *, declared):
+    return fingerprint(left) == fingerprint(right) if declared else left == right
+
+
 def run_seed(output, manifest, entry, rows, runtime):
     seed = entry['seed']
     training, validation, testing = rows
@@ -502,7 +506,8 @@ def run_seed(output, manifest, entry, rows, runtime):
             raise ValueError(f'seed {seed} is already running') from None
         runtime_path = directory / 'runtime.json'
         if runtime_path.exists():
-            if read_json(runtime_path) != runtime:
+            declared = 'expected_gpu' in manifest.get('sigma_evidence', {})
+            if not runtimes_match(read_json(runtime_path), runtime, declared=declared):
                 raise ValueError(f'seed {seed}: incompatible runtime')
         else:
             write_json(runtime_path, runtime)
@@ -558,7 +563,7 @@ def verified_summary(output, manifest):
         runtime = read_json(output / entry['path'] / 'runtime.json')
         if expected_gpu is not None:
             validate_cuda_runtime(runtime, expected_gpu)
-        if seeds and runtime != seeds[0]['runtime']:
+        if seeds and not runtimes_match(runtime, seeds[0]['runtime'], declared=expected_gpu is not None):
             raise ValueError('Seed runtimes differ')
         seed = entry['seed']
         reports = {}

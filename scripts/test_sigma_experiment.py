@@ -144,6 +144,26 @@ def test_discarded_attempt_does_not_replace_protocol_digest(tmp_path, monkeypatc
     assert bool(summary['discarded_attempts'][0]['completed_work']) == with_progress
 
 
+def test_frozen_startup_runtime_rejects_numeric_aliases(tmp_path, monkeypatch):
+    from sigma_experiment import verified_frozen_summary
+    from verify_data import sha256
+
+    runtime = dict(gpu='NVIDIA GeForce RTX 3090', device='cuda:0', gpus=1, bf16_supported=True,
+                   torch='2.10.0+cu128', cuda='12.8')
+    common = dict(mode='cuda', expected_gpu=runtime['gpu'], runtime=runtime)
+    write_json(tmp_path / 'experiment.json', dict(common, runtime=dict(runtime, gpus=True)))
+    write_json(tmp_path / 'selection.json', dict(cases={}, artifacts=[], development_histories=[]))
+    protocol = dict(cases={}, checkpoints={}, common=common, stock_reproduction=[],
+                    selection_sha256=sha256(tmp_path / 'selection.json'),
+                    experiment_sha256=sha256(tmp_path / 'experiment.json'))
+    write_json(tmp_path / 'protocol.json', protocol)
+    write_json(tmp_path / 'protocol-lock.json', dict(protocol_sha256=sha256(tmp_path / 'protocol.json')))
+    write_json(tmp_path / 'roster.json', [])
+    monkeypatch.setattr('sigma_experiment.compare_quality', lambda *_: dict(decision='pass'))
+    with pytest.raises(ValueError, match='runtime differs from calibration'):
+        verified_frozen_summary(tmp_path)
+
+
 @pytest.mark.parametrize('missing', ['start.json', 'fixed/result.json', 'complete.json'])
 def test_bound_development_attempt_requires_all_members(tmp_path, missing):
     from sigma_experiment import verify_attempt

@@ -542,7 +542,8 @@ def verified_frozen_summary(output):
     common = protocol['common']
     if 'expected_gpu' in common:
         experiment, _ = read_json(output / 'experiment.json')
-        if any(experiment.get(key) != common[key] for key in ('mode', 'expected_gpu', 'runtime')):
+        locked = {key: common[key] for key in ('mode', 'expected_gpu', 'runtime')}
+        if fingerprint({key: experiment.get(key) for key in locked}) != fingerprint(locked):
             raise ValueError('Locked GPU identity or runtime differs from calibration')
     for artifact in (*selection['artifacts'], *protocol['stock_reproduction']):
         verify_attempt(output, artifact)

@@ -185,6 +185,24 @@ def test_cuda_campaign_summary_checks_matched_seed_runtime(tmp_path, monkeypatch
             verified_summary(tmp_path, plan)
 
 
+def test_cuda_resume_rejects_numeric_aliases_before_training(tmp_path, monkeypatch, ironman_evidence):
+    import torch
+
+    from ab_experiment import run_seed, write_json
+
+    plan = selected_plan(False, matrix='p1-sigma', sigma_evidence=ironman_evidence)
+    entry = plan['runs'][0]
+    runtime = dict(device='cuda:0', gpu=ironman_evidence['expected_gpu'], gpus=1,
+                   bf16_supported=True, torch='2.10.0+cu128', cuda='12.8')
+    directory = tmp_path / entry['path']
+    directory.mkdir()
+    write_json(directory / 'runtime.json', dict(runtime, gpus=True))
+    monkeypatch.setattr('ab_experiment.case_metadata', lambda *_: {})
+    monkeypatch.setattr('ab_experiment.run_case', lambda *_: pytest.fail('Training ran with a forged runtime'))
+    with pytest.raises(ValueError, match='incompatible runtime'):
+        run_seed(tmp_path, plan, entry, (torch.zeros(2), None, None), runtime)
+
+
 def test_cuda_training_uses_capped_validation_and_requires_cutoff_checkpoint(tmp_path, ironman_evidence):
     from ab_experiment import RESULT_FILES, result_hashes
     from ab_results import summarize_sigma

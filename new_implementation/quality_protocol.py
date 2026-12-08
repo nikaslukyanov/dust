@@ -75,6 +75,8 @@ def quality_identity(manifest):
     if (manifest['seed'] != state['model_seed'] or options['batch_offset'] != data['first_row']
             or len(manifest['recipes']) != 1):
         raise ValueError('Inconsistent quality manifest seed, row offset, or recipe')
+    if 'expected_gpu' in manifest:
+        validate_cuda_runtime(manifest['runtime'], expected_gpu_for(manifest))
     return dict(
         common=dict(
             mode=manifest['mode'], source={key: source[key] for key in ('commit', 'files')},

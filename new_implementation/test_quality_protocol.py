@@ -145,6 +145,18 @@ def test_explicit_l40s_requires_recorded_cuda_capabilities():
     qp.validate_protocol(protocol)
 
 
+@pytest.mark.parametrize(('key', 'value', 'error'), [
+    ('gpus', True, 'exactly one'),
+    ('gpus', 1.0, 'exactly one'),
+    ('bf16_supported', 1, 'bfloat16'),
+])
+def test_case_cuda_runtime_rejects_numeric_aliases(key, value, error):
+    protocol, runs = ironman_fixture()
+    runs[0].manifest['runtime'][key] = value
+    with pytest.raises(ValueError, match=error):
+        qp.compare_quality(protocol, runs)
+
+
 @pytest.mark.parametrize('damage, message', [
     ('missing', 'roster'),
     ('duplicate', 'Duplicate'),
