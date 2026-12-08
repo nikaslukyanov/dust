@@ -17,16 +17,17 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from dust import (  # noqa: E402
-    GPTConfig, Recipe, atomic_write_text, data_hash, load_sequences, train,
+    GPTConfig, Recipe, atomic_write_text, data_hash, evaluate, load_sequences, make_model, train,
 )
 from checkpoint import ResumePayload, read_metrics_prefix  # noqa: E402
+from cuda_cutoff import CAP_FILE  # noqa: E402
 from toy import toy_data, toy_sequences  # noqa: E402
 from ab_results import (  # noqa: E402
     backprop_config, check_checkpoint_identity, check_checkpoint_progress, check_history, check_records,
     dust_config, fingerprint, summarize_campaign, validate_backprop_result, validate_result,
 )
 from campaign_matrix import (  # noqa: E402,F401
-    B_OPTIMIZER, C_RETUNE, CAMPAIGN_SEEDS, D_TRAINING, DEFAULT_SEEDS, TEN_MILLION_CONTROLS, WARMUP_STEPS,
+    B_OPTIMIZER, C_RETUNE, CAMPAIGN_SEEDS, D_TRAINING, DEFAULT_SEEDS, P1_SIGMA, TEN_MILLION_CONTROLS, WARMUP_STEPS,
     campaign_plan, data_files, experiment_plan, validate_seeds,
 )
 from verify_data import sha256, verify_data  # noqa: E402
@@ -37,18 +38,20 @@ SOURCE_FILES = (
     'scripts/campaign_matrix.py', 'scripts/check_baseline_results.py', 'scripts/verify_data.py', 'scripts/launch_ab.py',
     'scripts/ab_gpu.sbatch', 'scripts/setup_baseline_gpu.sbatch', 'scripts/optimizer_selection.py',
     *(f'new_implementation/{name}.py' for name in
-      ('accounting', 'allocation', 'checkpoint', 'groups', 'multiplexing', 'run_metrics', 'toy', 'tracking')),
+      ('accounting', 'allocation', 'checkpoint', 'groups', 'multiplexing', 'run_metrics', 'toy', 'tracking', 'sigma_control', 'cuda_cutoff')),
 )
 BACKPROP_FILES = ('config.json', 'metrics.jsonl', 'result.json', 'best.pt')
 RESULT_FILES = (*BACKPROP_FILES, 'state.pt')
 TRAINER_TEMP_FILES = ('config.json.tmp', 'metrics.jsonl.tmp', 'result.json.tmp', 'state.pt.tmp')
 
 
-def selected_plan(toy, seeds=None, steps=None, checkpoint_interval=None, *, matrix=None):
+def selected_plan(toy, seeds=None, steps=None, checkpoint_interval=None, *, matrix=None, sigma_evidence=None):
+    if matrix != P1_SIGMA and sigma_evidence is not None:
+        raise ValueError('Frozen sigma evidence requires the p1-sigma matrix')
     if matrix is None:
         return experiment_plan(toy, DEFAULT_SEEDS if seeds is None else seeds, steps, checkpoint_interval)
 
-    plan = campaign_plan(matrix, toy=toy)
+    plan = campaign_plan(matrix, toy=toy, sigma_evidence=sigma_evidence)
     settings = plan['settings']
     if ((seeds is not None and list(seeds) != plan['seeds'])
             or (steps is not None and steps != settings['steps'])
@@ -62,7 +65,10 @@ def launch_plan(launch):
         return selected_plan(False, seeds=launch['seeds'])
     if launch['matrix'] not in tuple(CAMPAIGN_SEEDS):
         raise ValueError('Launch has an unknown campaign matrix')
-    plan = selected_plan(False, matrix=launch['matrix'])
+    evidence = launch.get('sigma_evidence')
+    if launch['matrix'] == P1_SIGMA and (not evidence or evidence['decision'] != 'pass'):
+        raise ValueError('Native P1 training requires a passing frozen gate')
+    plan = selected_plan(False, matrix=launch['matrix'], sigma_evidence=evidence)
     if fingerprint(launch['seeds']) != fingerprint(plan['seeds']):
         raise ValueError('Launch seeds differ from the plan')
     return plan
@@ -74,6 +80,7 @@ def add_experiment_options(parser):
     parser.add_argument('--matrix', choices=CAMPAIGN_SEEDS, help='Use a sealed campaign plan.')
     parser.add_argument('--steps', type=int, help='Limit the toy run to 4–40 steps (default: 5).')
     parser.add_argument('--checkpoint-interval', type=int, help='Save state every N steps and at the end.')
+    parser.add_argument('--sigma-evidence', type=Path, help='Completed frozen sigma experiment directory.')
 
 
 def read_json(path):
@@ -86,6 +93,8 @@ def write_json(path, value):
 
 def source_identity(commit, matrix=None):
     files = (*SOURCE_FILES, 'baselines/backprop.py') if matrix in TEN_MILLION_CONTROLS else SOURCE_FILES
+    if matrix == P1_SIGMA:
+        files = (*files, 'new_implementation/quality_protocol.py')
     return dict(commit=commit, files={name: sha256(ROOT / name) for name in files})
 
 
@@ -225,7 +234,7 @@ def validated_manifest(output):
                                settings['checkpoint_interval'])
     elif version == 2 and v2_keys <= manifest.keys() and manifest['matrix'] in tuple(CAMPAIGN_SEEDS):
         toy = manifest['settings']['mode'] == 'cpu-toy'
-        plan = selected_plan(toy, matrix=manifest['matrix'])
+        plan = selected_plan(toy, matrix=manifest['matrix'], sigma_evidence=manifest.get('sigma_evidence'))
     else:
         raise ValueError('Manifest has an unknown or inconsistent version and matrix')
 
@@ -257,13 +266,17 @@ def case_metadata(manifest, case, seed, runtime):
             **data['tensors'], order=data['orders'][str(seed)],
             training_validation_sha256=data['training_validation_sha256'][str(seed)],
         ))
-    if manifest.get('matrix') in TEN_MILLION_CONTROLS:
+    if manifest.get('matrix') in (*TEN_MILLION_CONTROLS, P1_SIGMA):
         metadata['matrix'] = manifest['matrix']
     return metadata
 
 
-def result_hashes(folder, *, method='dust'):
+def result_hashes(folder, *, method='dust', sigma_mode=None):
     names = BACKPROP_FILES if method == 'backprop' else RESULT_FILES
+    if sigma_mode == 'l40s':
+        names = (*names, CAP_FILE)
+    if sigma_mode is not None and (folder / 'retry-work.json').exists():
+        names = (*names, 'retry-work.json')
     return {name: sha256(folder / name) for name in names}
 
 
@@ -295,7 +308,8 @@ def completed_case(folder, metadata, *, seal=False, include_validation_checkpoin
     elif read_json(config) != dust_config(metadata):
         raise ValueError('case configuration differs from the experiment manifest')
     receipt = folder / 'complete.json'
-    hashes = result_hashes(folder, method=method)
+    sigma_mode = settings['mode'] if metadata.get('matrix') == P1_SIGMA else None
+    hashes = result_hashes(folder, method=method, sigma_mode=sigma_mode)
     if (not seal or receipt.exists()) and read_json(receipt) != hashes:
         raise ValueError('completed artifacts differ from their checksums')
     if method == 'backprop':
@@ -303,7 +317,7 @@ def completed_case(folder, metadata, *, seal=False, include_validation_checkpoin
     else:
         report = validate_result(folder, case, settings, test_enabled=test_enabled,
                                  include_validation_checkpoints=include_validation_checkpoints,
-                                 checkpoint_metadata=metadata if metadata.get('test_enabled') is True else None,
+                                 checkpoint_metadata=metadata if metadata.get('test_enabled') is True or sigma_mode is not None else None,
                                  report_peak_memory=metadata.get('matrix') in TEN_MILLION_CONTROLS)
     if seal and not receipt.exists():
         write_json(receipt, hashes)
@@ -336,7 +350,28 @@ def preflight_checkpoint(folder, metadata, training, validation, testing):
         check_checkpoint_progress(state, records, changes, totals, case, settings)
     else:
         prefix = ''.join(json.dumps(row) + '\n' for row in records)
+    if metadata.get('matrix') == P1_SIGMA:
+        capture_retry_work(folder, prefix, step)
     return ResumePayload(state, prefix)
+
+
+def capture_retry_work(folder, prefix, step):
+    suffix = (folder / 'metrics.jsonl').read_text()[len(prefix):]
+    if not suffix:
+        return
+    records = [json.loads(line) for line in suffix.splitlines(keepends=True) if line.endswith('\n')]
+    launches = folder / 'retry-work.json'
+    previous = read_json(launches) if launches.exists() else []
+    digest = hashlib.sha256(suffix.encode()).hexdigest()
+    if any(row['discarded_metrics_sha256'] == digest for row in previous):
+        return
+    previous.append(dict(
+        after_step=step, discarded_metrics_sha256=digest, steps=[row['step'] for row in records],
+        host_ms=sum(row['step_host_ms'] for row in records),
+        cuda_ms=sum(row['step_gpu_ms'] for row in records) if records and 'step_gpu_ms' in records[0] else None,
+        partial_last_record=not suffix.endswith('\n'),
+    ))
+    write_json(launches, previous)
 
 
 def run_dust_case(folder, metadata, rows, device):
@@ -370,7 +405,7 @@ def run_dust_case(folder, metadata, rows, device):
           steps=settings['steps'], eval_interval=settings['evaluation_interval'], seed=metadata['seed'],
           batch_size=settings['batch_size'], device=device, checkpoint_interval=settings['checkpoint_interval'],
           resume=resume, resume_payload=payload, allocation=case['allocation'], multiplex=case.get('multiplex'),
-          metadata=metadata,
+          metadata=metadata, sigma=case.get('sigma'), gpu_time_cap_seconds=settings.get('gpu_time_cap_seconds'),
           echo=lambda line: print(line, flush=True))
 
 
@@ -445,7 +480,9 @@ def run_campaign(args):
         os.environ['CUDA_VISIBLE_DEVICES'] = ''
     torch.set_float32_matmul_precision('high')
     if args.toy:
-        manifest = selected_plan(True, args.seeds, args.steps, args.checkpoint_interval, matrix=args.matrix)
+        evidence = read_sigma_evidence(args.sigma_evidence) if getattr(args, 'sigma_evidence', None) is not None else None
+        manifest = selected_plan(True, args.seeds, args.steps, args.checkpoint_interval,
+                                 matrix=args.matrix, sigma_evidence=evidence)
         runtime = actual_runtime(True, pilot=manifest['version'] == 2)
         rows, data = load_data(manifest, None)
         if manifest['version'] == 2:
@@ -472,7 +509,7 @@ def run_campaign(args):
 def verified_summary(output, manifest):
     matrix = manifest.get('matrix')
     selection_enabled = matrix in (B_OPTIMIZER, C_RETUNE)
-    validation_checkpoints = selection_enabled or matrix == D_TRAINING
+    validation_checkpoints = selection_enabled or matrix in (D_TRAINING, P1_SIGMA)
     seeds = []
     for entry in manifest['runs']:
         runtime = read_json(output / entry['path'] / 'runtime.json')
@@ -485,14 +522,14 @@ def verified_summary(output, manifest):
             try:
                 report = completed_case(folder, case_metadata(manifest, case, seed, runtime),
                                         include_validation_checkpoints=validation_checkpoints)
-                if selection_enabled:
+                if selection_enabled or matrix == P1_SIGMA:
                     report['completion_sha256'] = sha256(folder / 'complete.json')
                 reports[case['name']] = report
             except (OSError, ValueError, KeyError, TypeError) as error:
                 raise ValueError(f'{folder}: {error}') from error
         seeds.append(dict(seed=seed, runtime=runtime, order=entry['order'], cases=reports))
     summary = summarize_campaign(manifest, seeds)
-    if selection_enabled:
+    if selection_enabled or matrix == P1_SIGMA:
         summary['manifest_sha256'] = sha256(output / 'manifest.json')
     return summary
 
@@ -508,6 +545,11 @@ def write_selection(output):
     from optimizer_selection import build_c_selection, build_selection
 
     manifest = validated_manifest(output)
+    if manifest.get('matrix') == P1_SIGMA:
+        path = output / 'selection.json'
+        created = bind_json(path, sigma_training_selection(output, manifest))
+        print(f'Wrote {path}' if created else f'Skipping verified {path}')
+        return
     builder = {B_OPTIMIZER: build_selection, C_RETUNE: build_c_selection}.get(manifest.get('matrix'))
     if builder is None:
         raise ValueError(f'Selection requires a {B_OPTIMIZER} or {C_RETUNE} campaign')
@@ -519,6 +561,86 @@ def write_selection(output):
     path = output / 'selection.json'
     created = bind_json(path, selection)
     print(f'Wrote {path}' if created else f'Skipping verified {path}')
+
+
+def sigma_training_selection(output, manifest):
+    summary = verified_summary(output, manifest)
+    summary_path = output / manifest['summary_path']
+    if read_json(summary_path) != summary:
+        raise ValueError('Saved summary differs from the verified training campaign')
+    native = manifest['settings']['mode'] == 'l40s'
+    if native and not all(row['noninferior'] for row in summary['sigma_training']['comparisons']
+                          if row['case'] == 'adaptive'):
+        raise ValueError('Adaptive sigma has not met the validation margin against both controls')
+    checkpoints = []
+    for seed in summary['seeds']:
+        report = seed['cases']['adaptive']
+        entry = next(entry for entry in manifest['runs'] if entry['seed'] == seed['seed'])
+        path = Path(entry['paths']['adaptive'])
+        receipt = read_json(output / path / 'complete.json')
+        name = CAP_FILE if native else 'best.pt'
+        step = report['cuda_cutoff']['selected']['step'] if native else report['metrics']['best_step']
+        checkpoints.append(dict(seed=seed['seed'], step=step, path=str(path / name),
+                                sha256=receipt[name], completion_sha256=report['completion_sha256']))
+    return dict(schema_version=1, case='adaptive', scope='cuda-cutoff' if native else 'cpu-toy',
+                manifest_sha256=summary['manifest_sha256'], summary_sha256=sha256(summary_path),
+                frozen_protocol_sha256=manifest['sigma_evidence']['protocol_sha256'], checkpoints=checkpoints)
+
+
+def evaluate_sigma_test(output, data_dir):
+    manifest = validated_manifest(output)
+    if manifest.get('matrix') != P1_SIGMA:
+        raise ValueError('Separate test evaluation requires a completed p1-sigma campaign')
+    selection_path = output / 'selection.json'
+    selection = read_json(selection_path)
+    if selection != sigma_training_selection(output, manifest):
+        raise ValueError('Test selection differs from the frozen treatment and checkpoint roster')
+    toy = manifest['settings']['mode'] == 'cpu-toy'
+    if toy:
+        if data_dir is not None:
+            raise ValueError('The toy test uses synthetic data')
+        rows = toy_sequences(32, 2)
+    else:
+        if data_dir is None or verified_data(data_dir, P1_SIGMA) != manifest['data']:
+            raise ValueError('Test data differs from the campaign manifest')
+        rows = load_sequences(data_dir / 'test.pt', 544, manifest['settings']['model']['sequence_len'])
+    identity = dict(selection_sha256=sha256(selection_path), test_sha256=data_hash(rows), scope=selection['scope'])
+    result_path = output / 'test-result.json'
+    receipt_path = output / 'test-complete.json'
+    if receipt_path.exists():
+        receipt = dict(**identity, result_sha256=sha256(result_path))
+        if read_json(receipt_path) != receipt:
+            raise ValueError('Test results differ from their completion receipt')
+        print(f'Skipping verified {result_path}')
+        return
+    runtime = actual_runtime(toy)
+    torch.set_float32_matmul_precision('high')
+    device = torch.device(runtime['device'])
+    config = GPTConfig(**manifest['settings']['model'])
+    results = []
+    for selected in selection['checkpoints']:
+        path = output / selected['path']
+        if sha256(path) != selected['sha256']:
+            raise ValueError(f'{path}: selected checkpoint changed')
+        model = make_model(config, device, selected['seed'])
+        model.load_state_dict(torch.load(path, map_location='cpu', weights_only=True))
+        results.append(dict(**selected, test_loss=evaluate(model, rows, device)))
+    bind_json(result_path, dict(**identity, results=results, runtime=runtime))
+    bind_json(receipt_path, dict(**identity, result_sha256=sha256(result_path)))
+    print(f'Wrote {result_path}')
+
+
+def read_sigma_evidence(output):
+    from sigma_experiment import verified_frozen_summary
+
+    verified = verified_frozen_summary(output)
+    summary = output / 'summary.json'
+    if read_json(summary) != verified:
+        raise ValueError('Saved summary differs from the verified frozen experiment')
+    protocol = read_json(output / 'protocol.json')
+    return dict(protocol_sha256=verified['protocol_sha256'], selection_sha256=protocol['selection_sha256'],
+                summary_sha256=sha256(summary), decision=verified['decision'],
+                training=protocol['training'], cases=protocol['cases'])
 
 
 def main():
@@ -535,22 +657,29 @@ def main():
     prepare.add_argument('--data-dir', type=Path, required=True)
     summary = commands.add_parser('summary', help='Validate and summarize every case and seed.')
     summary.add_argument('--output', type=Path, required=True)
-    select = commands.add_parser('select', help='Select settings from a verified b-optimizer or c-retune summary.')
+    select = commands.add_parser('select', help='Freeze training selection from a verified campaign summary.')
     select.add_argument('--output', type=Path, required=True)
+    test = commands.add_parser('test', help='Evaluate the checkpoints frozen by p1-sigma selection.')
+    test.add_argument('--output', type=Path, required=True)
+    test.add_argument('--data-dir', type=Path)
     args = parser.parse_args()
     try:
         if args.command == 'plan':
-            plan = selected_plan(args.toy, args.seeds, args.steps, args.checkpoint_interval, matrix=args.matrix)
+            evidence = read_sigma_evidence(args.sigma_evidence) if args.sigma_evidence is not None else None
+            plan = selected_plan(args.toy, args.seeds, args.steps, args.checkpoint_interval,
+                                 matrix=args.matrix, sigma_evidence=evidence)
             print(json.dumps(plan, indent=2))
         elif args.command == 'prepare':
             prepare_gpu(args.output, args.data_dir)
         elif args.command == 'run':
             if not args.toy and (args.seed is None or args.steps is not None or args.checkpoint_interval is not None
-                                 or args.seeds is not None or args.matrix is not None):
+                                 or args.seeds is not None or args.matrix is not None or args.sigma_evidence is not None):
                 raise ValueError('GPU runs require --seed and take campaign settings from the Slurm manifest')
             run_campaign(args)
         elif args.command == 'summary':
             write_summary(args.output)
+        elif args.command == 'test':
+            evaluate_sigma_test(args.output, args.data_dir)
         else:
             write_selection(args.output)
     except (OSError, ValueError, KeyError, TypeError, RuntimeError) as error:

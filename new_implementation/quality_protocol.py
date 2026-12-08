@@ -207,7 +207,7 @@ def _read_samples(protocol, run):
     return values, tuple(work[field] for field in _WORK_FIELDS[:-1])
 
 
-def _interval(values):
+def student_t95(values):
     n = len(values)
     average = mean(values)
     sample_sd = stdev(values) if n > 1 else None
@@ -244,8 +244,8 @@ def _comparison(protocol, values, checkpoint, control):
             host_cost_ratio=_cost_ratio(batches, 'host_ms'),
             cuda_cost_ratio=_cost_ratio(batches, 'cuda_event_ms') if native else None,
         ))
-    improvement = _interval([row['improvement'] for row in seed_rows])
-    cost = _interval([row['cuda_cost_ratio'] for row in seed_rows]) if native else None
+    improvement = student_t95([row['improvement'] for row in seed_rows])
+    cost = student_t95([row['cuda_cost_ratio'] for row in seed_rows]) if native else None
     decision = 'inconclusive'
     if native and len(seed_rows) >= 3:
         quality_low, quality_high = improvement['ci95']

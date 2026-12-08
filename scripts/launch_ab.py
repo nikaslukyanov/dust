@@ -12,7 +12,7 @@ import tempfile
 if __name__ == '__main__' and '--dry-run' in sys.argv[1:]:
     sys.dont_write_bytecode = True
 
-from campaign_matrix import CAMPAIGN_SEEDS, DEFAULT_SEEDS, data_files, validate_seeds
+from campaign_matrix import CAMPAIGN_SEEDS, DEFAULT_SEEDS, P1_SIGMA, data_files, validate_seeds
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -61,6 +61,7 @@ def main():
     parser.add_argument('--output', type=Path)
     parser.add_argument('--seeds', type=int, nargs='+')
     parser.add_argument('--matrix', choices=CAMPAIGN_SEEDS, help='Use a sealed campaign plan.')
+    parser.add_argument('--sigma-evidence', type=Path, help='Completed frozen sigma comparison directory.')
     parser.add_argument('--dry-run', action='store_true', help='Print the matrix and shell-safe commands.')
     args = parser.parse_args()
     batch = (args.output or ROOT / f'runs/ab-gpu-{datetime.now():%Y%m%d-%H%M%S}').resolve()
@@ -68,6 +69,17 @@ def main():
     seeds = list(defaults) if args.seeds is None else args.seeds
 
     try:
+        evidence = None
+        if args.matrix == P1_SIGMA:
+            from ab_experiment import read_sigma_evidence
+
+            if args.sigma_evidence is None:
+                raise ValueError('P1 requires --sigma-evidence')
+            evidence = read_sigma_evidence(args.sigma_evidence)
+            if not args.dry_run and evidence['decision'] != 'pass':
+                raise ValueError('Native P1 training requires a passing frozen gate')
+        elif args.sigma_evidence is not None:
+            raise ValueError('--sigma-evidence requires the p1-sigma matrix')
         if args.matrix is None:
             validate_seeds(seeds)
         elif tuple(seeds) != defaults:
@@ -75,7 +87,8 @@ def main():
         if args.dry_run:
             from ab_experiment import selected_plan
 
-            plan = selected_plan(False, args.seeds, matrix=args.matrix)
+            toy_preview = evidence is not None and len(evidence['cases']['fixed']['scales']) == 4
+            plan = selected_plan(toy_preview, args.seeds, matrix=args.matrix, sigma_evidence=evidence)
             seeds = plan['seeds']
             print(json.dumps(plan, indent=2))
         else:
@@ -92,6 +105,8 @@ def main():
             launch = dict(commit=git('rev-parse', 'HEAD'), seeds=seeds)
             if args.matrix is not None:
                 launch['matrix'] = args.matrix
+            if evidence is not None:
+                launch['sigma_evidence'] = evidence
             snapshot(batch, launch)
 
         setup = None
