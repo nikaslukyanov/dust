@@ -519,8 +519,8 @@ checkpoint=/path/to/validated/10M/backprop/best.pt
 	--seeds 0 1 2 --warmup 1 --reference-chunk 1 --output runs/quality-trained-10m --dry-run
 ```
 
-Quality defaults to the 1M recipes. It uses the first eight verified rows of `train_1M.pt` with
-either recipe budget. The completed 10M ladder uses the audited seed 43 backprop checkpoint.
+Quality defaults to the 1M recipes. Both recipe budgets default to the first eight verified rows
+of `train_1M.pt`. The completed 10M ladder uses the audited seed 43 backprop checkpoint.
 Its archive compares local layer-type means with the published Figure 5 fits at four shared
 populations. Exact agreement within noise remains an external dependency.
 [Verified 10M ladder and Figure 5 comparison](results/quality-10m-verification/README.md)
@@ -531,8 +531,8 @@ at population 256, batch 8, and context 2,048. Quality accepts the shipped popul
 memory is recorded as unavailable; the runner does not shrink its recipe or batch.
 
 The default model is initialized with seed 42. Add `--checkpoint /path/to/best.pt` to use saved
-model weights. Every population uses that same frozen model and the same first eight training
-sequences. The reference uses chunked FP32 backprop; DUST uses the existing bf16 CUDA path.
+model weights. Every population uses the same frozen model and batch. The default batch is the
+first eight training sequences. Use `--batch-offset N` to start from verified row `N`. The reference uses chunked FP32 backprop; DUST uses the existing bf16 CUDA path.
 Toy scales change the toy recipe's direct draws and are labelled separately from real populations.
 
 The direct command writes `manifest.json` and `result.json` under `--output`. Slurm launches put
@@ -545,12 +545,20 @@ charges on host overhead records, so its inclusive device totals are not used fo
 FLOPs are analytic needed and dense-executed estimates. MFU uses the unprofiled estimate time
 and the L40S's dense bf16 peak; it is not hardware-counter utilization.
 
-Quality keeps the existing pooled group metrics and adds cosines for each weight matrix, with
-equal matrix weighting within each layer type. It separates attention output from MLP output and
-includes a combined MLP series. Means and sample standard deviations are computed across
-perturbation seeds on one frozen model and batch. Zero-norm matrix cosines are null, with defined
-sample counts. Per-matrix empirical bias compares the observed seed mean with the reference and
-includes finite-seed sampling error. Variance uses the sample denominator.
+Quality computes squared error directly from the normalized estimate and FP32 reference. MSE
+divides squared error by the number of coordinates. Relative squared error divides by the
+reference squared norm. Cosine is null when either norm is zero. Ratios to the reference are null
+when its norm is zero.
+
+Each draw group pools its gradient coordinates across tensors. The per-block metrics pool only
+tensors associated with that block. Layer-type cosines still average defined matrix cosines with
+equal matrix weight. Layer-type error fields pool coordinates. The separate attention-output,
+MLP-input, MLP-output, and combined MLP series remain available.
+
+Empirical bias compares the observed seed mean with the reference and includes finite-seed
+sampling error. Variance uses the sample denominator. Each successful population records
+the draw count and loss-forward calls per estimate. A batched call can process multiple draws.
+Analytic FLOPs also count head slabs and attention-internal work.
 
 Each recipe discards one warm-up estimate by default; `--warmup 0` preserves the earlier timing
 protocol. Every measured estimate reseeds its perturbation generator. Timing includes reseeding,
@@ -577,6 +585,120 @@ samples, and source identities are in the [L40S verification](results/gradient-q
 Use a new output directory for each diagnostic. Existing outputs are never overwritten.
 An interrupted or partial diagnostic remains available for inspection and must be rerun into
 a new directory.
+
+### Paired quality decisions
+
+Run the stock CPU check in a fresh directory.
+
+```bash
+OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 scripts/gpu_diagnostics.py quality \
+	--toy --scales 1 --seeds 0 1 2 --output runs/p0-toy
+```
+
+Preview a stock held-out cell. Set its offset and perturbation seeds in the protocol before running
+the comparison. Set `--recipe-tokens 10M --checkpoint "$checkpoint"` for the audited 10M weights
+and recipe. Remove `--dry-run` to create the source snapshot and submit on Insomnia.
+
+```bash
+.venv/baseline-cu128/bin/python scripts/launch_diagnostics.py quality \
+	--populations 256 --batch-offset 80 --seeds 0 1 2 3 4 --warmup 1 \
+	--output runs/p0-stock-initialized-80 --dry-run
+```
+
+Lock the source files, runtime, execution settings, model and checkpoint hashes, recipes, and batch
+hashes before measuring the held-out estimates. `quality_identity(manifest)` extracts the
+`common`, `checkpoint`, `batch`, and `treatment` records used by the protocol. Obtain the held-out
+batch hashes from verified row selection. Keep calibration and controller-history ranges disjoint
+from the held-out rows. Retain historical results with their original provenance.
+
+This Python example shows the protocol structure. The four variables `init_a`, `init_b`,
+`trained_a`, and `trained_b` hold identities for the two checkpoints and two batches.
+The case configs and history receipts come from the treatment implementation.
+
+```python
+protocol = {
+    "schema_version": 1,
+    "common": init_a["common"],
+    "cases": {"stock": {"kind": "stock"}, "fixed": fixed_config, "adaptive": adaptive_config},
+    "treatment": "adaptive",
+    "controls": ["stock", "fixed"],
+    "seeds": [0, 1, 2, 3, 4],
+    "primary": {
+        "scope": "per_matrix",
+        "metric": "relative_squared_error",
+        "groups": [f"transformer.h.{block}.mlp.c_fc.weight" for block in range(8)],
+        "minimum_improvement": 0.0,
+    },
+    "ci": "student-t-95",
+    "max_cuda_cost_ratio": 1.05,
+    "training": {"gpu_time_cap_seconds": training_time_cap, "validation_margin": validation_margin},
+    "reserved_batches": {"calibration": calibration_ranges, "controller_history": history_ranges},
+    "checkpoints": {
+        "init": {
+            "identity": init_a["checkpoint"],
+            "batches": {"a": init_a["batch"], "b": init_b["batch"]},
+            "histories": {"adaptive": {"a": init_history_a, "b": init_history_b}},
+        },
+        "trained": {
+            "identity": trained_a["checkpoint"],
+            "batches": {"a": trained_a["batch"], "b": trained_b["batch"]},
+            "histories": {"adaptive": {"a": trained_history_a, "b": trained_history_b}},
+        },
+    },
+}
+```
+
+Each reserved range has `first_row` and `row_count`. A history receipt has `identity` and
+`state_sha256`. The history identity contains the ordered `batches` and `seeds` used in the
+prefix. Each batch records its range and `tensor_sha256`. The quality result stores the
+history receipt under `quality.history`. Each measured sample records the restored
+`history_state_sha256`. Use an empty `histories` object for a checkpoint with no history.
+
+Write the protocol to `protocol.json` and record its SHA-256 before held-out execution. Create
+`roster.json` as a JSON array with one record for each case, checkpoint, and batch. Paths are
+relative to the roster.
+
+```json
+[
+  {
+    "case": "stock",
+    "checkpoint": "init",
+    "batch": "a",
+    "directory": "p0-stock-initialized-80/diagnostics"
+  }
+]
+```
+
+The comparison verifies each run's `manifest.json`, `result.json`, and successful
+`receipt.json`. It checks the locked source, runtime, weights, recipe, batch, treatment, and
+seeds. A partial run has no receipt. Use the checksum from the lock record.
+
+```bash
+python3 scripts/compare_quality.py --protocol runs/protocol.json \
+	--protocol-sha256 "$protocol_sha256" --roster runs/roster.json --output runs/quality-decision.json
+```
+
+The command exits zero for a published decision and nonzero for invalid inputs. The report's
+`decision` field is `pass`, `fail`, or `inconclusive`. Reported improvement is positive when
+the treatment is better. The comparison averages the named entries in `primary.groups` with
+equal weights, then averages paired batch deltas within each perturbation seed. It sums
+each case's time across the batches before taking the per-seed cost ratio.
+`per_matrix` accepts parameter names and gives each selected matrix equal weight.
+`per_group` and `per_layer_type` accept their respective metric keys.
+
+A pass requires at least three complete paired seeds and both comparisons at every checkpoint
+to pass. The quality interval's lower bound must exceed the minimum improvement. The CUDA cost
+ratio interval's upper bound must fit within the tolerance. A quality upper bound at or below
+the minimum improvement or a cost lower bound above tolerance fails its comparison.
+Intervals that cross a threshold are inconclusive. The intervals use sample standard
+deviations of seed means and a two-sided Student t interval. The table supports up to 31 seeds.
+The intervals describe perturbation noise at the frozen checkpoints on the selected batches.
+CPU comparisons lack CUDA times and return an inconclusive gate.
+[NIST Student t critical values](https://www.itl.nist.gov/div898/handbook/eda/section3/eda3672.htm)
+
+`select_validation_checkpoint` accepts observed validation rows with `step`, `val_loss`, and
+`cumulative_gpu_seconds`. It selects the earliest minimum validation loss within the inclusive
+time cap. It returns null when no validation row qualifies.
 The diagnostic verification record includes the CPU and L40S checks and the timing fixes.
 [Verification record](results/gpu-diagnostics-verification/README.md)
 
