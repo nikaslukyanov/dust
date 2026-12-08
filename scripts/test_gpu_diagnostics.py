@@ -637,3 +637,20 @@ def test_quality_offset_launcher_dry_run_forwards_offset(tmp_path):
     assert run.returncode == 0, run.stderr
     assert run.stdout.count('--batch-offset 16') == 2
     assert not output.exists()
+
+
+def test_quality_forwards_hidden_sigma_in_plan_and_estimate(tmp_path):
+    import gpu_diagnostics as diagnostics
+
+    output = tmp_path / 'fixed-sigma'
+    treatment = dict(kind='fixed', scales=[0.4, 0.2, 0.1, 0.2])
+    argv = ['quality', '--toy', '--scales', '1', '--warmup', '0', '--seeds', '3', '4',
+            '--sigma-json', json.dumps(treatment), '--output', str(output)]
+    assert diagnostics.main(argv) == 0
+    manifest = json.loads((output / 'manifest.json').read_text())
+    assert manifest['execution']['treatment'] == treatment
+    assert 'sigma' not in manifest['execution']['estimator']
+    result = json.loads((output / 'result.json').read_text())
+    for sample in result['quality']['populations'][0]['samples']:
+        assert [block['used_sigma'] for block in sample['sigma']] == treatment['scales']
+        assert [block['zero_count'] for block in sample['sigma']] == [None] * 4
