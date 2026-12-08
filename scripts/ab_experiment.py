@@ -21,7 +21,9 @@ from dust import (  # noqa: E402
 )
 from checkpoint import ResumePayload, read_metrics_prefix  # noqa: E402
 from cuda_cutoff import CAP_FILE  # noqa: E402
-from new_implementation.native_gpu import DEFAULT_GPU, gpu_mode, validate_cuda_runtime  # noqa: E402
+from new_implementation.native_gpu import (  # noqa: E402
+    CUDA_VERSION, DEFAULT_GPU, TORCH_VERSION, expected_gpu_for, gpu_mode, is_native, validate_cuda_runtime,
+)
 from toy import toy_data, toy_sequences  # noqa: E402
 from ab_results import (  # noqa: E402
     backprop_config, check_checkpoint_identity, check_checkpoint_progress, check_history, check_records,
@@ -113,13 +115,14 @@ def source_commit():
     return subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], text=True).strip()
 
 
-def actual_runtime(toy, *, pilot=False, expected_gpu=DEFAULT_GPU):
+def actual_runtime(toy, *, pilot=False, expected_gpu=None):
     runtime = dict(
         device='cpu' if toy else 'cuda:0', python=platform.python_version(), torch=str(torch.__version__),
         system=platform.system(), architecture=platform.machine(), torch_threads=torch.get_num_threads(),
     )
     if not toy:
-        mode = gpu_mode(expected_gpu)
+        target = DEFAULT_GPU if expected_gpu is None else expected_gpu
+        gpu_mode(target)
         count = torch.cuda.device_count()
         if count != 1:
             raise ValueError('The GPU campaign requires exactly one visible CUDA GPU')
@@ -128,8 +131,8 @@ def actual_runtime(toy, *, pilot=False, expected_gpu=DEFAULT_GPU):
         runtime.update(gpu=gpu.name, gpu_memory_bytes=gpu.total_memory,
                        compute_capability=list(torch.cuda.get_device_capability(0)), cuda=torch.version.cuda)
         capabilities = dict(gpus=count, bf16_supported=torch.cuda.is_bf16_supported(including_emulation=False))
-        validate_cuda_runtime(dict(runtime, **capabilities), expected_gpu)
-        if mode == 'cuda':
+        validate_cuda_runtime(dict(runtime, **capabilities), target)
+        if expected_gpu is not None:
             runtime.update(capabilities)
     if pilot:
         runtime.update(
@@ -218,6 +221,13 @@ def bind_manifest(output, manifest):
     bind_json(output / 'manifest.json', manifest, strict=manifest['version'] == 2)
 
 
+def native_runtime_requirements(plan):
+    evidence = plan.get('sigma_evidence')
+    gpu = DEFAULT_GPU if evidence is None else expected_gpu_for(evidence)
+    return dict(device='cuda:0', gpu=gpu, gpus=1, precision='bfloat16 autocast',
+                torch=TORCH_VERSION, cuda=CUDA_VERSION)
+
+
 def prepare_gpu(output, directory):
     launch = read_json(output / 'launch.json')
     manifest = launch_plan(launch)
@@ -236,8 +246,7 @@ def prepare_gpu(output, directory):
     if manifest.get('matrix') == P1_SIGMA:
         validate_sigma_promotion(manifest['sigma_evidence'], data, launch['commit'])
     manifest.update(source=source_identity(launch['commit'], manifest.get('matrix')), data=data,
-                    runtime_requirements=dict(device='cuda:0', gpu='NVIDIA L40S', gpus=1,
-                                              precision='bfloat16 autocast', torch='2.10.0', cuda='12.8'))
+                    runtime_requirements=native_runtime_requirements(manifest))
     bind_manifest(output, manifest)
 
 
@@ -271,6 +280,9 @@ def validated_manifest(output):
         launch = read_json(output / 'launch.json')
         if launch_plan(launch) != plan:
             raise ValueError('Launch plan differs from the experiment manifest')
+        if (plan.get('matrix') == P1_SIGMA
+                and fingerprint(manifest['runtime_requirements']) != fingerprint(native_runtime_requirements(plan))):
+            raise ValueError('Campaign runtime requirements differ from the frozen GPU identity')
         commit = launch['commit']
     if manifest['source'] != source_identity(commit, manifest.get('matrix')):
         raise ValueError('Source differs from the experiment manifest')
@@ -293,7 +305,7 @@ def case_metadata(manifest, case, seed, runtime):
 
 def result_hashes(folder, *, method='dust', sigma_mode=None):
     names = BACKPROP_FILES if method == 'backprop' else RESULT_FILES
-    if sigma_mode == 'l40s':
+    if is_native(sigma_mode):
         names = (*names, CAP_FILE)
     if sigma_mode is not None and (folder / 'retry-work.json').exists():
         names = (*names, 'retry-work.json')
@@ -521,9 +533,10 @@ def run_campaign(args):
         bind_manifest(args.output, manifest)
     else:
         manifest = validated_manifest(args.output)
-        if manifest['settings']['mode'] != 'l40s':
+        if not is_native(manifest['settings']['mode']):
             raise ValueError('Use --toy to run this CPU experiment')
-        runtime = actual_runtime(False, pilot=manifest['version'] == 2)
+        runtime = actual_runtime(False, pilot=manifest['version'] == 2,
+                                 expected_gpu=manifest.get('sigma_evidence', {}).get('expected_gpu'))
         rows, _ = load_data(manifest, args.data_dir)
         if manifest['version'] == 2 and loaded_data_identity(manifest, rows) != manifest['loaded_data']:
             raise ValueError('Loaded tensors or order differ from the experiment manifest')
@@ -539,9 +552,12 @@ def verified_summary(output, manifest):
     matrix = manifest.get('matrix')
     selection_enabled = matrix in (B_OPTIMIZER, C_RETUNE)
     validation_checkpoints = selection_enabled or matrix in (D_TRAINING, P1_SIGMA)
+    expected_gpu = manifest.get('sigma_evidence', {}).get('expected_gpu')
     seeds = []
     for entry in manifest['runs']:
         runtime = read_json(output / entry['path'] / 'runtime.json')
+        if expected_gpu is not None:
+            validate_cuda_runtime(runtime, expected_gpu)
         if seeds and runtime != seeds[0]['runtime']:
             raise ValueError('Seed runtimes differ')
         seed = entry['seed']
@@ -597,7 +613,7 @@ def sigma_training_selection(output, manifest):
     summary_path = output / manifest['summary_path']
     if read_json(summary_path) != summary:
         raise ValueError('Saved summary differs from the verified training campaign')
-    native = manifest['settings']['mode'] == 'l40s'
+    native = is_native(manifest['settings']['mode'])
     if native and not all(row['noninferior'] for row in summary['sigma_training']['comparisons']
                           if row['case'] == 'adaptive'):
         raise ValueError('Adaptive sigma has not met the validation margin against both controls')
@@ -642,7 +658,7 @@ def evaluate_sigma_test(output, data_dir):
             raise ValueError('Test results differ from their completion receipt')
         print(f'Skipping verified {result_path}')
         return
-    runtime = actual_runtime(toy)
+    runtime = actual_runtime(toy, expected_gpu=manifest['sigma_evidence'].get('expected_gpu'))
     torch.set_float32_matmul_precision('high')
     device = torch.device(runtime['device'])
     config = GPTConfig(**manifest['settings']['model'])
@@ -670,12 +686,14 @@ def read_sigma_evidence(output):
     common = protocol['common']
     return dict(protocol_sha256=verified['protocol_sha256'], selection_sha256=protocol['selection_sha256'],
                 summary_sha256=sha256(summary), decision=verified['decision'], mode=common['mode'],
-                source=common['source'], data=common['data'], training=protocol['training'], cases=protocol['cases'])
+                source=common['source'], data=common['data'], training=protocol['training'], cases=protocol['cases'],
+                **({'expected_gpu': common['expected_gpu']} if 'expected_gpu' in common else {}))
 
 
 def validate_sigma_promotion(evidence, data, commit):
-    if evidence.get('mode') != 'l40s' or evidence['decision'] != 'pass':
-        raise ValueError('Native P1 training requires a passing L40S frozen gate')
+    if not is_native(evidence.get('mode')) or evidence['decision'] != 'pass':
+        raise ValueError('Native P1 training requires a passing frozen gate')
+    expected_gpu_for(evidence)
     frozen_source, frozen_data = evidence['source'], evidence['data']
     if frozen_source['commit'] != commit:
         raise ValueError('Training source commit differs from the frozen sigma experiment')
@@ -699,7 +717,7 @@ def main():
     run.add_argument('--output', type=Path, required=True)
     run.add_argument('--seed', type=int, help='Run one seed from the manifest.')
     run.add_argument('--data-dir', type=Path)
-    prepare = commands.add_parser('prepare', help='Verify data and prepare the manifest in the Slurm setup job.')
+    prepare = commands.add_parser('prepare', help='Verify data and prepare the native campaign manifest.')
     prepare.add_argument('--output', type=Path, required=True)
     prepare.add_argument('--data-dir', type=Path, required=True)
     summary = commands.add_parser('summary', help='Validate and summarize every case and seed.')
@@ -721,7 +739,7 @@ def main():
         elif args.command == 'run':
             if not args.toy and (args.seed is None or args.steps is not None or args.checkpoint_interval is not None
                                  or args.seeds is not None or args.matrix is not None or args.sigma_evidence is not None):
-                raise ValueError('GPU runs require --seed and take campaign settings from the Slurm manifest')
+                raise ValueError('GPU runs require --seed and take settings from the campaign manifest')
             run_campaign(args)
         elif args.command == 'summary':
             write_summary(args.output)

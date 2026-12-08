@@ -10,6 +10,7 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from new_implementation.native_gpu import expected_gpu_for  # noqa: E402
 
 DEFAULT_SEEDS = (42, 43, 44)
 B_PILOT_SEEDS = (81, 82)
@@ -271,7 +272,11 @@ def campaign_plan(matrix, *, toy=False, sigma_evidence=None):
     steps = settings['steps'] if toy or full_run else 16
     if matrix == P1_SIGMA:
         cases = sigma_cases(sigma_evidence, toy)
+        mode = sigma_evidence.get('mode', 'cpu-toy' if toy else None)
+        if toy != (expected_gpu_for(dict(sigma_evidence, mode=mode)) is None):
+            raise ValueError('Campaign GPU mode differs from the frozen sigma evidence')
         plan['sigma_evidence'] = sigma_evidence
+        settings['mode'] = mode
         settings['gpu_time_cap_seconds'] = sigma_evidence['training']['gpu_time_cap_seconds']
     elif matrix in TEN_MILLION_CONTROLS:
         if matrix == CONTROLS_10M_SMOKE and not toy:

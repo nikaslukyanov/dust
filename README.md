@@ -738,9 +738,8 @@ uncoded estimator without local horizon.
 The P1 implementation and CPU verification are complete. The frozen gate was
 inconclusive on CPU, and the interrupted toy campaign recovered all nine cases
 with exact training state equality. The broad CPU proof uses `87f9a8b`. The
-staged setup regression uses `a5071a2`. Insomnia SSH timed out before
-authentication. Native L40S smoke, calibration, and the frozen gate remain pending,
-with training conditional on the gate passing. This work submitted no P1 Slurm jobs.
+staged setup regression uses `a5071a2`. The Insomnia L40S smoke stopped at
+the exact stock-equivalence check. The native frozen gate remains untested.
 [CPU evidence and report regeneration](results/p1-adaptive-sigma-verification/README.md)
 
 Use the saved [development design](tasks/p1-protocol-draft.json) for calibration,
@@ -811,6 +810,62 @@ to freeze the treatment and selected checkpoint hashes. The adaptive treatment
 must meet the declared paired validation noninferiority margin against both
 controls. Run `ab_experiment.py test --output runs/p1-campaign-native --data-dir data`
 in a later L40S allocation against the matching staged source.
+
+#### Run P1 directly on Ironman
+
+The [Ironman design](tasks/p1-protocol-ironman.json) declares an NVIDIA GeForce RTX 3090.
+Use one visible GPU with PyTorch 2.10.0 and CUDA 12.8. Run the frozen comparison
+and any training it qualifies on the same GPU model. Use the checkpoint variables
+described above and a clean checkout.
+
+```bash
+export P1_PYTHON=/path/to/venv/bin/python
+export P1_FROZEN=runs/p1-frozen-ironman
+export P1_CAMPAIGN=runs/p1-campaign-ironman
+export CUDA_VISIBLE_DEVICES=0
+"$P1_PYTHON" scripts/sigma_experiment.py all --dry-run \
+	--draft tasks/p1-protocol-ironman.json --data-dir data \
+	--calibration-checkpoint "$P1_CALIBRATION_CHECKPOINT" \
+	--evaluation-checkpoint "$P1_EVALUATION_CHECKPOINT" --output "$P1_FROZEN"
+```
+
+Remove `--dry-run` to run the comparison directly. Reissue the same command
+to resume or verify completed work. Run `summarize --output "$P1_FROZEN"`
+with `scripts/sigma_experiment.py` to regenerate the frozen summary.
+
+If the frozen decision is `pass`, snapshot the same commit and prepare the
+training manifest. Setup verifies the frozen artifacts again and binds their
+GPU identity, source, and data to the training campaign.
+
+```bash
+PYTHONPATH=scripts "$P1_PYTHON" - "$P1_FROZEN" "$P1_CAMPAIGN" <<'PY'
+from pathlib import Path
+import sys
+
+from ab_experiment import read_sigma_evidence
+from launch_ab import git, snapshot
+
+frozen, campaign = (Path(arg).resolve() for arg in sys.argv[1:])
+evidence = read_sigma_evidence(frozen)
+if evidence['decision'] != 'pass':
+    raise SystemExit('Native P1 training requires a passing frozen gate')
+snapshot(campaign, dict(commit=git('rev-parse', 'HEAD'), matrix='p1-sigma',
+                        seeds=evidence['training']['seeds'], sigma_evidence=evidence,
+                        sigma_evidence_directory=str(frozen)))
+PY
+trainer="$P1_CAMPAIGN/source/scripts/ab_experiment.py"
+"$P1_PYTHON" "$trainer" prepare --output "$P1_CAMPAIGN" --data-dir data
+for seed in 42 43 44; do
+	"$P1_PYTHON" "$trainer" run --seed "$seed" --output "$P1_CAMPAIGN" --data-dir data || break
+done
+"$P1_PYTHON" "$trainer" summary --output "$P1_CAMPAIGN"
+"$P1_PYTHON" "$trainer" select --output "$P1_CAMPAIGN"
+"$P1_PYTHON" "$trainer" test --output "$P1_CAMPAIGN" --data-dir data
+```
+
+Reissue `run --seed` with the same campaign directory to resume that seed.
+The `select` and `test` commands enforce the paired validation margin and
+the frozen selection.
 
 ### Rebuild the B and C pilot figures
 

@@ -62,6 +62,11 @@ def test_frozen_runtime_requires_the_declared_single_bf16_gpu(
         assert (runtime['gpu'], runtime['gpus'], runtime['bf16_supported'], runtime['cuda']) == (name, 1, True, cuda)
         with pytest.raises(ValueError, match='L40S'):
             diagnostic_runtime(False, dict(mode='l40s', execution=execution))
+        name = 'NVIDIA L40S'
+        legacy = diagnostic_runtime(False, dict(mode='l40s', execution=execution))
+        declared = diagnostic_runtime(False, dict(mode='l40s', expected_gpu=name, execution=execution))
+        assert legacy['gpu'] == name
+        assert declared == dict(legacy, gpus=1, bf16_supported=True)
 
 
 def test_profile_toy_writes_evidence(tmp_path):

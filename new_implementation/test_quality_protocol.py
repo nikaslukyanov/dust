@@ -134,6 +134,17 @@ def test_cuda_protocol_rejects_unbound_identity_or_runtime(field, value):
         qp.validate_protocol(protocol)
 
 
+def test_explicit_l40s_requires_recorded_cuda_capabilities():
+    protocol, _ = fixture()
+    qp.validate_protocol(protocol)
+    common = protocol['common']
+    common['expected_gpu'] = 'NVIDIA L40S'
+    with pytest.raises(ValueError, match='exactly one'):
+        qp.validate_protocol(protocol)
+    common['runtime'].update(gpus=1, bf16_supported=True, torch='2.10.0+cu128', cuda='12.8')
+    qp.validate_protocol(protocol)
+
+
 @pytest.mark.parametrize('damage, message', [
     ('missing', 'roster'),
     ('duplicate', 'Duplicate'),
@@ -258,15 +269,18 @@ def test_cost_cap_uses_only_evaluated_checkpoints_and_breaks_ties_by_step():
         qp.select_validation_checkpoint([dict(step=1, val_loss=math.inf, cumulative_gpu_seconds=5)], 10)
 
 
-def test_comparison_cli_binds_fresh_artifacts_to_the_locked_protocol(tmp_path):
+@pytest.mark.parametrize('mode', ['cpu-toy', 'cuda', 'cuda-missing-source'])
+def test_comparison_cli_binds_fresh_artifacts_to_the_locked_protocol(tmp_path, mode):
     def write(path, value):
         path.write_text(json.dumps(value) + '\n')
         return hashlib.sha256(path.read_bytes()).hexdigest()
 
-    protocol, runs = fixture(mode='cpu-toy')
+    protocol, runs = fixture(mode=mode) if mode == 'cpu-toy' else ironman_fixture()
     root = Path(__file__).resolve().parents[1]
-    files = {name: hashlib.sha256((root / name).read_bytes()).hexdigest()
-             for name in ('new_implementation/quality_protocol.py', 'scripts/compare_quality.py')}
+    sources = ['new_implementation/quality_protocol.py', 'scripts/compare_quality.py']
+    if mode == 'cuda':
+        sources.append('new_implementation/native_gpu.py')
+    files = {name: hashlib.sha256((root / name).read_bytes()).hexdigest() for name in sources}
     protocol['common']['source']['files'].update(files)
     for run in runs:
         run.manifest['source']['files'].update(files)
@@ -292,9 +306,13 @@ def test_comparison_cli_binds_fresh_artifacts_to_the_locked_protocol(tmp_path):
         ], capture_output=True, text=True, check=False)
 
     run = cli(output)
+    if mode == 'cuda-missing-source':
+        assert run.returncode == 1 and 'new_implementation/native_gpu.py' in run.stderr
+        assert not output.exists()
+        return
     assert run.returncode == 0, run.stderr
     report = json.loads(output.read_text())
-    assert report['decision'] == 'inconclusive'
+    assert report['decision'] == ('pass' if mode == 'cuda' else 'inconclusive')
     assert report['protocol_sha256'] == lock_sha
     assert len(report['artifacts']) == 12
 

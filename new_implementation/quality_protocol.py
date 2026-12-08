@@ -114,7 +114,7 @@ def validate_protocol(protocol):
     common = protocol['common']
     gpu = expected_gpu_for(common)
     runtime = common['runtime']
-    if common['mode'] == 'cuda':
+    if 'expected_gpu' in common:
         validate_cuda_runtime(runtime, gpu)
         if common['execution']['precision'] != 'bf16':
             raise ValueError('Native CUDA estimates require BF16 precision')

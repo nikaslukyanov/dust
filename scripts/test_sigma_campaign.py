@@ -12,6 +12,14 @@ TOY_EVIDENCE = dict(
 )
 
 
+@pytest.fixture
+def ironman_evidence():
+    from dust import GPTConfig
+
+    return dict(TOY_EVIDENCE, mode='cuda', decision='pass', expected_gpu='NVIDIA GeForce RTX 3090',
+                cases=dict(TOY_EVIDENCE['cases'], fixed=dict(kind='fixed', scales=[0.2] * GPTConfig().n_layer)))
+
+
 def test_sigma_campaign_preserves_stock_recipe_and_disables_test():
     plan = selected_plan(True, matrix='p1-sigma', sigma_evidence=TOY_EVIDENCE)
     assert plan['seeds'] == [42, 43, 44]
@@ -77,12 +85,12 @@ def test_retry_cost_reuses_archived_metrics_before_first_checkpoint(tmp_path):
 
 
 @pytest.mark.parametrize('artifact_location', ['omitted', 'missing', 'unverified', 'changed', 'verified'])
-def test_staged_prepare_verifies_frozen_gate(tmp_path, monkeypatch, artifact_location):
+def test_staged_prepare_verifies_frozen_gate(tmp_path, monkeypatch, artifact_location, ironman_evidence):
     import subprocess
     import sys
 
     import torch
-    from ab_experiment import ROOT, prepare_gpu, selected_plan, write_json
+    from ab_experiment import ROOT, prepare_gpu, read_json, selected_plan, validated_manifest, write_json
     from dust import GPTConfig
     from gpu_diagnostics import source_identity
     from sigma_experiment import SOURCE_FILES
@@ -97,6 +105,9 @@ def test_staged_prepare_verifies_frozen_gate(tmp_path, monkeypatch, artifact_loc
                    adaptive=dict(kind='ema', decay=0.5, low=0.35, high=0.65, update_interval=1,
                                  minimum_valid_observations=1)),
     )
+    if artifact_location == 'verified':
+        evidence.update(ironman_evidence)
+        assert selected_plan(False, matrix='p1-sigma', sigma_evidence=evidence)['settings']['mode'] == 'cuda'
     plan = selected_plan(False, matrix='p1-sigma', sigma_evidence=evidence)
     settings = plan['settings']
     data = tmp_path / 'data'
@@ -122,7 +133,15 @@ def test_staged_prepare_verifies_frozen_gate(tmp_path, monkeypatch, artifact_loc
     if artifact_location == 'verified':
         monkeypatch.setattr('ab_experiment.read_sigma_evidence', lambda _: evidence)
         prepare_gpu(output, data)
-        assert (output / 'manifest.json').exists()
+        manifest = validated_manifest(output)
+        assert manifest['runtime_requirements'] == dict(device='cuda:0', gpu=evidence['expected_gpu'], gpus=1,
+                                                        precision='bfloat16 autocast', torch='2.10.0', cuda='12.8')
+        path = output / 'manifest.json'
+        manifest = read_json(path)
+        manifest['runtime_requirements']['gpu'] = 'NVIDIA L40S'
+        write_json(path, manifest)
+        with pytest.raises(ValueError, match='runtime requirements'):
+            validated_manifest(output)
         return
     if artifact_location == 'changed':
         monkeypatch.setattr('ab_experiment.read_sigma_evidence',
@@ -134,3 +153,54 @@ def test_staged_prepare_verifies_frozen_gate(tmp_path, monkeypatch, artifact_loc
         run = subprocess.run(command, cwd=ROOT, check=False, capture_output=True, text=True)
         assert run.returncode == 2, run.stderr
     assert not (output / 'manifest.json').exists()
+
+
+@pytest.mark.parametrize(('change', 'error'), [
+    ({}, None),
+    ({'gpu': 'NVIDIA L40S'}, 'GPU'),
+    ({'python': '3.12.4'}, 'Seed runtimes differ'),
+])
+def test_cuda_campaign_summary_checks_matched_seed_runtime(tmp_path, monkeypatch, ironman_evidence, change, error):
+    from ab_experiment import verified_summary, write_json
+
+    plan = selected_plan(False, matrix='p1-sigma', sigma_evidence=ironman_evidence)
+    per_seed = dict.fromkeys(map(str, plan['seeds']))
+    plan['loaded_data'] = dict(tensors={}, orders=per_seed, training_validation_sha256=per_seed)
+    write_json(tmp_path / 'manifest.json', plan)
+    runtime = dict(device='cuda:0', gpu=ironman_evidence['expected_gpu'], gpus=1,
+                   bf16_supported=True, torch='2.10.0+cu128', cuda='12.8', python='3.12.3')
+    for index, entry in enumerate(plan['runs']):
+        (tmp_path / entry['path']).mkdir()
+        observed = dict(runtime, **change) if 'gpu' in change or index else runtime
+        write_json(tmp_path / entry['path'] / 'runtime.json', observed)
+        for path in entry['paths'].values():
+            (tmp_path / path).mkdir()
+            write_json(tmp_path / path / 'complete.json', {})
+    monkeypatch.setattr('ab_experiment.completed_case', lambda *_, **__: {})
+    monkeypatch.setattr('ab_experiment.summarize_campaign', lambda *_, **__: {})
+    if error is None:
+        assert verified_summary(tmp_path, plan)['manifest_sha256']
+    else:
+        with pytest.raises(ValueError, match=error):
+            verified_summary(tmp_path, plan)
+
+
+def test_cuda_training_uses_capped_validation_and_requires_cutoff_checkpoint(tmp_path, ironman_evidence):
+    from ab_experiment import RESULT_FILES, result_hashes
+    from ab_results import summarize_sigma
+    from cuda_cutoff import CAP_FILE
+
+    manifest = selected_plan(False, matrix='p1-sigma', sigma_evidence=ironman_evidence)
+    cases = {}
+    for name, loss in [('stock', 2.0), ('fixed', 1.9), ('adaptive', 1.8)]:
+        row = dict(step=20, val_loss=loss, draws=400, flops_executed=800)
+        cases[name] = dict(cuda_cutoff=dict(selected=row), validation_checkpoints=[row])
+    summary = summarize_sigma(manifest, [dict(seed=seed, cases=cases) for seed in manifest['seeds']])
+    assert summary['cuda_status'] == 'available'
+    assert all(row['noninferior'] for row in summary['comparisons'])
+    for name in RESULT_FILES:
+        (tmp_path / name).touch()
+    with pytest.raises(FileNotFoundError, match=CAP_FILE):
+        result_hashes(tmp_path, sigma_mode='cuda')
+    (tmp_path / CAP_FILE).touch()
+    assert CAP_FILE in result_hashes(tmp_path, sigma_mode='cuda')

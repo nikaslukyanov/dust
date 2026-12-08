@@ -45,8 +45,13 @@ def main(argv=None):
         protocol, protocol_sha = read_json(args.protocol)
         if protocol_sha != args.protocol_sha256:
             raise ValueError('Protocol checksum differs from the locked checksum')
-        locked_source = protocol['common']['source']['files']
-        for path in ('new_implementation/quality_protocol.py', 'scripts/compare_quality.py'):
+        common = protocol['common']
+        locked_source = common['source']['files']
+        sources = ['new_implementation/quality_protocol.py', 'scripts/compare_quality.py']
+        gpu_source = 'new_implementation/native_gpu.py'
+        if 'expected_gpu' in common or gpu_source in locked_source:
+            sources.append(gpu_source)
+        for path in sources:
             if locked_source.get(path) != sha256(ROOT / path):
                 raise ValueError(f'{path}: comparison source differs from the protocol')
         roster, roster_sha = read_json(args.roster)

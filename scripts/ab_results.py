@@ -22,6 +22,7 @@ from checkpoint import (  # noqa: E402
 )
 from model import GPT  # noqa: E402
 from multiplexing import code_length  # noqa: E402
+from new_implementation.native_gpu import is_native  # noqa: E402
 from run_metrics import (  # noqa: E402
     allocation, backprop_update_cost, duration_fits, dust_update_cost, timing_totals_fit, validate_completed_result,
 )
@@ -132,6 +133,7 @@ def check_records(records, case, settings, last_step, *, validation_only=False):
     changes = []
     elapsed = 0
     allocator = case_allocator(case, active)
+    native = is_native(settings['mode'])
     if validation_only and 'elapsed_seconds' in records[0]:
         raise ValueError('step 0 must omit elapsed_seconds')
     decision = validation_only and check_allocation_measurements(records[0], allocator)
@@ -144,7 +146,7 @@ def check_records(records, case, settings, last_step, *, validation_only=False):
             number(row, 'val_loss')
         number(row, 'train_loss')
         totals['train_seconds'] += number(row, 'step_host_ms', positive=True) / 1000
-        if settings['mode'] == 'l40s':
+        if native:
             number(row, 'step_gpu_ms', positive=True)
         elif 'step_gpu_ms' in row:
             raise ValueError('CPU toy run contains GPU timing')
@@ -235,7 +237,7 @@ def check_sigma_progress(records, case, settings, state=None):
                                                     controller=controller.state_dict() if controller else None)
         if fingerprint(state.get('sigma')) != fingerprint(expected):
             raise ValueError('Checkpoint sigma state differs from committed history')
-    cutoff = validate_cutoff(settings['gpu_time_cap_seconds'], settings['mode'] == 'l40s', records,
+    cutoff = validate_cutoff(settings['gpu_time_cap_seconds'], is_native(settings['mode']), records,
                              state['extra']['cutoff'] if state is not None else None,
                              state['model'] if state is not None else None)
     return cutoff.report()
@@ -420,8 +422,9 @@ def validate_result(folder, case, settings, *, test_enabled=True, include_valida
     report = dict(metrics=dict(summarize_metrics(records, result, settings['warmup_steps']),
                                elapsed_seconds=elapsed), allocation_history=history)
     if report_peak_memory:
-        peak_memory = number(timing, 'peak_memory_gib', positive=settings['mode'] == 'l40s')
-        if peak_memory != (records[-1]['peak_memory_gib'] if settings['mode'] == 'l40s' else 0.0):
+        native = is_native(settings['mode'])
+        peak_memory = number(timing, 'peak_memory_gib', positive=native)
+        if peak_memory != (records[-1]['peak_memory_gib'] if native else 0.0):
             raise ValueError('Peak memory differs from metrics.jsonl')
         report['metrics']['peak_memory_gib'] = peak_memory
     if 'sigma' in case:
@@ -442,7 +445,7 @@ def validate_result(folder, case, settings, *, test_enabled=True, include_valida
 def artifact_model(settings):
     with torch.device('meta'):
         model = GPT(GPTConfig(**settings['model']))
-    if settings['mode'] == 'l40s':
+    if is_native(settings['mode']):
         model.transformer.wte.bfloat16()
         model.value_embeds.bfloat16()
     return model
@@ -474,7 +477,7 @@ def check_backprop_records(records, settings):
     number(records[0], 'val_loss')
 
     fields = initial.keys() | {'step', 'train_loss', 'population', 'elapsed_seconds', 'step_host_ms'}
-    cuda = settings['mode'] == 'l40s'
+    cuda = is_native(settings['mode'])
     if cuda:
         fields |= {'step_gpu_ms', 'peak_memory_gib'}
     meters = RunMeters(warmup=settings['warmup_steps'])
@@ -576,7 +579,7 @@ def summarize_sigma(manifest, seeds):
 
     cap_seconds = manifest['settings']['gpu_time_cap_seconds']
     margin = manifest['sigma_evidence']['training']['validation_margin']
-    native = manifest['settings']['mode'] == 'l40s'
+    native = is_native(manifest['settings']['mode'])
     comparisons = []
     for case, control in (('fixed', 'stock'), ('adaptive', 'stock'), ('adaptive', 'fixed')):
         by_seed = []

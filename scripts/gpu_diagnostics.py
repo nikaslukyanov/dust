@@ -32,7 +32,7 @@ from calibration import CASES, SDPA_BACKENDS, calibration_workload, compare_capt
 from checkpoint import tensor_map_sha256  # noqa: E402
 from gradient_check import estimate_gradients, reference_gradients  # noqa: E402
 from multiplexing import KINDS  # noqa: E402
-from new_implementation.native_gpu import DEFAULT_GPU, diagnostic_hardware, expected_gpu_for  # noqa: E402
+from new_implementation.native_gpu import diagnostic_hardware, expected_gpu_for  # noqa: E402
 from profiling import profile_estimate  # noqa: E402
 from quality_metrics import (  # noqa: E402
     MatrixStatistics, compare_gradients, fit_quality_curves, grouped_statistics, summarize_matrix_samples,
@@ -733,10 +733,9 @@ def run_quality(args, model, x, y, plan, result):
 
 
 def diagnostic_runtime(toy, plan):
-    gpu = expected_gpu_for(plan)
-    if toy != (gpu is None):
+    if toy != (expected_gpu_for(plan) is None):
         raise ValueError('Diagnostic mode and GPU identity differ')
-    runtime = actual_runtime(toy, expected_gpu=gpu or DEFAULT_GPU)
+    runtime = actual_runtime(toy, expected_gpu=plan.get('expected_gpu'))
     torch.set_float32_matmul_precision(plan['execution']['float32_matmul_precision'])
     return dict(
         **runtime, cuda_visible_devices=os.environ.get('CUDA_VISIBLE_DEVICES'),

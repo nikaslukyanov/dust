@@ -76,6 +76,8 @@ def main():
             if args.sigma_evidence is None:
                 raise ValueError('P1 requires --sigma-evidence')
             evidence = read_sigma_evidence(args.sigma_evidence)
+            if evidence['mode'] == 'cuda':
+                raise ValueError('The Slurm launcher requests L40S GPUs. Prepare and run directly for other GPUs.')
             if not args.dry_run and evidence['decision'] != 'pass':
                 raise ValueError('Native P1 training requires a passing frozen gate')
         elif args.sigma_evidence is not None:
@@ -87,7 +89,7 @@ def main():
         if args.dry_run:
             from ab_experiment import selected_plan
 
-            toy_preview = evidence is not None and len(evidence['cases']['fixed']['scales']) == 4
+            toy_preview = evidence is not None and evidence['mode'] == 'cpu-toy'
             plan = selected_plan(toy_preview, args.seeds, matrix=args.matrix, sigma_evidence=evidence)
             seeds = plan['seeds']
             print(json.dumps(plan, indent=2))
