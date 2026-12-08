@@ -27,6 +27,7 @@ import gpu_diagnostics as diagnostics
 from accounting import RunMeters
 from checkpoint import write_atomic
 from dust import DUST, make_model, make_optimizer
+import model as model_module
 from quality_metrics import MatrixStatistics, fit_quality_curves
 from quality_protocol import compare_quality, quality_identity, validate_protocol
 from sigma_control import INITIAL_SIGMA, SCALES, SigmaConfig
@@ -37,6 +38,7 @@ from verify_data import sha256
 SOURCE_FILES = (*diagnostics.QUALITY_COMPARISON_FILES, 'scripts/sigma_experiment.py')
 STOCK = dict(kind='stock')
 CASE_FILES = ('manifest.json', 'result.json', 'receipt.json')
+WARMUP_SCOPE = 'once per case, checkpoint, and batch before retained estimates'
 
 
 @dataclass(frozen=True)
@@ -51,6 +53,21 @@ class Point:
 def validated_design(draft):
     grid = draft['development_rule_grid']
     pairs = grid['threshold_pairs']
+    gate = draft['frozen_gate']
+    if (gate['confidence'] != 0.95 or draft['training_token_budget'] != '1M'
+            or gate['distribution'] != 'paired two-sided Student t over perturbation-seed means'
+            or draft['data_file'] != diagnostics.TRAIN_FILE
+            or draft.get('warmup_convention', {}).get('discarded_estimates_per_case_checkpoint_batch', 1) != 1
+            or draft['training_seeds'] != [42, 43, 44] or grid.get('initial_ema') is not None
+            or grid.get('tie_priority', [1, 0, 2]) != [1, 0, 2]
+            or grid.get('fixed_tie_priority', [0.2, 0.1, 0.4]) != [0.2, 0.1, 0.4]):
+        raise ValueError('Unsupported P1 confidence, training roster, or controller initialization and tie rule')
+    for value, minimum in (
+        (gate['minimum_improvement'], 0), (gate['maximum_cuda_cost_ratio'], 1),
+        (draft['training_cuda_seconds_cap'], 1e-12), (draft['training_validation_noninferiority_margin'], 0),
+    ):
+        if type(value) not in (int, float) or not minimum <= value < math.inf:
+            raise ValueError('Invalid frozen gate or training cutoff')
     if (draft['batch_size'] != 8 or grid['candidates'] != list(SCALES) or grid['initial_sigma'] != INITIAL_SIGMA
             or len(pairs) != 3 or len({tuple(pair) for pair in pairs}) != 3):
         raise ValueError('Expected the predeclared three-rule development grid and batch size 8')
@@ -103,13 +120,18 @@ def rotated_cases(cases, seeds, rotation):
 
 @contextmanager
 def attempt(folder, identity, members):
-    """Publish a receipt only after every file of one matched batch exists."""
+    members = ('start.json', *members)
     paths = sorted(folder.glob('attempt-*'))
+
+    def failure_files(path):
+        return {f'{name}_sha256': sha256(path / f'{name}.json') if (path / f'{name}.json').exists() else None
+                for name in ('progress', 'warmups')}
+
     for index, previous in enumerate(paths):
         if previous.name != f'attempt-{index:04d}' or not previous.is_dir():
             raise ValueError(f'{folder}: invalid attempt sequence')
         start = previous / 'start.json'
-        if not start.exists() and not any(previous.iterdir()):
+        if not start.exists() and all(path.name.startswith('.start-') for path in previous.iterdir()):
             bind_json(start, identity)
         if read_json(start)[0] != identity:
             raise ValueError(f'{previous}: attempt identity differs')
@@ -122,8 +144,7 @@ def attempt(folder, identity, members):
             yield previous, False
             return
         if not (previous / 'failed.json').exists():
-            bind_json(previous / 'failed.json', dict(reason='interrupted',
-                      progress_sha256=sha256(previous / 'progress.json') if (previous / 'progress.json').exists() else None))
+            bind_json(previous / 'failed.json', dict(reason='interrupted', **failure_files(previous)))
     path = folder / f'attempt-{len(paths):04d}'
     path.mkdir(parents=True, exist_ok=False)
     bind_json(path / 'start.json', identity)
@@ -132,10 +153,8 @@ def attempt(folder, identity, members):
         yield path, True
         bind_json(path / 'complete.json', {name: sha256(path / name) for name in members})
     except BaseException as error:
-        progress = path / 'progress.json'
         bind_json(path / 'failed.json', dict(reason=diagnostics.error_details(error),
-                                             wall_seconds=time.monotonic() - started,
-                                             progress_sha256=sha256(progress) if progress.exists() else None))
+                                             wall_seconds=time.monotonic() - started, **failure_files(path)))
         raise
 
 
@@ -191,11 +210,15 @@ class Experiment:
         model, identity = diagnostics.frozen_model(options, plan, torch.device(self.runtime['device']))
         if point.path is not None and identity['checkpoint']['sha256'] != point.checkpoint_sha256:
             raise ValueError('Frozen checkpoint changed')
+        if point.path is not None and self.args.toy:
+            identity['initialization'] = 'synthetic-one-step-dust'
+            identity['toy_training_seed'] = 9000 + point.seed
         return model, identity
 
     def batch(self, point, offset, seeds, model_identity):
         options = self.options(point, offset, seeds)
         plan = diagnostics.diagnostic_plan(options)
+        plan['execution']['warmup_scope'] = WARMUP_SCOPE
         rows, data = diagnostics.frozen_rows(options, plan, toy_seed=42)
         if not options.toy and data['files'][diagnostics.TRAIN_FILE] != self.draft['data_file_sha256']:
             raise ValueError('Frozen token file differs from the development protocol')
@@ -221,7 +244,7 @@ class Experiment:
         histories = histories or {}
         history_receipts = {case: record['receipt'] for case, record in histories.items()}
         identity = dict(quality=quality_identity(manifest), cases=cases, history=history_receipts, order=roster)
-        members = ['progress.json', *(f'{case}/{file}' for case in cases for file in CASE_FILES)]
+        members = ['progress.json', 'warmups.json', *(f'{case}/{file}' for case in cases for file in CASE_FILES)]
         with attempt(folder, identity, members) as (path, fresh):
             if fresh:
                 self.run_group(path, model, manifest, args, rows, x, y, cases, roster, histories)
@@ -247,31 +270,43 @@ class Experiment:
     def run_group(self, path, model, manifest, args, rows, x, y, cases, roster, histories):
         header = diagnostics.quality_header(args, manifest)
         reference = diagnostics.quality_reference(model, x, y, header, args.reference_chunk)
-        header['timing']['warmup_scope'] = 'Immediately before each measured case within every seed pair.'
+        header['timing']['warmup_scope'] = WARMUP_SCOPE
         qualities = {case: dict(header, populations=[dict(**manifest['recipes'][0], samples=[])]) for case in cases}
         stats = {case: MatrixStatistics(reference, matrices_only=False) for case in cases}
         meters = {case: RunMeters(warmup=0) for case in cases}
+        state_args = {case: dict(history_state=history['end_state'],
+                                 history_sha256=history['receipt']['state_sha256'])
+                      for case, history in histories.items()}
+
+        @contextmanager
+        def estimator_for(case):
+            execution = dict(manifest['execution'], treatment=cases[case])
+            estimator = diagnostics.quality_estimator(args, model, qualities[case]['populations'][0], execution)
+            try:
+                yield estimator
+            finally:
+                estimator.close()
+
+        warmups = []
+        for case in cases:
+            warmup = RunMeters(warmup=0)
+            if args.warmup:
+                with estimator_for(case) as estimator:
+                    for _ in range(args.warmup):
+                        diagnostics.quality_sample(estimator, x, y, args.seeds[0], warmup, **state_args.get(case, {}))
+            warmups.append(dict(case=case, seed=args.seeds[0], host_ms=warmup.step_host_ms,
+                                cuda_event_ms=warmup.step_gpu_ms))
+            write_json(path / 'warmups.json', warmups)
         progress = []
         for entry in roster:
             seed, case = entry['seed'], entry['case']
-            quality = qualities[case]
-            population, = quality['populations']
-            execution = dict(manifest['execution'], treatment=cases[case])
-            estimator = diagnostics.quality_estimator(args, model, population, execution)
-            history = histories.get(case)
-            state, state_sha = (None, None) if history is None else (history['end_state'], history['receipt']['state_sha256'])
-            warmups = RunMeters(warmup=0)
-            try:
-                for _ in range(args.warmup):
-                    diagnostics.quality_sample(estimator, x, y, args.seeds[0], warmups,
-                                               history_state=state, history_sha256=state_sha)
+            population, = qualities[case]['populations']
+            with estimator_for(case) as estimator:
                 sample = diagnostics.quality_sample(estimator, x, y, seed, meters[case], stats=stats[case],
-                                                     history_state=state, history_sha256=state_sha)
-                population['samples'].append(sample)
-            finally:
-                estimator.close()
-            progress.append(dict(**entry, host_ms=sample['host_ms'], cuda_event_ms=sample['cuda_event_ms'],
-                                 warmup_host_ms=warmups.step_host_ms, warmup_cuda_event_ms=warmups.step_gpu_ms))
+                                                     **state_args.get(case, {}))
+            sample.setdefault('sigma', None)
+            population['samples'].append(sample)
+            progress.append(dict(**entry, host_ms=sample['host_ms'], cuda_event_ms=sample['cuda_event_ms']))
             write_json(path / 'progress.json', progress)
         model_sha = self.check_frozen(model, manifest)
         after = diagnostics.batch_after(manifest['data'], rows, x, y)
@@ -337,10 +372,11 @@ class Experiment:
                     or saved['end_state']['controller']['position'] != len(seeds)
                     or [row['seed'] for row in saved['transitions']] != seeds):
                 raise ValueError(f'{path}: sealed history differs')
-            return dict(**saved, receipt=dict(
-                identity=identity, state_sha256=saved['end_sha256'], history_sha256=digest,
-                history_path=str((path / 'history.json').relative_to(self.output)),
-            ))
+        return dict(**saved, receipt=dict(
+            identity=identity, state_sha256=saved['end_sha256'], history_sha256=digest,
+            attempt_sha256=sha256(path / 'complete.json'),
+            history_path=str((path / 'history.json').relative_to(self.output)),
+        ))
 
     def calibrate(self):
         draft, output = self.draft, self.output
@@ -349,13 +385,14 @@ class Experiment:
         rules = {str(index): self.rules[index] for index in (1, 0, 2)}
         groups = [f'transformer.h.{layer}.mlp.c_fc.weight' for layer in range(blocks)]
         samples = {key: [] for key in (*fixed, *rules)}
-        selection_artifacts = []
+        selection_artifacts, development_histories = [], []
         for point in self.points[:2]:
             model, identity = self.model(point)
             root = output / 'development' / point.label
             histories = {case: self.history(root / 'history' / case, point, model, identity, rule,
                                             draft['development_history_offsets'], draft['development_history_seeds'])
                          for case, rule in rules.items()}
+            development_histories.extend(history['receipt'] for history in histories.values())
             for index, offset in enumerate(draft['calibration_offsets']):
                 batch = f'rows-{offset}'
                 options = self.batch(point, offset, draft['calibration_perturbation_seeds'], identity)
@@ -383,7 +420,7 @@ class Experiment:
         selection = dict(
             schema_version=1, experiment_sha256=sha256(output / 'experiment.json'), cases=cases, scores=scores,
             selected_rule=selected_rule, confirmed_fixed={group: hidden_error(confirmation, group) for group in groups},
-            artifacts=selection_artifacts,
+            artifacts=selection_artifacts, development_histories=development_histories,
         )
         bind_json(output / 'selection.json', selection)
         return cases, groups
@@ -391,12 +428,13 @@ class Experiment:
     def seal_protocol(self, cases, groups):
         draft, output = self.draft, self.output
         chosen = sha256(output / 'selection.json')
-        checkpoints, histories, common = {}, {}, None
+        checkpoints, histories, reproduction, common = {}, {}, [], None
         for point in (self.points[0], self.points[2]):
             model, identity = self.model(point)
-            if point.path is not None:
-                stock = self.batch(point, 0, [0, 1, 2], identity)
-                self.group(output / 'stock-reproduction', point, model, 'rows-0', stock, dict(stock=STOCK))
+            stock = self.batch(point, 0, [0, 1, 2], identity)
+            path, _ = self.group(output / 'stock-reproduction' / point.label,
+                                 point, model, 'rows-0', stock, dict(stock=STOCK))
+            reproduction.append(dict(path=str(path.relative_to(output)), sha256=sha256(path / 'complete.json')))
             history = self.history(output / 'history' / point.label, point, model, identity, cases['adaptive'],
                                    draft['history_offsets'], draft['history_seeds'], chosen)
             histories[point.label] = history
@@ -422,6 +460,8 @@ class Experiment:
             primary=dict(scope='per_matrix', metric='relative_squared_error', groups=groups,
                          minimum_improvement=draft['frozen_gate']['minimum_improvement']),
             max_cuda_cost_ratio=draft['frozen_gate']['maximum_cuda_cost_ratio'], reserved_batches=reserved,
+            warmup=dict(scope=WARMUP_SCOPE, estimates_per_case=self.args.warmup),
+            stock_reproduction=reproduction,
             training=dict(gpu_time_cap_seconds=draft['training_cuda_seconds_cap'],
                           validation_margin=draft['training_validation_noninferiority_margin'],
                           seeds=draft['training_seeds']),
@@ -435,11 +475,12 @@ class Experiment:
         output = self.output
         if (output / 'roster.json').exists():
             return
-        roster, rotation = [], 0
+        roster = []
         for point in (self.points[0], self.points[2]):
             model, identity = self.model(point)
             history = histories[point.label]
-            for batch, specification in protocol['checkpoints'][point.label]['batches'].items():
+            batches = protocol['checkpoints'][point.label]['batches']
+            for rotation, (batch, specification) in enumerate(batches.items()):
                 options = self.batch(point, specification['first_row'], protocol['seeds'], identity)
                 directory = output / 'evaluation' / point.label / batch
                 path, runs = self.group(directory, point, model, batch, options, protocol['cases'], rotation,
@@ -447,7 +488,6 @@ class Experiment:
                 for run in runs:
                     roster.append(dict(case=run.case, checkpoint=run.checkpoint, batch=run.batch,
                                        directory=str((path / run.case).relative_to(output))))
-                rotation += 1
         bind_json(output / 'roster.json', roster)
 
 
@@ -458,22 +498,61 @@ def hidden_error(samples, group):
     return mean(values)
 
 
+def verify_attempt(output, descriptor):
+    path = output / descriptor['path']
+    if not path.resolve().is_relative_to(output.resolve()):
+        raise ValueError(f'{path}: attempt path is outside the experiment')
+    members, digest = read_json(path / 'complete.json')
+    if digest != descriptor['sha256'] or 'start.json' not in members:
+        raise ValueError(f'{path}: sealed attempt receipt changed')
+    for name, checksum in members.items():
+        member = path / name
+        if not member.resolve().is_relative_to(path.resolve()) or sha256(member) != checksum:
+            raise ValueError(f'{member}: sealed attempt file changed')
+
+
+def read_sealed_history(output, receipt):
+    path = output / receipt['history_path']
+    if not path.resolve().is_relative_to(output.resolve()):
+        raise ValueError(f'{path}: history path is outside the experiment')
+    verify_attempt(output, dict(path=str(path.parent.relative_to(output)), sha256=receipt['attempt_sha256']))
+    history, digest = read_json(path)
+    if (digest != receipt['history_sha256'] or history['identity'] != receipt['identity']
+            or history['end_sha256'] != receipt['state_sha256'] or fingerprint(history['end_state']) != receipt['state_sha256']):
+        raise ValueError(f'{path}: sealed history differs')
+    return history
+
+
 def verified_frozen_summary(output):
-    protocol, digest = read_json(output / 'protocol.json')
-    if read_json(output / 'protocol-lock.json')[0] != {'protocol_sha256': digest}:
+    protocol, protocol_sha = read_json(output / 'protocol.json')
+    if read_json(output / 'protocol-lock.json')[0] != {'protocol_sha256': protocol_sha}:
         raise ValueError('Locked quality protocol checksum differs')
-    if (sha256(output / 'selection.json') != protocol['selection_sha256']
+    selection, selection_sha = read_json(output / 'selection.json')
+    if (selection_sha != protocol['selection_sha256'] or selection['cases'] != protocol['cases']
             or sha256(output / 'experiment.json') != protocol['experiment_sha256']):
         raise ValueError('Protocol selection or experiment identity changed')
+    for artifact in (*selection['artifacts'], *protocol['stock_reproduction']):
+        verify_attempt(output, artifact)
+    for receipt in selection['development_histories']:
+        read_sealed_history(output, receipt)
+    history_cost, seen_histories = {}, {}
     for checkpoint in protocol['checkpoints'].values():
         for batch_histories in checkpoint['histories'].values():
             for receipt in batch_histories.values():
-                path = output / receipt['history_path']
-                if sha256(path) != receipt['history_sha256']:
-                    raise ValueError(f'{path}: sealed history differs')
+                path = receipt['history_path']
+                bound = seen_histories.setdefault(path, receipt)
+                if receipt != bound:
+                    raise ValueError(f'{path}: conflicting sealed history receipts')
+                if path not in history_cost:
+                    history = read_sealed_history(output, receipt)
+                    history_cost[path] = {key: history[key] for key in (
+                        'host_ms', 'cuda_event_ms', 'work_per_update', 'analytic_cost_per_update',
+                    )}
+                    history_cost[path]['estimates'] = len(history['transitions'])
     roster, roster_sha = read_json(output / 'roster.json')
     runs, artifacts, pairs = [], [], {}
-    cells = [(checkpoint, batch) for checkpoint, point in protocol['checkpoints'].items() for batch in point['batches']]
+    rotations = {(checkpoint, batch): index for checkpoint, point in protocol['checkpoints'].items()
+                 for index, batch in enumerate(point['batches'])}
     for entry in roster:
         directory = output / entry['directory']
         case, checkpoint, batch = (entry[key] for key in ('case', 'checkpoint', 'batch'))
@@ -483,8 +562,8 @@ def verified_frozen_summary(output):
             raise ValueError(f'{directory}: invalid matched batch path')
         run, hashes = read_quality_run(directory, case, checkpoint, batch)
         if pair not in pairs:
-            pairs[pair] = (read_json(pair / 'complete.json')[0], cells.index((checkpoint, batch)), {})
-        members, _, by_case = pairs[pair]
+            pairs[pair] = (read_json(pair / 'complete.json')[0], checkpoint, batch, {})
+        members, _, _, by_case = pairs[pair]
         for filename, field in zip(CASE_FILES, ('manifest_sha256', 'result_sha256', 'receipt_sha256'), strict=True):
             if members[f'{entry["case"]}/{filename}'] != hashes[field]:
                 raise ValueError(f'{pair}: paired attempt differs from its receipt')
@@ -492,11 +571,30 @@ def verified_frozen_summary(output):
         artifacts.append(dict(**entry, **hashes, pair_sha256=sha256(pair / 'complete.json')))
         population, = run.result['quality']['populations']
         by_case[case] = {sample['seed']: sample for sample in population['samples']}
-    for pair, (members, rotation, by_case) in pairs.items():
+    warmup_rows = []
+    native = protocol['common']['mode'] == 'l40s'
+    for pair, (members, checkpoint, batch, by_case) in pairs.items():
+        start, start_sha = read_json(pair / 'start.json')
+        point = protocol['checkpoints'][checkpoint]
+        order = rotated_cases(protocol['cases'], protocol['seeds'], rotations[checkpoint, batch])
+        identity = dict(
+            quality=dict(common=protocol['common'], checkpoint=point['identity'], batch=point['batches'][batch],
+                         treatment=protocol['cases']['stock']),
+            cases=protocol['cases'], history={case: batches[batch] for case, batches in point['histories'].items()},
+            order=order,
+        )
+        if start_sha != members['start.json'] or start != identity:
+            raise ValueError(f'{pair}: paired attempt identity differs from the locked protocol')
+        warmups, warmups_sha = read_json(pair / 'warmups.json')
+        count = protocol['warmup']['estimates_per_case']
+        if (warmups_sha != members['warmups.json'] or [row['case'] for row in warmups] != list(protocol['cases'])
+                or any(row['seed'] != protocol['seeds'][0] or len(row['host_ms']) != count
+                       or len(row['cuda_event_ms']) != (count if native else 0) for row in warmups)):
+            raise ValueError(f'{pair}: warm-up estimates differ from the locked roster')
+        warmup_rows.extend(warmups)
         progress, progress_sha = read_json(pair / 'progress.json')
         observed = [dict(case=row['case'], seed=row['seed']) for row in progress]
-        expected = rotated_cases(protocol['cases'], protocol['seeds'], rotation)
-        if progress_sha != members['progress.json'] or observed != expected:
+        if progress_sha != members['progress.json'] or observed != order:
             raise ValueError(f'{pair}: measured execution order differs from its receipt')
         for row in progress:
             sample = by_case[row['case']][row['seed']]
@@ -505,14 +603,23 @@ def verified_frozen_summary(output):
     report = compare_quality(protocol, runs)
     failures = []
     for path in sorted(output.rglob('failed.json')):
-        progress = path.parent / 'progress.json'
         receipt, _ = read_json(path)
-        completed, digest = read_json(progress) if progress.exists() else ([], None)
-        if receipt['progress_sha256'] != digest:
-            raise ValueError(f'{progress}: discarded work differs from its receipt')
-        failures.append(dict(path=str(path.relative_to(output)), receipt=receipt, completed_work=completed))
-    return dict(**report, protocol_sha256=digest, roster_sha256=roster_sha,
-                artifacts=artifacts, discarded_attempts=failures)
+        discarded = {}
+        for name in ('progress', 'warmups'):
+            metric = path.parent / f'{name}.json'
+            rows, progress_sha = read_json(metric) if metric.exists() else ([], None)
+            if receipt[f'{name}_sha256'] != progress_sha:
+                raise ValueError(f'{metric}: discarded work differs from its receipt')
+            discarded[name] = rows
+        failures.append(dict(path=str(path.relative_to(output)), receipt=receipt, completed_work=discarded['progress'],
+                             warmups=discarded['warmups']))
+    return dict(
+        **report, protocol_sha256=protocol_sha, roster_sha256=roster_sha, artifacts=artifacts,
+        discarded_attempts=failures, controller_history=history_cost,
+        warmup=dict(estimates=sum(len(row['host_ms']) for row in warmup_rows),
+                    host_ms=sum(sum(row['host_ms']) for row in warmup_rows),
+                    cuda_event_ms=sum(sum(row['cuda_event_ms']) for row in warmup_rows) if native else None),
+    )
 
 
 def summarize(output):
@@ -569,6 +676,8 @@ def main(argv=None):
         if args.dry_run:
             print(json.dumps(plan, indent=2))
             return 0
+        if model_module.FAST:
+            raise ValueError('P1 frozen runs require fast mode to be off')
         args.output.mkdir(parents=True, exist_ok=True)
         with (args.output / '.lock').open('a') as lock:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)

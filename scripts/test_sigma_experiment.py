@@ -1,4 +1,3 @@
-"""Frozen sweep receipts, recovery, and restored-state checks."""
 from pathlib import Path
 
 import pytest
@@ -77,3 +76,62 @@ def test_timing_sample_binds_actual_restored_history():
         quality_sample(estimator, x, y, seed, meters, history_state=sealed, history_sha256=fingerprint(sealed))
         assert estimator.sigma_state_dict() == sealed
         assert estimator.pending_sigma_record is None
+
+
+@pytest.mark.parametrize(('section', 'field', 'value'), [
+    ('frozen_gate', 'confidence', 0.90),
+    (None, 'training_token_budget', '10M'),
+    (None, 'training_seeds', [41, 43, 44]),
+    ('development_rule_grid', 'initial_ema', 0.4),
+    ('development_rule_grid', 'tie_priority', [0, 1, 2]),
+])
+def test_unimplemented_draft_choices_fail_before_creating_output(tmp_path, section, field, value):
+    from compare_quality import read_json
+
+    draft, _ = read_json(DRAFT)
+    (draft[section] if section else draft)[field] = value
+    path = tmp_path / 'draft.json'
+    write_json(path, draft)
+    output = tmp_path / 'absent'
+    assert main(['all', '--toy', '--draft', str(path), '--output', str(output)]) == 1
+    assert not output.exists()
+
+
+@pytest.mark.parametrize('with_progress', [False, True])
+def test_discarded_attempt_does_not_replace_protocol_digest(tmp_path, monkeypatch, with_progress):
+    from sigma_experiment import verified_frozen_summary
+    from verify_data import sha256
+
+    monkeypatch.setattr('sigma_experiment.compare_quality', lambda protocol, runs: dict(decision='inconclusive'))
+    write_json(tmp_path / 'experiment.json', {})
+    write_json(tmp_path / 'selection.json', dict(cases={}, artifacts=[], development_histories=[]))
+    protocol = dict(cases={}, checkpoints={}, common=dict(mode='cpu-toy'), stock_reproduction=[],
+                    selection_sha256=sha256(tmp_path / 'selection.json'),
+                    experiment_sha256=sha256(tmp_path / 'experiment.json'))
+    write_json(tmp_path / 'protocol.json', protocol)
+    digest = sha256(tmp_path / 'protocol.json')
+    write_json(tmp_path / 'protocol-lock.json', dict(protocol_sha256=digest))
+    write_json(tmp_path / 'roster.json', [])
+    with pytest.raises(KeyboardInterrupt):
+        with attempt(tmp_path / 'cases', {}, ()) as (path, _):
+            if with_progress:
+                write_json(path / 'progress.json', [dict(case='stock')])
+            raise KeyboardInterrupt
+    summary = verified_frozen_summary(tmp_path)
+    assert summary['protocol_sha256'] == digest
+    assert bool(summary['discarded_attempts'][0]['completed_work']) == with_progress
+
+
+@pytest.mark.parametrize('missing', ['start.json', 'fixed/result.json', 'complete.json'])
+def test_bound_development_attempt_requires_all_members(tmp_path, missing):
+    from sigma_experiment import verify_attempt
+    from verify_data import sha256
+
+    with attempt(tmp_path / 'development', {}, ('fixed/result.json',)) as (path, _):
+        (path / 'fixed').mkdir()
+        write_json(path / 'fixed/result.json', {'status': 'complete'})
+    entry = dict(path=str(path.relative_to(tmp_path)), sha256=sha256(path / 'complete.json'))
+    verify_attempt(tmp_path, entry)
+    (path / missing).unlink()
+    with pytest.raises(FileNotFoundError):
+        verify_attempt(tmp_path, entry)

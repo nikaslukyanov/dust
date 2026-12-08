@@ -3,7 +3,6 @@ import argparse
 from collections import Counter
 from dataclasses import asdict
 from itertools import chain, repeat
-import hashlib
 import json
 import math
 import os
@@ -30,6 +29,7 @@ from dust import (  # noqa: E402
 )
 from accounting import RunMeters, analytic_cost, measure  # noqa: E402
 from calibration import CASES, SDPA_BACKENDS, calibration_workload, compare_capture  # noqa: E402
+from checkpoint import tensor_map_sha256  # noqa: E402
 from gradient_check import estimate_gradients, reference_gradients  # noqa: E402
 from multiplexing import KINDS  # noqa: E402
 from profiling import profile_estimate  # noqa: E402
@@ -254,15 +254,11 @@ def frozen_rows(args, plan, *, toy_seed=None):
 
 
 def model_state_hash(model, *, include_nonpersistent_buffers=False):
-    digest = hashlib.sha256()
     state = model.state_dict()
     if include_nonpersistent_buffers:
         for name, buffer in model.named_buffers():
             state.setdefault(name, buffer)
-    for name, tensor in sorted(state.items()):
-        digest.update(json.dumps([name, str(tensor.dtype), list(tensor.shape)]).encode())
-        digest.update(tensor.detach().cpu().contiguous().reshape(-1).view(torch.uint8).numpy())
-    return digest.hexdigest()
+    return tensor_map_sha256(state)
 
 
 def reserve_output(output, manifest):
@@ -748,12 +744,14 @@ def diagnostic_runtime(toy, plan):
     )
 
 
-def frozen_model(args, plan, device):
+def frozen_model(args, plan, device, *, manifest=None):
     config = TOY_CONFIG if args.toy else GPTConfig()
     model = make_model(config, device, args.seed).eval()
     state = dict(sha256=None, initialization='checkpoint' if plan['checkpoint'] else 'seeded',
                  model_seed=args.seed, checkpoint=None,
                  scope='Model state dict in sorted key order with dtype and shape.')
+    if manifest is not None:
+        manifest['model_state'] = state
     if plan['checkpoint']:
         path = Path(plan['checkpoint'])
         state['checkpoint'] = dict(path=str(path), sha256=sha256(path))
@@ -794,8 +792,7 @@ def run(args, plan, argv):
         manifest['runtime'] = diagnostic_runtime(args.toy, plan)
         rows, manifest['data'] = frozen_rows(args, plan)
         device = torch.device(manifest['runtime']['device'])
-        model, state = frozen_model(args, plan, device)
-        manifest['model_state'] = state
+        model, state = frozen_model(args, plan, device, manifest=manifest)
         write_json(manifest_path, manifest)
         x = rows[:, :-1].contiguous().to(device)
         y = rows[:, 1:].contiguous().to(device)

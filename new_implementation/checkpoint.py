@@ -253,6 +253,14 @@ def file_hash(path):
     return digest.hexdigest()
 
 
+def tensor_map_sha256(state):
+    digest = hashlib.sha256()
+    for name, tensor in sorted(state.items()):
+        digest.update(json.dumps([name, str(tensor.dtype), list(tensor.shape)]).encode())
+        digest.update(tensor.detach().cpu().contiguous().reshape(-1).view(torch.uint8).numpy())
+    return digest.hexdigest()
+
+
 def shared_hash(state):
     digest = hashlib.sha256()
 

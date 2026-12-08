@@ -732,17 +732,18 @@ DUST starts each estimate with a fixed sigma per `mlp.c_fc` block. The EMA polic
 exact zero clean-minus-perturbed loss differences over valid targets before centering.
 The next estimate uses the resulting decision after a successful optimizer step. Frozen
 history commits the same decision at fixed weights. The candidate scales are 0.1, 0.2,
-and 0.4. Writers, hubs, attention internals, embedding, head, and scalars keep their
-existing scales. Enabled sigma policies require fixed draws, a single process, and an
+and 0.4. Enabled sigma policies require fixed draws, a single process, and an
 uncoded estimator without local horizon.
 
 Use the saved [development design](tasks/p1-protocol-draft.json) for calibration,
 sealed history, and the paired frozen decision. The sweep writes the chosen fixed
 vector and EMA rule to `selection.json`, then seals each checkpoint's history and
 locks `protocol.json` before any held-out estimate. The separately stored stock
-reproduction uses rows 0–7. The held-out runs rotate all three cases within each seed
-and batch. A retry reruns the whole matched batch if its receipt is incomplete.
-Successful receipts bind every case and the actual execution order.
+reproduction uses rows 0–7 at each evaluation checkpoint. The held-out runs warm up once
+per case, checkpoint, and batch, then rotate all three cases within each measured seed and
+batch. A retry reruns the whole matched batch if its receipt is incomplete.
+Successful receipts bind every case and the actual execution order. The toy sweep
+generates its two loaded checkpoints with one synthetic DUST update each.
 
 ```bash
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1

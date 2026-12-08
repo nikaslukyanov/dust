@@ -27,7 +27,7 @@ from run_metrics import (  # noqa: E402
 )
 
 
-from cuda_cutoff import CAP_FIELDS, CAP_FILE, ValidationCutoff  # noqa: E402
+from cuda_cutoff import CAP_FIELDS, CAP_FILE, validate_cutoff  # noqa: E402
 from sigma_control import SigmaConfig, SigmaController, fixed_records  # noqa: E402
 
 
@@ -210,16 +210,7 @@ def check_sigma_progress(records, case, settings, state=None):
     draws = case['initial_recipe']['hidden']
     controller = SigmaController(config, draws) if config is not None and config.kind == 'ema' else None
     fixed = [asdict(block) for block in fixed_records(config.scales, draws)] if config and config.kind == 'fixed' else None
-    cutoff = ValidationCutoff(settings['gpu_time_cap_seconds'], settings['mode'] == 'l40s')
     for row in records:
-        charge = {'step': row['step']}
-        if 'step_gpu_ms' in row:
-            charge['step_gpu_ms'] = row['step_gpu_ms']
-        cutoff.record(charge)
-        if charge['cumulative_gpu_seconds'] != row['cumulative_gpu_seconds']:
-            raise ValueError('Cumulative CUDA time differs from the recorded updates')
-        if cutoff.eligible(row):
-            cutoff.select(row, None)
         if not row['step']:
             continue
         observed = row.get('sigma')
@@ -244,17 +235,9 @@ def check_sigma_progress(records, case, settings, state=None):
                                                     controller=controller.state_dict() if controller else None)
         if fingerprint(state.get('sigma')) != fingerprint(expected):
             raise ValueError('Checkpoint sigma state differs from committed history')
-        saved = state['extra']['cutoff']
-        if saved['ms'] != cutoff.milliseconds or saved['selection'] != cutoff.selection:
-            raise ValueError('Checkpoint cutoff state differs from committed history')
-        if (saved['weights'] is None) != (cutoff.selection is None):
-            raise ValueError('Checkpoint cutoff weights are missing or unexpected')
-        if cutoff.selection is not None:
-            check_tensors(saved['weights'], state['model'], 'cutoff weights')
-            if cutoff.selection['step'] == state['step'] and any(
-                not torch.equal(value, state['model'][name]) for name, value in saved['weights'].items()
-            ):
-                raise ValueError('Checkpoint cutoff weights differ from the selected update')
+    cutoff = validate_cutoff(settings['gpu_time_cap_seconds'], settings['mode'] == 'l40s', records,
+                             state['extra']['cutoff'] if state is not None else None,
+                             state['model'] if state is not None else None)
     return cutoff.report()
 
 

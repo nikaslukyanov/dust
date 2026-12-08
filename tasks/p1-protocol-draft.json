@@ -143,5 +143,10 @@
       0,
       2
     ]
+  },
+  "warmup_convention": {
+    "discarded_estimates_per_case_checkpoint_batch": 1,
+    "scope": "Before retained perturbation seeds; restore the identical frozen history before each warm-up and each retained estimate. Exclude warm-ups from estimator timing summaries and keep their actual cost separately.",
+    "cli_override": "The explicit --warmup count is recorded in the locked protocol; default one matches the existing frozen diagnostic."
   }
 }

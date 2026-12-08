@@ -44,7 +44,7 @@ from checkpoint import (  # noqa: E402
     campaign_checkpoint_identity, descriptor_path, file_hash, load_state, read_distributed_state,
     read_metrics_prefix, save_state, validate_distributed_training, validate_training_state, write_atomic,
 )
-from cuda_cutoff import CAP_FILE, ValidationCutoff  # noqa: E402
+from cuda_cutoff import CAP_FILE, ValidationCutoff, validate_cutoff  # noqa: E402
 from tracking import WandbLogger  # noqa: E402
 from groups import LOCAL_GROUPS, layer_of  # noqa: E402
 from multiplexing import KINDS, centered, code_length, code_spec, codebook  # noqa: E402
@@ -1223,18 +1223,20 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
                     expected = [dict(step=0, val_loss=records[0]['val_loss']), *records[1:]]
                     if state['extra']['history'] != expected:
                         raise ValueError('Checkpoint history differs from committed metrics')
-                    if estimator.sigma is not None and (
-                        state.get('sigma', {}).get('controller', {}).get('blocks') != records[-1]['sigma']
-                    ):
-                        raise ValueError('Checkpoint sigma state differs from committed history')
+                    if estimator.sigma is not None:
+                        saved_sigma = state.get('sigma')
+                        if (not isinstance(saved_sigma, dict) or not isinstance(saved_sigma.get('controller'), dict)
+                                or saved_sigma['controller'].get('blocks') != records[-1]['sigma']):
+                            raise ValueError('Checkpoint sigma state differs from committed history')
+                    if cutoff is not None:
+                        cutoff = validate_cutoff(gpu_time_cap_seconds, cutoff.milliseconds is not None, records,
+                                                 state['extra']['cutoff'], model.state_dict())
                 if resume_payload is not None:
                     validate_training_state(state, model, optimizer)
         restored_allocator = allocator if adaptive_multiplexing or resume_payload is not None else None
         start, allocator_state, extra = load_state(state_file, model=model, optimizer=optimizer,
                                                    estimator=estimator, rank=rank, world=world,
                                                    allocator=restored_allocator, state=state)
-        if cutoff is not None:
-            cutoff = ValidationCutoff(gpu_time_cap_seconds, torch.device(device).type == 'cuda', state=extra['cutoff'])
         if allocator is not None and restored_allocator is None:
             allocator.load_state_dict(allocator_state)
             estimator.settings = allocator.recipe(settings)
@@ -1284,7 +1286,8 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
         if cutoff is not None:
             cutoff.record(initial)
             if cutoff.eligible(initial):
-                cutoff.select(initial, best_state)
+                with run_log.timed('checkpoint'):
+                    cutoff.select(initial, best_state)
         history = [dict(step=0, val_loss=best)]
         write(initial)
 
@@ -1308,7 +1311,7 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
                     reallocated = allocator.update(step)
         record = run_log.record(step, loss, estimator.settings)  # charged the allocation this step ran
         record['phase_seconds'], estimator.phase_seconds = estimator.phase_seconds, None
-        if estimator.sigma_config is not None:
+        if estimator.sigma_config is not None or cutoff is not None:
             record['sigma'] = estimator.sigma_record
         if schedule is not None:
             record['draw_factor'] = schedule.factor(step)
