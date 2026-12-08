@@ -53,6 +53,7 @@ SOURCE_FILES = (
        'trace_summary', 'tracking')),
 )
 CALIBRATION_COMMANDS = ('calibrate', 'capture-nsys')
+QUALITY_COMPARISON_FILES = ('new_implementation/quality_protocol.py', 'scripts/compare_quality.py')
 NSYS_SOURCE_FILES = ('new_implementation/nsys_trace.py', 'scripts/nsys_calibration.py', 'scripts/launch_nsys.py')
 
 
@@ -240,7 +241,8 @@ def frozen_rows(args, plan):
         rows = load_sequences(directory / TRAIN_FILE, batch, plan['config']['sequence_len'], offset=offset)
         identity.update(source=TRAIN_FILE, first_row=offset, row_count=batch)
     if args.command == 'quality':
-        identity.update(first_row=offset, row_count=batch)
+        identity.update(first_row=offset, row_count=batch,
+                        input_target_sha256=data_hash(rows[:, :-1], rows[:, 1:]))
     return rows, dict(**identity, tensor_sha256=data_hash(rows), shape=list(rows.shape), dtype=str(rows.dtype))
 
 
@@ -550,9 +552,10 @@ def run_calibration(args, model, x, y, plan, result):
 
 def summarize_quality(samples):
     def summary(values):
-        defined = [value for value in values if value is not None]
-        return dict(mean=mean(defined) if defined else None,
-                    sample_sd=stdev(defined) if len(defined) > 1 else None)
+        values = list(values)
+        if any(value is None for value in values):
+            return dict(mean=None, sample_sd=None)
+        return dict(mean=mean(values), sample_sd=stdev(values))
 
     return dict(
         clean_loss=summary(sample['clean_loss'] for sample in samples),
@@ -703,6 +706,8 @@ def run(args, plan, argv):
     matmul_precision = torch.get_float32_matmul_precision()
     try:
         extra = NSYS_SOURCE_FILES if args.command in CALIBRATION_COMMANDS else ()
+        if args.command == 'quality':
+            extra = QUALITY_COMPARISON_FILES
         manifest['source'] = source_identity(extra_files=extra)
         manifest['runtime'] = actual_runtime(args.toy)
         torch.set_float32_matmul_precision(plan['execution']['float32_matmul_precision'])
@@ -732,6 +737,7 @@ def run(args, plan, argv):
         x = rows[:, :-1].contiguous().to(device)
         y = rows[:, 1:].contiguous().to(device)
         if args.command == 'quality':
+            result['artifacts']['receipt'] = 'receipt.json'
             result['manifest_sha256'] = sha256(manifest_path)
         complete = True
         if args.command == 'profile':
@@ -745,6 +751,17 @@ def run(args, plan, argv):
         result['model_state_sha256_after'] = model_state_hash(model)
         if result['model_state_sha256_after'] != state['sha256']:
             raise RuntimeError('Frozen model state changed')
+        if args.command == 'quality':
+            result['source_after'] = source_identity(extra_files=extra)
+            if result['source_after'] != manifest['source']:
+                raise RuntimeError('Diagnostic source changed during quality evaluation')
+            data = manifest['data']
+            result['batch_after'] = dict(
+                first_row=data['first_row'], row_count=data['row_count'], tensor_sha256=data_hash(rows),
+                input_target_sha256=data_hash(x, y), shape=list(rows.shape), dtype=str(rows.dtype),
+            )
+            if any(data[key] != value for key, value in result['batch_after'].items()):
+                raise RuntimeError('Frozen input or targets changed during quality evaluation')
         reason = None
         if not complete:
             reason = (result['calibration']['comparison_reason'] if args.command == 'calibrate'
@@ -757,6 +774,10 @@ def run(args, plan, argv):
     finally:
         torch.set_float32_matmul_precision(matmul_precision)
     write_json(result_path, result)
+    if args.command == 'quality' and result['status'] == 'complete':
+        write_json(args.output / 'receipt.json',
+                   dict(schema_version=1, manifest_sha256=result['manifest_sha256'],
+                        result_sha256=sha256(result_path)))
     return 0 if result['status'] == 'complete' else 1
 
 

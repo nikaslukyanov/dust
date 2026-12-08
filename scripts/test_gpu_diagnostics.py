@@ -184,6 +184,12 @@ def test_quality_toy_writes_raw_samples_and_summary(tmp_path):
     assert quality['reference']['valid_targets'] == 512
     assert quality['reference']['autocast_enabled'] is False
     assert quality['reference']['cuda_memory'] is None
+    assert result['source_after'] == manifest['source']
+    assert result['batch_after']['input_target_sha256'] == manifest['data']['input_target_sha256']
+    assert read_json(output / 'receipt.json') == dict(
+        schema_version=1, manifest_sha256=hashlib.sha256((output / 'manifest.json').read_bytes()).hexdigest(),
+        result_sha256=hashlib.sha256((output / 'result.json').read_bytes()).hexdigest(),
+    )
     assert 'new_implementation/quality_metrics.py' in manifest['source']['files']
     planner = 'scripts/campaign_matrix.py'
     assert manifest['source']['files'][planner] == hashlib.sha256((ROOT / planner).read_bytes()).hexdigest()
@@ -270,6 +276,7 @@ def test_quality_oom_reports_unavailable_and_removes_hooks(tmp_path, monkeypatch
     assert diagnostics.main(['quality', '--toy', '--output', str(output), '--scales', '1', '2', '4']) == 1
     result = read_json(output / 'result.json')
     assert result['status'] == 'partial'
+    assert not (output / 'receipt.json').exists()
     first, *complete = result['quality']['populations']
     assert first['status'] == 'unavailable'
     assert first['recipe'] == read_json(output / 'manifest.json')['recipes'][0]['recipe']
