@@ -306,6 +306,11 @@ sweeps used one repetition per seed. Their logs do not identify the SDPA kernel.
       requested rows. All six CUDA checks passed for strict reference precision and
       no-grad/inference estimate equivalence.
       [Protocol, results and limitations](../results/gradient-quality-verification/README.md).
+- [x] **P0 paired quality decision protocol.** The frozen diagnostic records row-offset,
+      input, result, and source hashes. The comparator uses locked identities and paired
+      perturbation-seed means for quality and CUDA time intervals. CPU verification covers
+      artifact integrity and time-cap checkpoint selection.
+      [Protocol and commands](../README.md#paired-quality-decisions).
 - [x] **10M recipes for the frozen quality diagnostic.** Use `quality --recipe-tokens 10M`
       with the validated 10M backprop checkpoint. Native L40S job `14177318` completed.
       The audit binds the seed 43 checkpoint, diagnostic batch, population recipes, and saved

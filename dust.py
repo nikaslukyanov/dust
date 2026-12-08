@@ -788,8 +788,10 @@ class DUST:
         return loss
 
 
-def load_sequences(path, count, sequence_len=2048):
-    """Read a token matrix or chunked dataset, excluding padded rows."""
+def load_sequences(path, count, sequence_len=2048, *, offset=0):
+    """Read consecutive token rows from a matrix or chunked dataset, excluding padded rows."""
+    if offset < 0:
+        raise ValueError('Row offset must be non-negative')
     data = torch.load(path, map_location='cpu', weights_only=True)
     if isinstance(data, dict):
         rows = [
@@ -799,11 +801,11 @@ def load_sequences(path, count, sequence_len=2048):
         data = torch.cat(rows)
     if not isinstance(data, torch.Tensor) or data.ndim != 2 or data.shape[1] != sequence_len + 1:
         raise ValueError(f'{path}: expected [sequences, {sequence_len + 1}] token IDs')
-    if len(data) < count:
-        raise ValueError(f'{path}: need {count} sequences, found {len(data)}')
+    if len(data) < offset + count:
+        raise ValueError(f'{path}: rows [{offset}, {offset + count}) exceed {len(data)} sequences')
     if data.is_floating_point() or data.is_complex() or data.dtype == torch.bool:
         raise ValueError(f'{path}: token IDs must have an integer dtype')
-    data = data[:count].long()
+    data = data[offset:offset + count].long()
     if data.min() < 0 or data.max() >= 4096:
         raise ValueError(f'{path}: token IDs must be in [0, 4096)')
     return data

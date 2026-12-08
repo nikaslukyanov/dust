@@ -184,6 +184,12 @@ def test_quality_toy_writes_raw_samples_and_summary(tmp_path):
     assert quality['reference']['valid_targets'] == 512
     assert quality['reference']['autocast_enabled'] is False
     assert quality['reference']['cuda_memory'] is None
+    assert result['source_after'] == manifest['source']
+    assert result['batch_after']['input_target_sha256'] == manifest['data']['input_target_sha256']
+    assert read_json(output / 'receipt.json') == dict(
+        schema_version=1, manifest_sha256=hashlib.sha256((output / 'manifest.json').read_bytes()).hexdigest(),
+        result_sha256=hashlib.sha256((output / 'result.json').read_bytes()).hexdigest(),
+    )
     assert 'new_implementation/quality_metrics.py' in manifest['source']['files']
     planner = 'scripts/campaign_matrix.py'
     assert manifest['source']['files'][planner] == hashlib.sha256((ROOT / planner).read_bytes()).hexdigest()
@@ -201,7 +207,13 @@ def test_quality_toy_writes_raw_samples_and_summary(tmp_path):
             assert sample['cuda_memory'] is None
             assert sample['per_matrix']['lm_head.weight']['layer_type'] == 'head'
             assert sample['per_layer_type']['head']['cosine'] == sample['per_matrix']['lm_head.weight']['cosine']
-            assert set(sample['per_group']['head']) == {'cosine', 'rel_norm', 'ref_norm', 'est_norm'}
+            head = sample['per_group']['head']
+            assert head['coordinates'] > 0
+            assert head['mse'] == pytest.approx(head['squared_error'] / head['coordinates'])
+        assert row['estimator_work']['total_draws'] == row['analytic_cost']['total_draws']
+        assert row['estimator_work']['loss_forward_calls'] == 17 + row['analytic_cost']['direct_forwards'] // 2
+        assert row['estimator_work']['extra_treatment_forward_calls'] == 0
+        assert result['manifest_sha256'] == hashlib.sha256((output / 'manifest.json').read_bytes()).hexdigest()
         assert row['summary']['per_group']['head']['cosine']['sample_sd'] > 0
         assert row['summary']['per_layer_type']['head']['cosine']['n'] == 2
         assert row['matrix_statistics']['lm_head.weight']['seed_count'] == 2
@@ -264,6 +276,7 @@ def test_quality_oom_reports_unavailable_and_removes_hooks(tmp_path, monkeypatch
     assert diagnostics.main(['quality', '--toy', '--output', str(output), '--scales', '1', '2', '4']) == 1
     result = read_json(output / 'result.json')
     assert result['status'] == 'partial'
+    assert not (output / 'receipt.json').exists()
     first, *complete = result['quality']['populations']
     assert first['status'] == 'unavailable'
     assert first['recipe'] == read_json(output / 'manifest.json')['recipes'][0]['recipe']
@@ -382,8 +395,8 @@ def test_quality_10m_runtime_uses_planned_recipe_and_cost(tmp_path, monkeypatch)
 
 @pytest.mark.parametrize('argv, paired, digest', [
     ('profile', False, 'f480be477659e49840ed9ded7f00dae0ae0dc967deb9ef11b013b2bd5c605c6a'),
-    ('quality', False, 'f90a352485b1be09be9df5cdb093b740cf8afcdd2725cc80a728ff97ea5d749b'),
-    ('quality --recipe-tokens 1M', False, 'f90a352485b1be09be9df5cdb093b740cf8afcdd2725cc80a728ff97ea5d749b'),
+    ('quality', False, '85e74d82d9d96459cf596968c2a8c4ed4f3e413beeb502034de7087284756860'),
+    ('quality --recipe-tokens 1M', False, '85e74d82d9d96459cf596968c2a8c4ed4f3e413beeb502034de7087284756860'),
     ('calibrate --case stock', False, '616938c5bff11263509869a47bc0ac70a0b552530f501cc5ddb5e73234d9a41c'),
     ('calibrate --case matched', False, 'b5f4aa3beac3b3b3d8e9badeb261abe77e45ce987b6b18ec4c35957d441d6ea3'),
     ('calibrate --case split', False, 'f8b23aa91481c2d5decf9dd2d0ac76f4d9b553f1a7dff30947e693ffc8bad01f'),
@@ -570,3 +583,57 @@ wc -l < {shlex.quote(str(submissions))}
     assert (first.returncode, submissions.read_text().splitlines()) == (1, ['submitted']), errors
     assert (output / 'launch.json').read_bytes() == launch
     assert (output / 'submission.json').read_bytes() == submission
+
+
+def test_quality_batch_offset_preserves_stock_rows_and_selects_disjoint_rows(tmp_path):
+    import gpu_diagnostics as diagnostics
+    import torch
+
+    def read(offset):
+        args = diagnostics.parse_args(['quality', '--toy', '--scales', '1', '--batch-offset',
+                                       str(offset), '--output', str(tmp_path)])
+        plan = diagnostics.diagnostic_plan(args)
+        assert plan['options']['batch_offset'] == offset
+        assert plan['execution']['treatment'] == {'kind': 'stock'}
+        assert plan['execution']['estimator']['local_horizon'] == 0
+        return diagnostics.frozen_rows(args, plan)
+
+    first, stock = read(0)
+    later, shifted = read(5)
+    assert torch.equal(first, diagnostics.toy_sequences(8, 42))
+    assert torch.equal(first[5:], later[:3])
+    assert (stock['first_row'], shifted['first_row'], shifted['row_count']) == (0, 5, 8)
+    assert shifted['tensor_sha256'] == diagnostics.data_hash(later)
+    assert stock['tensor_sha256'] != shifted['tensor_sha256']
+
+
+def test_quality_native_batch_offset_uses_valid_rows(tmp_path, monkeypatch):
+    import gpu_diagnostics as diagnostics
+    import torch
+
+    rows = torch.arange(20).repeat(2049, 1).T.contiguous()
+    path = tmp_path / 'train_1M.pt'
+    torch.save(dict(chunks=[rows[:10], rows[10:]], valid_counts=[9, 10],
+                    batch_size=10, sequence_size=2049), path)
+    monkeypatch.setattr(diagnostics, 'verify_data', lambda *args: {'files': {path.name: 'verified'}})
+
+    def read(offset):
+        args = diagnostics.parse_args(['quality', '--populations', '256', '--data-dir', str(tmp_path),
+                                       '--output', str(tmp_path / 'out'), '--batch-offset', str(offset)])
+        return diagnostics.frozen_rows(args, diagnostics.diagnostic_plan(args))
+
+    batch, identity = read(7)
+    assert batch[:, 0].tolist() == [7, 8, 10, 11, 12, 13, 14, 15]
+    assert identity['first_row'] == 7
+    assert identity['files'] == {path.name: 'verified'}
+    with pytest.raises(ValueError, match='rows'):
+        read(12)
+
+
+def test_quality_offset_launcher_dry_run_forwards_offset(tmp_path):
+    output = tmp_path / 'new diagnostic'
+    run = cli('quality', '--dry-run', '--populations', 256, '--batch-offset', 16, '--output', output,
+              script='launch_diagnostics.py')
+    assert run.returncode == 0, run.stderr
+    assert run.stdout.count('--batch-offset 16') == 2
+    assert not output.exists()
