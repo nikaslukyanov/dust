@@ -77,7 +77,6 @@ def fixture(*, mode='l40s'):
                               quality=dict(populations=[dict(**workload, status='complete', samples=samples,
                                                              estimator_work=work)]))
                 runs.append(qp.QualityRun(case, checkpoint, batch, manifest, result))
-    # Each artifact is independent on disk.
     return deepcopy(protocol), [deepcopy(run) for run in runs]
 
 
@@ -298,16 +297,17 @@ def test_equal_matrix_weights_can_reverse_the_pooled_group_comparison():
     first = 'transformer.h.0.mlp.c_fc.weight'
     second = 'transformer.h.1.mlp.c_fc.weight'
     protocol['primary'].update(scope='per_matrix', groups=[first, second])
-    # The two reference squared norms are 1 and 100. Controls have squared errors 4 and 0.
-    # The treatment has squared errors 0 and 100. Equal-matrix averaging favors the treatment.
+    reference_squared = {first: 1, second: 100}
     for run in runs:
-        treatment = run.case == 'adaptive'
+        squared_error = {first: 0, second: 100} if run.case == 'adaptive' else {first: 4, second: 0}
         for sample in run.result['quality']['populations'][0]['samples']:
             sample['per_matrix'] = {
-                first: dict(relative_squared_error=0 if treatment else 4),
-                second: dict(relative_squared_error=1 if treatment else 0),
+                name: dict(relative_squared_error=error / reference_squared[name])
+                for name, error in squared_error.items()
             }
-            sample['per_group']['hidden']['relative_squared_error'] = (100 if treatment else 4) / 101
+            sample['per_group']['hidden']['relative_squared_error'] = (
+                sum(squared_error.values()) / sum(reference_squared.values())
+            )
     report = qp.compare_quality(protocol, runs)
     assert report['decision'] == 'pass'
     assert all(row['improvement']['mean'] == 1.5 for row in report['comparisons'])

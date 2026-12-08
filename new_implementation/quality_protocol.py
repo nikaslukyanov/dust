@@ -1,4 +1,3 @@
-"""Validate and compare frozen quality runs according to a locked protocol."""
 from dataclasses import dataclass
 import math
 import re

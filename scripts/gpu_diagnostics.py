@@ -226,15 +226,14 @@ def frozen_rows(args, plan):
     batch = plan['config']['batch_size']
     offset = plan['options'].get('batch_offset', 0)
     if args.toy:
-        rows = toy_sequences(batch, args.seed)
+        stock_prefix = toy_sequences(batch, args.seed)
+        rows = stock_prefix
         identity = dict(source='toy rule', seed=args.seed)
         if args.command == 'quality':
-            # Changing the size of a toy_sequences call changes every row. Keep its first
-            # call identical to stock and append a fixed tail from its own generator seed.
             identity['tail_seed'] = args.seed + 1
             if offset:
                 tail = toy_sequences(TOY_ROW_COUNT - batch, identity['tail_seed'])
-                rows = torch.cat((rows, tail))[offset:offset + batch]
+                rows = torch.cat((stock_prefix, tail))[offset:offset + batch]
     else:
         directory = Path(plan['data_dir'])
         identity = verify_data(directory, ROOT / 'tokenizer/tokenizer.json', (TRAIN_FILE,))
@@ -612,15 +611,14 @@ def run_population(args, model, x, y, reference, population, execution):
         distribution = meters.summary()
         timing = {f'{key}_ms': distribution.get(f'{key}_ms')
                   for key in ('host_median', 'host_p10', 'host_p90', 'gpu_median', 'gpu_p10', 'gpu_p90')}
-        # One loss forward per direct draw chunk, one clean capture, and two full
-        # loss forwards per scalar draw. Head and local errors operate on cached tensors.
         direct_calls = cost['direct_forwards'] // settings.nrep
-        clean_and_scalar_calls = 1 + 2 * cost['draws']['scalars']
-        full_calls = clean_and_scalar_calls + settings.embedding // settings.nrep
+        capture_calls = 1
+        scalar_calls = 2 * cost['draws']['scalars']
+        full_calls = capture_calls + scalar_calls + settings.embedding // settings.nrep
         statistics = stats.summary()
         population.update(
             status='complete', timing=timing,
-            estimator_work=dict(total_draws=cost['total_draws'], loss_forward_calls=direct_calls + clean_and_scalar_calls,
+            estimator_work=dict(total_draws=cost['total_draws'], loss_forward_calls=capture_calls + scalar_calls + direct_calls,
                                 full_loss_forward_calls=full_calls,
                                 extra_treatment_forward_calls=0),
             matrix_statistics={name: values for name, values in statistics.items() if reference[name].ndim == 2},
