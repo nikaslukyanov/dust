@@ -93,6 +93,47 @@ def test_pairing_uses_seed_means_with_equal_batch_and_group_weights():
     assert row['cuda_cost_ratio']['ci95'] == pytest.approx([1, 1])
 
 
+def ironman_fixture():
+    protocol, runs = fixture()
+    gpu = 'NVIDIA GeForce RTX 3090'
+    for identity in (protocol['common'], *(run.manifest for run in runs)):
+        identity.update(mode='cuda', expected_gpu=gpu)
+        identity['runtime'].update(gpu=gpu, gpus=1, bf16_supported=True, torch='2.10.0+cu128', cuda='12.8')
+    return protocol, runs
+
+
+def test_cuda_protocol_uses_the_native_cost_gate():
+    protocol, runs = ironman_fixture()
+    report = qp.compare_quality(protocol, runs)
+    assert report['decision'] == 'pass'
+    assert all(row['cuda_cost_ratio']['ci95'] == [1, 1] for row in report['comparisons'])
+    for run in runs:
+        if run.case == 'adaptive' and run.checkpoint == 'trained':
+            for sample in run.result['quality']['populations'][0]['samples']:
+                sample['cuda_event_ms'] = 6
+    assert qp.compare_quality(protocol, runs)['decision'] == 'fail'
+    runs[0].result['quality']['populations'][0]['samples'][0]['cuda_event_ms'] = None
+    with pytest.raises(ValueError, match='cuda_event_ms'):
+        qp.compare_quality(protocol, runs)
+
+
+@pytest.mark.parametrize(('field', 'value'), [
+    ('expected_gpu', None), ('expected_gpu', 'unrecognized GPU'), ('expected_gpu', 'NVIDIA L40S'),
+    ('mode', 'l40s'), ('mode', 'cpu-toy'), ('gpu', 'NVIDIA L40S'), ('gpus', 2),
+    ('bf16_supported', False), ('cuda', '12.6'), ('torch', '2.9.0+cu128'),
+])
+def test_cuda_protocol_rejects_unbound_identity_or_runtime(field, value):
+    protocol, _ = ironman_fixture()
+    common = protocol['common']
+    identity = common if field in ('mode', 'expected_gpu') else common['runtime']
+    if value is None:
+        identity.pop(field)
+    else:
+        identity[field] = value
+    with pytest.raises(ValueError, match='GPU|CUDA|PyTorch'):
+        qp.validate_protocol(protocol)
+
+
 @pytest.mark.parametrize('damage, message', [
     ('missing', 'roster'),
     ('duplicate', 'Duplicate'),

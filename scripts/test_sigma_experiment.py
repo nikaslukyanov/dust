@@ -26,6 +26,26 @@ def test_slurm_dry_run_only_prints_commands(tmp_path, capsys):
     assert not output.exists()
 
 
+def test_ironman_direct_dry_run_only_declares_hardware(tmp_path, capsys):
+    import json
+
+    ironman_draft = DRAFT.with_name('p1-protocol-ironman.json')
+    stock = json.loads(DRAFT.read_text())
+    ironman = json.loads(ironman_draft.read_text())
+    gpu = 'NVIDIA GeForce RTX 3090'
+    assert ironman == dict(stock, expected_gpu=gpu)
+    output = tmp_path / 'untouched'
+    args = ['all', '--dry-run', '--draft', str(ironman_draft), '--output', str(output),
+            '--data-dir', str(tmp_path / 'data'), '--calibration-checkpoint', str(tmp_path / 'dev.pt'),
+            '--evaluation-checkpoint', str(tmp_path / 'eval.pt')]
+    assert main(args) == 0
+    plan = json.loads(capsys.readouterr().out)
+    assert (plan['mode'], plan['expected_gpu']) == ('cuda', gpu)
+    assert main([*args, '--slurm']) == 1
+    assert 'L40S' in capsys.readouterr().err
+    assert not output.exists()
+
+
 def test_rotation_is_within_each_seed():
     cases = {'stock': {}, 'fixed': {}, 'adaptive': {}}
     order = rotated_cases(cases, [40, 41, 42], 1)
@@ -82,6 +102,8 @@ def test_timing_sample_binds_actual_restored_history():
     ('frozen_gate', 'confidence', 0.90),
     (None, 'training_token_budget', '10M'),
     (None, 'training_seeds', [41, 43, 44]),
+    (None, 'expected_gpu', None),
+    (None, 'expected_gpu', 'unrecognized GPU'),
     ('development_rule_grid', 'initial_ema', 0.4),
     ('development_rule_grid', 'tie_priority', [0, 1, 2]),
 ])
@@ -93,7 +115,7 @@ def test_unimplemented_draft_choices_fail_before_creating_output(tmp_path, secti
     path = tmp_path / 'draft.json'
     write_json(path, draft)
     output = tmp_path / 'absent'
-    assert main(['all', '--toy', '--draft', str(path), '--output', str(output)]) == 1
+    assert main(['all', '--toy', '--dry-run', '--draft', str(path), '--output', str(output)]) == 1
     assert not output.exists()
 
 

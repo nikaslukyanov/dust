@@ -28,6 +28,7 @@ from accounting import RunMeters
 from checkpoint import write_atomic
 from dust import DUST, make_model, make_optimizer
 import model as model_module
+from new_implementation.native_gpu import diagnostic_hardware, gpu_mode, is_native
 from quality_metrics import MatrixStatistics, fit_quality_curves
 from quality_protocol import compare_quality, quality_identity, validate_protocol
 from sigma_control import INITIAL_SIGMA, SCALES, SigmaConfig
@@ -51,6 +52,8 @@ class Point:
 
 
 def validated_design(draft):
+    if 'expected_gpu' in draft:
+        gpu_mode(draft['expected_gpu'])
     grid = draft['development_rule_grid']
     pairs = grid['threshold_pairs']
     gate = draft['frozen_gate']
@@ -162,13 +165,18 @@ class Experiment:
     def __init__(self, args, draft, draft_sha):
         self.args, self.draft, self.output = args, draft, args.output
         self.rules = validated_design(draft)
+        self.hardware = diagnostic_hardware(args.toy, draft.get('expected_gpu'))
         self.source = diagnostics.source_identity(extra_files=SOURCE_FILES)
         self.points = self.prepare_points()
-        self.runtime = diagnostics.diagnostic_runtime(args.toy, {'execution': {'float32_matmul_precision': 'high'}})
+        self.runtime = diagnostics.diagnostic_runtime(
+            args.toy, dict(**self.hardware, execution={'float32_matmul_precision': 'high'}),
+        )
         identity = dict(schema_version=1, draft_sha256=draft_sha, toy=args.toy, warmup=args.warmup,
                         source={key: self.source[key] for key in ('commit', 'files')},
                         runtime={key: value for key, value in self.runtime.items() if key != 'cuda_visible_devices'},
                         checkpoints={point.label: point.checkpoint_sha256 for point in self.points})
+        if 'expected_gpu' in self.hardware:
+            identity.update(self.hardware)
         bind_json(self.output / 'experiment.json', identity)
 
     def prepare_points(self):
@@ -206,7 +214,7 @@ class Experiment:
 
     def model(self, point):
         options = self.options(point, 0, [0, 1, 2])
-        plan = diagnostics.diagnostic_plan(options)
+        plan = diagnostics.diagnostic_plan(options, expected_gpu=self.hardware.get('expected_gpu'))
         model, identity = diagnostics.frozen_model(options, plan, torch.device(self.runtime['device']))
         if point.path is not None and identity['checkpoint']['sha256'] != point.checkpoint_sha256:
             raise ValueError('Frozen checkpoint changed')
@@ -217,7 +225,7 @@ class Experiment:
 
     def batch(self, point, offset, seeds, model_identity):
         options = self.options(point, offset, seeds)
-        plan = diagnostics.diagnostic_plan(options)
+        plan = diagnostics.diagnostic_plan(options, expected_gpu=self.hardware.get('expected_gpu'))
         plan['execution']['warmup_scope'] = WARMUP_SCOPE
         rows, data = diagnostics.frozen_rows(options, plan, toy_seed=42)
         if not options.toy and data['files'][diagnostics.TRAIN_FILE] != self.draft['data_file_sha256']:
@@ -531,6 +539,11 @@ def verified_frozen_summary(output):
     if (selection_sha != protocol['selection_sha256'] or selection['cases'] != protocol['cases']
             or sha256(output / 'experiment.json') != protocol['experiment_sha256']):
         raise ValueError('Protocol selection or experiment identity changed')
+    common = protocol['common']
+    if 'expected_gpu' in common:
+        experiment, _ = read_json(output / 'experiment.json')
+        if any(experiment.get(key) != common[key] for key in ('mode', 'expected_gpu', 'runtime')):
+            raise ValueError('Locked GPU identity or runtime differs from calibration')
     for artifact in (*selection['artifacts'], *protocol['stock_reproduction']):
         verify_attempt(output, artifact)
     for receipt in selection['development_histories']:
@@ -572,7 +585,7 @@ def verified_frozen_summary(output):
         population, = run.result['quality']['populations']
         by_case[case] = {sample['seed']: sample for sample in population['samples']}
     warmup_rows = []
-    native = protocol['common']['mode'] == 'l40s'
+    native = is_native(common['mode'])
     for pair, (members, checkpoint, batch, by_case) in pairs.items():
         start, start_sha = read_json(pair / 'start.json')
         point = protocol['checkpoints'][checkpoint]
@@ -660,12 +673,15 @@ def main(argv=None):
             raise ValueError('Native runs require --data-dir, --calibration-checkpoint, and --evaluation-checkpoint')
         draft, digest = read_json(args.draft)
         validated_design(draft)
+        hardware = diagnostic_hardware(args.toy, draft.get('expected_gpu'))
         if args.draft_sha256 is not None and args.draft_sha256 != digest:
             raise ValueError('Development protocol checksum differs')
         plan = dict(stage=args.stage, draft_sha256=digest, output=str(args.output), toy=args.toy,
                     warmup=args.warmup, data_dir=str(args.data_dir.resolve()) if args.data_dir else None,
-                    checkpoint=None, design=draft)
+                    checkpoint=None, design=draft, **hardware)
         if args.slurm:
+            if hardware['mode'] != 'l40s':
+                raise ValueError('The Slurm launcher requests L40S GPUs. Run directly for other GPU models.')
             from launch_diagnostics import launch
 
             paths = [path.resolve() for path in (args.draft, args.calibration_checkpoint, args.evaluation_checkpoint)]

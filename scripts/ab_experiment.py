@@ -21,6 +21,7 @@ from dust import (  # noqa: E402
 )
 from checkpoint import ResumePayload, read_metrics_prefix  # noqa: E402
 from cuda_cutoff import CAP_FILE  # noqa: E402
+from new_implementation.native_gpu import DEFAULT_GPU, gpu_mode, validate_cuda_runtime  # noqa: E402
 from toy import toy_data, toy_sequences  # noqa: E402
 from ab_results import (  # noqa: E402
     backprop_config, check_checkpoint_identity, check_checkpoint_progress, check_history, check_records,
@@ -38,7 +39,8 @@ SOURCE_FILES = (
     'scripts/campaign_matrix.py', 'scripts/check_baseline_results.py', 'scripts/verify_data.py', 'scripts/launch_ab.py',
     'scripts/ab_gpu.sbatch', 'scripts/setup_baseline_gpu.sbatch', 'scripts/optimizer_selection.py',
     *(f'new_implementation/{name}.py' for name in
-      ('accounting', 'allocation', 'checkpoint', 'groups', 'multiplexing', 'run_metrics', 'toy', 'tracking', 'sigma_control', 'cuda_cutoff')),
+      ('accounting', 'allocation', 'checkpoint', 'groups', 'multiplexing', 'run_metrics', 'toy', 'tracking',
+       'sigma_control', 'cuda_cutoff', 'native_gpu')),
 )
 BACKPROP_FILES = ('config.json', 'metrics.jsonl', 'result.json', 'best.pt')
 RESULT_FILES = (*BACKPROP_FILES, 'state.pt')
@@ -111,22 +113,24 @@ def source_commit():
     return subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], text=True).strip()
 
 
-def actual_runtime(toy, *, pilot=False):
+def actual_runtime(toy, *, pilot=False, expected_gpu=DEFAULT_GPU):
     runtime = dict(
         device='cpu' if toy else 'cuda:0', python=platform.python_version(), torch=str(torch.__version__),
         system=platform.system(), architecture=platform.machine(), torch_threads=torch.get_num_threads(),
     )
     if not toy:
-        if torch.cuda.device_count() != 1:
+        mode = gpu_mode(expected_gpu)
+        count = torch.cuda.device_count()
+        if count != 1:
             raise ValueError('The GPU campaign requires exactly one visible CUDA GPU')
         torch.cuda.set_device(0)
         gpu = torch.cuda.get_device_properties(0)
-        if 'L40S' not in gpu.name or not torch.cuda.is_bf16_supported():
-            raise ValueError(f'The GPU campaign requires one bfloat16-capable L40S, found {gpu.name}')
-        if not torch.__version__.startswith('2.10.0') or torch.version.cuda != '12.8':
-            raise ValueError('The GPU campaign requires PyTorch 2.10.0 with CUDA 12.8')
         runtime.update(gpu=gpu.name, gpu_memory_bytes=gpu.total_memory,
                        compute_capability=list(torch.cuda.get_device_capability(0)), cuda=torch.version.cuda)
+        capabilities = dict(gpus=count, bf16_supported=torch.cuda.is_bf16_supported(including_emulation=False))
+        validate_cuda_runtime(dict(runtime, **capabilities), expected_gpu)
+        if mode == 'cuda':
+            runtime.update(capabilities)
     if pilot:
         runtime.update(
             matmul_precision=torch.get_float32_matmul_precision(), autocast=None if toy else 'bfloat16',

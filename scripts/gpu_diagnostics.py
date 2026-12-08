@@ -32,6 +32,7 @@ from calibration import CASES, SDPA_BACKENDS, calibration_workload, compare_capt
 from checkpoint import tensor_map_sha256  # noqa: E402
 from gradient_check import estimate_gradients, reference_gradients  # noqa: E402
 from multiplexing import KINDS  # noqa: E402
+from new_implementation.native_gpu import DEFAULT_GPU, diagnostic_hardware, expected_gpu_for  # noqa: E402
 from profiling import profile_estimate  # noqa: E402
 from quality_metrics import (  # noqa: E402
     MatrixStatistics, compare_gradients, fit_quality_curves, grouped_statistics, summarize_matrix_samples,
@@ -52,7 +53,7 @@ SOURCE_FILES = (
     *(f'new_implementation/{name}.py' for name in
       ('accounting', 'allocation', 'calibration', 'checkpoint', 'gradient_check', 'groups',
        'multiplexing', 'profiling', 'quality_metrics', 'roofline', 'run_metrics', 'schedule', 'toy',
-       'trace_summary', 'tracking', 'sigma_control', 'cuda_cutoff')),
+       'trace_summary', 'tracking', 'sigma_control', 'cuda_cutoff', 'native_gpu')),
 )
 CALIBRATION_COMMANDS = ('calibrate', 'capture-nsys')
 QUALITY_COMPARISON_FILES = ('new_implementation/quality_protocol.py', 'scripts/compare_quality.py')
@@ -149,7 +150,7 @@ def parse_args(argv, *, launcher=False, paired=False):
     return args
 
 
-def diagnostic_plan(args):
+def diagnostic_plan(args, *, expected_gpu=None):
     config, batch = (TOY_CONFIG, TOY_BATCH) if args.toy else (GPTConfig(), 8)
     label = 'scale' if args.toy else 'population'
     calibrating = args.command in CALIBRATION_COMMANDS
@@ -196,7 +197,7 @@ def diagnostic_plan(args):
         execution['reference'] = dict(precision='fp32', float32_matmul_precision='highest',
                                       chunk=args.reference_chunk)
     return dict(
-        schema_version=2, command=args.command, mode='cpu-toy' if args.toy else 'l40s',
+        schema_version=2, command=args.command, **diagnostic_hardware(args.toy, expected_gpu),
         config=dict(**asdict(config), batch_size=batch), seed=args.seed, options=options,
         data_dir=None if args.toy else str((args.data_dir or Path('data')).resolve()),
         checkpoint=str(args.checkpoint.resolve()) if args.checkpoint else None,
@@ -732,7 +733,10 @@ def run_quality(args, model, x, y, plan, result):
 
 
 def diagnostic_runtime(toy, plan):
-    runtime = actual_runtime(toy)
+    gpu = expected_gpu_for(plan)
+    if toy != (gpu is None):
+        raise ValueError('Diagnostic mode and GPU identity differ')
+    runtime = actual_runtime(toy, expected_gpu=gpu or DEFAULT_GPU)
     torch.set_float32_matmul_precision(plan['execution']['float32_matmul_precision'])
     return dict(
         **runtime, cuda_visible_devices=os.environ.get('CUDA_VISIBLE_DEVICES'),

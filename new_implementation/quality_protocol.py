@@ -3,6 +3,8 @@ import math
 import re
 from statistics import mean, stdev
 
+from new_implementation.native_gpu import expected_gpu_for, is_native, validate_cuda_runtime
+
 
 # NIST EDA Handbook table 1.3.6.7.2, column 0.975, degrees of freedom 1 through 30.
 _T_95 = (12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228,
@@ -78,6 +80,7 @@ def quality_identity(manifest):
             mode=manifest['mode'], source={key: source[key] for key in ('commit', 'files')},
             runtime=_without(manifest['runtime'], 'cuda_visible_devices'), config=manifest['config'],
             execution=_without(manifest['execution'], 'treatment'), data=_without(data, *_BATCH_FIELDS),
+            **({'expected_gpu': manifest['expected_gpu']} if 'expected_gpu' in manifest else {}),
         ),
         checkpoint=dict(
             model_seed=state['model_seed'], model_sha256=state['sha256'],
@@ -109,12 +112,16 @@ def validate_protocol(protocol):
     _number(protocol['training']['gpu_time_cap_seconds'], 'gpu_time_cap_seconds', minimum=1e-12)
     _number(protocol['training']['validation_margin'], 'validation_margin')
     common = protocol['common']
-    if common['mode'] not in ('cpu-toy', 'l40s'):
-        raise ValueError('Expected cpu-toy or l40s diagnostic mode')
-    if common['mode'] == 'l40s' and (
-        common['runtime']['device'] != 'cuda:0' or 'L40S' not in common['runtime']['gpu']
-    ):
+    gpu = expected_gpu_for(common)
+    runtime = common['runtime']
+    if common['mode'] == 'cuda':
+        validate_cuda_runtime(runtime, gpu)
+        if common['execution']['precision'] != 'bf16':
+            raise ValueError('Native CUDA estimates require BF16 precision')
+    elif common['mode'] == 'l40s' and (runtime['device'] != 'cuda:0' or 'L40S' not in runtime['gpu']):
         raise ValueError('Native cost requires one L40S')
+    elif gpu is None and runtime['device'] != 'cpu':
+        raise ValueError('CPU diagnostic mode requires a CPU runtime')
     reserved = protocol['reserved_batches']
     history_ranges = _ranges(reserved['controller_history'])
     reserved_ranges = _ranges(reserved['calibration']) + history_ranges
@@ -188,7 +195,7 @@ def _read_samples(protocol, run):
             or any(sample.get('history_state_sha256') != state_sha for sample in samples)):
         raise ValueError('Controller history identity or restored history state differs')
 
-    primary, native = protocol['primary'], protocol['common']['mode'] == 'l40s'
+    primary, native = protocol['primary'], is_native(protocol['common']['mode'])
     values = {}
     for sample in samples:
         field = primary['metric']
@@ -223,7 +230,7 @@ def _cost_ratio(batches, field):
 
 
 def _comparison(protocol, values, checkpoint, control):
-    native = protocol['common']['mode'] == 'l40s'
+    native = is_native(protocol['common']['mode'])
     treatment = protocol['treatment']
     direction = _METRIC_DIRECTION[protocol['primary']['metric']]
     seed_rows = []
