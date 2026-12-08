@@ -1,0 +1,41 @@
+# Independent P1 verification
+
+I verified detached revision `87f9a8be04e7c41f82bd9b9dc1230da34937ffe3` against the P1 findings and the native promotion contract. The protocol draft SHA-256 is `0f912e4da0f33afab5809eb98e5ddeeb1389faf9764fa5890af5efc3542ba7c9`. [Commands](commands.md) · [Source revision](source-head.txt)
+
+## R13 blocks native promotion at this revision
+
+The public `ab_experiment.py prepare` command accepts a hand-written `launch.json` that claims a passing L40S result. It publishes a native manifest with no frozen artifacts, three arbitrary evidence digests, and an empty frozen source inventory. I used real token loading and checksum verification against synthetic token files. The staged command rejected seven controls with a wrong outcome, mode, commit, file hash, token hash, tokenizer hash, or data manifest hash. Those checks validate the submitted envelope but do not establish where it came from. [Reproducer](check_staged_gate.py) · [Accepted prepare command and exit status](staged-gate-fixture/missing-source-inventory/prepare.log) · [Published manifest](staged-gate-fixture/missing-source-inventory/manifest.json) · [Staged controls](staged-gate-driver.log)
+
+The actual launcher rebuilds the sealed frozen summary before launching. A fixture replaced its evidence reader and scheduler to isolate the second check. The matching envelope reached four mock submissions. Changed mode, source commit, file hash, tokenizer hash, manifest hash, and training file hash reached zero. The standalone staged command lacks the launcher's frozen summary verification. Bind the resolved evidence directory into the launch file, reopen it with the common verifier at staged prepare, and require the same SHA-bound envelope before publishing the manifest. [Launcher fixture](check_launcher_boundary.py) · [Launcher results](launcher-boundary.log)
+
+## Verified fixes
+
+- **R7.** With real CPU model updates and scripted CUDA events and validation losses, the best eligible weights came from step 2 at 0.2 seconds. Resume preserved the selected tensors. A later, better validation checkpoint stayed outside the cutoff, and the final charged time was 0.3 seconds. Changing only persisted elapsed time, selection, or a retained tensor caused resume to fail before restoring the RNG or modifying any run file. A real CPU run preserved a null CUDA cutoff and wrote no capped checkpoint. [Independent cutoff tests](cutoff-targeted.log)
+- **R8.** The public frozen sweep received SIGINT before any recorded estimate and again after one retained estimate. The third attempt completed. A completed replay preserved all 271 files byte-for-byte. The summary preserved raw protocol SHA-256 `4699860bc4c556680cd99f5f4ca05a733b0fdfa011f599c09bfd2947b3f15d90` and recorded both discarded attempts separately. The first attempt had no progress digest. [Interruptions and replay](frozen-signal-driver.log) · [Byte comparison](frozen-replay-identity.log) · [Raw audit](frozen-independent.log)
+- **R9.** The public draft preview accepted the committed raw digest and rejected eight individual changes before creating output. These covered confidence, interval distribution, training budget and seeds, initial EMA, both tie orders, and the fixed draft warm-up count. [Draft checks](draft-negative-driver.log)
+- **R10.** A public diagnostic failed on a strict load of an empty state dictionary and preserved the actual attempted checkpoint path and SHA-256 in the manifest. [Strict load evidence](strict-load-independent.log)
+
+- **R11.** The public standalone summary and campaign plan both rejected missing and corrupt development calibration members and receipts, missing and corrupt paired start files, a corrupt development history, and a missing stock start file. Both commands rejected all 14 mutations, including held-out and protocol corruptions. Restoring the files made the two commands succeed again. [Artifact rejection matrix](frozen-negative-driver.log)
+- **R12.** I interrupted a real training update before the first checkpoint was published, then restarted through the campaign CLI. The completed receipt and case report bound the discarded step's measured host time and archive digest. The retried run published steps 0 through 5 once, and replay kept one retry entry. The report labels any unrecorded work unknown. [Retry proof](precheckpoint-retry.log)
+
+## Frozen CPU sweep
+
+I recomputed the relative squared errors, paired perturbation-seed means, sample standard deviations, Student-t intervals, and host-cost ratios from 90 retained samples in six paired batches. All three treatments had the same retained work and the CUDA fields were unavailable. I checked the calibration choices, model and source hashes, held-out receipts, and different data roles. The stock rows-0 check ran at initialization and the loaded point. The loaded point records its synthetic one-step DUST checkpoint and seed. [Raw audit](frozen-independent.log) · [Frozen summary](frozen-verified/summary.json)
+
+The frozen summary counts 18 warm-ups and separately records four history estimates per checkpoint and both discarded attempts. An observer read the real controller state at estimate entry on one loaded held-out batch. The warm-up and each of the five retained seeds saw the same sealed history. The CPU gate was inconclusive, and the public native launcher refused it before reaching the scheduler sentinel. [Observed controller state](warmup-at-estimate-boundary.json) · [Native refusal](native-inconclusive-rejected.log)
+
+## Toy campaign
+
+Both the uninterrupted campaign and the campaign interrupted at seed 42's first adaptive checkpoint finished all nine cases. Both public replays verified the nine receipts and left every existing file byte-identical. The independent comparison found exact equality for model and optimizer tensors, RNGs, controller state, committed sigma and metrics histories after excluding clocks, selected validation weights, and test losses. I recalculated equal-work comparisons and evaluated every selected checkpoint on the separate validation and test splits. The campaign manifest and selection both bind the actual locked frozen SHA-256. [Campaign commands](campaign-driver.log) · [Resume at step 1](campaign-resume.log) · [Independent comparison](campaign-independent.log)
+
+The public test command rejected evaluation before selection. Selection and test each passed completed replay. Public commands rejected seven altered or missing campaign inputs, including a stale selection and changed selected weights. The dry run printed setup and the three seed jobs and left no output or scheduler call. [Public campaign checks](campaign-driver.log) · [Campaign dry run](campaign-dry-run.log)
+
+## Regression suite
+
+The CPU suite passed 261 affected tests across the estimator, allocation, fast path, local horizon, checkpointing, training, diagnostics, paired statistics, and campaign. PyTorch emitted one warning about unfused CPU FlexAttention. The five separate cutoff tests also passed. I corrected two early interruption watcher paths after they missed the intended boundary, and corrected an audit assertion to accept the saved null stock-sigma field. The interrupted proof uses the fresh `frozen-verified` directory. [Regression log](regressions-rerun.log) · [Environment](environment.log) · [Cutoff log](cutoff-targeted.log) · [Audit fixture correction](frozen-audit-shape-check.log)
+
+## Native verification
+
+The frozen launcher preview passed the exact draft digest, quoted both checkpoint paths, and produced no launch directory or sentinel call. Both native allocation scripts request one L40S. The scripted CUDA times and synthetic promotion fixtures exercise local control flow. Actual L40S BF16 arithmetic, timing, locked native evidence, scheduler completion, and any promoted training remain pending. [Frozen launch preview](frozen-native-preview.log) · [Slurm requests](slurm-resource-check.log)
+
+I used actual CLI outputs and file hashes to apply Prove It Works. The independent arithmetic and single-file corruptions checked reader behavior directly, following Test Behavior, Not Implementation. No source files changed in the verification checkout. [Decision trail](decision-trail.tsv)

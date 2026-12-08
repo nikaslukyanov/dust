@@ -735,6 +735,14 @@ history commits the same decision at fixed weights. The candidate scales are 0.1
 and 0.4. Enabled sigma policies require fixed draws, a single process, and an
 uncoded estimator without local horizon.
 
+The P1 implementation and CPU verification are complete. The frozen gate was
+inconclusive on CPU, and the interrupted toy campaign recovered all nine cases
+with exact training state equality. The broad CPU proof uses `87f9a8b`. The
+staged setup regression uses `a5071a2`. Insomnia SSH timed out before
+authentication. Native L40S smoke, calibration, and the frozen gate remain pending,
+with training conditional on the gate passing. This work submitted no P1 Slurm jobs.
+[CPU evidence and report regeneration](results/p1-adaptive-sigma-verification/README.md)
+
 Use the saved [development design](tasks/p1-protocol-draft.json) for calibration,
 sealed history, and the paired frozen decision. The sweep writes the chosen fixed
 vector and EMA rule to `selection.json`, then seals each checkpoint's history and
@@ -802,8 +810,7 @@ Use `ab_experiment.py summary` and then `select` on the native campaign director
 to freeze the treatment and selected checkpoint hashes. The adaptive treatment
 must meet the declared paired validation noninferiority margin against both
 controls. Run `ab_experiment.py test --output runs/p1-campaign-native --data-dir data`
-in a later L40S allocation against the matching staged source. Native verification
-and the scientific gate outcome are pending.
+in a later L40S allocation against the matching staged source.
 
 ### Rebuild the B and C pilot figures
 

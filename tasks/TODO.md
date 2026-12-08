@@ -311,13 +311,15 @@ sweeps used one repetition per seed. Their logs do not identify the SDPA kernel.
       perturbation-seed means for quality and CUDA time intervals. CPU verification covers
       artifact integrity and time-cap checkpoint selection.
       [Protocol and commands](../README.md#paired-quality-decisions).
-- [x] **P1 bounded hidden sigma implementation.** Fixed per-block scales and delayed EMA decisions
-      use the existing estimator, training checkpoints, and diagnostic timing. The development
-      grid, sealed histories, paired diagnostic, and validation-only training campaign share
-      the source and receipt checks. [Toy, dry-run, Slurm, resume, and summary commands](../README.md#hidden-activation-sigma-experiment).
-- [ ] **P1 native verification and frozen gate.** Run matching L40S estimates at initialization
-      and the verified 10M checkpoint. Advance to the conditioned training campaign only after
-      the locked frozen gate passes. Freeze selected training weights before the later test pass.
+- [x] **P1 bounded hidden sigma implementation and CPU verification.** The CPU frozen gate
+      returned inconclusive. All nine toy cases matched on interrupted recovery. The broad
+      CPU checks use `87f9a8b`, and the staged setup checks use `a5071a2`.
+      [CPU evidence and report regeneration](../results/p1-adaptive-sigma-verification/README.md) ·
+      [Toy, Slurm preview, resume, and summary commands](../README.md#hidden-activation-sigma-experiment).
+- [ ] **P1 native verification and frozen gate.** Insomnia SSH timed out before authentication.
+      No P1 Slurm jobs were submitted. Run the L40S smoke, calibration, and matched frozen
+      estimates at initialization and the verified 10M checkpoint. Advance to native training
+      only if the locked frozen gate passes. Freeze selected weights before the separate test pass.
       [Development design](p1-protocol-draft.json).
 - [x] **10M recipes for the frozen quality diagnostic.** Use `quality --recipe-tokens 10M`
       with the validated 10M backprop checkpoint. Native L40S job `14177318` completed.

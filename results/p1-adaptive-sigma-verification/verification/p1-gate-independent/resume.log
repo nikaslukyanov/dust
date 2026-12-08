@@ -1,0 +1,16 @@
+Changed one field in launch.json
+usage: ab_experiment.py [-h] {plan,run,prepare,summary,select,test} ...
+ab_experiment.py: error: Launch plan differs from the experiment manifest
+Changed one field in manifest.json
+usage: ab_experiment.py [-h] {plan,run,prepare,summary,select,test} ...
+ab_experiment.py: error: Source differs from the experiment manifest
+Synthetic resume verified proof and submitted only the three seed jobs.
+usage: launch_ab [-h] [--output OUTPUT] [--seeds SEEDS [SEEDS ...]]
+                 [--matrix {b-pilot,b-optimizer,b-selected,c-retune,d-training,p1-sigma,controls-10m-smoke,controls-10m}]
+                 [--sigma-evidence SIGMA_EVIDENCE] [--dry-run]
+launch_ab: error: /Users/patrick/Documents/school/hpml/dust/runs/p0-p1-development/p1-gate-independent/final-gate-cases/synthetic-native-launch: incompatible launch settings or source commit
+Documented live resume with absent real proof exits before the scheduler.
+usage: launch_ab.py [-h] [--output OUTPUT] [--seeds SEEDS [SEEDS ...]]
+                    [--matrix {b-pilot,b-optimizer,b-selected,c-retune,d-training,p1-sigma,controls-10m-smoke,controls-10m}]
+                    [--sigma-evidence SIGMA_EVIDENCE] [--dry-run]
+launch_ab.py: error: [Errno 2] No such file or directory: '/Users/patrick/Documents/school/hpml/dust/runs/p0-p1-development/p1-gate-independent/final-gate-cases/missing-proof/protocol.json'

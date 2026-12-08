@@ -1,0 +1,9 @@
+decision-inconclusive exit 2
+non-l40s-mode exit 2
+source-commit exit 2
+source-file exit 2
+manifest_sha256 exit 2
+tokenizer_sha256 exit 2
+train-file exit 2
+complete-synthetic-envelope exit 0
+missing-source-inventory exit 0
