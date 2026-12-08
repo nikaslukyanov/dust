@@ -110,6 +110,7 @@ def main():
 
                 validate_sigma_promotion(evidence, verified_data(ROOT / 'data', args.matrix), launch['commit'])
                 launch['sigma_evidence'] = evidence
+                launch['sigma_evidence_directory'] = str(args.sigma_evidence.resolve())
             snapshot(batch, launch)
 
         setup = None

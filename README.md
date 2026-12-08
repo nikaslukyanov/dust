@@ -788,7 +788,9 @@ that inner directory with the same source snapshot.
 ```
 
 A live training launch requires a passing frozen gate. Run the same command without
-`--dry-run` to launch or resume the three training seeds. The summary reports
+`--dry-run` to launch or resume the three training seeds. Keep the frozen output directory
+available to Slurm setup, which verifies the receipts again before it writes the campaign
+manifest. The summary reports
 matched validation checkpoints by update, draw count, and executed FLOPs. It also
 reports the best observed validation checkpoint within the common cumulative CUDA
 cap. Every completed update contributes to the cap, including warm-up. Checkpoint,

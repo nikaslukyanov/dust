@@ -91,13 +91,17 @@ def write_json(path, value):
     atomic_write_text(path, json.dumps(value, indent=2, allow_nan=False) + '\n')
 
 
+def frozen_sigma_source_names():
+    from gpu_diagnostics import SOURCE_FILES as diagnostic_files
+    from sigma_experiment import SOURCE_FILES as sigma_files
+
+    return (*diagnostic_files, *sigma_files)
+
+
 def source_identity(commit, matrix=None):
     files = (*SOURCE_FILES, 'baselines/backprop.py') if matrix in TEN_MILLION_CONTROLS else SOURCE_FILES
     if matrix == P1_SIGMA:
-        from gpu_diagnostics import SOURCE_FILES as diagnostic_files
-        from sigma_experiment import SOURCE_FILES as sigma_files
-
-        files = tuple(dict.fromkeys((*files, *diagnostic_files, *sigma_files)))
+        files = tuple(dict.fromkeys((*files, *frozen_sigma_source_names())))
     return dict(commit=commit, files={name: sha256(ROOT / name) for name in files})
 
 
@@ -213,6 +217,13 @@ def bind_manifest(output, manifest):
 def prepare_gpu(output, directory):
     launch = read_json(output / 'launch.json')
     manifest = launch_plan(launch)
+    if manifest.get('matrix') == P1_SIGMA:
+        location = launch.get('sigma_evidence_directory')
+        if not isinstance(location, str) or not Path(location).is_absolute():
+            raise ValueError('Native P1 setup requires an absolute frozen evidence directory')
+        evidence = read_sigma_evidence(Path(location))
+        if fingerprint(evidence) != fingerprint(manifest['sigma_evidence']):
+            raise ValueError('Frozen sigma evidence differs from the launch record')
     if manifest['version'] == 2:
         rows, data = load_data(manifest, directory)
         manifest['loaded_data'] = loaded_data_identity(manifest, rows)
@@ -664,6 +675,8 @@ def validate_sigma_promotion(evidence, data, commit):
     frozen_source, frozen_data = evidence['source'], evidence['data']
     if frozen_source['commit'] != commit:
         raise ValueError('Training source commit differs from the frozen sigma experiment')
+    if frozen_source['files'].keys() != set(frozen_sigma_source_names()):
+        raise ValueError('Training source inventory differs from the frozen sigma experiment')
     for name, digest in frozen_source['files'].items():
         path = ROOT / name
         if not path.resolve().is_relative_to(ROOT.resolve()) or sha256(path) != digest:
