@@ -1,0 +1,31 @@
+{
+  "recorded_utc": "2026-12-08T21:13:32.883714+00:00",
+  "record_scope": "Command and environment recorded after the observed tool execution; this is not a scheduler receipt.",
+  "host": "ironman",
+  "user": "hy2774",
+  "source_commit": "0fbdb2694367eb5e3341922e46157183173435f0",
+  "python": "/home/hy2774/hpml/dust/.venv/baseline-cu128/bin/python",
+  "argv": [
+    "runs/p0-p1-ironman/setup/ironman_sigma_smoke.py",
+    "--source",
+    "/home/hy2774/hpml/dust/runs/p0-p1-ironman/release-0fbdb26/source",
+    "--data-dir",
+    "/home/hy2774/hpml/dust/data",
+    "--output",
+    "/home/hy2774/hpml/dust/runs/p0-p1-ironman/smoke-0fbdb26",
+    "--deterministic"
+  ],
+  "environment": {
+    "CUDA_VISIBLE_DEVICES": "GPU-be4af521-9ead-98f3-b71c-82ce2ea6bf14",
+    "CUBLAS_WORKSPACE_CONFIG": ":4096:8",
+    "OMP_NUM_THREADS": "12",
+    "MKL_NUM_THREADS": "12",
+    "OPENBLAS_NUM_THREADS": "12",
+    "WANDB_MODE": "disabled"
+  },
+  "timeout_seconds": 1200,
+  "exit_code": 0,
+  "smoke_sha256": "d6506eab1766111724fa4070b34a8bd8479aadc9bbb365e358835886bd56c62b",
+  "status": "native-pass",
+  "elapsed_seconds": 135.95396808895748
+}

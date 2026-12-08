@@ -316,13 +316,23 @@ sweeps used one repetition per seed. Their logs do not identify the SDPA kernel.
       CPU checks use `87f9a8b`, and the staged setup checks use `a5071a2`.
       [CPU evidence and report regeneration](../results/p1-adaptive-sigma-verification/README.md) ·
       [Toy, Slurm preview, resume, and summary commands](../README.md#hidden-activation-sigma-experiment).
-- [ ] **P1 native verification and frozen gate.** Cluster access was restored on December 8.
-      CPU setup job `14308749` completed. One-L40S smoke job `14308757` is queued.
-      CPU follow-up `14308857` verifies the smoke before submitting frozen evaluation.
-      Calibration and frozen evaluation remain pending verified smoke artifacts. Advance to
-      native training only if the locked frozen gate passes. Freeze selected weights before
-      the separate test pass. [Native preparation and job status](../results/p1-adaptive-sigma-native/README.md) ·
-      [Development design](p1-protocol-draft.json).
+- [x] **P1 Ironman portability.** The declared RTX 3090 is bound to the frozen
+      evidence and conditional training runtime. Independent CPU verification passed
+      140 tests at `0fbdb26`. The Insomnia jobs `14308757` and `14308857` failed
+      and exited without launching frozen evaluation.
+      [Portability evidence](../results/p1-adaptive-sigma-ironman/README.md) ·
+      [Insomnia job records](../results/p1-adaptive-sigma-native/README.md).
+- [x] **P1 native correctness smoke.** Strict deterministic CUDA matched all 60
+      initialization gradients on Ironman. The independent CPU verifier reopened
+      the two-update checkpoints and matched training state and selected weights
+      byte for byte.
+      [Attribution and smoke commands](../results/p1-adaptive-sigma-ironman/commands.md).
+- [ ] **P1 native frozen gate and conditional training.** The frozen experiment
+      is in progress on the RTX 3090. Advance to the three-seed 1M campaign
+      only if the locked frozen quality and cost gate passes. Freeze the treatment
+      and selected weights before the separate test pass.
+      [Frozen launch](../results/p1-adaptive-sigma-ironman/frozen/launch.json) ·
+      [Ironman design](p1-protocol-ironman.json).
 - [x] **10M recipes for the frozen quality diagnostic.** Use `quality --recipe-tokens 10M`
       with the validated 10M backprop checkpoint. Native L40S job `14177318` completed.
       The audit binds the seed 43 checkpoint, diagnostic batch, population recipes, and saved

@@ -1,0 +1,4 @@
+The fresh frozen summary is inconclusive on CPU with 18 case artifacts and 18 warm-ups.
+The staged toy campaign sealed nine cases and verified all nine on rerun.
+Three checkpoints were selected and tested through the public CLI.
+The staged frozen and campaign source inventories both record new_implementation/native_gpu.py at 8e410f99918724b1203171507f6e7275cd031b2cd92757ba1c1dd29668c14c4f.

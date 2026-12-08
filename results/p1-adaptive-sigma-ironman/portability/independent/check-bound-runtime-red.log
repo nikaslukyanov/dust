@@ -1,0 +1,9 @@
+Traceback (most recent call last):
+  File "/Users/patrick/Documents/school/hpml/dust/runs/p0-p1-development/worktrees/ironman-port-verify/runs/independent-ironman/real-snapshot-previous/source/../../check_bound_runtime.py", line 60, in <module>
+    raise AssertionError('\n'.join(violations))
+AssertionError: seed resume accepted gpus=True
+frozen verifier accepted startup gpus=True and reached missing artifacts
+seed resume accepted gpus=1.0
+frozen verifier accepted startup gpus=1.0 and reached missing artifacts
+seed resume accepted bf16_supported=1
+frozen verifier accepted startup bf16_supported=1 and reached missing artifacts

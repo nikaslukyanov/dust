@@ -1,0 +1,14 @@
+{
+  "utc": "2026-12-08T21:06:09.238608+00:00",
+  "argv": [
+    "ssh",
+    "-o",
+    "BatchMode=yes",
+    "ironman",
+    "git -C /home/hy2774/hpml/dust rev-parse HEAD; git -C /home/hy2774/hpml/dust branch --show-current; git -C /home/hy2774/hpml/dust status --porcelain; git -C /home/hy2774/hpml/dust remote get-url origin"
+  ],
+  "returncode": 0,
+  "stdout": "583ad6a1ae8392e17fa55c55e903759a42894098\npatrick-p1-adaptive-sigma\nhttps://github.com/nikaslukyanov/dust.git\n",
+  "stderr": "",
+  "role": "original clone before reviewed portability pull"
+}

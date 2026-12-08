@@ -1,0 +1,31 @@
+{
+  "verdict": "PASS",
+  "source_commit": "0fbdb2694367eb5e3341922e46157183173435f0",
+  "matched_git_files": 1748,
+  "staged_untracked_python_caches": [
+    "__pycache__/dust.cpython-312.pyc",
+    "__pycache__/model.cpython-312.pyc",
+    "new_implementation/__pycache__/accounting.cpython-312.pyc",
+    "new_implementation/__pycache__/allocation.cpython-312.pyc",
+    "new_implementation/__pycache__/calibration.cpython-312.pyc",
+    "new_implementation/__pycache__/checkpoint.cpython-312.pyc",
+    "new_implementation/__pycache__/cuda_cutoff.cpython-312.pyc",
+    "new_implementation/__pycache__/gradient_check.cpython-312.pyc",
+    "new_implementation/__pycache__/groups.cpython-312.pyc",
+    "new_implementation/__pycache__/multiplexing.cpython-312.pyc",
+    "new_implementation/__pycache__/native_gpu.cpython-312.pyc",
+    "new_implementation/__pycache__/profiling.cpython-312.pyc",
+    "new_implementation/__pycache__/quality_metrics.cpython-312.pyc",
+    "new_implementation/__pycache__/roofline.cpython-312.pyc",
+    "new_implementation/__pycache__/run_metrics.cpython-312.pyc",
+    "new_implementation/__pycache__/sigma_control.cpython-312.pyc",
+    "new_implementation/__pycache__/toy.cpython-312.pyc",
+    "new_implementation/__pycache__/tracking.cpython-312.pyc",
+    "scripts/__pycache__/ab_experiment.cpython-312.pyc",
+    "scripts/__pycache__/ab_results.cpython-312.pyc",
+    "scripts/__pycache__/campaign_matrix.cpython-312.pyc",
+    "scripts/__pycache__/check_baseline_results.cpython-312.pyc",
+    "scripts/__pycache__/gpu_diagnostics.cpython-312.pyc",
+    "scripts/__pycache__/verify_data.cpython-312.pyc"
+  ]
+}

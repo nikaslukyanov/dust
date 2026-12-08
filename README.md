@@ -738,9 +738,17 @@ uncoded estimator without local horizon.
 The P1 implementation and CPU verification are complete. The frozen gate was
 inconclusive on CPU, and the interrupted toy campaign recovered all nine cases
 with exact training state equality. The broad CPU proof uses `87f9a8b`. The
-staged setup regression uses `a5071a2`. The Insomnia L40S smoke stopped at
-the exact stock-equivalence check. The native frozen gate remains untested.
+staged setup regression uses `a5071a2`.
 [CPU evidence and report regeneration](results/p1-adaptive-sigma-verification/README.md)
+
+The Insomnia L40S smoke failed the exact stock-equivalence check. Its follow-up
+stopped before submitting a frozen comparison. The Ironman port
+binds the declared RTX 3090 to the existing frozen and training gates. The strict
+deterministic smoke verified stock equivalence and exact two-update checkpoint
+resume on Ironman at `0fbdb26`. The native frozen experiment is in progress
+and its decision is pending.
+[Insomnia job records](results/p1-adaptive-sigma-native/README.md) ·
+[Ironman verification and experiment status](results/p1-adaptive-sigma-ironman/README.md)
 
 Use the saved [development design](tasks/p1-protocol-draft.json) for calibration,
 sealed history, and the paired frozen decision. The sweep writes the chosen fixed
@@ -813,54 +821,50 @@ in a later L40S allocation against the matching staged source.
 
 #### Run P1 directly on Ironman
 
-The [Ironman design](tasks/p1-protocol-ironman.json) declares an NVIDIA GeForce RTX 3090.
-Use one visible GPU with PyTorch 2.10.0 and CUDA 12.8. Run the frozen comparison
-and any training it qualifies on the same GPU model. Use the checkpoint variables
-described above and a clean checkout.
+The [Ironman design](tasks/p1-protocol-ironman.json) declares a single NVIDIA
+GeForce RTX 3090 with PyTorch 2.10.0 and CUDA 12.8. Use the pinned source,
+verified input paths, and GPU UUID in the [Ironman command guide](results/p1-adaptive-sigma-ironman/commands.md).
+The engineering smoke runs in a separate strict deterministic process.
+Use default CUDA settings for the frozen comparison and any training it
+qualifies. The guide includes the dry run, resume command, and frozen
+summary regeneration.
+
+If the frozen decision is `pass`, run the following commands from the
+repository root. Set `p1_campaign` to the campaign directory. Setup
+snapshots the frozen experiment's commit and verifies the receipts
+before creating the training manifest.
 
 ```bash
-export P1_PYTHON=/path/to/venv/bin/python
-export P1_FROZEN=runs/p1-frozen-ironman
-export P1_CAMPAIGN=runs/p1-campaign-ironman
-export CUDA_VISIBLE_DEVICES=0
-"$P1_PYTHON" scripts/sigma_experiment.py all --dry-run \
-	--draft tasks/p1-protocol-ironman.json --data-dir data \
-	--calibration-checkpoint "$P1_CALIBRATION_CHECKPOINT" \
-	--evaluation-checkpoint "$P1_EVALUATION_CHECKPOINT" --output "$P1_FROZEN"
-```
+(
+set -e
+export CUDA_VISIBLE_DEVICES="$p1_gpu"
+unset CUBLAS_WORKSPACE_CONFIG
+p1_campaign="$p1_run/campaign-0fbdb26"
 
-Remove `--dry-run` to run the comparison directly. Reissue the same command
-to resume or verify completed work. Run `summarize --output "$P1_FROZEN"`
-with `scripts/sigma_experiment.py` to regenerate the frozen summary.
-
-If the frozen decision is `pass`, snapshot the same commit and prepare the
-training manifest. Setup verifies the frozen artifacts again and binds their
-GPU identity, source, and data to the training campaign.
-
-```bash
-PYTHONPATH=scripts "$P1_PYTHON" - "$P1_FROZEN" "$P1_CAMPAIGN" <<'PY'
+PYTHONPATH=scripts "$p1_python" - "$p1_frozen" "$p1_campaign" <<'PY'
 from pathlib import Path
 import sys
 
 from ab_experiment import read_sigma_evidence
-from launch_ab import git, snapshot
+from launch_ab import snapshot
 
 frozen, campaign = (Path(arg).resolve() for arg in sys.argv[1:])
 evidence = read_sigma_evidence(frozen)
 if evidence['decision'] != 'pass':
     raise SystemExit('Native P1 training requires a passing frozen gate')
-snapshot(campaign, dict(commit=git('rev-parse', 'HEAD'), matrix='p1-sigma',
+snapshot(campaign, dict(commit=evidence['source']['commit'], matrix='p1-sigma',
                         seeds=evidence['training']['seeds'], sigma_evidence=evidence,
                         sigma_evidence_directory=str(frozen)))
 PY
-trainer="$P1_CAMPAIGN/source/scripts/ab_experiment.py"
-"$P1_PYTHON" "$trainer" prepare --output "$P1_CAMPAIGN" --data-dir data
+p1_trainer="$p1_campaign/source/scripts/ab_experiment.py"
+"$p1_python" "$p1_trainer" prepare --output "$p1_campaign" --data-dir "$p1_data"
 for seed in 42 43 44; do
-	"$P1_PYTHON" "$trainer" run --seed "$seed" --output "$P1_CAMPAIGN" --data-dir data || break
+	"$p1_python" "$p1_trainer" run --seed "$seed" --output "$p1_campaign" --data-dir "$p1_data"
 done
-"$P1_PYTHON" "$trainer" summary --output "$P1_CAMPAIGN"
-"$P1_PYTHON" "$trainer" select --output "$P1_CAMPAIGN"
-"$P1_PYTHON" "$trainer" test --output "$P1_CAMPAIGN" --data-dir data
+"$p1_python" "$p1_trainer" summary --output "$p1_campaign"
+"$p1_python" "$p1_trainer" select --output "$p1_campaign"
+"$p1_python" "$p1_trainer" test --output "$p1_campaign" --data-dir "$p1_data"
+)
 ```
 
 Reissue `run --seed` with the same campaign directory to resume that seed.
