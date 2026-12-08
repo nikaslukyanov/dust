@@ -1,0 +1,147 @@
+{
+  "status": "development draft; not a locked evaluation protocol",
+  "source_reference": "67ddf5707cb0c07cac56a45c7690e0553a5db89f",
+  "data_file": "train_1M.pt",
+  "data_file_sha256": "f9996e06a0a617c5acf25e3454ccfbbe550db89f1ab0d587fe7d48b7d38efd7d",
+  "batch_size": 8,
+  "stock_reproduction_offsets": [
+    0
+  ],
+  "calibration_offsets": [
+    16,
+    24
+  ],
+  "history_offsets": [
+    32,
+    40,
+    48,
+    56
+  ],
+  "evaluation_offsets": [
+    80,
+    88,
+    96
+  ],
+  "calibration_perturbation_seeds": [
+    100,
+    101,
+    102
+  ],
+  "history_seeds": [
+    200,
+    201,
+    202,
+    203
+  ],
+  "evaluation_perturbation_seeds": [
+    1000,
+    1001,
+    1002,
+    1003,
+    1004
+  ],
+  "calibration_checkpoints": [
+    "seed42-initialization",
+    "seed42-1M-backprop"
+  ],
+  "evaluation_checkpoints": [
+    "seed42-initialization",
+    "seed43-10M-backprop"
+  ],
+  "checkpoint_10m_sha256": "feef79e687079a00a8c78694523bc0ef8c0b136b3fe49c332fc8f449f12a5f63",
+  "checkpoint_1m_sha256": "cb38f3c9d6a05e572968cf263447d382e8206f2b9c82b76b955ca46de3416e1d",
+  "execution": {
+    "fast": false,
+    "antithetic": false,
+    "multiplex": null,
+    "local_horizon": 0,
+    "adaptive_allocation": null,
+    "population": 256
+  },
+  "primary_metric": "mean per-block hidden relative squared error, equal block weights; then equal held-out batch weights within each seed",
+  "frozen_gate": {
+    "confidence": 0.95,
+    "distribution": "paired two-sided Student t over perturbation-seed means",
+    "minimum_improvement": 0.0,
+    "maximum_cuda_cost_ratio": 1.05,
+    "undefined_or_incomplete": "cannot pass",
+    "required_comparisons": "adaptive better than stock and calibration-selected fixed at both checkpoints",
+    "cost_aggregation": "For each paired seed, ratio of summed treatment CUDA milliseconds to summed control CUDA milliseconds across held-out batches; Student-t CI across five seed ratios.",
+    "quality_aggregation": "Adaptive minus control equal-block relative squared error, then equal-batch mean within each perturbation seed; require each upper two-sided 95% endpoint < 0.",
+    "cost_gate": "Each upper two-sided 95% CUDA cost ratio endpoint must be <= 1.05."
+  },
+  "training_seeds": [
+    42,
+    43,
+    44
+  ],
+  "training_token_budget": "1M",
+  "training_validation_noninferiority_margin": 0.01,
+  "training_cuda_seconds_cap": 600.0,
+  "training_cost_scope": "sum of all completed step CUDA event durations, including warm-up and controller; evaluation/checkpoints separately reported",
+  "threshold_rationale": {
+    "cost_ratio": "5% is an explicit engineering tolerance, not a measured confidence interval; paired timing must still support the claim",
+    "validation_margin": "0.01 nats is a predeclared practical tolerance, smaller than archived stock validation seed SD 0.01468; the old results are development context only",
+    "time_cap": "600 GPU-seconds bounds a stock 61-update run given archived approximately 8-second stock steps, while preserving the 1M token ceiling; revalidate using development-only native smoke before final lock",
+    "replicates": "Five frozen perturbation seeds meet the minimum of three and provide five equal-work timing repetitions per case/batch; training remains three independent seeds."
+  },
+  "selection_pending": [
+    "best fixed sigma on development data",
+    "EMA/threshold/update rule",
+    "actual source/runtime and batch/history hashes"
+  ],
+  "limits": [
+    "Held-out diagnostic batches are disjoint from controller calibration/history, not from the backprop checkpoints training data.",
+    "Five perturbation seeds characterize conditional Monte Carlo uncertainty, not training generalization.",
+    "Historical method-specific sweep touched writer and hidden sigmas; new treatment must change hidden sigma only."
+  ],
+  "fixed_competitor_selection": "Choose one fixed sigma per hidden block from {0.1,0.2,0.4}, minimizing mean relative squared error over calibration checkpoints/batches/seeds, with deterministic ties preferring 0.2, then 0.1, then 0.4. Freeze this vector before evaluation.",
+  "timing_design": "For each checkpoint/batch, rotate actual case execution by (seed index + batch index) modulo 3, reseed each estimate and restore its frozen history. Seal this complete three-case batch group only after all five paired seeds succeed. Retain failed attempts separately; resume skips only verified sealed groups. Count successful timed estimates and report range/median plus paired intervals.",
+  "development_history_offsets": [
+    112,
+    120,
+    128,
+    136
+  ],
+  "development_history_seeds": [
+    300,
+    301,
+    302,
+    303
+  ],
+  "training_cap_role": "Comparison cutoff among actual validation checkpoints, not a job-stop rule; retain best-eligible weights separately.",
+  "development_rule_grid": {
+    "candidates": [
+      0.1,
+      0.2,
+      0.4
+    ],
+    "initial_sigma": 0.2,
+    "ema_decay": 0.5,
+    "update_interval": 1,
+    "minimum_valid_observations": 1,
+    "threshold_pairs": [
+      [
+        0.2,
+        0.5
+      ],
+      [
+        0.35,
+        0.65
+      ],
+      [
+        0.5,
+        0.8
+      ]
+    ],
+    "transition": "After committing each observation, move up one candidate if EMA > high threshold; down one if EMA < low threshold; otherwise hold. Empty observations hold EMA and sigma.",
+    "selection": "Use only development checkpoint/history and calibration batches/seeds. Minimize equal-block then equal-batch/checkpoint/seed relative squared error; exact ties prefer threshold pair index1, then index0, then index2. No held-out data or 10M checkpoint used.",
+    "initial_ema": null,
+    "first_observation": "Initialize null EMA to the first valid zero-difference fraction; later commits use decay*previous+(1-decay)*fraction.",
+    "tie_priority": [
+      1,
+      0,
+      2
+    ]
+  }
+}

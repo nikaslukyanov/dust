@@ -24,6 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from ab_experiment import actual_runtime, source_commit, validate_seeds, write_json  # noqa: E402
+from ab_results import fingerprint  # noqa: E402
 from dust import (  # noqa: E402
     DUST, GPTConfig, Recipe, atomic_write_text, data_hash, load_sequences, make_model, recipe,
 )
@@ -51,7 +52,7 @@ SOURCE_FILES = (
     *(f'new_implementation/{name}.py' for name in
       ('accounting', 'allocation', 'calibration', 'checkpoint', 'gradient_check', 'groups',
        'multiplexing', 'profiling', 'quality_metrics', 'roofline', 'run_metrics', 'schedule', 'toy',
-       'trace_summary', 'tracking', 'sigma_control')),
+       'trace_summary', 'tracking', 'sigma_control', 'cuda_cutoff')),
 )
 CALIBRATION_COMMANDS = ('calibrate', 'capture-nsys')
 QUALITY_COMPARISON_FILES = ('new_implementation/quality_protocol.py', 'scripts/compare_quality.py')
@@ -228,15 +229,16 @@ def source_identity(*, extra_files=()):
                 launch_sha256=sha256(launch) if staged else None)
 
 
-def frozen_rows(args, plan):
+def frozen_rows(args, plan, *, toy_seed=None):
     batch = plan['config']['batch_size']
     offset = plan['options'].get('batch_offset', 0)
     if args.toy:
-        stock_prefix = toy_sequences(batch, args.seed)
+        seed = args.seed if toy_seed is None else toy_seed
+        stock_prefix = toy_sequences(batch, seed)
         rows = stock_prefix
-        identity = dict(source='toy rule', seed=args.seed)
+        identity = dict(source='toy rule', seed=seed)
         if args.command == 'quality':
-            identity['tail_seed'] = args.seed + 1
+            identity['tail_seed'] = seed + 1
             if offset:
                 tail = toy_sequences(TOY_ROW_COUNT - batch, identity['tail_seed'])
                 rows = torch.cat((stock_prefix, tail))[offset:offset + batch]
@@ -597,6 +599,10 @@ def measure_estimate(estimator, x, y, seed, meters):
 def quality_sample(estimator, x, y, seed, meters, *, stats=None, history_state=None, history_sha256=None):
     if history_state is not None:
         estimator.load_sigma_state_dict(history_state)
+        if fingerprint(estimator.sigma_state_dict()) != history_sha256:
+            raise ValueError('Restored controller history differs from its sealed hash')
+    elif history_sha256 is not None:
+        raise ValueError('No controller state supplied for the sealed history')
     resident = torch.cuda.memory_allocated(x.device) if x.is_cuda else None
     try:
         estimate, loss = measure_estimate(estimator, x, y, seed, meters)
