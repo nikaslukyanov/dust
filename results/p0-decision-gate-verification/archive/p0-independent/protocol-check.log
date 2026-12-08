@@ -1,0 +1,14 @@
+base stock parity: same batch/model hashes, recipe, seeds, clean loss, matrix metrics and bias/variance
+synthetic native: equal matrix/batch weights, five-seed CI and per-seed ratio of summed times verified
+synthetic native: inclusive 1.05 upper bound passes; trained bound above cutoff fails
+synthetic native: source, data, recipe options, checkpoint, runtime setting, duplicate seed, null timing, history rejected
+validation cap: exact inclusion, earliest tied loss, over-cap exclusion, no interpolation, chronology checked
+CLI decision: exit 0, inconclusive CPU result
+CLI rejected-lock: exit 1, Protocol checksum
+CLI rejected-missing: exit 1, Missing run roster
+CLI rejected-duplicate: exit 1, Duplicate
+CLI rejected-manifest-bytes: exit 1, manifest hash
+CLI rejected-result-bytes: exit 1, result hash
+CLI rejected-no-receipt: exit 1, receipt.json
+CLI rejected-partial: exit 1, complete frozen quality result
+CLI rejected-required-nonfinite: exit 1, expected a finite number

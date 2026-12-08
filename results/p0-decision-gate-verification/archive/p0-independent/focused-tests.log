@@ -1,0 +1,13 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.13.5, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/patrick
+configfile: pyproject.toml
+plugins: platformdirs-4.14.9, anyio-4.16.0
+collected 87 items
+
+new_implementation/test_quality_metrics.py ...........                   [ 12%]
+new_implementation/test_quality_protocol.py ..........................   [ 42%]
+scripts/test_gpu_diagnostics.py ........................................ [ 88%]
+..........                                                               [100%]
+
+======================== 87 passed in 106.69s (0:01:46) ========================

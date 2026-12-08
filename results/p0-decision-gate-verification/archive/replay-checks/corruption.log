@@ -1,0 +1,5 @@
+live-toy-roster-release/protocol.json: exit 1, Protocol checksum differs from the locked checksum, no report
+live-toy-roster-release/init-a-stock/result.json: exit 1, result hash differs from the completed run, no report
+live-toy-roster-release/init-a-stock/manifest.json: exit 1, manifest hash differs from the completed run, no report
+source/new_implementation/quality_protocol.py: exit 1, comparison source differs from the protocol, no report
+partial result with recalculated receipt: exit 1, expected a complete frozen quality result, no report

@@ -1,0 +1,17 @@
+{
+  "argv": [
+    "/Users/patrick/Documents/school/hpml/dust/runs/todo-completion-development/venv/bin/python",
+    "scripts/compare_quality.py",
+    "--protocol",
+    "/Users/patrick/Documents/school/hpml/dust/runs/p0-p1-development/p0-author/live-toy-roster-release/protocol.json",
+    "--protocol-sha256",
+    "f1c2e4bb7c71d5ba34609b7d839bde252abe0dcca01901c17025510f47e0bd1f",
+    "--roster",
+    "/Users/patrick/Documents/school/hpml/dust/runs/p0-p1-development/p0-author/live-toy-roster-release/roster.json",
+    "--output",
+    "/Users/patrick/Documents/school/hpml/dust/runs/p0-p1-development/p0-author/live-toy-roster-release/comparison.json"
+  ],
+  "status": 0,
+  "stdout": "inconclusive (/Users/patrick/Documents/school/hpml/dust/runs/p0-p1-development/p0-author/live-toy-roster-release/comparison.json)\n",
+  "stderr": ""
+}

@@ -1,0 +1,63 @@
+{
+  "best_val": 8.002779960632324,
+  "best_step": 2,
+  "test_at_best_val": 7.992515563964844,
+  "history": [
+    {
+      "step": 0,
+      "val_loss": 8.317719459533691
+    },
+    {
+      "step": 1,
+      "train_loss": 8.317832946777344,
+      "flops": 1451261952.0,
+      "flops_executed": 1509949440.0,
+      "forward_equivalents": 3.0,
+      "draws": 0,
+      "population": 0,
+      "train_seconds": 0.05552333395462483,
+      "gpu_hours": 1.542314832072912e-05,
+      "elapsed_seconds": 0.1612826669588685,
+      "step_host_ms": 55.52333395462483,
+      "val_loss": 8.215089797973633
+    },
+    {
+      "step": 2,
+      "train_loss": 8.21114444732666,
+      "flops": 2902523904.0,
+      "flops_executed": 3019898880.0,
+      "forward_equivalents": 6.0,
+      "draws": 0,
+      "population": 0,
+      "train_seconds": 0.0951006249524653,
+      "gpu_hours": 2.6416840264573692e-05,
+      "elapsed_seconds": 0.2889628750272095,
+      "step_host_ms": 39.577290997840464,
+      "val_loss": 8.002779960632324
+    }
+  ],
+  "timing": {
+    "steps_kept": 2,
+    "warmup_discarded": 2,
+    "host_median_ms": 47.55031247623265,
+    "host_p10_ms": 41.1718952935189,
+    "host_p90_ms": 53.928729658946395,
+    "likely_launch_bound": null,
+    "wall_seconds": 0.0951006249524653,
+    "gpu_hours": 2.6416840264573692e-05,
+    "peak_memory_gib": 0.0,
+    "scope": "step only; excludes data load and host->device copy unless inside the measured block",
+    "totals": {
+      "flops": 2902523904.0,
+      "flops_executed": 3019898880.0,
+      "forward_equivalents": 6.0,
+      "draws": 0,
+      "train_seconds": 0.0951006249524653,
+      "eval_seconds": 0.23839841596782207,
+      "probe_seconds": 0.0,
+      "checkpoint_seconds": 0.0,
+      "allocation_seconds": 0.0
+    },
+    "elapsed_seconds": 0.4565574589651078
+  }
+}

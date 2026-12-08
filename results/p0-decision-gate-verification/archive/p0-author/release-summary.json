@@ -1,0 +1,8 @@
+{
+  "commit": "3408e8853190bddc68dc325d1e8b1d8bad3f606c",
+  "quality_gate": "inconclusive",
+  "runs": 12,
+  "comparisons": 4,
+  "protocol_sha256": "f1c2e4bb7c71d5ba34609b7d839bde252abe0dcca01901c17025510f47e0bd1f",
+  "comparison_sha256": "7a7e490e5c8a31ed4bc702dbb48da57172f7695569cb8ef9eb695363503461a1"
+}

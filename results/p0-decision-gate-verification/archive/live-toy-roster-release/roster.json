@@ -1,0 +1,74 @@
+[
+  {
+    "case": "stock",
+    "checkpoint": "init",
+    "batch": "a",
+    "directory": "init-a-stock"
+  },
+  {
+    "case": "stock_replay_a",
+    "checkpoint": "init",
+    "batch": "a",
+    "directory": "init-a-stock_replay_a"
+  },
+  {
+    "case": "stock_replay_b",
+    "checkpoint": "init",
+    "batch": "a",
+    "directory": "init-a-stock_replay_b"
+  },
+  {
+    "case": "stock",
+    "checkpoint": "init",
+    "batch": "b",
+    "directory": "init-b-stock"
+  },
+  {
+    "case": "stock_replay_a",
+    "checkpoint": "init",
+    "batch": "b",
+    "directory": "init-b-stock_replay_a"
+  },
+  {
+    "case": "stock_replay_b",
+    "checkpoint": "init",
+    "batch": "b",
+    "directory": "init-b-stock_replay_b"
+  },
+  {
+    "case": "stock",
+    "checkpoint": "trained",
+    "batch": "a",
+    "directory": "trained-a-stock"
+  },
+  {
+    "case": "stock_replay_a",
+    "checkpoint": "trained",
+    "batch": "a",
+    "directory": "trained-a-stock_replay_a"
+  },
+  {
+    "case": "stock_replay_b",
+    "checkpoint": "trained",
+    "batch": "a",
+    "directory": "trained-a-stock_replay_b"
+  },
+  {
+    "case": "stock",
+    "checkpoint": "trained",
+    "batch": "b",
+    "directory": "trained-b-stock"
+  },
+  {
+    "case": "stock_replay_a",
+    "checkpoint": "trained",
+    "batch": "b",
+    "directory": "trained-b-stock_replay_a"
+  },
+  {
+    "case": "stock_replay_b",
+    "checkpoint": "trained",
+    "batch": "b",
+    "directory": "trained-b-stock_replay_b"
+  }
+]

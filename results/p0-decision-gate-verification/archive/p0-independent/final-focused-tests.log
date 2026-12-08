@@ -1,0 +1,11 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.13.5, pytest-9.2.0, pluggy-1.7.0
+rootdir: /Users/patrick
+configfile: pyproject.toml
+plugins: platformdirs-4.14.9, anyio-4.16.0
+collected 37 items
+
+new_implementation/test_quality_metrics.py ...........                   [ 29%]
+new_implementation/test_quality_protocol.py ..........................   [100%]
+
+============================== 37 passed in 6.16s ==============================
