@@ -107,6 +107,24 @@ independently enforce every raw-metric algebraic relationship. The independent
 checker rejects a raw squared error changed even after its hashes are rebuilt.
 [Verifier](independent/verify_frozen.py) · [Fixture results](independent/parent-fixtures.log)
 
+The validation-only follow-up `6058ca1`, after red regression commit `ad506c8`,
+adds the missing raw-metric checks to the shared public reader. It verifies
+positive integer coordinate counts and the relationships among squared error,
+reference norm, relative errors, and per-coordinate MSE. Its 209-test suite
+passed, and the public CLI now rejects the coherently rehashed corruption.
+Both archived CPU and native summaries and all raw files remain unchanged.
+The experiment source remains `0fbdb26`. Independent review of this follow-up
+was pending when this evidence was archived.
+[Red tests](validation/red.log) · [Green suite](validation/green-suites.log) ·
+[Public rejection before](validation/archive-red.log) ·
+[Public rejection after](validation/archive-green.log) ·
+[Author replay and scope](validation/README.txt)
+
+The archived 13-test independent suite intentionally uses the original
+`0fbdb26` reader. Its adversarial test demonstrates that reader's acceptance
+before the independent algebra check rejects the artifact. Run that historical
+suite at its documented source, not at the corrected follow-up.
+
 The archive contains 263 JSON and lock files under `frozen/`, without tensors.
 The public CPU replay regenerates a byte-identical summary from the original
 source and rejects a changed result file. Reissuing the completed native command

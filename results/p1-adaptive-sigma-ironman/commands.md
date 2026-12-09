@@ -214,7 +214,13 @@ raw-error corruption that the original public reader accepted.
 		"$p1_python" -B -m unittest discover -s runs/native-frozen-review -p 'test*.py' -v
 ```
 
-The expected result is 13 passing tests. To repeat the full native check on
+The expected result is 13 passing tests at the original source. The validation-only
+follow-up `6058ca1` rejects the rehashed corruption in the public reader itself.
+Its [209-test suite and two-archive replay](frozen/validation/README.txt) preserve
+both original summaries. The archived author replay records its local input
+paths and requires those paths or an adjusted `NATIVE` path with the same bytes.
+
+To repeat the full native check on
 Ironman, use the variables at the top of this guide and the pinned worktree
 as `--source`. This command needs the original training and checkpoint tensors.
 The archived report records the same verification performed on transferred files.
