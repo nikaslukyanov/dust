@@ -94,7 +94,7 @@ arm. A runtime observation showed the assigned GPU at 100% utilization and
 one worker at 105% CPU on a 128-core host with load average 44.85. That snapshot
 does not identify the limiting kernel or establish a speed advantage. The
 independent report retains work counts and timing distributions for each role.
-[Runtime observation](runtime-observations.log) · [Execution log](execution.log.gz)
+[Runtime observation](runtime-observations.log.gz) · [Execution log](execution.log.gz)
 
 ## Evidence and limits
 
