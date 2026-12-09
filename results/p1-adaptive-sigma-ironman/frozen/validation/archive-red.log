@@ -1,8 +1,0 @@
-frozen-0fbdb26: unchanged summary, decision=fail, samples=90, discarded_attempts=0
-frozen-public: unchanged summary, decision=inconclusive, samples=90, discarded_attempts=1
-rehashed corruption: exit=0, stdout=inconclusive (/Users/patrick/Documents/school/hpml/dust/runs/p0-p1-development/worktrees/p1-metric-validation/runs/metric-validation/tmpwvw7rdyd/corrupt/summary.json), stderr=
-Traceback (most recent call last):
-  File "/Users/patrick/Documents/school/hpml/dust/runs/p0-p1-development/worktrees/p1-metric-validation/runs/metric-validation/replay.py", line 60, in <module>
-    assert public.returncode == 1, 'Public reader accepted internally inconsistent raw squared error'
-           ^^^^^^^^^^^^^^^^^^^^^^
-AssertionError: Public reader accepted internally inconsistent raw squared error

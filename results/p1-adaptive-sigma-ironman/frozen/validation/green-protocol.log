@@ -1,9 +1,0 @@
-........................................................................ [ 92%]
-......                                                                   [100%]
-=============================== warnings summary ===============================
-../../../todo-completion-development/venv/lib/python3.13/site-packages/_pytest/cacheprovider.py:487
-  /Users/patrick/Documents/school/hpml/dust/runs/todo-completion-development/venv/lib/python3.13/site-packages/_pytest/cacheprovider.py:487: PytestCacheWarning: cache could not write path /Users/patrick/.pytest_cache/v/cache/nodeids: [Errno 1] Operation not permitted: '/Users/patrick/.pytest_cache/v/cache/nodeids'
-    config.cache.set("cache/nodeids", sorted(str(n) for n in self.cached_nodeids))
-
--- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-78 passed, 1 warning in 4.83s

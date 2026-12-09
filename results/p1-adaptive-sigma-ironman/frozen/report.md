@@ -115,9 +115,9 @@ passed, and the public CLI now rejects the coherently rehashed corruption.
 Both archived CPU and native summaries and all raw files remain unchanged.
 The experiment source remains `0fbdb26`. Independent review of this follow-up
 was pending when this evidence was archived.
-[Red tests](validation/red.log) · [Green suite](validation/green-suites.log) ·
-[Public rejection before](validation/archive-red.log) ·
-[Public rejection after](validation/archive-green.log) ·
+[Red tests](validation/red.log.gz) · [Green suite](validation/green-suites.log.gz) ·
+[Public rejection before](validation/archive-red.log.gz) ·
+[Public rejection after](validation/archive-green.log.gz) ·
 [Author replay and scope](validation/README.txt)
 
 The archived 13-test independent suite intentionally uses the original
