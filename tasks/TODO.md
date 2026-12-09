@@ -327,12 +327,14 @@ sweeps used one repetition per seed. Their logs do not identify the SDPA kernel.
       the two-update checkpoints and matched training state and selected weights
       byte for byte.
       [Attribution and smoke commands](../results/p1-adaptive-sigma-ironman/commands.md).
-- [ ] **P1 native frozen gate and conditional training.** The frozen experiment
-      is in progress on the RTX 3090. Advance to the three-seed 1M campaign
-      only if the locked frozen quality and cost gate passes. Freeze the treatment
-      and selected weights before the separate test pass.
-      [Frozen launch](../results/p1-adaptive-sigma-ironman/frozen/launch.json) ·
-      [Ironman design](p1-protocol-ironman.json).
+- [x] **P1 native frozen gate and conditional training.** The RTX 3090 run completed
+      with exit 0, 90 held-out estimates, 18 warm-ups, and no discarded attempts.
+      Independent verification confirmed the locked FAIL decision. Three comparisons
+      failed and initialization versus fixed sigma passed. The conditional three-seed
+      1M campaign and its test pass were skipped. The controller chose 0.1 throughout
+      held-out evaluation, so the result does not establish useful adaptation.
+      [Native result, costs, and limitations](../results/p1-adaptive-sigma-ironman/frozen/report.md) ·
+      [CPU archive replay](../results/p1-adaptive-sigma-ironman/commands.md#regenerate-the-archived-frozen-summary-on-cpu).
 - [x] **10M recipes for the frozen quality diagnostic.** Use `quality --recipe-tokens 10M`
       with the validated 10M backprop checkpoint. Native L40S job `14177318` completed.
       The audit binds the seed 43 checkpoint, diagnostic batch, population recipes, and saved

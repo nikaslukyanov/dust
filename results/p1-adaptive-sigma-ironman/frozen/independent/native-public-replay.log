@@ -1,0 +1,6 @@
+fail (/private/var/folders/x3/40vnrw8d4fz2ns5khjmvbp380000gn/T/p1-native-replay-cp064eml/frozen/summary.json)
+
+Public CPU summary replay: exit 0; byte-identical summary; 263 archived files
+
+Corruption control: append whitespace to one held-out result.json
+ValueError: /private/var/folders/x3/40vnrw8d4fz2ns5khjmvbp380000gn/T/p1-native-replay-cp064eml/frozen/evaluation/seed42-initialization/rows-88/attempt-0000/fixed: result hash differs from the completed run

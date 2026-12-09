@@ -161,6 +161,83 @@ Start the paired training campaign only if the frozen decision is
 `pass`. The setup verifies the frozen receipts again before creating the
 training manifest. [Conditional training, resume, selection, and test commands](../../README.md#run-p1-directly-on-ironman)
 
+## Regenerate the archived frozen summary on CPU
+
+Run from a checkout that contains `0fbdb2694367eb5e3341922e46157183173435f0`.
+Set `P1_PYTHON` to a Python environment with PyTorch 2.10.0. The source
+comes from the experiment commit, even when this archive is checked out
+at a later documentation commit. No checkpoint tensors or GPU are needed.
+
+```bash
+(
+	set -eu
+	p1_bundle="$PWD/results/p1-adaptive-sigma-ironman"
+	p1_python="${P1_PYTHON:-python3}"
+	p1_commit=0fbdb2694367eb5e3341922e46157183173435f0
+	p1_replay=$(mktemp -d "${TMPDIR:-/tmp}/dust-p1-native-replay.XXXXXX")
+
+	(cd "$p1_bundle" && shasum -a 256 -c SHA256SUMS)
+	mkdir "$p1_replay/source"
+	git archive "$p1_commit" | tar -xf - -C "$p1_replay/source"
+	tar -xzf "$p1_bundle/frozen/records.tar.gz" -C "$p1_replay"
+	mv "$p1_replay/frozen/summary.json" "$p1_replay/expected-summary.json"
+	export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 CUDA_VISIBLE_DEVICES= PYTHONDONTWRITEBYTECODE=1
+	"$p1_python" "$p1_replay/source/scripts/sigma_experiment.py" \
+		summarize --output "$p1_replay/frozen"
+	cmp "$p1_replay/expected-summary.json" "$p1_replay/frozen/summary.json"
+)
+```
+
+The public summary command verifies calibration receipts, the stock
+reproduction, sealed history, matched samples, warm-ups, and execution
+order. `cmp` must exit zero. The compressed records retain the original
+absolute paths and identities. They omit tensors. This replay checks
+the recorded evidence and aggregation. It does not rerun CUDA estimates.
+
+## Recheck the independent verifier
+
+Use a worktree at `0fbdb2694367eb5e3341922e46157183173435f0`. Keep its Git
+objects available. The verifier compares recorded files to those objects.
+Set `p1_bundle` to this archive's absolute path. Set `p1_python` to a
+PyTorch 2.10.0 environment. Do not use Python `-O`.
+
+Copy the archived verifier into the layout expected by its fixture tests.
+The tests include the earlier CPU archive and the deliberately rehashed
+raw-error corruption that the original public reader accepted.
+
+```bash
+	mkdir -p runs/native-frozen-review/cpu-proof
+	cp "$p1_bundle"/frozen/independent/*.py runs/native-frozen-review/
+	tar -xzf results/p1-adaptive-sigma-verification/runs.tar.gz \
+		-C runs/native-frozen-review/cpu-proof runs/frozen-public
+	OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 CUDA_VISIBLE_DEVICES='' \
+		"$p1_python" -B -m unittest discover -s runs/native-frozen-review -p 'test*.py' -v
+```
+
+The expected result is 13 passing tests. To repeat the full native check on
+Ironman, use the variables at the top of this guide and the pinned worktree
+as `--source`. This command needs the original training and checkpoint tensors.
+The archived report records the same verification performed on transferred files.
+
+```bash
+	CUDA_VISIBLE_DEVICES='' "$p1_python" -B "$p1_bundle/frozen/independent/verify_frozen.py" \
+		--source "$PWD" --run "$p1_frozen" \
+		--launch "$p1_bundle/frozen/launch.json" \
+		--release-launch "$p1_bundle/smoke/launch.json" \
+		--runner "$p1_bundle/frozen/run-frozen.sh" \
+		--data-manifest "$p1_bundle/transfer/data-manifest.json" \
+		--train-data "$p1_data/train_1M.pt" \
+		--calibration-checkpoint "$p1_calibration" \
+		--evaluation-checkpoint "$p1_evaluation" \
+		--polls "$p1_bundle/frozen/polls.jsonl" \
+		--output "$p1_run/native-independent-replay.json"
+```
+
+The expected output reports verified CUDA evidence and a failed scientific
+gate. Verification success does not require a passing scientific result.
+[Native report](frozen/independent/native-report.json.gz) ·
+[Public replay and corruption rejection](frozen/independent/native-public-replay.log)
+
 ## Recheck the runtime metadata fix on CPU
 
 Use a checkout at `0fbdb2694367eb5e3341922e46157183173435f0`. Set

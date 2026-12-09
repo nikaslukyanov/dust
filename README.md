@@ -745,8 +745,10 @@ The Insomnia L40S smoke failed the exact stock-equivalence check. Its follow-up
 stopped before submitting a frozen comparison. The Ironman port
 binds the declared RTX 3090 to the existing frozen and training gates. The strict
 deterministic smoke verified stock equivalence and exact two-update checkpoint
-resume on Ironman at `0fbdb26`. The native frozen experiment is in progress
-and its decision is pending.
+resume on Ironman at `0fbdb26`. The native frozen experiment completed with
+90 held-out estimates and 18 warm-ups. The locked gate failed in three of four comparisons. The conditional
+three-seed 1M training campaign was skipped. These perturbation-seed intervals
+measure frozen estimator uncertainty, not training quality.
 [Insomnia job records](results/p1-adaptive-sigma-native/README.md) ·
 [Ironman verification and experiment status](results/p1-adaptive-sigma-ironman/README.md)
 

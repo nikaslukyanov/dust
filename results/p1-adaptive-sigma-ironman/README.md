@@ -13,8 +13,8 @@ criteria. [Ironman design](portability/design.json) ·
 | Ironman input transfer | Both backprop checkpoints, the data manifest, and the training, validation, and test files match the original file hashes and sizes. [Original identities](transfer/transfer-identity.json) · [Ironman verification](transfer/transfer-verification.json) |
 | Ironman initialization attribution | The default process differed in five embedding gradients even between stock repeats. The strict deterministic process matched all 60 gradients across stock, fixed 0.2, and initial EMA. [Independent CPU recomputation](attribution/report.md) |
 | Ironman two-update smoke | Passed at `0fbdb26` under strict deterministic CUDA. [Run receipt](smoke/execution.json) · [Independent CPU verification](smoke/independent/report.md) |
-| Native frozen experiment | Started on Ironman at 21:15 UTC on December 8, 2026. The frozen decision is pending. [Execution receipt](frozen/launch.json) · [Dry run](frozen/dry-run.json) |
-| Paired 1M training | Requires passing both quality and CUDA cost gates against each control at both checkpoints. |
+| Native frozen experiment | Completed with exit 0 at 22:11:41 UTC on December 8, 2026. The locked gate failed. [Result and cost report](frozen/report.md) · [Execution receipt](frozen/launch.json) · [Dry run](frozen/dry-run.json) |
+| Paired 1M training | The campaign and separate test pass were skipped because the locked frozen gate failed. |
 
 ## Exactness and attribution
 
