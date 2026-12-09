@@ -40,6 +40,25 @@ def _number(value, label, minimum=0):
     return value
 
 
+def _validate_matrix_errors(name, row):
+    squared_error = _number(row['squared_error'], f'{name}.squared_error')
+    ref_norm = _number(row['ref_norm'], f'{name}.ref_norm')
+    coordinates = row['coordinates']
+    if type(coordinates) is not int or coordinates < 1:
+        raise ValueError(f'{name}.coordinates: expected a positive integer')
+    relative_squared = squared_error / ref_norm / ref_norm if ref_norm else None
+    expected = dict(relative_squared_error=relative_squared,
+                    relative_error=math.sqrt(relative_squared) if relative_squared is not None else None,
+                    mse=squared_error / coordinates)
+    for field, value in expected.items():
+        actual = row[field]
+        if value is None:
+            if actual is not None:
+                raise ValueError(f'{name}.{field}: expected null for zero reference norm')
+        elif not math.isclose(_number(actual, f'{name}.{field}'), value, rel_tol=1e-12):
+            raise ValueError(f'{name}.{field}: inconsistent with raw matrix error statistics')
+
+
 def _seeds(values):
     return (isinstance(values, list) and len(values) > 0
             and all(type(seed) is int and 0 <= seed < 2**32 for seed in values)
@@ -200,6 +219,8 @@ def _read_samples(protocol, run):
     primary, native = protocol['primary'], is_native(protocol['common']['mode'])
     values = {}
     for sample in samples:
+        for name, row in sample['per_matrix'].items():
+            _validate_matrix_errors(name, row)
         field = primary['metric']
         groups = sample[primary['scope']]
         metrics = [_number(groups[group][field], f'{group}.{field}', -1 if field == 'cosine' else 0)
