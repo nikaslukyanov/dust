@@ -1,0 +1,12 @@
+{
+  "reviewed_source_fix": "6058ca1",
+  "reviewed_archive_tip": "89e7e25",
+  "integrated_archive_tip": "f96971d",
+  "preserved_author_commits": {
+    "ad1e5b5": "35a68ff",
+    "7e23d8d": "1ca56de",
+    "f3d61d3": "ffbcc6b",
+    "89e7e25": "f96971d"
+  },
+  "note": "Archive commits were cherry-picked without content changes onto the independently reviewed validation fix. Experimental source remains0fbdb26."
+}

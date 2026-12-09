@@ -113,8 +113,9 @@ positive integer coordinate counts and the relationships among squared error,
 reference norm, relative errors, and per-coordinate MSE. Its 209-test suite
 passed, and the public CLI now rejects the coherently rehashed corruption.
 Both archived CPU and native summaries and all raw files remain unchanged.
-The experiment source remains `0fbdb26`. Independent review of this follow-up
-was pending when this evidence was archived.
+The experiment source remains `0fbdb26`. Independent review passed 78 protocol
+tests and rebuilt both reports without changing their bytes.
+[Independent correctness and evidence review](review/report.md)
 [Red tests](validation/red.log.gz) · [Green suite](validation/green-suites.log.gz) ·
 [Public rejection before](validation/archive-red.log.gz) ·
 [Public rejection after](validation/archive-green.log.gz) ·
