@@ -15,6 +15,13 @@ def digest(key):
     return key * 64
 
 
+def matrix_errors(squared_error=2, ref_norm=2, coordinates=2):
+    relative = squared_error / ref_norm**2 if ref_norm else None
+    return dict(squared_error=squared_error, ref_norm=ref_norm, coordinates=coordinates,
+                mse=squared_error / coordinates, relative_squared_error=relative,
+                relative_error=math.sqrt(relative) if relative is not None else None)
+
+
 def fixture(*, mode='l40s'):
     native = mode == 'l40s'
     seeds = [11, 13, 17]
@@ -66,6 +73,7 @@ def fixture(*, mode='l40s'):
                     improvement = (0.2 + 0.1 * index + (0.1 if batch == 'a' else -0.1)) if case == 'adaptive' else 0
                     samples.append(dict(
                         seed=seed, host_ms=5, cuda_event_ms=5 if native else None,
+                        per_matrix={'lm_head.weight': matrix_errors()},
                         per_group={
                             'hidden': dict(relative_squared_error=value - 1.25 * improvement),
                             'q': dict(relative_squared_error=value - 0.75 * improvement),
@@ -91,6 +99,62 @@ def test_pairing_uses_seed_means_with_equal_batch_and_group_weights():
     assert row['improvement']['sample_sd'] == pytest.approx(0.1)
     assert row['improvement']['ci95'] == pytest.approx([0.05156, 0.54844], abs=1e-5)
     assert row['cuda_cost_ratio']['ci95'] == pytest.approx([1, 1])
+
+
+@pytest.mark.parametrize(('field', 'value'), [
+    ('squared_error', 4), ('ref_norm', 4), ('relative_squared_error', 1),
+    ('relative_error', 1), ('mse', 2), ('coordinates', 4),
+    ('squared_error', True), ('ref_norm', '2'), ('mse', math.inf),
+    ('relative_squared_error', math.nan), ('relative_error', False),
+    ('coordinates', True), ('coordinates', 2.0), ('coordinates', 0),
+    ('squared_error', -1), ('ref_norm', -1), ('relative_squared_error', None),
+])
+def test_rejects_inconsistent_raw_matrix_errors(field, value):
+    protocol, runs = fixture()
+    row = runs[0].result['quality']['populations'][0]['samples'][0]['per_matrix']['lm_head.weight']
+    row[field] = value
+    with pytest.raises(ValueError):
+        qp.compare_quality(protocol, runs)
+
+
+@pytest.mark.parametrize('field', ['squared_error', 'ref_norm', 'mse', 'coordinates',
+                                  'relative_squared_error', 'relative_error'])
+def test_rejects_missing_raw_matrix_error_fields(field):
+    protocol, runs = fixture()
+    del runs[0].result['quality']['populations'][0]['samples'][0]['per_matrix']['lm_head.weight'][field]
+    with pytest.raises(ValueError):
+        qp.compare_quality(protocol, runs)
+
+
+@pytest.mark.parametrize('squared_error', [0, 2, 2e-200])
+@pytest.mark.parametrize('ref_norm', [0, 2, 2e-100])
+def test_raw_matrix_error_validation_preserves_zero_and_scaled_values(squared_error, ref_norm):
+    protocol, runs = fixture()
+    rows = runs[0].result['quality']['populations'][0]['samples'][0]['per_matrix']
+    rows['lm_head.weight'] = matrix_errors(squared_error, ref_norm)
+    assert qp.compare_quality(protocol, runs)['decision'] == 'pass'
+
+
+@pytest.mark.parametrize('field', ['relative_squared_error', 'relative_error'])
+def test_zero_reference_requires_null_relative_errors(field):
+    protocol, runs = fixture()
+    row = matrix_errors(ref_norm=0)
+    runs[0].result['quality']['populations'][0]['samples'][0]['per_matrix']['lm_head.weight'] = row
+    row[field] = 0
+    with pytest.raises(ValueError):
+        qp.compare_quality(protocol, runs)
+
+
+def test_raw_matrix_error_validation_accepts_roundoff_but_rejects_tiny_inconsistency():
+    protocol, runs = fixture()
+    row = matrix_errors(squared_error=2e-200)
+    runs[0].result['quality']['populations'][0]['samples'][0]['per_matrix']['lm_head.weight'] = row
+    row['relative_squared_error'] *= 1 + 2e-15
+    row['mse'] *= 1 + 2e-15
+    assert qp.compare_quality(protocol, runs)['decision'] == 'pass'
+    row['relative_squared_error'] *= 2
+    with pytest.raises(ValueError):
+        qp.compare_quality(protocol, runs)
 
 
 def ironman_fixture():
@@ -373,7 +437,7 @@ def test_equal_matrix_weights_can_reverse_the_pooled_group_comparison():
         squared_error = {first: 0, second: 100} if run.case == 'adaptive' else {first: 4, second: 0}
         for sample in run.result['quality']['populations'][0]['samples']:
             sample['per_matrix'] = {
-                name: dict(relative_squared_error=error / reference_squared[name])
+                name: matrix_errors(error, math.sqrt(reference_squared[name]))
                 for name, error in squared_error.items()
             }
             sample['per_group']['hidden']['relative_squared_error'] = (
