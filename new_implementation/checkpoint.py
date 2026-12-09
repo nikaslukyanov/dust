@@ -253,6 +253,14 @@ def file_hash(path):
     return digest.hexdigest()
 
 
+def tensor_map_sha256(state):
+    digest = hashlib.sha256()
+    for name, tensor in sorted(state.items()):
+        digest.update(json.dumps([name, str(tensor.dtype), list(tensor.shape)]).encode())
+        digest.update(tensor.detach().cpu().contiguous().reshape(-1).view(torch.uint8).numpy())
+    return digest.hexdigest()
+
+
 def shared_hash(state):
     digest = hashlib.sha256()
 
@@ -307,7 +315,7 @@ def write_atomic(path, write, *, suffix='.tmp'):
 
 
 def checkpoint_contents(*, model, optimizer, estimator, step, settings, allocator_state, extra, rank, world):
-    return {
+    state = {
         'model': {name: value.detach().cpu() for name, value in model.state_dict().items()},
         'optimizer': optimizer.state_dict(),
         'generator': estimator.generator.get_state().cpu(),
@@ -320,6 +328,9 @@ def checkpoint_contents(*, model, optimizer, estimator, step, settings, allocato
         'rank': rank,
         'world': world,
     }
+    if getattr(estimator, 'sigma_config', None) is not None:
+        state['sigma'] = estimator.checkpoint_sigma_state(step)
+    return state
 
 
 def save_state(base, *, model, optimizer, estimator, step, settings=None,
@@ -446,6 +457,10 @@ def load_state(base, *, model, optimizer, estimator, rank=0, world=1, map_locati
         raise ValueError(
             f'Checkpoint was written with world={state.get("world")}, cannot resume with world={world}'
         )
+    if getattr(estimator, 'sigma_config', None) is not None:
+        estimator.load_sigma_state_dict(state.get('sigma'), step=state['step'])
+    elif state.get('sigma') is not None:
+        raise ValueError('Checkpoint sigma configuration is enabled in the saved run only')
     if allocator is not None:
         if state.get('rank') != rank:
             raise ValueError(f'Checkpoint was written for rank {state.get("rank")}, cannot resume with rank {rank}')

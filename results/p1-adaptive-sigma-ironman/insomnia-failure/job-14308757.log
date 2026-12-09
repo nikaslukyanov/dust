@@ -1,0 +1,9 @@
+native_sigma_smoke.py: OK
+smoke.sbatch: OK
+Traceback (most recent call last):
+  File "/insomnia001/depts/edu/users/pts2125/dust-p0-p1-20261208-c39aa6f/smoke/native_sigma_smoke.py", line 129, in <module>
+    main()
+  File "/insomnia001/depts/edu/users/pts2125/dust-p0-p1-20261208-c39aa6f/smoke/native_sigma_smoke.py", line 95, in main
+    assert equivalence['stock'] == equivalence['fixed'] == equivalence['adaptive']
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

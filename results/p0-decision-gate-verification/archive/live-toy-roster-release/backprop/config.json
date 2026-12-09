@@ -1,0 +1,42 @@
+{
+  "method": "backprop",
+  "tokens": "toy",
+  "seed": 42,
+  "steps": 2,
+  "lr": 0.175,
+  "momentum": 0.98,
+  "weight_decay": 0.0,
+  "batch_size": 8,
+  "training_tokens": 1024,
+  "validation_sequences": 32,
+  "test_sequences": 32,
+  "model": {
+    "sequence_len": 64,
+    "vocab_size": 4096,
+    "n_layer": 4,
+    "n_head": 4,
+    "n_kv_head": 4,
+    "n_embd": 64,
+    "window_pattern": "SSSL"
+  },
+  "device": "cpu",
+  "source_sha256": "e13af697245353106db65f0845fdfd255368a4a6bb408a582aa2ffbbc77d667e",
+  "model_source_sha256": "ac16ef98443056e254c76692eb022e53f226270815e7de7f7cfa1a7743977c19",
+  "model_sha256": "c32097af34362f005447928c6fe659482e5a6a7a687e47c38f72445d9d811cb4",
+  "torch_version": "2.10.0",
+  "data": {
+    "source": "toy (new_implementation/toy.py)"
+  },
+  "parameter_groups": [
+    {
+      "lr": 0.175,
+      "momentum": 0.98,
+      "parameters": 983304
+    },
+    {
+      "lr": 1000.0,
+      "momentum": 0.98,
+      "parameters": 262144
+    }
+  ]
+}

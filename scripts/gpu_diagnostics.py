@@ -3,7 +3,6 @@ import argparse
 from collections import Counter
 from dataclasses import asdict
 from itertools import chain, repeat
-import hashlib
 import json
 import math
 import os
@@ -24,18 +23,22 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 from ab_experiment import actual_runtime, source_commit, validate_seeds, write_json  # noqa: E402
+from ab_results import fingerprint  # noqa: E402
 from dust import (  # noqa: E402
     DUST, GPTConfig, Recipe, atomic_write_text, data_hash, load_sequences, make_model, recipe,
 )
 from accounting import RunMeters, analytic_cost, measure  # noqa: E402
 from calibration import CASES, SDPA_BACKENDS, calibration_workload, compare_capture  # noqa: E402
+from checkpoint import tensor_map_sha256  # noqa: E402
 from gradient_check import estimate_gradients, reference_gradients  # noqa: E402
 from multiplexing import KINDS  # noqa: E402
+from new_implementation.native_gpu import diagnostic_hardware, expected_gpu_for  # noqa: E402
 from profiling import profile_estimate  # noqa: E402
 from quality_metrics import (  # noqa: E402
     MatrixStatistics, compare_gradients, fit_quality_curves, grouped_statistics, summarize_matrix_samples,
 )
 from roofline import ATTENTION_KERNELS, L40S, mfu  # noqa: E402
+from sigma_control import SigmaConfig  # noqa: E402
 from toy import TOY_BATCH, TOY_CONFIG, toy_recipe, toy_sequences  # noqa: E402
 from verify_data import sha256, verify_data  # noqa: E402
 
@@ -50,7 +53,7 @@ SOURCE_FILES = (
     *(f'new_implementation/{name}.py' for name in
       ('accounting', 'allocation', 'calibration', 'checkpoint', 'gradient_check', 'groups',
        'multiplexing', 'profiling', 'quality_metrics', 'roofline', 'run_metrics', 'schedule', 'toy',
-       'trace_summary', 'tracking')),
+       'trace_summary', 'tracking', 'sigma_control', 'cuda_cutoff', 'native_gpu')),
 )
 CALIBRATION_COMMANDS = ('calibrate', 'capture-nsys')
 QUALITY_COMPARISON_FILES = ('new_implementation/quality_protocol.py', 'scripts/compare_quality.py')
@@ -96,6 +99,7 @@ def parse_args(argv, *, launcher=False, paired=False):
         quality.add_argument('--scales', type=int, nargs='+', help='Positive toy recipe scales (default: 1 2).')
         quality.add_argument('--seeds', type=int, nargs='+', default=[0, 1, 2],
                              help='Distinct unsigned 32-bit perturbation seeds (default: 0 1 2).')
+        quality.add_argument('--sigma-json', type=json.loads, help='Hidden activation sigma configuration.')
         quality.add_argument('--batch-offset', type=int, default=0,
                              help='First row of the frozen batch (default: 0).')
         quality.add_argument('--reference-chunk', type=int, default=1)
@@ -114,6 +118,7 @@ def parse_args(argv, *, launcher=False, paired=False):
             if args.repeats < 1:
                 raise ValueError('--repeats must be positive')
         else:
+            SigmaConfig.parse(args.sigma_json, (TOY_CONFIG if args.toy else GPTConfig()).n_layer)
             if args.toy and args.recipe_tokens == '10M':
                 raise ValueError('--recipe-tokens 10M requires GPU diagnostics')
             if args.toy and args.populations is not None:
@@ -145,7 +150,7 @@ def parse_args(argv, *, launcher=False, paired=False):
     return args
 
 
-def diagnostic_plan(args):
+def diagnostic_plan(args, *, expected_gpu=None):
     config, batch = (TOY_CONFIG, TOY_BATCH) if args.toy else (GPTConfig(), 8)
     label = 'scale' if args.toy else 'population'
     calibrating = args.command in CALIBRATION_COMMANDS
@@ -185,14 +190,14 @@ def diagnostic_plan(args):
         workloads.append({label: size, 'recipe': asdict(settings), 'analytic_cost': cost})
     if args.command == 'quality':
         execution.update(
-            inference_mode=True, fast=False, treatment=dict(kind='stock'),
+            inference_mode=True, fast=False, treatment=args.sigma_json or dict(kind='stock'),
             estimator=dict(world=execution['world'], suffix=execution['suffix'],
                            multiplex=execution['multiplex'], antithetic=False, local_horizon=0),
         )
         execution['reference'] = dict(precision='fp32', float32_matmul_precision='highest',
                                       chunk=args.reference_chunk)
     return dict(
-        schema_version=2, command=args.command, mode='cpu-toy' if args.toy else 'l40s',
+        schema_version=2, command=args.command, **diagnostic_hardware(args.toy, expected_gpu),
         config=dict(**asdict(config), batch_size=batch), seed=args.seed, options=options,
         data_dir=None if args.toy else str((args.data_dir or Path('data')).resolve()),
         checkpoint=str(args.checkpoint.resolve()) if args.checkpoint else None,
@@ -204,6 +209,9 @@ def diagnostic_arguments(plan):
     arguments = ['--seed', str(plan['seed'])]
     if plan['checkpoint']:
         arguments.extend(['--checkpoint', plan['checkpoint']])
+    treatment = plan['execution'].get('treatment')
+    if treatment is not None and treatment != {'kind': 'stock'}:
+        arguments.extend(['--sigma-json', json.dumps(treatment, separators=(',', ':'))])
     for name, value in plan['options'].items():
         if name == 'batch_offset' and value == 0:
             continue
@@ -222,15 +230,16 @@ def source_identity(*, extra_files=()):
                 launch_sha256=sha256(launch) if staged else None)
 
 
-def frozen_rows(args, plan):
+def frozen_rows(args, plan, *, toy_seed=None):
     batch = plan['config']['batch_size']
     offset = plan['options'].get('batch_offset', 0)
     if args.toy:
-        stock_prefix = toy_sequences(batch, args.seed)
+        seed = args.seed if toy_seed is None else toy_seed
+        stock_prefix = toy_sequences(batch, seed)
         rows = stock_prefix
-        identity = dict(source='toy rule', seed=args.seed)
+        identity = dict(source='toy rule', seed=seed)
         if args.command == 'quality':
-            identity['tail_seed'] = args.seed + 1
+            identity['tail_seed'] = seed + 1
             if offset:
                 tail = toy_sequences(TOY_ROW_COUNT - batch, identity['tail_seed'])
                 rows = torch.cat((stock_prefix, tail))[offset:offset + batch]
@@ -246,15 +255,11 @@ def frozen_rows(args, plan):
 
 
 def model_state_hash(model, *, include_nonpersistent_buffers=False):
-    digest = hashlib.sha256()
     state = model.state_dict()
     if include_nonpersistent_buffers:
         for name, buffer in model.named_buffers():
             state.setdefault(name, buffer)
-    for name, tensor in sorted(state.items()):
-        digest.update(json.dumps([name, str(tensor.dtype), list(tensor.shape)]).encode())
-        digest.update(tensor.detach().cpu().contiguous().reshape(-1).view(torch.uint8).numpy())
-    return digest.hexdigest()
+    return tensor_map_sha256(state)
 
 
 def reserve_output(output, manifest):
@@ -578,59 +583,87 @@ def cuda_memory(device, resident_bytes):
     return dict(resident_bytes=resident_bytes, peak_allocated_bytes=torch.cuda.max_memory_allocated(device))
 
 
+def quality_estimator(args, model, population, execution):
+    return DUST(model, Recipe(**population['recipe']), seed=args.seed, sigma=execution['treatment'],
+                **execution['estimator'])
+
+
+def measure_estimate(estimator, x, y, seed, meters):
+    with measure(meters), torch.inference_mode():
+        return estimate_gradients(estimator, x, y, seed=seed)
+
+
+def quality_sample(estimator, x, y, seed, meters, *, stats=None, history_state=None, history_sha256=None):
+    if history_state is not None:
+        estimator.load_sigma_state_dict(history_state)
+        if fingerprint(estimator.sigma_state_dict()) != history_sha256:
+            raise ValueError('Restored controller history differs from its sealed hash')
+    elif history_sha256 is not None:
+        raise ValueError('No controller state supplied for the sealed history')
+    resident = torch.cuda.memory_allocated(x.device) if x.is_cuda else None
+    try:
+        estimate, loss = measure_estimate(estimator, x, y, seed, meters)
+        if stats is None:
+            return None
+        memory = cuda_memory(x.device, resident)
+        metrics = compare_gradients(stats.reference, estimate)
+        if not math.isfinite(loss) or any(
+            value is not None and not math.isfinite(value)
+            for group in metrics['per_group'].values() for value in group.values()
+        ):
+            raise FloatingPointError(f'Non-finite estimate metrics at perturbation seed {seed}')
+        stats.add(estimate)
+        sample = dict(seed=seed, clean_loss=loss, host_ms=meters.step_host_ms[-1],
+                      cuda_event_ms=meters.step_gpu_ms[-1] if x.is_cuda else None, cuda_memory=memory, **metrics)
+        if estimator.sigma_config is not None:
+            sample['sigma'] = estimator.pending_sigma_record
+        if history_sha256 is not None:
+            sample['history_state_sha256'] = history_sha256
+        return sample
+    finally:
+        estimator.discard_sigma()
+
+
+def estimator_work(population):
+    settings, cost = Recipe(**population['recipe']), population['analytic_cost']
+    scalar_calls = 2 * cost['draws']['scalars']
+    return dict(total_draws=cost['total_draws'],
+                loss_forward_calls=1 + scalar_calls + cost['direct_forwards'] // settings.nrep,
+                full_loss_forward_calls=1 + scalar_calls + settings.embedding // settings.nrep,
+                extra_treatment_forward_calls=0)
+
+
+def finish_population(population, stats, meters):
+    samples = population['samples']
+    distribution = meters.summary()
+    timing = {f'{key}_ms': distribution.get(f'{key}_ms')
+              for key in ('host_median', 'host_p10', 'host_p90', 'gpu_median', 'gpu_p10', 'gpu_p90')}
+    statistics = stats.summary()
+    population.update(
+        status='complete', timing=timing, estimator_work=estimator_work(population),
+        matrix_statistics={name: values for name, values in statistics.items() if stats.reference[name].ndim == 2},
+        group_statistics=grouped_statistics(statistics),
+        summary={**summarize_quality(samples), **summarize_matrix_samples(samples)},
+    )
+
+
 def run_population(args, model, x, y, reference, population, execution):
     stats = MatrixStatistics(reference, matrices_only=False)
     meters = RunMeters(warmup=args.warmup)
-    settings = Recipe(**population['recipe'])
-    cost = population['analytic_cost']
-    estimator = DUST(model, settings, seed=args.seed, **execution['estimator'])
+    estimator = quality_estimator(args, model, population, execution)
     try:
         seeds = chain(repeat(args.seeds[0], args.warmup), args.seeds)
         for step, seed in enumerate(seeds):
-            resident = torch.cuda.memory_allocated(x.device) if x.is_cuda else None
-            with measure(meters), torch.inference_mode():
-                estimate, loss = estimate_gradients(estimator, x, y, seed=seed)
-            if step < args.warmup:
-                del estimate
-                continue
-            memory = cuda_memory(x.device, resident)
-            metrics = compare_gradients(reference, estimate)
-            if not math.isfinite(loss) or any(
-                value is not None and not math.isfinite(value)
-                for group in metrics['per_group'].values() for value in group.values()
-            ):
-                raise FloatingPointError(f'Non-finite estimate metrics at perturbation seed {seed}')
-            stats.add(estimate)
-            del estimate
-            population['samples'].append(dict(
-                seed=seed, clean_loss=loss, host_ms=meters.step_host_ms[-1],
-                cuda_event_ms=meters.step_gpu_ms[-1] if x.is_cuda else None,
-                cuda_memory=memory, **metrics,
-            ))
-        samples = population['samples']
-        distribution = meters.summary()
-        timing = {f'{key}_ms': distribution.get(f'{key}_ms')
-                  for key in ('host_median', 'host_p10', 'host_p90', 'gpu_median', 'gpu_p10', 'gpu_p90')}
-        direct_calls = cost['direct_forwards'] // settings.nrep
-        capture_calls = 1
-        scalar_calls = 2 * cost['draws']['scalars']
-        full_calls = capture_calls + scalar_calls + settings.embedding // settings.nrep
-        statistics = stats.summary()
-        population.update(
-            status='complete', timing=timing,
-            estimator_work=dict(total_draws=cost['total_draws'], loss_forward_calls=capture_calls + scalar_calls + direct_calls,
-                                full_loss_forward_calls=full_calls,
-                                extra_treatment_forward_calls=0),
-            matrix_statistics={name: values for name, values in statistics.items() if reference[name].ndim == 2},
-            group_statistics=grouped_statistics(statistics),
-            summary={**summarize_quality(samples), **summarize_matrix_samples(samples)},
-        )
+            sample = quality_sample(estimator, x, y, seed, meters, stats=stats if step >= args.warmup else None)
+            if sample is not None:
+                population['samples'].append(sample)
+        finish_population(population, stats, meters)
     finally:
         estimator.close()
 
 
-def run_quality(args, model, x, y, plan, result):
-    quality = result['quality'] = dict(
+def quality_header(args, plan):
+    return dict(
         reference=dict(plan['execution']['reference']),
         timing=dict(
             warmup=args.warmup,
@@ -657,21 +690,29 @@ def run_quality(args, model, x, y, plan, result):
         ),
         populations=[dict(**workload, status='pending', samples=[]) for workload in plan['recipes']],
     )
-    result_path = args.output / 'result.json'
-    write_json(result_path, result)
+
+
+def quality_reference(model, x, y, quality, chunk):
     resident = None
     if x.is_cuda:
         torch.cuda.synchronize(x.device)
         resident = torch.cuda.memory_allocated(x.device)
         torch.cuda.reset_peak_memory_stats(x.device)
-    reference, loss = reference_gradients(model, x, y, precision='fp32', chunk=args.reference_chunk,
+    reference, loss = reference_gradients(model, x, y, precision='fp32', chunk=chunk,
                                           precision_settings=quality['reference'])
     if x.is_cuda:
         torch.cuda.synchronize(x.device)
     if not math.isfinite(loss):
         raise FloatingPointError('Non-finite FP32 reference loss')
     quality['reference'].update(loss=loss, cuda_memory=cuda_memory(x.device, resident))
+    return reference
 
+
+def run_quality(args, model, x, y, plan, result):
+    quality = result['quality'] = quality_header(args, plan)
+    result_path = args.output / 'result.json'
+    write_json(result_path, result)
+    reference = quality_reference(model, x, y, quality, args.reference_chunk)
     for population in quality['populations']:
         population['status'] = 'running'
         write_json(result_path, result)
@@ -691,6 +732,50 @@ def run_quality(args, model, x, y, plan, result):
     return all(population['status'] == 'complete' for population in quality['populations'])
 
 
+def diagnostic_runtime(toy, plan):
+    if toy != (expected_gpu_for(plan) is None):
+        raise ValueError('Diagnostic mode and GPU identity differ')
+    runtime = actual_runtime(toy, expected_gpu=plan.get('expected_gpu'))
+    torch.set_float32_matmul_precision(plan['execution']['float32_matmul_precision'])
+    return dict(
+        **runtime, cuda_visible_devices=os.environ.get('CUDA_VISIBLE_DEVICES'),
+        float32_matmul_precision=torch.get_float32_matmul_precision(),
+        deterministic_algorithms=torch.are_deterministic_algorithms_enabled(),
+        cuda_matmul_allow_tf32=torch.backends.cuda.matmul.allow_tf32,
+        cudnn=dict(enabled=torch.backends.cudnn.enabled, deterministic=torch.backends.cudnn.deterministic,
+                   benchmark=torch.backends.cudnn.benchmark, allow_tf32=torch.backends.cudnn.allow_tf32),
+    )
+
+
+def frozen_model(args, plan, device, *, manifest=None):
+    config = TOY_CONFIG if args.toy else GPTConfig()
+    model = make_model(config, device, args.seed).eval()
+    state = dict(sha256=None, initialization='checkpoint' if plan['checkpoint'] else 'seeded',
+                 model_seed=args.seed, checkpoint=None,
+                 scope='Model state dict in sorted key order with dtype and shape.')
+    if manifest is not None:
+        manifest['model_state'] = state
+    if plan['checkpoint']:
+        path = Path(plan['checkpoint'])
+        state['checkpoint'] = dict(path=str(path), sha256=sha256(path))
+        model.load_state_dict(torch.load(path, map_location='cpu', weights_only=True), strict=True)
+    state['sha256'] = model_state_hash(model)
+    return model, state
+
+
+def batch_after(data, rows, x, y):
+    identity = dict(first_row=data['first_row'], row_count=data['row_count'], tensor_sha256=data_hash(rows),
+                    input_target_sha256=data_hash(x, y), shape=list(rows.shape), dtype=str(rows.dtype))
+    if any(data[key] != value for key, value in identity.items()):
+        raise RuntimeError('Frozen input or targets changed during quality evaluation')
+    return identity
+
+
+def write_quality_receipt(output, result):
+    write_json(output / 'receipt.json', dict(schema_version=1, manifest_sha256=result['manifest_sha256'],
+                                             result_sha256=sha256(output / 'result.json')))
+
+
 def run(args, plan, argv):
     manifest = dict(**plan, reproduction_argv=[sys.executable, str(Path(__file__).resolve()), *argv],
                     cwd=str(Path.cwd()))
@@ -707,30 +792,10 @@ def run(args, plan, argv):
         if args.command == 'quality':
             extra = QUALITY_COMPARISON_FILES
         manifest['source'] = source_identity(extra_files=extra)
-        manifest['runtime'] = actual_runtime(args.toy)
-        torch.set_float32_matmul_precision(plan['execution']['float32_matmul_precision'])
-        manifest['runtime'].update(
-            cuda_visible_devices=os.environ.get('CUDA_VISIBLE_DEVICES'),
-            float32_matmul_precision=torch.get_float32_matmul_precision(),
-            deterministic_algorithms=torch.are_deterministic_algorithms_enabled(),
-            cuda_matmul_allow_tf32=torch.backends.cuda.matmul.allow_tf32,
-            cudnn=dict(enabled=torch.backends.cudnn.enabled, deterministic=torch.backends.cudnn.deterministic,
-                       benchmark=torch.backends.cudnn.benchmark, allow_tf32=torch.backends.cudnn.allow_tf32),
-        )
-        config = TOY_CONFIG if args.toy else GPTConfig()
+        manifest['runtime'] = diagnostic_runtime(args.toy, plan)
         rows, manifest['data'] = frozen_rows(args, plan)
         device = torch.device(manifest['runtime']['device'])
-        model = make_model(config, device, args.seed).eval()
-        state = manifest['model_state'] = dict(
-            sha256=None, initialization='checkpoint' if plan['checkpoint'] else 'seeded',
-            model_seed=args.seed, checkpoint=None,
-            scope='Model state dict in sorted key order with dtype and shape.',
-        )
-        if plan['checkpoint']:
-            path = Path(plan['checkpoint'])
-            state['checkpoint'] = dict(path=str(path), sha256=sha256(path))
-            model.load_state_dict(torch.load(path, map_location='cpu', weights_only=True), strict=True)
-        state['sha256'] = model_state_hash(model)
+        model, state = frozen_model(args, plan, device, manifest=manifest)
         write_json(manifest_path, manifest)
         x = rows[:, :-1].contiguous().to(device)
         y = rows[:, 1:].contiguous().to(device)
@@ -753,13 +818,7 @@ def run(args, plan, argv):
             result['source_after'] = source_identity(extra_files=extra)
             if result['source_after'] != manifest['source']:
                 raise RuntimeError('Diagnostic source changed during quality evaluation')
-            data = manifest['data']
-            result['batch_after'] = dict(
-                first_row=data['first_row'], row_count=data['row_count'], tensor_sha256=data_hash(rows),
-                input_target_sha256=data_hash(x, y), shape=list(rows.shape), dtype=str(rows.dtype),
-            )
-            if any(data[key] != value for key, value in result['batch_after'].items()):
-                raise RuntimeError('Frozen input or targets changed during quality evaluation')
+            result['batch_after'] = batch_after(manifest['data'], rows, x, y)
         reason = None
         if not complete:
             reason = (result['calibration']['comparison_reason'] if args.command == 'calibrate'
@@ -773,9 +832,7 @@ def run(args, plan, argv):
         torch.set_float32_matmul_precision(matmul_precision)
     write_json(result_path, result)
     if args.command == 'quality' and result['status'] == 'complete':
-        write_json(args.output / 'receipt.json',
-                   dict(schema_version=1, manifest_sha256=result['manifest_sha256'],
-                        result_sha256=sha256(result_path)))
+        write_quality_receipt(args.output, result)
     return 0 if result['status'] == 'complete' else 1
 
 

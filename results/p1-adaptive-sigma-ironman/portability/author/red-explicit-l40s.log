@@ -1,0 +1,17 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+____________ test_explicit_l40s_requires_recorded_cuda_capabilities ____________
+
+    def test_explicit_l40s_requires_recorded_cuda_capabilities():
+        protocol, _ = fixture()
+        qp.validate_protocol(protocol)
+        common = protocol['common']
+        common['expected_gpu'] = 'NVIDIA L40S'
+>       with pytest.raises(ValueError, match='exactly one'):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE ValueError
+
+new_implementation/test_quality_protocol.py:142: Failed
+=========================== short test summary info ============================
+FAILED new_implementation/test_quality_protocol.py::test_explicit_l40s_requires_recorded_cuda_capabilities
+1 failed, 39 deselected in 0.07s

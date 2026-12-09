@@ -1,0 +1,159 @@
+{
+  "schema_version": 2,
+  "command": "quality",
+  "mode": "l40s",
+  "config": {
+    "sequence_len": 2048,
+    "vocab_size": 4096,
+    "n_layer": 8,
+    "n_head": 8,
+    "n_kv_head": 8,
+    "n_embd": 512,
+    "window_pattern": "SSSL",
+    "batch_size": 8
+  },
+  "seed": 42,
+  "options": {
+    "populations": [
+      256
+    ],
+    "seeds": [
+      1000,
+      1001,
+      1002,
+      1003,
+      1004
+    ],
+    "reference_chunk": 1,
+    "warmup": 1,
+    "batch_offset": 80,
+    "recipe_tokens": "10M"
+  },
+  "data_dir": "/Users/patrick/Documents/school/hpml/dust/runs/p0-p1-development/worktrees/p0-verify/data",
+  "checkpoint": "/Users/patrick/Documents/school/hpml/dust/runs/p0-p1-development/p0-independent/nonexistent-archived-checkpoint.pt",
+  "execution": {
+    "suffix": true,
+    "world": 1,
+    "multiplex": null,
+    "precision": "bf16",
+    "float32_matmul_precision": "high",
+    "perturbation_rng": {
+      "seed_argument": "--seeds",
+      "reseed_before_estimate": true,
+      "warmup_seed": 1000
+    },
+    "inference_mode": true,
+    "fast": false,
+    "treatment": {
+      "kind": "stock"
+    },
+    "estimator": {
+      "world": 1,
+      "suffix": true,
+      "multiplex": null,
+      "antithetic": false,
+      "local_horizon": 0
+    },
+    "reference": {
+      "precision": "fp32",
+      "float32_matmul_precision": "highest",
+      "chunk": 1
+    }
+  },
+  "recipes": [
+    {
+      "population": 256,
+      "recipe": {
+        "writers": [
+          38,
+          32,
+          16,
+          10,
+          6,
+          4,
+          2,
+          2
+        ],
+        "hidden": [
+          38,
+          32,
+          16,
+          10,
+          6,
+          4,
+          2,
+          2
+        ],
+        "hubs": [
+          6,
+          6,
+          4,
+          2,
+          2,
+          2,
+          2,
+          2
+        ],
+        "embedding": 10,
+        "head": 1024,
+        "local": {
+          "q": 2,
+          "v": 20,
+          "gate": 6,
+          "k": 12,
+          "ve": 8
+        },
+        "nrep": 2,
+        "lr": 0.175,
+        "momentum": 0.95,
+        "gamma": 0.98
+      },
+      "analytic_cost": {
+        "suffix": true,
+        "world": 1,
+        "batch": 8,
+        "draws": {
+          "writers": 110,
+          "hidden": 110,
+          "hubs": 26,
+          "embedding": 10,
+          "head": 1024,
+          "q": 16,
+          "v": 160,
+          "gate": 24,
+          "k": 96,
+          "ve": 32,
+          "scalars": 8
+        },
+        "total_draws": 1616,
+        "population_K": 256,
+        "flops_total": 268673424031744.0,
+        "flops_per_group": {
+          "writers": 101600857161728.0,
+          "hidden": 101600857161728.0,
+          "hubs": 20722177015808.0,
+          "embedding": 11168760463360,
+          "head": 4398046511104.0,
+          "q": 670568546304.0,
+          "v": 4693979824128.0,
+          "gate": 842400792576.0,
+          "k": 2905797033984.0,
+          "ve": 1083086733312.0,
+          "scalars": 17870016741376
+        },
+        "flops_clean_forward": 1116876046336,
+        "forward_equivalents": 240.55796067356655,
+        "forward_equivalents_per_gpu": 240.55796067356655,
+        "direct_forwards": 256,
+        "count": "needed",
+        "flops_total_executed": 355760731062272.0,
+        "note": "forward_equivalents = update FLOPs / one clean forward. population_K excludes head, attention-internal and scalar draws. Every direct draw pays a full head recompute, which suffix caching does not remove. FLOPs predict wall-clock only when the step is GPU-bound; DUST issues many tiny forwards through Python hooks, so confirm with profiling.launch_bound_test before reading forward_equivalents as time.",
+        "accounting_version": "local-attention-baselines-v1",
+        "flops_clean_forward_executed": 1443109011456,
+        "forward_equivalents_executed": 246.52380952380952
+      }
+    }
+  ]
+}
+sbatch --parsable --output=/Users/patrick/Documents/school/hpml/dust/runs/p0-p1-development/p0-independent/dry-run-gpu/job-%j.log /Users/patrick/Documents/school/hpml/dust/runs/p0-p1-development/p0-independent/dry-run-gpu/source/scripts/diagnostics_gpu.sbatch /Users/patrick/Documents/school/hpml/dust/runs/p0-p1-development/worktrees/p0-verify /Users/patrick/Documents/school/hpml/dust/runs/p0-p1-development/p0-independent/dry-run-gpu /Users/patrick/Documents/school/hpml/dust/runs/p0-p1-development/worktrees/p0-verify/data quality --output /Users/patrick/Documents/school/hpml/dust/runs/p0-p1-development/p0-independent/dry-run-gpu/diagnostics --seed 42 --checkpoint /Users/patrick/Documents/school/hpml/dust/runs/p0-p1-development/p0-independent/nonexistent-archived-checkpoint.pt --populations 256 --seeds 1000 1001 1002 1003 1004 --reference-chunk 1 --warmup 1 --batch-offset 80 --recipe-tokens 10M
+/Users/patrick/Documents/school/hpml/dust/runs/p0-p1-development/worktrees/p0-verify/.venv/baseline-cu128/bin/python scripts/gpu_diagnostics.py quality --output /Users/patrick/Documents/school/hpml/dust/runs/p0-p1-development/p0-independent/dry-run-gpu/diagnostics --seed 42 --checkpoint /Users/patrick/Documents/school/hpml/dust/runs/p0-p1-development/p0-independent/nonexistent-archived-checkpoint.pt --populations 256 --seeds 1000 1001 1002 1003 1004 --reference-chunk 1 --warmup 1 --batch-offset 80 --recipe-tokens 10M --data-dir "$scratch"

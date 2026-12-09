@@ -311,6 +311,30 @@ sweeps used one repetition per seed. Their logs do not identify the SDPA kernel.
       perturbation-seed means for quality and CUDA time intervals. CPU verification covers
       artifact integrity and time-cap checkpoint selection.
       [Protocol and commands](../README.md#paired-quality-decisions).
+- [x] **P1 bounded hidden sigma implementation and CPU verification.** The CPU frozen gate
+      returned inconclusive. All nine toy cases matched on interrupted recovery. The broad
+      CPU checks use `87f9a8b`, and the staged setup checks use `a5071a2`.
+      [CPU evidence and report regeneration](../results/p1-adaptive-sigma-verification/README.md) ·
+      [Toy, Slurm preview, resume, and summary commands](../README.md#hidden-activation-sigma-experiment).
+- [x] **P1 Ironman portability.** The declared RTX 3090 is bound to the frozen
+      evidence and conditional training runtime. Independent CPU verification passed
+      140 tests at `0fbdb26`. The Insomnia jobs `14308757` and `14308857` failed
+      and exited without launching frozen evaluation.
+      [Portability evidence](../results/p1-adaptive-sigma-ironman/README.md) ·
+      [Insomnia job records](../results/p1-adaptive-sigma-native/README.md).
+- [x] **P1 native correctness smoke.** Strict deterministic CUDA matched all 60
+      initialization gradients on Ironman. The independent CPU verifier reopened
+      the two-update checkpoints and matched training state and selected weights
+      byte for byte.
+      [Attribution and smoke commands](../results/p1-adaptive-sigma-ironman/commands.md).
+- [x] **P1 native frozen gate and conditional training.** The RTX 3090 run completed
+      with exit 0, 90 held-out estimates, 18 warm-ups, and no discarded attempts.
+      Independent verification confirmed the locked FAIL decision. Three comparisons
+      failed and initialization versus fixed sigma passed. The conditional three-seed
+      1M campaign and its test pass were skipped. The controller chose 0.1 throughout
+      held-out evaluation, so the result does not establish useful adaptation.
+      [Native result, costs, and limitations](../results/p1-adaptive-sigma-ironman/frozen/report.md) ·
+      [CPU archive replay](../results/p1-adaptive-sigma-ironman/commands.md#regenerate-the-archived-frozen-summary-on-cpu).
 - [x] **10M recipes for the frozen quality diagnostic.** Use `quality --recipe-tokens 10M`
       with the validated 10M backprop checkpoint. Native L40S job `14177318` completed.
       The audit binds the seed 43 checkpoint, diagnostic batch, population recipes, and saved

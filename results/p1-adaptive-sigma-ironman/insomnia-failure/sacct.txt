@@ -1,0 +1,6 @@
+14308757|FAILED|1:0|2026-12-08T11:13:16|2026-12-08T11:14:24|00:01:08|ins056|billing=8,cpu=8,gres/gpu=1,mem=64G,node=1|billing=12,cpu=12,gres/gpu:l40s=1,gres/gpu=1,mem=64G,node=1
+14308757.batch|FAILED|1:0|2026-12-08T11:13:16|2026-12-08T11:14:24|00:01:08|ins056||cpu=12,gres/gpu:l40s=1,gres/gpu=1,mem=64G,node=1
+14308757.extern|COMPLETED|0:0|2026-12-08T11:13:16|2026-12-08T11:14:24|00:01:08|ins056||billing=12,cpu=12,gres/gpu:l40s=1,gres/gpu=1,mem=64G,node=1
+14308857|FAILED|1:0|2026-12-08T11:14:41|2026-12-08T11:14:42|00:00:01|ins074|billing=2,cpu=2,mem=8G,node=1|billing=2,cpu=2,mem=8G,node=1
+14308857.batch|FAILED|1:0|2026-12-08T11:14:41|2026-12-08T11:14:42|00:00:01|ins074||cpu=2,mem=8G,node=1
+14308857.extern|COMPLETED|0:0|2026-12-08T11:14:41|2026-12-08T11:14:42|00:00:01|ins074||billing=2,cpu=2,mem=8G,node=1

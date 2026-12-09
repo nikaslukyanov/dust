@@ -1,0 +1,28 @@
+test_failed_batch_is_rejected_immediately (test_promote.Followup.test_failed_batch_is_rejected_immediately) ... ValueError: Slurm accounting rejected 14308757.batch FAILED 1:0
+ok
+test_launcher_failure_is_receipted_and_never_retried (test_promote.Followup.test_launcher_failure_is_receipted_and_never_retried) ... CalledProcessError: Command '['/Users/patrick/Documents/school/hpml/dust/runs/todo-completion-development/venv/bin/python', '-I', '-B', '/Users/patrick/Documents/school/hpml/dust/runs/p0-p1-development/native-independent/test-temp/tmp8pwt2fjn/launch_frozen.py']' returned non-zero exit status 1.
+[Errno 17] File exists: '/Users/patrick/Documents/school/hpml/dust/runs/p0-p1-development/native-independent/test-temp/tmp8pwt2fjn/smoke-verification-14308757'
+ok
+test_matching_checkpoints_with_the_wrong_data_fingerprint_are_denied (test_promote.Followup.test_matching_checkpoints_with_the_wrong_data_fingerprint_are_denied) ... ValueError: straight.fingerprint.data_sha256 value differs
+ok
+test_missing_checkpoint_is_denied (test_promote.Followup.test_missing_checkpoint_is_denied) ... FileNotFoundError: [Errno 2] No such file or directory: '/Users/patrick/Documents/school/hpml/dust/runs/p0-p1-development/native-independent/test-temp/tmp2n33td1v/smoke/output/resumed/state.pt'
+ok
+test_mutated_data_fails_precheck_and_promotion (test_promote.Followup.test_mutated_data_fails_precheck_and_promotion) ... Checksum mismatch for data/train_1M.pt
+ValueError: Checksum mismatch for data/train_1M.pt
+ok
+test_mutated_optimizer_is_denied (test_promote.Followup.test_mutated_optimizer_is_denied) ... ValueError: optimizer.momentum tensor differs
+ok
+test_pass_with_distinct_archive_bytes_then_refuse_duplicate (test_promote.Followup.test_pass_with_distinct_archive_bytes_then_refuse_duplicate) ... [Errno 17] File exists: '/Users/patrick/Documents/school/hpml/dust/runs/p0-p1-development/native-independent/test-temp/tmp2cp43wjj/smoke-verification-14308757'
+ok
+test_pending_refuses_at_accounting_deadline (test_promote.Followup.test_pending_refuses_at_accounting_deadline) ... ValueError: Slurm accounting did not settle to COMPLETED 0:0 within the deadline
+ok
+test_validator_digest_failure_is_denied (test_promote.Followup.test_validator_digest_failure_is_denied) ... ValueError: Checksum mismatch for followup/verify_smoke.py
+ok
+test_validator_failure_is_denied (test_promote.Followup.test_validator_failure_is_denied) ... ValueError: verify_smoke.py failed: AssertionError: {'stock': {'valid': 16384, 'loss': 8.0, 'gradient_sha256': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'generator_sha256': 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'}, 'fixed': {'valid': 16384, 'loss': 8.0, 'gradient_sha256': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'generator_sha256': 'cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc'}, 'adaptive': {'valid': 16384, 'loss': 8.0, 'gradient_sha256': 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', 'generator_sha256': 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'}}
+ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.415s
+
+OK
+Verified smoke 14308757 and submitted frozen comparison 999

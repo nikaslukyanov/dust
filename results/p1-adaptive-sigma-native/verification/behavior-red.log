@@ -1,0 +1,19 @@
+test_matching_checkpoints_with_the_wrong_data_fingerprint_are_denied (test_promote.Followup.test_matching_checkpoints_with_the_wrong_data_fingerprint_are_denied) ... FAIL
+
+======================================================================
+FAIL: test_matching_checkpoints_with_the_wrong_data_fingerprint_are_denied (test_promote.Followup.test_matching_checkpoints_with_the_wrong_data_fingerprint_are_denied)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/patrick/Documents/school/hpml/dust/runs/p0-p1-development/worktrees/p1-native-followup/runs/native-followup/test_promote.py", line 256, in test_matching_checkpoints_with_the_wrong_data_fingerprint_are_denied
+    self.assert_denied('fingerprint.data_sha256')
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/patrick/Documents/school/hpml/dust/runs/p0-p1-development/worktrees/p1-native-followup/runs/native-followup/test_promote.py", line 210, in assert_denied
+    self.assertNotEqual(self.run_followup(), 0)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 0 == 0
+
+----------------------------------------------------------------------
+Ran 1 test in 0.048s
+
+FAILED (failures=1)
+Verified smoke 14308757 and submitted frozen comparison 999

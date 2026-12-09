@@ -33,6 +33,7 @@ import torch
 from torch import nn
 from torch.profiler import record_function
 
+import model as model_module
 from model import GPT, GPTConfig, attention, apply_rotary_emb, has_ve, norm
 
 # Training-time logging and checkpointing live in new_implementation/ (the team's additions).
@@ -41,12 +42,14 @@ from accounting import ACCOUNTING_VERSION, validate_checkpoint_accounting  # noq
 from allocation import Allocator, draw_costs  # noqa: E402
 from checkpoint import (  # noqa: E402
     campaign_checkpoint_identity, descriptor_path, file_hash, load_state, read_distributed_state,
-    read_metrics_prefix, save_state, validate_distributed_training, validate_training_state,
+    read_metrics_prefix, save_state, validate_distributed_training, validate_training_state, write_atomic,
 )
+from cuda_cutoff import CAP_FILE, ValidationCutoff, validate_cutoff  # noqa: E402
 from tracking import WandbLogger  # noqa: E402
 from groups import LOCAL_GROUPS, layer_of  # noqa: E402
 from multiplexing import KINDS, centered, code_length, code_spec, codebook  # noqa: E402
 from run_metrics import TrainingLog, dust_update_cost, gradient_probe, validate_completed_result  # noqa: E402
+from sigma_control import SigmaConfig, SigmaController, fixed_records
 
 
 @dataclass
@@ -139,7 +142,21 @@ class DUST:
     """
 
     def __init__(self, model, settings, seed=42, rank=0, world=1, suffix=True, multiplex=None, antithetic=False,
-                 local_horizon=0):
+                 local_horizon=0, sigma=None):
+        self.sigma_config = SigmaConfig.parse(sigma, model.config.n_layer)
+        self.sigma = self.fixed_sigma_records = None
+        if self.sigma_config is not None:
+            if multiplex is not None or local_horizon or world != 1:
+                raise ValueError('Hidden sigma requires single-process uncoded estimates without local horizon')
+            if (len(settings.hidden) != model.config.n_layer
+                    or any(type(draw) is not int or draw <= 0 for draw in settings.hidden)
+                    or type(settings.nrep) is not int or settings.nrep < 1):
+                raise ValueError('Hidden sigma requires positive draws at every block and a positive chunk size')
+            self.sigma_nrep = settings.nrep
+            if self.sigma_config.kind == 'ema':
+                self.sigma = SigmaController(self.sigma_config, settings.hidden)
+            else:
+                self.fixed_sigma_records = fixed_records(self.sigma_config.scales, settings.hidden)
         self.model, self.settings, self.world, self.suffix = model, settings, world, suffix
         # Local-horizon rewards (off at 0): a writer or hidden-layer draw at block l reruns only blocks
         # l..l+k-1 and scores each token's change in the stream entering block l+k against the estimated
@@ -268,7 +285,65 @@ class DUST:
         finally:
             self.capturing = False
 
-    def direct_errors(self, sites, draws, sigma, start=None, split=False):
+    def sigma_state_dict(self):
+        if self.sigma_config is None:
+            return None
+        return dict(config=self.sigma_config.to_json(), controller=None if self.sigma is None else self.sigma.state_dict())
+
+    def checkpoint_sigma_state(self, step):
+        if self.sigma is not None:
+            if self.sigma.pending is not None:
+                raise ValueError('Cannot checkpoint a pending sigma transition')
+            if self.sigma.position != step:
+                raise ValueError('Controller sigma position disagrees with the checkpoint step')
+        return self.sigma_state_dict()
+
+    @contextmanager
+    def preserve_estimation_state(self):
+        generator = self.generator.get_state()
+        controller = self.sigma
+        state = None if controller is None else (controller.position, controller.committed, controller.pending)
+        try:
+            with torch.random.fork_rng(devices=[self.device] if self.device.type == 'cuda' else []):
+                yield
+        finally:
+            self.generator.set_state(generator)
+            if state is not None:
+                controller.position, controller.committed, controller.pending = state
+
+    def load_sigma_state_dict(self, state, *, step=None):
+        if self.sigma_config is None:
+            if state is not None:
+                raise ValueError('Checkpoint sigma configuration is enabled in the saved run only')
+        elif (not isinstance(state, dict) or state.keys() != {'config', 'controller'}
+              or state['config'] != self.sigma_config.to_json()):
+            raise ValueError('Checkpoint sigma configuration differs from the current run')
+        elif self.sigma is not None:
+            self.sigma.load_state_dict(state['controller'], step=step)
+        elif state['controller'] is not None:
+            raise ValueError('Fixed sigma checkpoint has controller state')
+
+    @property
+    def sigma_record(self):
+        blocks = self.sigma.committed if self.sigma is not None else self.fixed_sigma_records
+        return None if blocks is None else [asdict(block) for block in blocks]
+
+    @property
+    def pending_sigma_record(self):
+        blocks = self.sigma.pending if self.sigma is not None else self.fixed_sigma_records
+        return None if blocks is None else [asdict(block) for block in blocks]
+
+    def commit_sigma(self):
+        """Advance the controller explicitly after a valid estimate at frozen weights."""
+        if self.sigma is not None:
+            self.sigma.commit()
+        return self.sigma_record
+
+    def discard_sigma(self):
+        if self.sigma is not None:
+            self.sigma.pending = None
+
+    def direct_errors(self, sites, draws, sigma, start=None, split=False, *, observation=None):
         """One-sided loss drops, centered across each chunk of draws.
 
         start is the first block the sites can change; with cached-suffix execution each draw reruns
@@ -306,6 +381,10 @@ class DUST:
                 self.jitter = {}
 
             reward = self.clean_loss.unsqueeze(0) - perturbed_loss
+            if observation is not None:
+                mask, counts = observation
+                counts += torch.stack(((mask & (reward == 0)).count_nonzero(),
+                                       (mask & ~reward.isfinite()).count_nonzero()))
             if n > 1:
                 reward = reward - reward.mean(0, keepdim=True)
             for site, a in noise.items():
@@ -685,9 +764,19 @@ class DUST:
         allocator call this and inspect the estimate; apply() consumes it to take the SGD step.
         estimate() followed by apply() is identical to the old fused step().
         """
+        self.discard_sigma()
+        r, world, split = self.settings, self.world, self.measure_split
+        scales, counts = None, None
+        if self.sigma_config is not None:
+            draws = self.sigma.draws if self.sigma is not None else tuple(block.draws for block in self.fixed_sigma_records)
+            if split or tuple(r.hidden) != draws or r.nrep != self.sigma_nrep:
+                raise ValueError('Hidden sigma requires fixed hidden draws and chunks without split measurement')
+            scales = self.sigma_config.scales if self.sigma is None else self.sigma.scales
+            if self.sigma is not None:
+                mask = y != -1
+                counts = torch.zeros((len(scales), 2), dtype=torch.int64, device=y.device)
         with self.phase('clean'):
             self.capture(x, y)
-        r, world, split = self.settings, self.world, self.measure_split
         gradients, self.split = {}, {}
         coded_hubs = {}  # layer -> hub error, when the hubs ride the coded passes (multiplex_hubs)
         n_layer, k = self.model.config.n_layer, self.local_horizon
@@ -731,8 +820,13 @@ class DUST:
                     for site, error in found.items():
                         gradients[site + '.weight'] = self.reassemble(site, error)
                     continue
-                for sites, count in groups:
-                    for site, error in self.direct_errors(sites, count // world, 0.2, layer, split).items():
+                for group, (sites, count) in enumerate(groups):
+                    if group == 1 and scales is not None:
+                        options = {} if counts is None else dict(observation=(mask, counts[layer]))
+                        errors = self.direct_errors(sites, count, scales[layer], layer, **options)
+                    else:
+                        errors = self.direct_errors(sites, count // world, 0.2, layer, split)
+                    for site, error in errors.items():
                         gradients[site + '.weight'] = self.reassemble(site, error)
                         if k and site == prefix + 'mlp.c_proj':
                             stream_targets[layer + 1] = average_ranks(error)
@@ -766,19 +860,33 @@ class DUST:
             gradients.update(self.scalar_gradients(8 // world))
 
         with self.phase('readout', timed=False):
-            valid_tokens = (y != -1).sum()
-            return gradients, valid_tokens, self.clean_loss[y != -1].mean().item()
+            mask = y != -1 if counts is None else mask
+            valid_tokens = mask.sum()
+            loss = self.clean_loss[mask].mean().item()
+            if counts is not None:
+                observations = counts.tolist()
+                if any(nonfinite for _, nonfinite in observations):
+                    raise FloatingPointError('Non-finite valid hidden sigma reward')
+                self.sigma.stage([zero for zero, _ in observations], valid_tokens.item())
+            return gradients, valid_tokens, loss
 
     @torch.no_grad()
     def apply(self, gradients, valid_tokens, optimizer):
         """Normalize the summed estimate to the mean-loss gradient, sync across ranks, take one SGD step."""
-        optimizer.zero_grad(set_to_none=True)
-        for name, parameter in self.model.named_parameters():
-            gradient = average_ranks((gradients[name] / valid_tokens).to(parameter.dtype))
-            if not torch.isfinite(gradient).all():
-                raise FloatingPointError(f'Non-finite estimate for {name}')
-            parameter.grad = gradient
-        optimizer.step()
+        if self.sigma is not None and self.sigma.pending is None:
+            raise ValueError('An adaptive sigma update requires a completed estimate')
+        try:
+            optimizer.zero_grad(set_to_none=True)
+            for name, parameter in self.model.named_parameters():
+                gradient = average_ranks((gradients[name] / valid_tokens).to(parameter.dtype))
+                if not torch.isfinite(gradient).all():
+                    raise FloatingPointError(f'Non-finite estimate for {name}')
+                parameter.grad = gradient
+            optimizer.step()
+            if self.sigma is not None:
+                self.sigma.commit()
+        finally:
+            self.discard_sigma()
 
     @torch.no_grad()
     def step(self, x, y, optimizer):
@@ -952,7 +1060,7 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
           device=torch.device('cpu'), rank=0, world=1, suffix=True, batch_size=8, checkpoint_interval=0,
           resume=False, probe_interval=0, probe_seeds=(0,), allocation=None, multiplex=None, metadata=None,
           wandb=None, echo=print, resume_payload=None, antithetic=False, multiplex_match_lr=False,
-          multiplex_hubs=False, draw_schedule=None, local_horizon=0):
+          multiplex_hubs=False, draw_schedule=None, local_horizon=0, sigma=None, gpu_time_cap_seconds=None):
     """Train with DUST and write the run to ``output``; returns result.json's contents (rank 0) or None.
 
     ``training`` rows are consumed in order, ``batch_size`` per step; every rank sees the same batch and
@@ -994,6 +1102,13 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
     shared passes once and still counts both groups' draws. Combining ``multiplex`` with ``allocation``
     selects method D, which ties the writer and hidden counts and measures whole code sequences.
     """
+    if sigma not in (None, {'kind': 'stock'}) and (allocation is not None or draw_schedule is not None):
+        raise ValueError('Hidden sigma requires fixed draw counts without an allocator or draw schedule')
+    cutoff = None
+    if gpu_time_cap_seconds is not None:
+        if world != 1 or testing is not None or not checkpoint_interval:
+            raise ValueError('A CUDA time cap requires resumable single-process validation-only training')
+        cutoff = ValidationCutoff(gpu_time_cap_seconds, torch.device(device).type == 'cuda')
     adaptive_multiplexing = allocation is not None and multiplex is not None
     output = Path(output)
     state_file, metrics_file = output / 'state.pt', output / 'metrics.jsonl'
@@ -1006,6 +1121,8 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
         fingerprint['test_sha256'] = data_hash(testing)
     if resume_payload is not None and (not resume or world > 1):
         raise ValueError('A resume payload requires single-process resume')
+    if cutoff is not None:
+        fingerprint['gpu_time_cap_seconds'] = gpu_time_cap_seconds
     if antithetic:  # only in the fingerprint when on, so older checkpoints still resume
         fingerprint['antithetic'] = True
     if local_horizon:  # only in the fingerprint when on, so older checkpoints still resume
@@ -1026,7 +1143,12 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
         allocator = make_allocator(model, optimizer, config, settings, world=world, batch_size=batch_size,
                                    suffix=suffix, multiplex=multiplex, **allocation)
     estimator = DUST(model, allocator.recipe(settings) if allocator else settings, seed, rank, world,
-                     suffix=suffix, multiplex=multiplex, antithetic=antithetic, local_horizon=local_horizon)
+                     suffix=suffix, multiplex=multiplex, antithetic=antithetic, local_horizon=local_horizon,
+                     sigma=sigma)
+    if estimator.sigma_config is not None:
+        fingerprint['sigma'] = estimator.sigma_config.to_json()
+    if estimator.sigma_config is not None or cutoff is not None:
+        fingerprint['fast'] = model_module.FAST
     estimator.multiplex_match_lr, estimator.multiplex_hubs = multiplex_match_lr, multiplex_hubs
     schedule = None
     if draw_schedule is not None:
@@ -1051,7 +1173,8 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
     def check_fingerprint(extra):
         validate_checkpoint_accounting(extra)
         saved = extra['fingerprint']
-        if world > 1:
+        verify_both = world > 1 or {'sigma', 'gpu_time_cap_seconds'} & (saved.keys() | fingerprint.keys())
+        if verify_both:
             missing = object()
             changed = sorted(key for key in saved.keys() | fingerprint.keys()
                              if saved.get(key, missing) != fingerprint.get(key, missing))
@@ -1090,14 +1213,30 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
                 if reopen[0]:
                     estimator.close()
                     return completed
-        elif state is not None:
-            validate_training_state(state, model, optimizer)
-        restored_allocator = allocator if adaptive_multiplexing or state is not None else None
+        else:
+            if state is None and not descriptor_path(state_file).is_file():
+                state = torch.load(state_file, map_location='cpu', weights_only=False)
+            if state is not None:
+                check_fingerprint(state['extra'])
+                if estimator.sigma_config is not None or cutoff is not None:
+                    records, prefix = read_metrics_prefix(metrics_file, state['step'])
+                    expected = [dict(step=0, val_loss=records[0]['val_loss']), *records[1:]]
+                    if state['extra']['history'] != expected:
+                        raise ValueError('Checkpoint history differs from committed metrics')
+                    if estimator.sigma is not None:
+                        saved_sigma = state.get('sigma')
+                        if (not isinstance(saved_sigma, dict) or not isinstance(saved_sigma.get('controller'), dict)
+                                or saved_sigma['controller'].get('blocks') != records[-1]['sigma']):
+                            raise ValueError('Checkpoint sigma state differs from committed history')
+                    if cutoff is not None:
+                        cutoff = validate_cutoff(gpu_time_cap_seconds, cutoff.milliseconds is not None, records,
+                                                 state['extra']['cutoff'], model.state_dict())
+                if resume_payload is not None:
+                    validate_training_state(state, model, optimizer)
+        restored_allocator = allocator if adaptive_multiplexing or resume_payload is not None else None
         start, allocator_state, extra = load_state(state_file, model=model, optimizer=optimizer,
                                                    estimator=estimator, rank=rank, world=world,
                                                    allocator=restored_allocator, state=state)
-        if world == 1:
-            check_fingerprint(extra)
         if allocator is not None and restored_allocator is None:
             allocator.load_state_dict(allocator_state)
             estimator.settings = allocator.recipe(settings)
@@ -1130,7 +1269,8 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
     if resume:
         if rank == 0:
             atomic_write_text(metrics_file, prefix)
-            save_best()
+            with run_log.timed('checkpoint') if cutoff is not None else nullcontext():
+                save_best()
         echo(f'Resuming {output} at step {start} of {steps}, best val {best:.4f}')
     else:
         if rank == 0 and metadata is not None:
@@ -1138,11 +1278,18 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
         start = best_step = 0
         with run_log.timed('eval'):
             best = evaluate(model, validation, device)
-        best_state = snapshot(model) if rank == 0 else None
-        save_best()
+        with run_log.timed('checkpoint') if cutoff is not None else nullcontext():
+            best_state = snapshot(model) if rank == 0 else None
+            save_best()
+        initial = dict(step=0, val_loss=best, flops=0.0, flops_executed=0.0, forward_equivalents=0.0, draws=0,
+                       train_seconds=0.0, gpu_hours=0.0)
+        if cutoff is not None:
+            cutoff.record(initial)
+            if cutoff.eligible(initial):
+                with run_log.timed('checkpoint'):
+                    cutoff.select(initial, best_state)
         history = [dict(step=0, val_loss=best)]
-        write(dict(step=0, val_loss=best, flops=0.0, flops_executed=0.0, forward_equivalents=0.0, draws=0,
-                   train_seconds=0.0, gpu_hours=0.0))
+        write(initial)
 
     if probe_interval:
         rows = validation[:batch_size].to(device)
@@ -1164,6 +1311,8 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
                     reallocated = allocator.update(step)
         record = run_log.record(step, loss, estimator.settings)  # charged the allocation this step ran
         record['phase_seconds'], estimator.phase_seconds = estimator.phase_seconds, None
+        if estimator.sigma_config is not None or cutoff is not None:
+            record['sigma'] = estimator.sigma_record
         if schedule is not None:
             record['draw_factor'] = schedule.factor(step)
             record['writers'] = list(estimator.settings.writers)
@@ -1171,14 +1320,20 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
             estimator.settings = allocator.recipe(estimator.settings)
             record['allocation_noise'] = allocator.sigmas()
             record['allocation_agreement'] = allocator.agreement()
+        if cutoff is not None:
+            cutoff.record(record)
         if step == 1 or step % eval_interval == 0 or step == steps:
             with run_log.timed('eval'):
                 value = evaluate(model, validation, device)
             record['val_loss'] = value
             if value < best:
                 best, best_step = value, step
-                best_state = snapshot(model) if rank == 0 else None
-                save_best()
+                with run_log.timed('checkpoint') if cutoff is not None else nullcontext():
+                    best_state = snapshot(model) if rank == 0 else None
+                    save_best()
+            if cutoff is not None and cutoff.eligible(record):
+                with run_log.timed('checkpoint'):
+                    cutoff.select(record, best_state if best_step == step else snapshot(model))
         if probe_interval and (step % probe_interval == 0 or step == steps):
             with run_log.timed('probe'):
                 record['probe'] = gradient_probe(estimator, probe_x, probe_y, probe_seeds, sync=world > 1)
@@ -1186,13 +1341,16 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
         write(record)
         if checkpoint_interval and (step % checkpoint_interval == 0 or step == steps):
             with run_log.timed('checkpoint'):
+                extra = dict(accounting_version=ACCOUNTING_VERSION, fingerprint=fingerprint,
+                             best=best, best_step=best_step, best_state=best_state,
+                             history=history, log=run_log.state_dict())
+                if cutoff is not None:
+                    extra['cutoff'] = cutoff.state_dict()
                 save_state(
                     state_file, model=model, optimizer=optimizer, estimator=estimator, step=step,
                     settings=asdict(estimator.settings), rank=rank, world=world,
                     allocator_state=allocator.state_dict() if allocator else (schedule.state_dict() if schedule else None),
-                    extra=dict(accounting_version=ACCOUNTING_VERSION, fingerprint=fingerprint,
-                               best=best, best_step=best_step, best_state=best_state,
-                               history=history, log=run_log.state_dict()),
+                    extra=extra,
                 )
 
     estimator.close()
@@ -1200,6 +1358,14 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
         return None
     message = f"Best validation: {best:.4f} (step {best_step})"
     result = dict(best_val=best, best_step=best_step)
+    if cutoff is not None:
+        report = cutoff.report()
+        if cutoff.weights is not None:
+            path = output / CAP_FILE
+            with run_log.timed('checkpoint'):
+                write_atomic(path, lambda pending: torch.save(cutoff.weights, pending))
+                report['checkpoint_sha256'] = file_hash(path)
+        result['cuda_cutoff'] = report
     if testing is not None:
         model.load_state_dict(torch.load(output / 'best.pt', map_location=device, weights_only=True))
         test = evaluate(model, testing, device)
@@ -1256,6 +1422,8 @@ def main():
     parser.add_argument('--toy-scale', type=int,
                         help='With --toy, multiply the direct-loss draw counts. Use 4 for adaptive multiplexing.')
     parser.add_argument('--device', help='cuda (default), cpu or mps. Only --toy runs are practical off CUDA.')
+    parser.add_argument('--sigma-json', type=json.loads,
+                        help='Explicit JSON object for hidden activation sigma (stock, fixed, or EMA).')
     parser.add_argument('--checkpoint-interval', type=int, default=0,
                         help='Save resumable state every N steps and at the end (0: never).')
     parser.add_argument('--resume', action='store_true',
@@ -1353,7 +1521,6 @@ def main():
     if args.draw_schedule and args.adaptive:
         parser.error('--draw-schedule with --adaptive is not built')
     if args.fast:
-        import model as model_module
         model_module.set_fast(True)
     allocation = None
     if args.adaptive:
@@ -1453,6 +1620,8 @@ def main():
         torch_version=torch.__version__,
         data=data,
     )
+    if args.sigma_json not in (None, {'kind': 'stock'}):
+        metadata['sigma'] = args.sigma_json
     if rank == 0:
         print(f"{metadata['tokens']}: {steps} steps, population={metadata['population']}, GPUs={world}, "
               f'device={device}', flush=True)
@@ -1464,7 +1633,8 @@ def main():
         allocation=allocation, multiplex=args.multiplex, metadata=metadata, antithetic=args.antithetic,
         multiplex_match_lr=args.multiplex_match_lr, multiplex_hubs=args.multiplex_hubs,
         draw_schedule=dict(kind=args.draw_schedule, start=args.draw_start) if args.draw_schedule else None,
-        local_horizon=args.local_horizon, wandb=wandb_options(args), echo=lambda line: print(line, flush=True),
+        local_horizon=args.local_horizon, sigma=args.sigma_json, wandb=wandb_options(args),
+        echo=lambda line: print(line, flush=True),
     )
     if world > 1:
         torch.distributed.destroy_process_group()

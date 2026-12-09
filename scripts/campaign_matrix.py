@@ -4,10 +4,13 @@ from copy import deepcopy
 from dataclasses import asdict, replace
 from itertools import product
 import json
+import math
+import re
 from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from new_implementation.native_gpu import expected_gpu_for  # noqa: E402
 
 DEFAULT_SEEDS = (42, 43, 44)
 B_PILOT_SEEDS = (81, 82)
@@ -15,12 +18,13 @@ B_OPTIMIZER = 'b-optimizer'
 B_SELECTED = 'b-selected'
 C_RETUNE = 'c-retune'
 D_TRAINING = 'd-training'
+P1_SIGMA = 'p1-sigma'
 CONTROLS_10M_SMOKE = 'controls-10m-smoke'
 CONTROLS_10M = 'controls-10m'
 TEN_MILLION_CONTROLS = (CONTROLS_10M_SMOKE, CONTROLS_10M)
 CAMPAIGN_SEEDS = {
     'b-pilot': B_PILOT_SEEDS, B_OPTIMIZER: (91, 92), B_SELECTED: DEFAULT_SEEDS, C_RETUNE: (93, 94),
-    D_TRAINING: (95, 96, 97), CONTROLS_10M_SMOKE: (83,), CONTROLS_10M: DEFAULT_SEEDS,
+    D_TRAINING: (95, 96, 97), P1_SIGMA: DEFAULT_SEEDS, CONTROLS_10M_SMOKE: (83,), CONTROLS_10M: DEFAULT_SEEDS,
 }
 C_RETUNE_LRS = (0.125, 0.25)
 C_RETUNE_METHODS = ('fixed-full', 'fixed-half', 'hadamard', 'rademacher')
@@ -229,7 +233,33 @@ def _control_cases(toy):
     ]
 
 
-def campaign_plan(matrix, *, toy=False):
+def sigma_cases(evidence, toy):
+    from dust import GPTConfig, recipe
+    from sigma_control import SigmaConfig
+    from toy import TOY_CONFIG, toy_recipe
+
+    if not isinstance(evidence, dict):
+        raise ValueError('P1 requires verified frozen sigma evidence')
+    training = evidence['training']
+    cases = evidence['cases']
+    labels = {'stock': 'stock', 'fixed': 'fixed', 'adaptive': 'ema'}
+    if (training['seeds'] != list(DEFAULT_SEEDS)
+            or set(cases) != set(labels)
+            or any(cases[case]['kind'] != kind for case, kind in labels.items())
+            or any(not isinstance(evidence[key], str) or re.fullmatch('[0-9a-f]{64}', evidence[key]) is None
+                   for key in ('protocol_sha256', 'selection_sha256', 'summary_sha256'))
+            or not 0 < training['gpu_time_cap_seconds'] < math.inf
+            or not 0 <= training['validation_margin'] < math.inf):
+        raise ValueError('Invalid P1 frozen evidence or training criteria')
+    stock = asdict(toy_recipe() if toy else recipe('1M', 256))
+    for treatment in cases.values():
+        SigmaConfig.parse(treatment, TOY_CONFIG.n_layer if toy else GPTConfig().n_layer)
+    return [dict(name=case, requested_recipe=stock, initial_recipe=stock, allocation=None,
+                 multiplex=None, sigma=cases[case], control=None if case == 'stock' else 'stock')
+            for case in labels]
+
+
+def campaign_plan(matrix, *, toy=False, sigma_evidence=None):
     """Return a sealed campaign plan."""
     if matrix not in CAMPAIGN_SEEDS:
         raise ValueError(f'Unknown campaign matrix {matrix!r}')
@@ -237,10 +267,18 @@ def campaign_plan(matrix, *, toy=False):
     tokens = campaign_tokens(matrix)
     plan = experiment_plan(toy, CAMPAIGN_SEEDS[matrix], tokens=tokens)
     settings = plan['settings']
-    full_run = matrix in (B_SELECTED, CONTROLS_10M)
-    test_enabled = full_run or matrix == D_TRAINING
+    full_run = matrix in (B_SELECTED, CONTROLS_10M, P1_SIGMA)
+    test_enabled = matrix in (B_SELECTED, CONTROLS_10M, D_TRAINING)
     steps = settings['steps'] if toy or full_run else 16
-    if matrix in TEN_MILLION_CONTROLS:
+    if matrix == P1_SIGMA:
+        cases = sigma_cases(sigma_evidence, toy)
+        mode = sigma_evidence.get('mode', 'cpu-toy' if toy else None)
+        if toy != (expected_gpu_for(dict(sigma_evidence, mode=mode)) is None):
+            raise ValueError('Campaign GPU mode differs from the frozen sigma evidence')
+        plan['sigma_evidence'] = sigma_evidence
+        settings['mode'] = mode
+        settings['gpu_time_cap_seconds'] = sigma_evidence['training']['gpu_time_cap_seconds']
+    elif matrix in TEN_MILLION_CONTROLS:
         if matrix == CONTROLS_10M_SMOKE and not toy:
             steps = 8
         cases = _control_cases(toy)

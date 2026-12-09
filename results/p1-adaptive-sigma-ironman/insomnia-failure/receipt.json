@@ -1,0 +1,7 @@
+{
+  "status": "fail",
+  "smoke_job_id": "14308757",
+  "input_bundle_sha256": "14d7525ff5e55dbbea8b63e45685545e27c54a8ab2ac70e06c85b36479d0c8be",
+  "followup_job_id": "14308857",
+  "error": "ValueError: Slurm accounting rejected 14308757 FAILED 1:0"
+}

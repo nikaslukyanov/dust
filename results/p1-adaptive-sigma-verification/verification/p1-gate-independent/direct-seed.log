@@ -1,0 +1,7 @@
+prepare exit 2
+usage: ab_experiment.py [-h] {plan,run,prepare,summary,select,test} ...
+ab_experiment.py: error: [Errno 2] No such file or directory: '/Users/patrick/Documents/school/hpml/dust/runs/p0-p1-development/p1-gate-independent/final-gate-cases/manually-authored-manifest/missing-frozen-proof/protocol.json'
+
+run exit 2
+usage: ab_experiment.py [-h] {plan,run,prepare,summary,select,test} ...
+ab_experiment.py: error: The GPU campaign requires exactly one visible CUDA GPU
