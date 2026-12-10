@@ -14,6 +14,10 @@ only with the exact target, the idea is capped by the target's noise (as local-h
 CPU:  python new_implementation/attention_credit_diagnostic.py --toy --seeds 4 --output runs/p3-cpu
 GPU:  python new_implementation/attention_credit_diagnostic.py --tokens 1M --population 256 \\
           --data-dir data --checkpoint runs/bp/best.pt --seeds 3 --output runs/p3-frozen
+
+W&B:  add --wandb PROJECT [--wandb-entity E --wandb-group G --wandb-name N --wandb-tags ...] to log the
+      result (config, one summary metric per target/credit/kind, the tables, and the txt/json files).
+      --upload OUTPUT/attention_credit.json logs a finished run without recomputing it.
 """
 import argparse
 import json
@@ -141,6 +145,38 @@ def render(table, hubs, timings, credits, kinds, header):
     return '\n'.join(lines)
 
 
+def log_to_wandb(report, output, args):
+    """One W&B run per diagnostic: config, flat summary metrics, two tables, and the result files."""
+    import wandb
+
+    config = {k: v for k, v in report.items() if k not in ('samples', 'summary', 'timings', 'hub_cosine')}
+    run = wandb.init(project=args.wandb, entity=args.wandb_entity, group=args.wandb_group,
+                     name=args.wandb_name or output.name, tags=args.wandb_tags, config=config,
+                     job_type='attention-credit-diagnostic', dir=str(output))
+    summary = {}
+    table = wandb.Table(columns=['target', 'credit', 'kind', 'cosine', 'cosine_sd', 'norm_ratio', 'seeds'])
+    for key, entry in report['summary'].items():
+        target, credit, kind = key.split('/')
+        (c, sd), (r, _) = entry['cosine'], entry['norm_ratio']
+        summary[f'cosine/{target}/{credit}/{kind}'] = c
+        summary[f'norm_ratio/{target}/{credit}/{kind}'] = r
+        table.add_data(target, credit, kind, c, sd, r, entry['seeds'])
+    for layer, (m, _) in report['hub_cosine'].items():
+        summary[f'hub_cosine/block{layer}'] = m
+    for name, values in report['timings'].items():
+        summary[f'local_seconds/{name}'] = sorted(values)[len(values) // 2]
+    summary['check/exact_credit_exact_target_min_cosine'] = report['check']['exact_credit_exact_target_min_cosine']
+    samples = [s for s in report['samples'] if 'credit' in s]
+    columns = ['seed', 'target', 'credit', 'parameter', 'kind', 'layer', 'cosine', 'norm_ratio']
+    run.log({'summary_table': table,
+             'samples': wandb.Table(columns=columns, data=[[s[c] for c in columns] for s in samples])})
+    run.summary.update(summary)
+    for name in ('attention_credit.txt', 'attention_credit.json'):
+        if (output / name).exists():
+            run.save(str(output / name), base_path=str(output), policy='now')
+    run.finish()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--toy', action='store_true', help='CPU toy model and data (a correctness run only)')
@@ -156,8 +192,21 @@ def main():
     parser.add_argument('--credits', nargs='+', choices=CREDITS, default=list(CREDITS))
     parser.add_argument('--chunk', type=int, help='Sequences per reference backward (default: 1 on CUDA)')
     parser.add_argument('--device', default='cuda' if torch.cuda.is_available() else 'cpu')
-    parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--output', type=Path)
+    parser.add_argument('--wandb', metavar='PROJECT', help='Log the result to this W&B project')
+    parser.add_argument('--wandb-entity')
+    parser.add_argument('--wandb-group', default='p3-attention-credit')
+    parser.add_argument('--wandb-name')
+    parser.add_argument('--wandb-tags', nargs='*', default=['p3', 'attention-credit', 'frozen'])
+    parser.add_argument('--upload', type=Path, metavar='JSON', help='Log a finished attention_credit.json to W&B')
     args = parser.parse_args()
+    if args.upload:
+        if not args.wandb:
+            parser.error('--upload needs --wandb PROJECT')
+        log_to_wandb(json.loads(args.upload.read_text()), args.upload.parent, args)
+        return
+    if args.output is None:
+        parser.error('--output is required')
 
     device = torch.device(args.device)
     if args.toy:
@@ -212,6 +261,8 @@ def main():
     )
     (args.output / 'attention_credit.json').write_text(json.dumps(report, indent=1, default=str) + '\n')
     (args.output / 'attention_credit.txt').write_text(text + '\n')
+    if args.wandb:
+        log_to_wandb(json.loads(json.dumps(report, default=str)), args.output, args)
     if not check['passed']:
         sys.exit(1)
 
