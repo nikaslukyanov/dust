@@ -45,9 +45,8 @@ The detailed checklist below preserves the individual tasks and their evidence.
   under `results/` (config, per-step metrics, final result) into W&B, grouped by campaign and
   seed, and attaches the profiler traces as artifacts. Offline by default, stable run ids, no
   GPU time (`new_implementation/test_wandb_backfill.py`).
-- [ ] **Publish the W&B backfill.** Agree with the team to reverse the 2026-11-28 "no online
-  W&B" decision, `wandb login`, run the backfill and `wandb sync`, and put the project link in
-  the README and report.
+- [x] **Publish the W&B backfill.** 139 archived runs and 14 profiler-trace artifacts are online at
+  `dyf2101-columbia-university/dust-hpml`. Still to do: put the project link in the README and report.
 
 - [x] **`--batch-size B` (approach 1 setup).** The same 1M training sequences in smaller,
   more frequent updates: steps and the eval interval grow by 8 / B, so tokens, data order, total
@@ -55,10 +54,14 @@ The detailed checklist below preserves the individual tasks and their evidence.
 - [x] **(GPU) Approach 1 grid, seed 42** (`scripts/batchgrid.sbatch`, L40S): at equal FLOPs batch 4
   reaches test 5.905 vs 6.060 at batch 8 (-0.155); batch 2 5.940; lr x0.7 hurts (5.946); batch 4 at
   half draws 5.929 at 63% of the FLOPs. One seed.
-- [ ] **(GPU) Approach 1 seeds 43/44** (`ARMS="b8 b8-half b4 b2 b4-half"`).
+- [x] **(GPU) Approach 1 seeds 43/44.** Batch 4 beats batch 8 on all three seeds: test 5.884 ± 0.020
+  vs 6.057 ± 0.005, paired −0.172 ± 0.020 at equal FLOPs. Batch 2 is worse than 4 on every seed;
+  batch 4 at half draws is unstable (seeds 43/44 diverged early).
+  [Evidence](../results/batchgrid-three-seed/README.md)
 - [x] **Backprop `--batch-size`** (`baselines/backprop.py`, tested in `test_batch_size.py`).
-- [ ] **(GPU) Backprop batch control** (`scripts/backprop_batch.sbatch`): batch 8/4/2, seeds 42-44,
-  so a DUST-vs-backprop comparison at batch 4 is fair.
+- [x] **(GPU) Backprop batch control** (`scripts/backprop_batch.sbatch`): backprop also gains from
+  smaller batches (batch 8/4/2: 5.942 / 5.655 / 5.619), so the paper's batch 8 is too large at 1M
+  tokens for both methods. [Evidence](../results/batchgrid-three-seed/README.md)
 - [x] **Future GPU runs log to W&B** (`scripts/wandb_env.sh`, sourced by both sbatch scripts):
   team entity/project, online or offline + sync; the key stays in `~/.dust_wandb_key` on the cluster.
 - [x] **Local-horizon rewards (negative, CPU).** `--local-horizon K` reruns only K blocks per
@@ -82,7 +85,8 @@ The detailed checklist below preserves the individual tasks and their evidence.
   tests are done. [CPU workflow status](../README.md#cpu-tests)
 
 No further GPU campaign is required under the completed scope. Smaller models, attention-backend
-changes, compilation, CUDA Graphs, population vectorization, and online W&B remain excluded.
+changes, compilation, CUDA Graphs, and population vectorization remain excluded. (Online W&B is now on: every run is in
+`dyf2101-columbia-university/dust-hpml`.)
 
 **Where the code lives:** our contribution is in `new_implementation/` (gradient_check, accounting,
 profiling, checkpoint, groups — see `new_implementation/README.md`). The original DUST repo stays at

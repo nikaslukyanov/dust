@@ -1,3 +1,5 @@
+> **Superseded by the [three-seed summary](../batchgrid-three-seed/README.md).**
+
 # Approach 1, seed 42: more, smaller updates at the same tokens (2026-12-07)
 
 Slurm job 14286036, `scripts/batchgrid.sbatch` at `d6c0e4f`, one NVIDIA L40S, 29 min. Every arm:
@@ -21,17 +23,16 @@ of each gradient estimate.
 
 - **Batch 4 at equal FLOPs: −0.155 test**, about 10× the 3-seed spread of A (~0.014), with 7% less
   training time and 45% less peak memory.
-- **Batch 4 with half the draws beats full DUST** (−0.131 at 63% of the FLOPs, 38% less time) and
-  beats batch 8 with half the draws by 0.174.
+- **Batch 4 with half the draws** got 5.929 here (−0.131 at 63% of the FLOPs), but it was unstable
+  on seeds 43 and 44 (6.198, 6.902). See the [three-seed summary](../batchgrid-three-seed/README.md).
 - **Batch 2 is past the optimum** (−0.119): better than 8, worse than 4. Its best checkpoint is step
   232 of 244, and batch 4's is 120 of 122. These are the first runs whose best checkpoint is not the
   last step.
 - **Learning rate ×0.7 hurts** (+0.041 vs b4). The recipe learning rate stays.
-- For scale: backprop at batch 8 reaches 5.942 (our 3 seeds) and the paper's DUST at population 16k
-  reaches 5.916. Batch-4 DUST at population 256 gets 5.905. Backprop has not been run at batch 4, so
-  this is not yet a fair comparison with backprop (`scripts/backprop_batch.sbatch`).
+- Backprop at batch 4 and 2 was run afterwards (`scripts/backprop_batch.sbatch`); it also improves
+  at smaller batches. See the [three-seed summary](../batchgrid-three-seed/README.md).
 
-**Limits:** one seed (seeds 43/44: jobs 14289865/14289866). The `max |val diff|` lines at the end of
+**Limits:** one seed; seeds 43/44 are in `../batchgrid-seed43/` and `../batchgrid-seed44/`. The `max |val diff|` lines at the end of
 `comparison.txt` pair validation records by step number, which are different token positions when
 the batch differs; ignore them. Step time is not comparable to `results/baseline-three-seed` (those
 ran without `--fast`).
