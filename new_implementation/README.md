@@ -185,6 +185,15 @@ elementwise multiplies. See the [native CPU checks](../results/profile-calibrati
   after all ranks stage matching payloads. Each rank validates the committed generation before rank
   zero opens the tracker or rewrites the logs. Legacy `state.pt.rankN` sets require their original
   source snapshot. See the [distributed recovery guide](../results/distributed-validation-verification/README.md).
+- **Attention-internal credit (Priority 3, branch `p3-attention-credit`).** `DUST(local_credit=...)` /
+  `--local-credit`: `gamma` (the paper, default, unchanged), `uniform` (γ = 1) and `attention` (receiver
+  weight A[s,t]) as diagnostic controls in `local_errors`, and `exact`: `DUST.exact_local_errors` maps the
+  estimated attention-output error ĝ through the closed-form local vector-Jacobian product of each block's
+  attention op (no draws). `accounting.analytic_cost(local_credit='exact')` charges 3× the attention matmuls
+  per block per rank (checked against `FlopCounterMode`). `estimate()` also keeps its targets in
+  `DUST.targets`. Helpers: `attention_credit.py`; frozen comparison: `attention_credit_diagnostic.py`;
+  tests: `test_attention_credit.py` (exact credit + exact target = autograd; each draw rule converges to
+  its closed-form expectation; negative controls).
 - **`../baselines/backprop.py`** — same refactor into `train()` and the same `run_metrics` records (an
   update charged as 3 forwards), plus `--toy` / `--device`. No checkpoint/resume (not needed yet).
 - **`--wandb PROJECT`** (and `--wandb-entity/-group/-name/-tags`) on both trainers → `tracking.py`.
