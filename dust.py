@@ -177,6 +177,14 @@ class DUST:
         self.device = next(model.parameters()).device
         self.dtype = torch.bfloat16 if self.device.type == 'cuda' else torch.float32
         self.generator = torch.Generator(self.device).manual_seed(seed + 3 + 7777 * rank)
+        self.rank = rank
+        # Per-group noise streams for paired allocation probes (Priority 5). None: off, every draw comes
+        # from the one generator above, so the noise a group sees depends on every earlier group's count.
+        # An int: estimate() reseeds the generator from (noise_streams, group, rank) before each group,
+        # so a group's noise depends only on its own count, and K + n draws start with the same K draws.
+        # The caller must change the value between updates, or every update reuses the same noise.
+        self.noise_streams = None
+        self._streams_unsupported = multiplex is not None or bool(local_horizon)
         self.modules = {n: m for n, m in model.named_modules() if isinstance(m, (nn.Linear, nn.Embedding))}
         self.inputs, self.outputs, self.jitter = {}, {}, {}
         self.capturing = False
@@ -245,6 +253,13 @@ class DUST:
     def close(self):
         for hook in self.hooks:
             hook.remove()
+
+    def reseed(self, group):
+        """Start ``group``'s own noise stream when noise_streams is set; a no-op otherwise."""
+        if self.noise_streams is None:
+            return
+        key = f'{self.noise_streams}/{group}/{self.rank}'.encode()
+        self.generator.manual_seed(int.from_bytes(hashlib.sha256(key).digest()[:8], 'little') >> 1)
 
     def noise(self, *shape, dtype=None):
         return torch.randn(*shape, device=self.device, dtype=dtype or self.dtype, generator=self.generator)
@@ -685,6 +700,8 @@ class DUST:
         allocator call this and inspect the estimate; apply() consumes it to take the SGD step.
         estimate() followed by apply() is identical to the old fused step().
         """
+        if self.noise_streams is not None and self._streams_unsupported:
+            raise ValueError('noise_streams works with separate direct draws only, not multiplex or local_horizon')
         with self.phase('clean'):
             self.capture(x, y)
         r, world, split = self.settings, self.world, self.measure_split
@@ -732,6 +749,7 @@ class DUST:
                         gradients[site + '.weight'] = self.reassemble(site, error)
                     continue
                 for sites, count in groups:
+                    self.reseed(sites[-1])
                     for site, error in self.direct_errors(sites, count // world, 0.2, layer, split).items():
                         gradients[site + '.weight'] = self.reassemble(site, error)
                         if k and site == prefix + 'mlp.c_proj':
@@ -739,6 +757,7 @@ class DUST:
 
         with self.phase('embedding'):
             site = 'transformer.wte'
+            self.reseed(site)
             error = self.direct_errors([site], r.embedding // world, 0.2, split=split)[site]
             gradients[site + '.weight'] = self.reassemble(site, error)
 
@@ -753,16 +772,20 @@ class DUST:
                     continue
                 site = f'o@{layer}'
                 sigma = 0.2 if layer < self.model.config.n_layer // 2 else 0.4
+                self.reseed(site)
                 errors = self.direct_errors([site], r.hubs[layer] // world, sigma, layer, split)
                 targets[layer] = average_ranks(errors[site])
 
         with self.phase('head'):
+            self.reseed('lm_head')
             gradients['lm_head.weight'] = self.reassemble('lm_head', self.head_error(r.head // world))
         with self.phase('local'):
             for kind, count in r.local.items():
+                self.reseed(f'local.{kind}')
                 for site, error in self.local_errors(kind, count // world, targets).items():
                     gradients[site + '.weight'] = self.reassemble(site, error)
         with self.phase('scalars'):
+            self.reseed('scalars')
             gradients.update(self.scalar_gradients(8 // world))
 
         with self.phase('readout', timed=False):

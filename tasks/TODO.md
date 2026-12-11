@@ -68,6 +68,25 @@ The detailed checklist below preserves the individual tasks and their evidence.
   toy training became unstable. Not run on GPU.
   [Evidence](../results/local-horizon-cpu/README.md)
 
+### Priority 5: draw allocation from the marginal value of a draw (Srabon)
+
+The completed B study allocated by gradient noise (Neyman / agreement). Ranking by marginal
+gradient-error gain is the same Neyman rule, so P5 uses the loss after a trial update instead,
+which also sees learning rates and curvature.
+
+- [x] **Per-group noise streams** (`DUST.noise_streams`, off by default): a group's noise depends
+  only on its own count, and K + n draws start with the same K draws, so a probe can change one
+  group and hold every other group's noise fixed (`new_implementation/test_noise_streams.py`).
+- [x] **Marginal-value probe** (`new_implementation/marginal_allocation.py`): from one model and
+  optimizer state, scale one of six groups (writers/hidden early/late, hubs, embedding) by x0.5
+  and x1.5, take one SGD step, and measure the dev-loss change per modeled TFLOP and per measured
+  second, paired over noise seeds; optional gradient error vs FP32 backprop for contrast
+  (`new_implementation/test_marginal_allocation.py`).
+- [ ] **(GPU) Run the probe** (`scripts/p5_marginal.sbatch REPO 0` and `REPO 30`, 32 seeds each).
+- [ ] **Budget-matched reallocation**, only if the probe ranks groups with clear separation: move
+  whole chunks from low-value to high-value groups at equal FLOPs, test on the reserved
+  validation rows against the fixed recipe and the B policies, then 3 seeds if it wins.
+
 ### Left to do when external access is available
 
 - [ ] **Hardware-counter attribution.** Obtain cluster permission for Nsight Compute,
