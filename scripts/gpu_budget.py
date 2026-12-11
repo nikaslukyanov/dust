@@ -8,7 +8,8 @@ ledger is a breakdown of this charge and must never be added to this total.
 Export evidence with sacct -P --format=Cluster,JobIDRaw,State,Start,End,ElapsedRaw,AllocTRES.
 Use full, untruncated fields and record the command, capture time and timezone in
 --provenance. Only the allocation row is authoritative; step rows are ignored.
-Manual Ironman allocations are unsupported. This helper never submits jobs.
+Direct Ironman execution uses direct_gpu_allocation.py and supervisor receipts.
+This helper never submits jobs or accepts manual direct-process reconciliation.
 """
 
 import argparse
@@ -125,6 +126,67 @@ def _slurm_allocation(raw, cluster, job_id):
                 scheduler_state=state)
 
 
+def _validate_direct_plan(plan):
+    fields = {'mode', 'device_uuid', 'command_argv', 'command_sha256', 'cwd',
+              'hostname', 'boot_identity', 'supervisor_pid', 'monotonic_start_ns',
+              'configuration_sha256'}
+    _require(isinstance(plan, dict) and set(plan) == fields, 'Invalid direct execution plan')
+    _require(plan['mode'] in ('gpu', 'cpu-wall'), 'Invalid direct accounting mode')
+    _digest(plan['configuration_sha256'])
+    if plan['mode'] == 'gpu':
+        _require(isinstance(plan['device_uuid'], str) and
+                 re.fullmatch(r'GPU-[0-9a-fA-F-]+', plan['device_uuid']), 'Require physical GPU UUID')
+    else:
+        _require(plan['device_uuid'] is None, 'CPU-wall evidence cannot identify a native GPU')
+    argv = plan['command_argv']
+    _require(isinstance(argv, list) and bool(argv) and
+             all(isinstance(value, str) and '\0' not in value for value in argv) and bool(argv[0]),
+             'Require command argv')
+    _require(plan['command_sha256'] == _sha256(json.dumps(argv, separators=(',', ':'))),
+             'Command argv/hash mismatch')
+    for key in ('cwd', 'hostname', 'boot_identity'):
+        _text(plan[key])
+    for key in ('supervisor_pid', 'monotonic_start_ns'):
+        _integer(plan[key], 1)
+
+
+def _validate_direct_receipt(receipt, plan):
+    extra = {'process_pid', 'process_group', 'monotonic_end_ns', 'charged_elapsed_seconds',
+             'terminal_status', 'command_returncode', 'error', 'device_preflight'}
+    _require(isinstance(receipt, dict) and set(receipt) == set(plan) | extra and
+             all(receipt[key] == value for key, value in plan.items()),
+             'Receipt does not match reserved direct configuration')
+    _integer(receipt['monotonic_end_ns'], plan['monotonic_start_ns'])
+    duration = receipt['monotonic_end_ns'] - plan['monotonic_start_ns']
+    _integer(receipt['charged_elapsed_seconds'])
+    _require(receipt['charged_elapsed_seconds'] == (duration + 999999999) // 1000000000,
+             'Charge must cover full rounded-up monotonic allocation duration')
+    status = receipt['terminal_status']
+    _require(status in ('completed', 'failed', 'timeout', 'interrupted', 'setup-failed'),
+             'Nonterminal direct receipt')
+    if receipt['process_pid'] is None:
+        _require(receipt['process_group'] is None and status in ('setup-failed', 'interrupted'),
+                 'Missing process identity')
+    else:
+        _integer(receipt['process_pid'], 1)
+        _require(receipt['process_group'] == receipt['process_pid'], 'Require isolated process group')
+    code = receipt['command_returncode']
+    _require((status == 'completed' and type(code) is int and code == 0) or
+             (status == 'failed' and type(code) is int and code != 0) or
+             (status in ('timeout', 'interrupted', 'setup-failed') and code is None),
+             'Terminal status/returncode mismatch')
+    _require(receipt['error'] is None or isinstance(receipt['error'], str), 'Invalid error evidence')
+    preflight = receipt['device_preflight']
+    if plan['mode'] == 'cpu-wall':
+        _require(preflight is None, 'CPU evidence cannot claim native device verification')
+    elif receipt['process_pid'] is not None:
+        _require(isinstance(preflight, dict) and set(preflight) == {'device_query', 'compute_process_query'}
+                 and isinstance(preflight['device_query'], str)
+                 and preflight['device_query'].strip() == plan['device_uuid']
+                 and isinstance(preflight['compute_process_query'], str),
+                 'Launched GPU command requires captured native UUID/idle evidence')
+
+
 @dataclass
 class Allocation:
     allocation_id: str
@@ -140,6 +202,8 @@ class Allocation:
     actual_gpu_seconds: int | None = None
     discrepancy_evidence: dict | None = None
     discrepancy_gpu_seconds: int = 0
+    direct_plan: dict | None = None
+    direct_receipt: dict | None = None
 
     @property
     def reserved_gpu_seconds(self):
@@ -159,6 +223,7 @@ class Allocation:
                     reserved_gpu_seconds=self.reserved_gpu_seconds, charged_gpu_seconds=self.charge,
                     actual_gpu_seconds=self.actual_gpu_seconds, cluster=self.cluster, job_id=self.job_id,
                     configuration_sha256=self.configuration_sha256,
+                    accounting_mode=(self.direct_plan['mode'] if self.direct_plan else 'slurm-gpu'),
                     discrepancy_sha256=(_sha256(self.discrepancy_evidence['raw'])
                                         if self.discrepancy_evidence else None))
 
@@ -178,6 +243,8 @@ def _summary(allocations):
                                                        TOTAL_GPU_SECONDS - CONFIRMATION_GPU_SECONDS - development),
                 blocked_by_overrun=any(item.charge > item.reserved_gpu_seconds for item in values),
                 blocked_by_discrepancy=any(item.discrepancy_evidence is not None for item in values),
+                blocked_by_unknown_direct=any(item.direct_plan is not None and item.direct_receipt is None
+                                             for item in values),
                 allocations=[item.summary() for item in values])
 
 
@@ -185,6 +252,8 @@ def _admit(allocations, allocation):
     status = _summary(allocations)
     _require(not status['blocked_by_overrun'] and not status['blocked_by_discrepancy'],
              'Prior allocation overrun or GPU discrepancy blocks all new submissions')
+    _require(not status['blocked_by_unknown_direct'],
+             'Unfinished direct allocation blocks admission; preserve its full reservation')
     _require(allocation.charge <= status['remaining_gpu_seconds'], 'Shared GPU budget exhausted')
     if allocation.phase == 'development':
         _require(allocation.charge <= status['development_remaining_gpu_seconds'],
@@ -195,6 +264,9 @@ def _apply(allocations, event):
     common = {'version', 'kind', 'allocation_id', 'previous_sha256', 'sha256'}
     fields = {
         'reserved': {'phase', 'wall_seconds', 'grace_seconds', 'gpus', 'configuration_sha256'},
+        'direct_reserved': {'phase', 'wall_seconds', 'grace_seconds', 'gpus',
+                            'configuration_sha256', 'plan'},
+        'direct_finished': {'receipt'},
         'submitted': {'cluster', 'job_id', 'evidence'},
         'reconciled': {'evidence', 'corrects_sha256'},
         'disputed': {'evidence'},
@@ -205,18 +277,32 @@ def _apply(allocations, event):
     identity = event['allocation_id']
     _require(isinstance(identity, str) and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}', identity),
              'Invalid allocation identity')
-    if kind == 'reserved':
+    if kind in ('reserved', 'direct_reserved'):
         _require(identity not in allocations, 'Duplicate reservation record')
         _require(event['phase'] in ('development', 'confirmation'), 'Invalid budget phase')
         for key, minimum in [('wall_seconds', 1), ('grace_seconds', 0), ('gpus', 1)]:
             _integer(event[key], minimum)
         _digest(event['configuration_sha256'])
-        allocation = Allocation(identity, **{key: event[key] for key in fields[kind]})
+        allocation = Allocation(identity, **{key: event[key] for key in fields['reserved']})
+        if kind == 'direct_reserved':
+            _validate_direct_plan(event['plan'])
+            _require(allocation.gpus == 1, 'Direct execution requires exactly one device')
+            _require(event['plan']['configuration_sha256'] == allocation.configuration_sha256,
+                     'Direct plan configuration differs from reservation')
+            allocation.direct_plan = event['plan']
         _admit(allocations, allocation)
         allocations[identity] = allocation
         return
     _require(identity in allocations, 'Reservation does not exist')
     allocation = allocations[identity]
+    if kind == 'direct_finished':
+        _require(allocation.direct_plan is not None and allocation.direct_receipt is None,
+                 'Require one unfinished direct allocation')
+        _validate_direct_receipt(event['receipt'], allocation.direct_plan)
+        allocation.direct_receipt = event['receipt']
+        allocation.actual_gpu_seconds = event['receipt']['charged_elapsed_seconds']
+        return
+    _require(allocation.direct_plan is None, 'Slurm evidence cannot reconcile direct execution')
     _validate_evidence(event['evidence'])
     if kind == 'submitted':
         _require(allocation.job_id is None, 'Job identity is already attached')
@@ -310,6 +396,29 @@ class BudgetLedger:
                 return dict(existing.summary(), submission_authorized=False)
             self._append(handle, allocations, previous, kind='reserved', allocation_id=allocation_id, **payload)
             return dict(allocations[allocation_id].summary(), submission_authorized=True)
+
+    def _reserve_direct(self, allocation_id, *, phase, wall_seconds, grace_seconds,
+                        configuration_sha256, plan):
+        payload = dict(phase=phase, wall_seconds=wall_seconds, grace_seconds=grace_seconds,
+                       gpus=1, configuration_sha256=configuration_sha256)
+        with self._locked() as (handle, allocations, previous):
+            existing = allocations.get(allocation_id)
+            if existing:
+                stable = set(plan) - {'supervisor_pid', 'monotonic_start_ns'}
+                _require(existing.direct_plan is not None and
+                         all(getattr(existing, key) == value for key, value in payload.items()) and
+                         all(existing.direct_plan[key] == plan[key] for key in stable),
+                         'Reservation identity/configuration mismatch')
+                return False
+            self._append(handle, allocations, previous, kind='direct_reserved',
+                         allocation_id=allocation_id, plan=plan, **payload)
+            return True
+
+    def _finish_direct(self, allocation_id, receipt):
+        with self._locked() as (handle, allocations, previous):
+            self._append(handle, allocations, previous, kind='direct_finished',
+                         allocation_id=allocation_id, receipt=receipt)
+            return allocations[allocation_id].summary()
 
     def attach(self, allocation_id, *, cluster, job_id, raw_evidence, provenance):
         evidence = _evidence(raw_evidence, provenance)
