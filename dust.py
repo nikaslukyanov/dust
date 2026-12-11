@@ -1060,7 +1060,8 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
           device=torch.device('cpu'), rank=0, world=1, suffix=True, batch_size=8, checkpoint_interval=0,
           resume=False, probe_interval=0, probe_seeds=(0,), allocation=None, multiplex=None, metadata=None,
           wandb=None, echo=print, resume_payload=None, antithetic=False, multiplex_match_lr=False,
-          multiplex_hubs=False, draw_schedule=None, local_horizon=0, sigma=None, gpu_time_cap_seconds=None):
+          multiplex_hubs=False, draw_schedule=None, local_horizon=0, sigma=None, gpu_time_cap_seconds=None,
+          occupancy_clock=None):
     """Train with DUST and write the run to ``output``; returns result.json's contents (rank 0) or None.
 
     ``training`` rows are consumed in order, ``batch_size`` per step; every rank sees the same batch and
@@ -1104,6 +1105,14 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
     """
     if sigma not in (None, {'kind': 'stock'}) and (allocation is not None or draw_schedule is not None):
         raise ValueError('Hidden sigma requires fixed draw counts without an allocator or draw schedule')
+    if occupancy_clock is not None:
+        if (world != 1 or testing is not None or probe_interval or gpu_time_cap_seconds is not None
+                or occupancy_clock.scope != ('gpu-occupancy' if torch.device(device).type == 'cuda' else 'cpu-wall')):
+            raise ValueError('Occupancy timing requires single-process validation-only training without probes')
+        from occupancy_checkpoint import OccupancyArtifacts
+        occupancy = OccupancyArtifacts(output, occupancy_clock)
+    else:
+        occupancy = None
     cutoff = None
     if gpu_time_cap_seconds is not None:
         if world != 1 or testing is not None or not checkpoint_interval:
@@ -1121,6 +1130,10 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
         fingerprint['test_sha256'] = data_hash(testing)
     if resume_payload is not None and (not resume or world > 1):
         raise ValueError('A resume payload requires single-process resume')
+    if occupancy is not None:
+        fingerprint.update(occupancy_configuration_sha256=occupancy_clock.configuration_sha256,
+                           occupancy_scope=occupancy_clock.scope, occupancy_cap_seconds=occupancy_clock.cap_seconds,
+                           fast=model_module.FAST, steps=steps, eval_interval=eval_interval)
     if cutoff is not None:
         fingerprint['gpu_time_cap_seconds'] = gpu_time_cap_seconds
     if antithetic:  # only in the fingerprint when on, so older checkpoints still resume
@@ -1173,7 +1186,8 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
     def check_fingerprint(extra):
         validate_checkpoint_accounting(extra)
         saved = extra['fingerprint']
-        verify_both = world > 1 or {'sigma', 'gpu_time_cap_seconds'} & (saved.keys() | fingerprint.keys())
+        strict_keys = {'sigma', 'gpu_time_cap_seconds', 'occupancy_configuration_sha256'}
+        verify_both = world > 1 or strict_keys & (saved.keys() | fingerprint.keys())
         if verify_both:
             missing = object()
             changed = sorted(key for key in saved.keys() | fingerprint.keys()
@@ -1188,7 +1202,7 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
     if resume:
         prefix = completed = None
         state = None if resume_payload is None else resume_payload.state
-        if world == 1 and not state_file.is_file() and not descriptor_path(state_file).is_file():
+        if world == 1 and state is None and not state_file.is_file() and not descriptor_path(state_file).is_file():
             raise FileNotFoundError(f'Nothing to resume: {state_file} does not exist')
         if world > 1:
             def validate(state):
@@ -1266,6 +1280,35 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
             if tracker is not None:
                 tracker.log(record)
 
+    full_peak = 0
+
+    def synchronize():
+        nonlocal full_peak
+        if torch.device(device).type == 'cuda':
+            torch.cuda.synchronize(device)
+            full_peak = max(full_peak, torch.cuda.max_memory_allocated(device))
+
+    def save_training_state(step):
+        extra = dict(accounting_version=ACCOUNTING_VERSION, fingerprint=fingerprint,
+                     best=best, best_step=best_step, best_state=best_state,
+                     history=history, log=run_log.state_dict())
+        if cutoff is not None:
+            extra['cutoff'] = cutoff.state_dict()
+        save_state(
+            state_file, model=model, optimizer=optimizer, estimator=estimator, step=step,
+            settings=asdict(estimator.settings), rank=rank, world=world,
+            allocator_state=allocator.state_dict() if allocator else (schedule.state_dict() if schedule else None),
+            extra=extra,
+        )
+
+    def complete_evaluation(step, value):
+        if occupancy is not None:
+            synchronize()
+            save_training_state(step)
+            weights = snapshot(model)
+            synchronize()
+            occupancy.publish(step, value, weights, state_file, metrics_file)
+
     if resume:
         if rank == 0:
             atomic_write_text(metrics_file, prefix)
@@ -1290,12 +1333,17 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
                     cutoff.select(initial, best_state)
         history = [dict(step=0, val_loss=best)]
         write(initial)
+        complete_evaluation(0, best)
 
     if probe_interval:
         rows = validation[:batch_size].to(device)
         probe_x, probe_y = rows[:, :-1].contiguous(), rows[:, 1:].contiguous()
 
     for step in range(start + 1, steps + 1):
+        if occupancy is not None:
+            synchronize()
+            if occupancy_clock.elapsed_seconds() >= occupancy_clock.cap_seconds:
+                break
         batch = training[(step - 1) * batch_size:step * batch_size].to(device)
         reallocated = False
         estimator.phase_seconds = {}
@@ -1309,6 +1357,8 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
                 with run_log.timed('allocation'):  # the decision's own cost; the measurement is in the step
                     allocator.observe(estimator.split_statistics())
                     reallocated = allocator.update(step)
+        if occupancy is not None:
+            synchronize()
         record = run_log.record(step, loss, estimator.settings)  # charged the allocation this step ran
         record['phase_seconds'], estimator.phase_seconds = estimator.phase_seconds, None
         if estimator.sigma_config is not None or cutoff is not None:
@@ -1339,25 +1389,21 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
                 record['probe'] = gradient_probe(estimator, probe_x, probe_y, probe_seeds, sync=world > 1)
         history.append(record)
         write(record)
-        if checkpoint_interval and (step % checkpoint_interval == 0 or step == steps):
+        if occupancy is not None and 'val_loss' in record:
+            complete_evaluation(step, record['val_loss'])
+        elif checkpoint_interval and (step % checkpoint_interval == 0 or step == steps):
             with run_log.timed('checkpoint'):
-                extra = dict(accounting_version=ACCOUNTING_VERSION, fingerprint=fingerprint,
-                             best=best, best_step=best_step, best_state=best_state,
-                             history=history, log=run_log.state_dict())
-                if cutoff is not None:
-                    extra['cutoff'] = cutoff.state_dict()
-                save_state(
-                    state_file, model=model, optimizer=optimizer, estimator=estimator, step=step,
-                    settings=asdict(estimator.settings), rank=rank, world=world,
-                    allocator_state=allocator.state_dict() if allocator else (schedule.state_dict() if schedule else None),
-                    extra=extra,
-                )
+                save_training_state(step)
 
     estimator.close()
     if rank != 0:
         return None
     message = f"Best validation: {best:.4f} (step {best_step})"
     result = dict(best_val=best, best_step=best_step)
+    if occupancy is not None:
+        synchronize()
+        result['occupancy'] = occupancy.report()
+        result['occupancy']['full_process_peak_allocated_gib'] = full_peak / 2 ** 30
     if cutoff is not None:
         report = cutoff.report()
         if cutoff.weights is not None:
