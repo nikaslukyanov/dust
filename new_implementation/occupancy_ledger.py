@@ -4,6 +4,7 @@ import math
 import os
 from pathlib import Path
 import re
+import signal
 import time
 import uuid
 
@@ -87,14 +88,16 @@ class AttemptLedger:
                     or attempt['status'] != 'running' or attempt['pid'] is not None):
                 raise ValueError('Invalid process lifecycle')
             attempt['pid'] = row['pid']
-        elif event in ('completed', 'failed', 'interrupted'):
+        elif event in ('completed', 'capped', 'failed', 'interrupted'):
             attempt = self.attempts[identity]
             if (row.keys() != {'event', 'attempt_id', 'end', 'charged_seconds', 'returncode', 'evidence'}
                     or attempt['status'] != 'running' or not finite(row['end'])
                     or not finite(row['charged_seconds']) or row['end'] < attempt['start']
                     or not math.isclose(row['charged_seconds'], row['end'] - attempt['start'], abs_tol=1e-8)
                     or (row['returncode'] is not None and type(row['returncode']) is not int)
-                    or not isinstance(row['evidence'], str) or not row['evidence']):
+                    or not isinstance(row['evidence'], str) or not row['evidence']
+                    or (event == 'capped' and (attempt['pid'] is None or row['returncode'] not in (0, -signal.SIGKILL)
+                        or row['charged_seconds'] < attempt['limit_seconds']))):
                 raise ValueError('Invalid terminal attempt')
             attempt.update(row, status=event)
         else:
@@ -104,6 +107,8 @@ class AttemptLedger:
         if any(a['status'] == 'running' for a in self.attempts.values()):
             raise ValueError('Unfinished occupancy attempt requires explicit recovery evidence')
         self.prior(case, configuration_sha256)
+        if any(a['case'] == case and a['status'] == 'capped' for a in self.attempts.values()):
+            raise ValueError('Capped case cannot restart')
         if not finite(limit) or limit <= 0 or limit > self.available(phase):
             raise ValueError('Attempt would consume the reserved budget or close overhead')
 
@@ -122,10 +127,14 @@ class AttemptLedger:
             ceiling -= self.header['reserved_seconds']
         return max(0, ceiling - spent - self.header['close_seconds'])
 
-    def start(self, case, configuration_sha256, phase, limit_seconds):
+    def start(self, case, configuration_sha256, phase, limit_seconds, *, process_start=None):
+        now = self.monotonic()
+        start = now if process_start is None else process_start
+        if not finite(start) or start > now:
+            raise ValueError('Preparation start must be a past same-host monotonic timestamp')
         row = dict(event='running', attempt_id=uuid.uuid4().hex, case=case,
                    configuration_sha256=configuration_sha256, phase=phase,
-                   start=self.monotonic(), started_unix=time.time(), limit_seconds=limit_seconds)
+                   start=start, started_unix=time.time() - (now - start), limit_seconds=limit_seconds)
         self._apply(row)
         self._append(row)
         return row

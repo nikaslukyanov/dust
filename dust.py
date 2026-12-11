@@ -1123,7 +1123,7 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
           resume=False, probe_interval=0, probe_seeds=(0,), allocation=None, multiplex=None, metadata=None,
           wandb=None, echo=print, resume_payload=None, antithetic=False, multiplex_match_lr=False,
           multiplex_hubs=False, draw_schedule=None, local_horizon=0, sigma=None, gpu_time_cap_seconds=None,
-          occupancy_clock=None, local_credit='gamma'):
+          occupancy_clock=None, local_credit='gamma', first_eval_step=1):
     """Train with DUST and write the run to ``output``; returns result.json's contents (rank 0) or None.
 
     ``training`` rows are consumed in order, ``batch_size`` per step; every rank sees the same batch and
@@ -1165,6 +1165,8 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
     shared passes once and still counts both groups' draws. Combining ``multiplex`` with ``allocation``
     selects method D, which ties the writer and hidden counts and measures whole code sequences.
     """
+    if type(first_eval_step) is not int or not 1 <= first_eval_step <= steps:
+        raise ValueError('first_eval_step must be a training step')
     if local_credit not in LOCAL_CREDITS:
         raise ValueError(f'local_credit must be one of {LOCAL_CREDITS}')
     metadata = dict(metadata or {}, local_credit=local_credit)
@@ -1199,6 +1201,8 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
         fingerprint.update(occupancy_configuration_sha256=occupancy_clock.configuration_sha256,
                            occupancy_scope=occupancy_clock.scope, occupancy_cap_seconds=occupancy_clock.cap_seconds,
                            fast=model_module.FAST, steps=steps, eval_interval=eval_interval)
+    if first_eval_step != 1:
+        fingerprint['first_eval_step'] = first_eval_step
     if cutoff is not None:
         fingerprint['gpu_time_cap_seconds'] = gpu_time_cap_seconds
     if antithetic:  # only in the fingerprint when on, so older checkpoints still resume
@@ -1391,6 +1395,8 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
             save_best()
         initial = dict(step=0, val_loss=best, flops=0.0, flops_executed=0.0, forward_equivalents=0.0, draws=0,
                        train_seconds=0.0, gpu_hours=0.0)
+        if occupancy is not None:
+            initial['occupancy_start_boundary'] = metadata.get('occupancy_start_boundary', 'unspecified')
         if cutoff is not None:
             cutoff.record(initial)
             if cutoff.eligible(initial):
@@ -1437,7 +1443,7 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
             record['allocation_agreement'] = allocator.agreement()
         if cutoff is not None:
             cutoff.record(record)
-        if step == 1 or step % eval_interval == 0 or step == steps:
+        if step == first_eval_step or step % eval_interval == 0 or step == steps:
             with run_log.timed('eval'):
                 value = evaluate(model, validation, device)
             record['val_loss'] = value

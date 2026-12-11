@@ -37,7 +37,8 @@ def runtime():
     return dict(python=platform.python_version(), torch=importlib.metadata.version('torch'),
                 system=platform.system(), architecture=platform.machine(),
                 omp_threads=os.environ.get('OMP_NUM_THREADS'), mkl_threads=os.environ.get('MKL_NUM_THREADS'),
-                float32_matmul_precision='high', training_order='torch.randperm(seed+1)')
+                float32_matmul_precision='high', training_order='torch.randperm(seed+1)',
+                timing_policy='same-host-monotonic-before-case-preparation')
 
 
 def toy_configuration(steps=4, cap_seconds=60, seed=1201):
@@ -58,8 +59,14 @@ def validate_configuration(config):
             or not isinstance(config['validation_partition'], str) or not config['validation_partition']
             or not isinstance(config['options'], dict)
             or config['options'].keys() - {'suffix', 'allocation', 'multiplex', 'antithetic',
-                'multiplex_match_lr', 'multiplex_hubs', 'draw_schedule', 'local_horizon', 'sigma'}):
+                'multiplex_match_lr', 'multiplex_hubs', 'draw_schedule', 'local_horizon', 'sigma',
+                'local_credit', 'first_eval_step'}):
         raise ValueError('Invalid validation-only case configuration')
+    if config['options'].get('local_credit', 'gamma') not in ('gamma', 'exact'):
+        raise ValueError('Invalid local_credit')
+    first = config['options'].get('first_eval_step', 1)
+    if type(first) is not int or not 1 <= first <= config['steps']:
+        raise ValueError('Invalid first_eval_step')
     expected_runtime = runtime()
     if not isinstance(config['runtime'], dict) or any(config['runtime'].get(k) != v for k, v in expected_runtime.items()):
         raise ValueError('Runtime differs from frozen configuration')
@@ -84,14 +91,32 @@ def validate_configuration(config):
             raise ValueError('Insufficient training rows')
 
 
+def require_committed_source(source, commit):
+    for name, expected in source.items():
+        result = subprocess.run(['git', '-C', str(ROOT), 'show', f'{commit}:{name}'],
+                                capture_output=True, check=False)
+        if result.returncode or hashlib.sha256(result.stdout).hexdigest() != expected:
+            raise ValueError(f'Native execution requires committed source: {name}')
+
+
 def identity(config):
     validate_configuration(config)
-    names = ['requirements.txt', 'scripts/occupancy_experiment.py']
+    try:
+        top = subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', '--show-toplevel'],
+                                      text=True, stderr=subprocess.DEVNULL).strip()
+    except subprocess.CalledProcessError as error:
+        raise ValueError('Execution requires a pinned git worktree at the source root') from error
+    if Path(top).resolve() != ROOT.resolve():
+        raise ValueError('Execution requires a pinned git worktree at the source root')
+    names = ['requirements.txt', 'scripts/occupancy_experiment.py', 'tokenizer/tokenizer.json']
     names += [path.name for path in sorted(ROOT.glob('*.py')) if not path.name.startswith('test_')]
     names += [str(path.relative_to(ROOT)) for path in sorted((ROOT / 'new_implementation').glob('*.py'))
               if not path.name.startswith('test_')]
-    return dict(configuration=config, source={name: sha256(ROOT / name) for name in names},
-                commit=subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], text=True).strip())
+    source = {name: sha256(ROOT / name) for name in names}
+    commit = subprocess.check_output(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'], text=True).strip()
+    if not config['toy']:
+        require_committed_source(source, commit)
+    return dict(configuration=config, source=source, commit=commit)
 
 
 def completed_records(output, configuration_sha256, config):
@@ -139,9 +164,11 @@ def completed_records(output, configuration_sha256, config):
     return rows
 
 
-def seal(output, configuration_sha256, config, records):
+def seal(output, configuration_sha256, config, records, *, status='completed'):
     path = output / 'case-completed.json'
     value = dict(configuration_sha256=configuration_sha256, completed=records)
+    if status == 'capped':
+        value['status'] = status
     if path.exists():
         if json.loads(path.read_text()) != value:
             raise ValueError('Completed case marker differs from verified artifacts')
@@ -157,6 +184,20 @@ def seal(output, configuration_sha256, config, records):
             os.fsync(descriptor)
         finally:
             os.close(descriptor)
+
+
+def capped_result(records, configuration_sha256, config):
+    """Derive a truncated outcome solely from verified immutable completions."""
+    from dataclasses import asdict
+    from completion_clock import CompletedCheckpoint, select_checkpoint
+    selected = select_checkpoint([CompletedCheckpoint(**row) for row in records],
+        cap_seconds=config['cap_seconds'], configuration_sha256=configuration_sha256,
+        scope='cpu-wall' if config['toy'] else 'gpu-occupancy')
+    if selected is None:
+        return None
+    return dict(outcome='capped', truncated=True, telemetry_scope='completed-checkpoint-prefix-only',
+                local_credit=config['options'].get('local_credit', 'gamma'), selected=asdict(selected),
+                occupancy=dict(completed=records))
 
 
 def child(spec):
@@ -204,14 +245,18 @@ def child(spec):
           steps=config['steps'], eval_interval=config['eval_interval'], seed=config['seed'],
           batch_size=config['batch_size'], checkpoint_interval=1, device=device,
           resume=payload is not None, resume_payload=payload, occupancy_clock=clock,
-          metadata=dict(configuration_sha256=spec['configuration_sha256'], test_enabled=False),
+          metadata=dict(configuration_sha256=spec['configuration_sha256'], test_enabled=False,
+                        occupancy_start_boundary=spec.get('start_boundary', 'supervise-entry')),
           **config['options'])
     if device.type == 'cuda':
         torch.cuda.synchronize(device)
 
 
 def supervise(config, output, ledger_path, *, total_seconds=21600, reserved_seconds=10800,
-              close_seconds=1, phase='development'):
+              close_seconds=1, phase='development', preparation_start=None, start_boundary='supervise-entry'):
+    preparation_start = time.monotonic() if preparation_start is None else preparation_start
+    if not finite(preparation_start) or preparation_start > time.monotonic():
+        raise ValueError('Invalid same-host monotonic preparation start')
     output, ledger_path = Path(output).resolve(), Path(ledger_path).resolve()
     if ledger_path.is_relative_to(output):
         raise ValueError('The attempt ledger must be external to the case directory')
@@ -231,20 +276,27 @@ def supervise(config, output, ledger_path, *, total_seconds=21600, reserved_seco
             result = json.loads(result_file.read_text())
             if 'test_at_best_val' in result or result.get('occupancy', {}).get('completed') != records:
                 raise ValueError('Incompatible validation-only result')
-        if ((output / 'case-completed.json').exists()
-                or (records and (records[-1]['step'] == config['steps']
-                    or records[-1]['completed_seconds'] >= config['cap_seconds']))):
-            seal(output, configuration_sha256, config, records)
-            return dict(status='completed', skipped=True, prior_occupancy_seconds=prior)
+        attempts = [a for a in ledger.attempts.values() if a['case'] == str(output)]
+        terminal_status = attempts[-1]['status'] if attempts else None
+        if (output / 'case-completed.json').exists():
+            if terminal_status not in ('completed', 'capped') or not result_file.exists():
+                raise ValueError('Case seal requires a successful terminal attempt and result')
+            if terminal_status == 'capped' and result != capped_result(records, configuration_sha256, config):
+                raise ValueError('Capped result differs from verified completed checkpoints')
+            seal(output, configuration_sha256, config, records, status=terminal_status)
+            return dict(status=terminal_status, skipped=True, prior_occupancy_seconds=prior)
+        if terminal_status == 'capped':
+            raise ValueError('Capped attempt lacks a durable case seal; automatic restart is forbidden')
         if output.exists() and any(output.iterdir()) and not records:
             raise ValueError('Partial case has no completed checkpoint; quarantine it explicitly before retry')
-        remaining = min(config['cap_seconds'] - prior, ledger.available(phase))
+        case_remaining = config['cap_seconds'] - prior
+        remaining = min(case_remaining, ledger.available(phase))
         if remaining <= 0:
             return dict(status='budget-exhausted', skipped=True, prior_occupancy_seconds=prior)
-        attempt = ledger.start(str(output), configuration_sha256, phase, remaining)
+        attempt = ledger.start(str(output), configuration_sha256, phase, remaining, process_start=preparation_start)
         identity_value = attempt['attempt_id']
         spec = dict(identity=frozen, configuration_sha256=configuration_sha256, output=str(output),
-                    prior=prior, start=attempt['start'])
+                    prior=prior, start=attempt['start'], start_boundary=start_boundary)
         environment = dict(os.environ, DUST_OCCUPANCY_SPEC=json.dumps(spec))
         cache = ledger_path.parent / 'compiler-cache' / identity_value
         environment.update(TORCHINDUCTOR_CACHE_DIR=str(cache / 'inductor'),
@@ -266,17 +318,26 @@ def supervise(config, output, ledger_path, *, total_seconds=21600, reserved_seco
                 timeout = max(0, attempt['start'] + remaining - time.monotonic())
                 code = process.wait(timeout=timeout)
                 status = 'completed' if code == 0 else 'failed'
-        except (subprocess.TimeoutExpired, KeyboardInterrupt):
+        except subprocess.TimeoutExpired:
+            status = 'capped' if remaining == case_remaining else 'interrupted'
+        except KeyboardInterrupt:
             status = 'interrupted'
         finally:
             for signum in previous_handlers:
                 signal.signal(signum, signal.SIG_IGN)
-            if process is not None and process.poll() is None:
+            polled = process.poll() if process is not None else None
+            if status == 'capped' and polled is not None and polled != 0:
+                status = 'failed'
+            if process is not None and polled is None:
                 try:
                     os.killpg(process.pid, signal.SIGKILL)
                 except ProcessLookupError:
                     pass
                 code = process.wait()
+            elif process is not None:
+                code = polled
+            if status == 'capped' and code not in (0, -signal.SIGKILL):
+                status = 'failed'
             try:
                 if status == 'completed':
                     records = completed_records(output, configuration_sha256, config)
@@ -284,6 +345,21 @@ def supervise(config, output, ledger_path, *, total_seconds=21600, reserved_seco
                     if 'test_at_best_val' in result or result.get('occupancy', {}).get('completed') != records:
                         raise ValueError('Child result differs from verified completed checkpoints')
                     seal(output, configuration_sha256, config, records)
+                elif status == 'capped':
+                    records = completed_records(output, configuration_sha256, config)
+                    if any(row['completed_seconds'] > prior + time.monotonic() - attempt['start'] for row in records):
+                        raise ValueError('Checkpoint completion exceeds charged attempt occupancy')
+                    result = capped_result(records, configuration_sha256, config)
+                    if result is None:
+                        status = 'failed'
+                    else:
+                        pending = result_file.with_suffix('.pending')
+                        with pending.open('w') as stream:
+                            stream.write(json.dumps(result, allow_nan=False, sort_keys=True) + '\n')
+                            stream.flush()
+                            os.fsync(stream.fileno())
+                        pending.replace(result_file)
+                        seal(output, configuration_sha256, config, records, status=status)
             except BaseException:
                 status = 'failed'
                 raise
@@ -326,7 +402,7 @@ def main():
                            phase=args.phase, total_seconds=args.total_seconds,
                            reserved_seconds=args.reserved_seconds, close_seconds=args.close_seconds)
         print(json.dumps(result))
-        if result['status'] not in ('completed', 'budget-exhausted'):
+        if result['status'] not in ('completed', 'capped'):
             sys.exit(1)
 
 
