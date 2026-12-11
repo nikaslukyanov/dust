@@ -31,6 +31,8 @@ repo=$1
 seed=${2:-42}
 tasks=${3:-profile track3 track2}
 cd "$repo"
+# Batch shells no longer inherit Lmod; initialize it before loading modules.
+[[ $(type -t module) == function ]] || source /etc/profile.d/modules.sh
 module load anaconda/2023.09
 unset PYTHONPATH
 export PYTHONNOUSERSITE=1 PYTHONUNBUFFERED=1
