@@ -128,7 +128,7 @@ class CostRecord:
 
 
 def analytic_cost(recipe, config, world=1, batch=8, suffix=True, multiplex=False, count='needed',
-                  local_horizon=0):
+                  local_horizon=0, local_credit='gamma'):
     """Expected FLOPs and forward-equivalents of one DUST.estimate update, from the Recipe alone.
 
     ``count`` picks the attention convention of every FLOP field ('needed' or 'executed', module
@@ -149,7 +149,12 @@ def analytic_cost(recipe, config, world=1, batch=8, suffix=True, multiplex=False
 
     ``local_horizon`` k > 0 models DUST(local_horizon=k): a writer or hidden draw at block L with
     L + k < n_layer reruns blocks L..L+k-1 only, with no head (its scoring dot product is not counted).
+
+    Exact local credit has zero local draws and costs 3x attention_flops per block on every rank.
+    This models a local forward and backward, not measured execution; it omits some elementwise work.
     """
+    if local_credit not in ('gamma', 'exact'):
+        raise ValueError('local_credit must be gamma or exact')
     if count not in COUNTS:
         raise ValueError(f'count must be one of {COUNTS}')
     tokens = batch * config.sequence_len
@@ -193,7 +198,13 @@ def analytic_cost(recipe, config, world=1, batch=8, suffix=True, multiplex=False
     draws['head'] = head_draws
     flops_per_group['head'] = head_draws * head_full * slab_fraction
 
-    for group in ('q', 'v', 'gate', 'k', 've'):
+    if local_credit == 'exact':
+        for group in ('q', 'v', 'gate', 'k', 've'):
+            draws[group], flops_per_group[group] = 0, 0.0
+        draws['local_exact'] = 0
+        flops_per_group['local_exact'] = world * sum(
+            3 * attention_flops(tokens, windows[layer], config, count) for layer in range(config.n_layer))
+    for group in (() if local_credit == 'exact' else ('q', 'v', 'gate', 'k', 've')):
         total_draws, total_flops = 0, 0.0
         for layer in group_layers(group, config.n_layer):
             draws_here = group_draw_count(recipe, group, layer)
@@ -219,7 +230,7 @@ def analytic_cost(recipe, config, world=1, batch=8, suffix=True, multiplex=False
         direct_forwards=direct_forwards, count=count,
         flops_total_executed=(total_flops if count == 'executed' else analytic_cost(
             recipe, config, world=world, batch=batch, suffix=suffix, multiplex=multiplex,
-            count='executed', local_horizon=local_horizon).flops_total),
+            count='executed', local_horizon=local_horizon, local_credit=local_credit).flops_total),
     )
 
 

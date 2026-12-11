@@ -362,3 +362,24 @@ python -B scripts/plot_final_experiments.py --output "$proof/final-plots"
 
 The native archives provide separate audit and reproduction commands.
 [Report figure archive](../results/report-figures/README.md) · [Tuning](../results/tuning-verification/native/README.md#verify-the-archive) · [Nsight Systems](../results/nsys-verification/README.md#verify-or-reproduce-the-archive) · [Higher code rates](../results/multiplex-code-rates-verification/README.md#verify-or-reproduce) · [Frozen D](../results/adaptive-multiplex-pilot-verification/README.md#calibration-cost-and-verification) · [NCCL](../results/distributed-validation-verification/gpu/README.md#reproduce-the-archive-audit) · [B and C pilot figures](../README.md#rebuild-the-b-and-c-pilot-figures)
+
+## End-to-end time investigation status
+
+The later hillclimb investigation is incomplete. Its runner compares the faithful
+cached-suffix implementation, batch-four training, exact local-attention credit,
+and a candidate under a common end-to-end time cap. It selects a validation checkpoint
+only after durable completion. Preparation, cold compilation, evaluation, checkpoint
+publication, and prior interrupted attempts count toward the cap.
+
+Commit `3d24f2b` passed independent review with 67 focused tests. The committed CPU
+campaign verified eight cases and 24 immutable receipts, paired summary arithmetic,
+invalid-score rejection, and completed-run skipping. These checks establish runner
+behavior, not native training quality or speed. The exact-credit path is a local-backprop
+hybrid that uses DUST hub errors. It must be labeled separately from forward-only DUST.
+
+The first RTX 3090 two-update comparison against the original code passed. The smoke
+command exited zero. The final suffix report and allocation receipt remain unavailable
+because cluster connections failed. Its 510 GPU-second reservation remains charged
+conservatively until reconciliation. Native calibration, development search, and
+three-seed confirmation remain pending. No improvement claim follows from this work yet.
+[Runner usage](../README.md#paired-end-to-end-time-campaign) · [Remaining work](TODO.md#end-to-end-time-hillclimb)

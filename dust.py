@@ -1,6 +1,7 @@
-"""Minimal DUST implementation: forward-only transformer training with SGD.
+"""DUST transformer training with SGD and optional exact local attention credit.
 
-No autograd or backward pass is used. One update (DUST.step):
+Default gamma credit uses no autograd. Exact credit uses local attention backpropagation
+with DUST-estimated hub errors. One update (DUST.step):
   1. A clean forward caches every layer's input and output and the per-token losses.
   2. Direct draws jitter a layer's output at every token, y + sigma * a with a ~ N(0, I), rerun the
      forward and reward each token's jitter with the loss reduction at that token. The
@@ -124,6 +125,21 @@ def average_ranks(tensor):
     return tensor
 
 
+LOCAL_CREDITS = ('gamma', 'exact')
+
+
+def plain_attention(q, k, v, window):
+    """model.attention's masked SDPA without the fast path, so autograd runs on every device."""
+    t = q.shape[1]
+    positions = torch.arange(t, device=q.device)
+    distance = positions[:, None] - positions[None, :]
+    mask = (distance >= 0) & (distance <= window)
+    out = torch.nn.functional.scaled_dot_product_attention(
+        q.transpose(1, 2), k.transpose(1, 2), v.transpose(1, 2), attn_mask=mask,
+    )
+    return out.transpose(1, 2)
+
+
 class DUST:
     """
     The actual algorithm.
@@ -142,7 +158,10 @@ class DUST:
     """
 
     def __init__(self, model, settings, seed=42, rank=0, world=1, suffix=True, multiplex=None, antithetic=False,
-                 local_horizon=0, sigma=None):
+                 local_horizon=0, sigma=None, local_credit='gamma'):
+        if local_credit not in LOCAL_CREDITS:
+            raise ValueError(f'local_credit must be one of {LOCAL_CREDITS}')
+        self.local_credit = local_credit
         self.sigma_config = SigmaConfig.parse(sigma, model.config.n_layer)
         self.sigma = self.fixed_sigma_records = None
         if self.sigma_config is not None:
@@ -726,6 +745,45 @@ class DUST:
 
         return {sites[i]: errors[i] / draws for i in layers}
 
+    def exact_local_errors(self, kinds, targets):
+        """Exact attention-internal errors: the local vector-Jacobian product Jᵀĝ, no draws.
+
+        For each block, one autograd pass through that block's attention op alone (rotary, q/k norm,
+        value-embedding gate and masked SDPA, from the cached clean activations) maps the estimated
+        attention-output error ĝ (``targets``) to the errors of the q, k, v, gate and value-embedding
+        outputs. Given the exact ĝ this is the exact backprop error of those outputs; given DUST's ĝ it is
+        the local derivative of attention supplied with DUST's estimated cotangent. Runs in fp32
+        through plain masked SDPA, outside autocast. All graph inputs and cotangents are detached.
+        """
+        cfg = self.model.config
+        b, t, h, d = self.batch, self.length, cfg.n_head, cfg.n_embd // cfg.n_head
+        cos, sin = self.model.cos[:, :t].float(), self.model.sin[:, :t].float()
+        errors = {}
+        for i in range(cfg.n_layer):
+            wanted = [kind for kind in kinds if kind not in ('ve', 'gate') or has_ve(i, cfg.n_layer)]
+            if not wanted:
+                continue
+            prefix = f'transformer.h.{i}.attn.'
+            with torch.enable_grad():
+                leaves = {name: self.outputs[prefix + 'c_' + name].float().view(b, t, h, d).detach()
+                          .requires_grad_() for name in ('q', 'k', 'v')}
+                values = leaves['v']
+                if has_ve(i, cfg.n_layer):
+                    leaves['gate'] = self.outputs[prefix + 've_gate'].float().detach().requires_grad_()
+                    leaves['ve'] = self.outputs[f'value_embeds.{i}'].float().view(b, t, h, d).detach() \
+                        .requires_grad_()
+                    values = values + (2 * torch.sigmoid(leaves['gate'])).unsqueeze(-1) * leaves['ve']
+                qp = norm(apply_rotary_emb(leaves['q'], cos, sin))
+                kp = norm(apply_rotary_emb(leaves['k'], cos, sin))
+                out = plain_attention(qp, kp, values, self.model.window_sizes[i][0])
+                found = torch.autograd.grad(out, [leaves[kind] for kind in wanted],
+                                            grad_outputs=targets[i].detach().float().view(b, t, h, d))
+            for kind, error in zip(wanted, found):
+                site = f'value_embeds.{i}' if kind == 've' else prefix + {
+                    'q': 'c_q', 'k': 'c_k', 'v': 'c_v', 'gate': 've_gate'}[kind]
+                errors[site] = error.reshape(b, t, -1)
+        return errors
+
     def reassemble(self, site, error):
         """The exact local linear map: error times input, or scatter-add for an embedding. """
         x, module = self.inputs[site], self.modules[site]
@@ -853,9 +911,13 @@ class DUST:
         with self.phase('head'):
             gradients['lm_head.weight'] = self.reassemble('lm_head', self.head_error(r.head // world))
         with self.phase('local'):
-            for kind, count in r.local.items():
-                for site, error in self.local_errors(kind, count // world, targets).items():
+            if self.local_credit == 'exact':
+                for site, error in self.exact_local_errors(list(r.local), targets).items():
                     gradients[site + '.weight'] = self.reassemble(site, error)
+            else:
+                for kind, count in r.local.items():
+                    for site, error in self.local_errors(kind, count // world, targets).items():
+                        gradients[site + '.weight'] = self.reassemble(site, error)
         with self.phase('scalars'):
             gradients.update(self.scalar_gradients(8 // world))
 
@@ -1060,7 +1122,8 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
           device=torch.device('cpu'), rank=0, world=1, suffix=True, batch_size=8, checkpoint_interval=0,
           resume=False, probe_interval=0, probe_seeds=(0,), allocation=None, multiplex=None, metadata=None,
           wandb=None, echo=print, resume_payload=None, antithetic=False, multiplex_match_lr=False,
-          multiplex_hubs=False, draw_schedule=None, local_horizon=0, sigma=None, gpu_time_cap_seconds=None):
+          multiplex_hubs=False, draw_schedule=None, local_horizon=0, sigma=None, gpu_time_cap_seconds=None,
+          occupancy_clock=None, local_credit='gamma', first_eval_step=1):
     """Train with DUST and write the run to ``output``; returns result.json's contents (rank 0) or None.
 
     ``training`` rows are consumed in order, ``batch_size`` per step; every rank sees the same batch and
@@ -1102,8 +1165,21 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
     shared passes once and still counts both groups' draws. Combining ``multiplex`` with ``allocation``
     selects method D, which ties the writer and hidden counts and measures whole code sequences.
     """
+    if type(first_eval_step) is not int or not 1 <= first_eval_step <= steps:
+        raise ValueError('first_eval_step must be a training step')
+    if local_credit not in LOCAL_CREDITS:
+        raise ValueError(f'local_credit must be one of {LOCAL_CREDITS}')
+    metadata = dict(metadata or {}, local_credit=local_credit)
     if sigma not in (None, {'kind': 'stock'}) and (allocation is not None or draw_schedule is not None):
         raise ValueError('Hidden sigma requires fixed draw counts without an allocator or draw schedule')
+    if occupancy_clock is not None:
+        if (world != 1 or testing is not None or probe_interval or gpu_time_cap_seconds is not None
+                or occupancy_clock.scope != ('gpu-occupancy' if torch.device(device).type == 'cuda' else 'cpu-wall')):
+            raise ValueError('Occupancy timing requires single-process validation-only training without probes')
+        from occupancy_checkpoint import OccupancyArtifacts
+        occupancy = OccupancyArtifacts(output, occupancy_clock)
+    else:
+        occupancy = None
     cutoff = None
     if gpu_time_cap_seconds is not None:
         if world != 1 or testing is not None or not checkpoint_interval:
@@ -1114,13 +1190,19 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
     state_file, metrics_file = output / 'state.pt', output / 'metrics.jsonl'
     fingerprint = dict(model=asdict(config), recipe=asdict(settings), seed=seed, world=world,
                        suffix=suffix, batch_size=batch_size, data_sha256=data_hash(training, validation),
-                       allocation=allocation, multiplex=multiplex)
+                       allocation=allocation, multiplex=multiplex, local_credit=local_credit)
     if testing is None or (world == 1 and metadata is not None and metadata.get('test_enabled') is True):
         fingerprint.update(campaign_checkpoint_identity(metadata, test_enabled=testing is not None))
     if testing is not None and (world > 1 or 'test_enabled' in fingerprint):
         fingerprint['test_sha256'] = data_hash(testing)
     if resume_payload is not None and (not resume or world > 1):
         raise ValueError('A resume payload requires single-process resume')
+    if occupancy is not None:
+        fingerprint.update(occupancy_configuration_sha256=occupancy_clock.configuration_sha256,
+                           occupancy_scope=occupancy_clock.scope, occupancy_cap_seconds=occupancy_clock.cap_seconds,
+                           fast=model_module.FAST, steps=steps, eval_interval=eval_interval)
+    if first_eval_step != 1:
+        fingerprint['first_eval_step'] = first_eval_step
     if cutoff is not None:
         fingerprint['gpu_time_cap_seconds'] = gpu_time_cap_seconds
     if antithetic:  # only in the fingerprint when on, so older checkpoints still resume
@@ -1144,7 +1226,7 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
                                    suffix=suffix, multiplex=multiplex, **allocation)
     estimator = DUST(model, allocator.recipe(settings) if allocator else settings, seed, rank, world,
                      suffix=suffix, multiplex=multiplex, antithetic=antithetic, local_horizon=local_horizon,
-                     sigma=sigma)
+                     sigma=sigma, local_credit=local_credit)
     if estimator.sigma_config is not None:
         fingerprint['sigma'] = estimator.sigma_config.to_json()
     if estimator.sigma_config is not None or cutoff is not None:
@@ -1161,7 +1243,7 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
             allocator, settings, multiplex, allocation.get('objective', 'update'),
         ))
     cost = partial(dust_update_cost, config=config, world=world, batch=batch_size, suffix=suffix,
-                   multiplex=multiplex is not None, local_horizon=local_horizon)
+                   multiplex=multiplex is not None, local_horizon=local_horizon, local_credit=local_credit)
     if multiplex_hubs:  # the hubs ride the coded passes: their own passes cost nothing
         coded_cost = cost
         cost = lambda recipe: coded_cost(dataclass_replace(recipe, hubs=[0] * len(recipe.hubs)))
@@ -1173,7 +1255,8 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
     def check_fingerprint(extra):
         validate_checkpoint_accounting(extra)
         saved = extra['fingerprint']
-        verify_both = world > 1 or {'sigma', 'gpu_time_cap_seconds'} & (saved.keys() | fingerprint.keys())
+        strict_keys = {'sigma', 'gpu_time_cap_seconds', 'occupancy_configuration_sha256'}
+        verify_both = world > 1 or strict_keys & (saved.keys() | fingerprint.keys())
         if verify_both:
             missing = object()
             changed = sorted(key for key in saved.keys() | fingerprint.keys()
@@ -1188,7 +1271,7 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
     if resume:
         prefix = completed = None
         state = None if resume_payload is None else resume_payload.state
-        if world == 1 and not state_file.is_file() and not descriptor_path(state_file).is_file():
+        if world == 1 and state is None and not state_file.is_file() and not descriptor_path(state_file).is_file():
             raise FileNotFoundError(f'Nothing to resume: {state_file} does not exist')
         if world > 1:
             def validate(state):
@@ -1266,6 +1349,35 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
             if tracker is not None:
                 tracker.log(record)
 
+    full_peak = 0
+
+    def synchronize():
+        nonlocal full_peak
+        if torch.device(device).type == 'cuda':
+            torch.cuda.synchronize(device)
+            full_peak = max(full_peak, torch.cuda.max_memory_allocated(device))
+
+    def save_training_state(step):
+        extra = dict(accounting_version=ACCOUNTING_VERSION, fingerprint=fingerprint,
+                     best=best, best_step=best_step, best_state=best_state,
+                     history=history, log=run_log.state_dict())
+        if cutoff is not None:
+            extra['cutoff'] = cutoff.state_dict()
+        save_state(
+            state_file, model=model, optimizer=optimizer, estimator=estimator, step=step,
+            settings=asdict(estimator.settings), rank=rank, world=world,
+            allocator_state=allocator.state_dict() if allocator else (schedule.state_dict() if schedule else None),
+            extra=extra,
+        )
+
+    def complete_evaluation(step, value):
+        if occupancy is not None:
+            synchronize()
+            save_training_state(step)
+            weights = snapshot(model)
+            synchronize()
+            occupancy.publish(step, value, weights, state_file, metrics_file)
+
     if resume:
         if rank == 0:
             atomic_write_text(metrics_file, prefix)
@@ -1283,6 +1395,8 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
             save_best()
         initial = dict(step=0, val_loss=best, flops=0.0, flops_executed=0.0, forward_equivalents=0.0, draws=0,
                        train_seconds=0.0, gpu_hours=0.0)
+        if occupancy is not None:
+            initial['occupancy_start_boundary'] = metadata.get('occupancy_start_boundary', 'unspecified')
         if cutoff is not None:
             cutoff.record(initial)
             if cutoff.eligible(initial):
@@ -1290,12 +1404,17 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
                     cutoff.select(initial, best_state)
         history = [dict(step=0, val_loss=best)]
         write(initial)
+        complete_evaluation(0, best)
 
     if probe_interval:
         rows = validation[:batch_size].to(device)
         probe_x, probe_y = rows[:, :-1].contiguous(), rows[:, 1:].contiguous()
 
     for step in range(start + 1, steps + 1):
+        if occupancy is not None:
+            synchronize()
+            if occupancy_clock.elapsed_seconds() >= occupancy_clock.cap_seconds:
+                break
         batch = training[(step - 1) * batch_size:step * batch_size].to(device)
         reallocated = False
         estimator.phase_seconds = {}
@@ -1309,6 +1428,8 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
                 with run_log.timed('allocation'):  # the decision's own cost; the measurement is in the step
                     allocator.observe(estimator.split_statistics())
                     reallocated = allocator.update(step)
+        if occupancy is not None:
+            synchronize()
         record = run_log.record(step, loss, estimator.settings)  # charged the allocation this step ran
         record['phase_seconds'], estimator.phase_seconds = estimator.phase_seconds, None
         if estimator.sigma_config is not None or cutoff is not None:
@@ -1322,7 +1443,7 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
             record['allocation_agreement'] = allocator.agreement()
         if cutoff is not None:
             cutoff.record(record)
-        if step == 1 or step % eval_interval == 0 or step == steps:
+        if step == first_eval_step or step % eval_interval == 0 or step == steps:
             with run_log.timed('eval'):
                 value = evaluate(model, validation, device)
             record['val_loss'] = value
@@ -1339,25 +1460,21 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
                 record['probe'] = gradient_probe(estimator, probe_x, probe_y, probe_seeds, sync=world > 1)
         history.append(record)
         write(record)
-        if checkpoint_interval and (step % checkpoint_interval == 0 or step == steps):
+        if occupancy is not None and 'val_loss' in record:
+            complete_evaluation(step, record['val_loss'])
+        elif checkpoint_interval and (step % checkpoint_interval == 0 or step == steps):
             with run_log.timed('checkpoint'):
-                extra = dict(accounting_version=ACCOUNTING_VERSION, fingerprint=fingerprint,
-                             best=best, best_step=best_step, best_state=best_state,
-                             history=history, log=run_log.state_dict())
-                if cutoff is not None:
-                    extra['cutoff'] = cutoff.state_dict()
-                save_state(
-                    state_file, model=model, optimizer=optimizer, estimator=estimator, step=step,
-                    settings=asdict(estimator.settings), rank=rank, world=world,
-                    allocator_state=allocator.state_dict() if allocator else (schedule.state_dict() if schedule else None),
-                    extra=extra,
-                )
+                save_training_state(step)
 
     estimator.close()
     if rank != 0:
         return None
     message = f"Best validation: {best:.4f} (step {best_step})"
-    result = dict(best_val=best, best_step=best_step)
+    result = dict(best_val=best, best_step=best_step, local_credit=local_credit)
+    if occupancy is not None:
+        synchronize()
+        result['occupancy'] = occupancy.report()
+        result['occupancy']['full_process_peak_allocated_gib'] = full_peak / 2 ** 30
     if cutoff is not None:
         report = cutoff.report()
         if cutoff.weights is not None:
@@ -1455,6 +1572,8 @@ def main():
     parser.add_argument('--batch-size', type=int, default=8,
                         help='Sequences per update (a divisor of 8). Steps and the eval interval grow by '
                              '8 / batch size, so the training tokens are unchanged.')
+    parser.add_argument('--local-credit', choices=LOCAL_CREDITS, default='gamma',
+                        help='Local attention credit: gamma draws or an exact local VJP of DUST hub errors.')
     parser.add_argument('--local-horizon', type=int, default=0, metavar='K',
                         help='Writer and hidden-layer draws rerun only K >= 2 blocks and score the stream change '
                              'against the estimated error there (DUST.local_direct_errors). 0: off.')
@@ -1605,7 +1724,7 @@ def main():
         multiplex=args.multiplex,
         antithetic=args.antithetic,
         fast=args.fast,
-        local_horizon=args.local_horizon,
+        local_horizon=args.local_horizon, local_credit=args.local_credit,
         multiplex_match_lr=args.multiplex_match_lr,
         multiplex_hubs=args.multiplex_hubs,
         draw_schedule=dict(kind=args.draw_schedule, start=args.draw_start) if args.draw_schedule else None,
@@ -1633,7 +1752,7 @@ def main():
         allocation=allocation, multiplex=args.multiplex, metadata=metadata, antithetic=args.antithetic,
         multiplex_match_lr=args.multiplex_match_lr, multiplex_hubs=args.multiplex_hubs,
         draw_schedule=dict(kind=args.draw_schedule, start=args.draw_start) if args.draw_schedule else None,
-        local_horizon=args.local_horizon, sigma=args.sigma_json, wandb=wandb_options(args),
+        local_horizon=args.local_horizon, local_credit=args.local_credit, sigma=args.sigma_json, wandb=wandb_options(args),
         echo=lambda line: print(line, flush=True),
     )
     if world > 1:

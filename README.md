@@ -1201,6 +1201,64 @@ use a new output directory for this accounting version. Historical results retai
 costs. See the [accounting verification](results/local-attention-accounting-verification/README.md)
 for the measured discrepancy, corrected totals, and CPU resume checks.
 
+## Paired end-to-end time campaign
+
+`scripts/hillclimb_campaign.py` compares the faithful cached-suffix baseline P,
+batch-four baseline B, exact local-attention credit baseline E, and an editable
+candidate C. Exact credit is a local-backprop hybrid supplied with DUST-estimated
+hub errors. It is not a forward-only estimator.
+
+The runner binds source, tokenizer, data, seeds, and evaluation cadence. Every arm
+evaluates at the same training-row positions. Selection uses the earliest minimum
+validation loss among immutable checkpoints completed within the common cap.
+The case clock includes preparation, imports, initialization, compilation, training,
+evaluation, and durable checkpoint publication. A planned cap expiry can select an
+earlier checkpoint. Failures and interruptions cannot produce a primary score.
+A capped retry leaves artifacts unchanged. An infrastructure interruption permits
+one explicit resume with its prior occupied time charged.
+
+Run this CPU check from the repository root with the project dependencies installed.
+Keep the scorer in a pinned worktree and the editable candidate outside it.
+Use fresh output paths for a new protocol.
+
+```bash
+git worktree add --detach runs/hillclimb-source 3d24f2b0db561a7ff2356ab79f489082105965e0
+python -B runs/hillclimb-source/scripts/hillclimb_campaign.py prepare \
+	--toy --rows 16 --cap-seconds 60 \
+	--protocol runs/hillclimb-toy/protocol.json \
+	--candidate runs/hillclimb-candidate/candidate.json
+seal=$(python -c 'import json; print(json.load(open("runs/hillclimb-toy/protocol.json"))["sha256"])')
+python -B runs/hillclimb-source/scripts/hillclimb_campaign.py run \
+	--protocol runs/hillclimb-toy/protocol.json --protocol-sha256 "$seal" \
+	--candidate runs/hillclimb-candidate/candidate.json --dry-run
+python -B runs/hillclimb-source/scripts/hillclimb_campaign.py run \
+	--protocol runs/hillclimb-toy/protocol.json --protocol-sha256 "$seal" \
+	--candidate runs/hillclimb-candidate/candidate.json
+python -B runs/hillclimb-source/scripts/hillclimb_campaign.py summary \
+	--protocol runs/hillclimb-toy/protocol.json --protocol-sha256 "$seal" \
+	--candidate runs/hillclimb-candidate/candidate.json \
+	--output runs/hillclimb-toy/summary.json
+```
+
+Repeat `run` to verify completed-run skipping. Replace `summary` with `score` and
+omit `--output` to obtain the scalar metric for the locked autoresearch command.
+The metric is the largest mean candidate-minus-control loss difference. Differences
+are computed within seeds before aggregation. Missing required pairs refuse a score.
+Reported FLOPs, draws, training time, and memory describe completed checkpoint
+prefixes. They do not include unfinished work after the last checkpoint.
+
+At `3d24f2b`, independent review passed 67 focused tests. A fresh eight-case CPU
+campaign verified 24 checkpoint receipts, paired arithmetic, invalid-score rejection,
+and unchanged completed-run skipping. CPU results establish operation only.
+
+Native calibration, the numerical improvement threshold, foreground autoresearch,
+and fresh-seed confirmation remain pending. Do not infer a quality or speed advantage
+from this runner. `scripts/gpu_budget.py` and `scripts/direct_gpu_allocation.py`
+account for allocation time separately from case time. The authorized campaign
+ceiling is six GPU-hours across Ironman and Insomnia, with three hours reserved for
+confirmation. Queue wait is excluded. Held allocation time, failures, and teardown
+are charged. Match hardware and runtime within every comparison.
+
 ## License
 
 Released under the [MIT License](LICENSE).
