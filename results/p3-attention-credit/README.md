@@ -1,9 +1,15 @@
-# Priority 3: exact attention-internal credit (interim, 2 of 3 seeds)
+# Priority 3: exact attention-internal credit
 
-Branch `p3-attention-credit`. All GPU work on Insomnia, one NVIDIA L40S per job, from a clean checkout at
-`0a69e78`. Model: the 8-layer, 512-wide GPT; data: FineWeb 1M (`data/` verified against the team's
-manifest hashes); recipe: 1M tokens, population 256, cached suffix, bf16 autocast. Seed 44 is queued
-(job 14354317); this README is interim until it lands.
+Branch `p3-attention-credit`. All GPU work on Insomnia from clean checkouts (`0a69e78`; seed 44 and the
+hub sweep at `7b89351`, which changes only the diagnostic and result files). Training and the first
+frozen job ran on one NVIDIA L40S each; the hub sweep ran on an RTX A6000 (gradient quality only, its
+timings are not used). Model: the 8-layer, 512-wide GPT; data: FineWeb 1M (`data/` verified against the
+team's manifest hashes); recipe: 1M tokens, population 256, cached suffix, bf16 autocast.
+
+**Result.** Exact credit trains to the same or slightly lower held-out loss (test −0.0088 ± 0.0122 over
+3 paired seeds, lower on all three; not significant) while cutting training time 5.7% ± 0.2 pp and
+needed FLOPs 3.5%. On frozen weights it raises the attention internals' gradient cosine 5–10× over the
+paper's γ credit, and unlike γ it improves further when the hubs get more draws.
 
 ## Idea
 
@@ -46,7 +52,7 @@ the same ĝ the estimator produced. Full tables, norms and per-matrix samples:
 - Check: exact credit with the exact target reproduces backprop (min cosine 0.9999 on GPU).
 - The checkpoint is a 1M-token backprop run, seed 43 (best val 5.9535, test 5.9399), [bp-1M](bp-1M/).
 
-## Paired training (jobs 14354315, 14354316; seed 44 pending)
+## Paired training (jobs 14354315, 14354316, 14354317)
 
 61 updates each, same seed and data order within a pair; the order of the two runs alternates by
 seed. Test loss is at the validation-selected checkpoint. [Comparisons](train/).
@@ -57,19 +63,29 @@ seed. Test loss is at the validation-selected checkpoint. [Comparisons](train/).
 | 42 | exact | 6.07584 | 6.05992 | 457.6 | 7.499 | 2.591e14 |
 | 43 | γ | 6.09886 | 6.08373 | 486.7 | 7.978 | 2.687e14 |
 | 43 | exact | 6.07415 | 6.06096 | 459.3 | 7.527 | 2.591e14 |
+| 44 | γ | 6.07238 | 6.06005 | 492.1 | 8.066 | 2.687e14 |
+| 44 | exact | 6.06938 | 6.05670 | 463.2 | 7.594 | 2.591e14 |
 
-Exact minus γ: test −0.00020 (seed 42), −0.02277 (seed 43); training time −5.5% and −5.6%; needed
-FLOPs −3.5% (identical by construction). Seed 42's γ run reproduces the team's earlier fixed-recipe
-result exactly (test 6.06012, `results/midpoint-seed42/bc2-comparison.txt`).
+Exact minus γ, mean ± sample SD over the three paired seeds:
 
-**Reading so far:** a consistent ~5.5% wall-clock saving at equal or slightly lower loss. Two seeds
-cannot establish a loss difference; seed-to-seed spread (≈0.02) is the size of the seed-43 gain.
+| Best val | Test at best val | Training time | Needed FLOPs |
+|---:|---:|---:|---:|
+| −0.00902 ± 0.01371 | −0.00877 ± 0.01223 | −5.67% ± 0.19 pp | −3.54% ± 0.00 pp |
+
+Per seed, test: −0.00020, −0.02278, −0.00335 (exact lower on all three); validation: +0.00065,
+−0.02471, −0.00300. Training time: −5.49%, −5.64%, −5.87%. Seed 42's γ run reproduces the team's
+earlier fixed-recipe result exactly (test 6.06012, `results/midpoint-seed42/bc2-comparison.txt`).
+
+**Reading:** a consistent ~5.7% wall-clock saving with no loss penalty. The loss gain is not
+established: the mean is smaller than its spread (t ≈ 1.2 on 2 degrees of freedom), and the
+attention internals are a small share of the update.
 
 ## W&B
 
 Project `dyf2101-columbia-university/dust-hpml`, group `p3-attention-credit`: frozen runs `er43bzaz`
 (init), `kupinh0e` (trained); training runs `1b8b38b1` (42 γ), `224e2515` (42 exact), `2e413a40`
-(43 γ), `e4653721` (43 exact).
+(43 γ), `e4653721` (43 exact), `7dcbbc66` (44 γ), `bf8493f3` (44 exact); hub sweep `njro52ai`,
+`v1mdgetq` (init ×2, ×4), `zotmue1m`, `n4wzbhxe` (trained ×2, ×4).
 
 ## Reproduce
 
@@ -79,7 +95,7 @@ with `.venv/baseline-cu128` and prepared `data/` (`SEED=42 sbatch train.sbatch`)
 
 ## Limits
 
-- One recipe (1M tokens, K = 256, 61 updates), two seeds so far; loss effect unresolved.
+- One recipe (1M tokens, K = 256, 61 updates), three seeds; the loss effect is unresolved.
 - The frozen result uses one batch and two weight states.
 - The attention internals are a small share of parameters; the target ĝ, not the credit rule, now
   limits their gradient quality.
@@ -109,3 +125,23 @@ target, mean cosine to backprop over 6 seeds; [tables](cpu-loop/) (per-matrix sa
 - Cost on the real model: the hubs phase is ~0.58 s for the K = 256 recipe's 26 hub draws, and exact
   credit saves ~0.45 s, so "exact + hubs ×2" costs about the same wall-clock as stock γ.
   Next GPU test: that pairing at equal time (frozen first, then training).
+
+## Real-model hub sweep (job 14356420, RTX A6000)
+
+Same batch, seeds and recipe as job 14353700, with the hub draws ×2 and ×4 (`hubs.sbatch`). DUST's
+own target; cosine to FP32 backprop, mean of 3 seeds; norm = estimate / backprop for exact.
+
+| Weights | Hubs | ĝ cosine (mean over blocks) | γ: q / v / gate / k / ve | exact: q / v / gate / k / ve | exact norm |
+|---|---|---:|---|---|---|
+| init | ×1 | 0.053 | .02 / .03 / −.04 / .00 / .00 | .10 / .25 / .17 / .10 / .17 | 4.1 / 1.3 / 2.0 / 4.0 / 2.0 |
+| init | ×2 | 0.075 | .02 / .04 / −.01 / .00 / .00 | .14 / .34 / .22 / .14 / .25 | 3.1 / 1.1 / 1.7 / 3.0 / 1.6 |
+| init | ×4 | 0.106 | .04 / .05 / .04 / .00 / .01 | .20 / .44 / .30 / .20 / .32 | 2.2 / 0.8 / 1.3 / 2.2 / 1.2 |
+| 1M bp | ×1 | 0.021 | .01 / .01 / .00 / .00 / .00 | .05 / .10 / .09 / .07 / .07 | 21 / 6.8 / 12 / 22 / 12 |
+| 1M bp | ×2 | 0.030 | .01 / .01 / .02 / .01 / .00 | .05 / .14 / .09 / .05 / .09 | 15 / 4.8 / 8.7 / 15 / 8.9 |
+| 1M bp | ×4 | 0.042 | .02 / .00 / .02 / .00 / .00 | .09 / .19 / .10 / .08 / .13 | 11 / 3.5 / 6.3 / 11 / 6.3 |
+
+- The toy pattern holds: more hub draws lift exact credit (at init ×4: v 0.25 → 0.44, ve 0.17 → 0.32)
+  and leave γ near zero. On the trained checkpoint the gain is smaller and noisier (k dips at ×2).
+- More hub draws also bring exact's norms toward backprop's (target noise shrinks).
+- L40S cost (from the training runs): hubs ×2 adds ~0.58 s per update and exact credit saves ~0.46 s,
+  so "exact + hubs ×2" is about +0.1 s (≈ +1.5%) over stock γ; ×4 is about +1.3 s (≈ +16%).

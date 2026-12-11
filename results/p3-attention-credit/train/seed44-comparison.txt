@@ -1,0 +1,21 @@
+                                seed44-gamma      seed44-exact   vs first
+execution                      cached-suffix     cached-suffix
+steps                                     61                61     +0.0%
+best val                             6.07238           6.06938     -0.0%
+test at best val                     6.06005            6.0567     -0.1%
+final train loss                     6.09507           6.10266     +0.1%
+forward-equivalents / step           240.558           232.029     -3.5%
+FLOPs / step                     2.68673e+14       2.59148e+14     -3.5%
+FLOPs executed / step            3.55761e+14       3.32671e+14     -6.5%
+step host ms (median)                8065.71           7593.98     -5.8%
+step gpu ms (median)                 8066.82           7595.15     -5.8%
+train seconds                        492.127            463.22     -5.9%
+peak memory GiB                      6.66829            6.6678     -0.0%
+  clean s (median)                  0.031387         0.0312319     -0.5%
+  direct s (median)                  5.82025           5.81478     -0.1%
+  embedding s (median)              0.304566          0.304114     -0.1%
+  hubs s (median)                   0.588616          0.587724     -0.2%
+  head s (median)                   0.280836          0.282037     +0.4%
+  local s (median)                  0.566315          0.101655    -82.0%
+  scalars s (median)                0.468056          0.465369     -0.6%
+max |val diff| seed44-exact vs seed44-gamma: 0.161 over 33 evaluations
