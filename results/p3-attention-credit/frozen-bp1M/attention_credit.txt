@@ -1,0 +1,23 @@
+real model, checkpoint runs/p3-gpu/bp-1M/best.pt, batch 8 x 2048, 3 seeds, local draws x1 {'q': 2, 'v': 20, 'gate': 6, 'k': 12, 've': 8}, gamma 0.98, device cuda
+
+Cosine to FP32 backprop (mean ± sample SD over perturbation seeds; each seed averages the
+kind's matrices equally) | norm / backprop. Rows: target x kind. Columns: credit rule.
+
+target  kind                     gamma                 uniform               attention                   exact
+dust    q       +0.010 ±0.001 |x119.86  +0.010 ±0.001 |x119.86  +0.010 ±0.001 |x119.86  +0.050 ±0.007 |x 20.97
+dust    v       +0.009 ±0.002 |x 15.54  +0.011 ±0.003 |x 59.81  +0.008 ±0.001 |x  1.33  +0.101 ±0.009 |x  6.84
+dust    gate    +0.002 ±0.056 |x 15.85  +0.014 ±0.042 |x 57.80  -0.006 ±0.048 |x  2.86  +0.091 ±0.080 |x 11.91
+dust    k       +0.000 ±0.003 |x143.05  +0.000 ±0.001 |x584.68  +0.001 ±0.003 |x  8.27  +0.066 ±0.016 |x 21.75
+dust    ve      -0.001 ±0.002 |x100.11  +0.002 ±0.005 |x386.27  +0.002 ±0.005 |x  7.84  +0.067 ±0.004 |x 12.05
+
+exact   q       +0.359 ±0.004 |x  2.79  +0.359 ±0.004 |x  2.79  +0.359 ±0.004 |x  2.79  +1.000 ±0.000 |x  1.00
+exact   v       +0.271 ±0.003 |x  0.53  +0.391 ±0.004 |x  3.10  +0.163 ±0.005 |x  0.05  +1.000 ±0.000 |x  1.00
+exact   gate    +0.415 ±0.015 |x  0.36  +0.445 ±0.056 |x  2.21  +0.308 ±0.016 |x  0.07  +1.000 ±0.000 |x  1.00
+exact   k       +0.055 ±0.004 |x  3.24  +0.067 ±0.004 |x 14.51  +0.090 ±0.004 |x  0.18  +1.000 ±0.000 |x  1.00
+exact   ve      +0.065 ±0.004 |x  2.14  +0.075 ±0.003 |x 13.24  +0.078 ±0.004 |x  0.21  +1.000 ±0.000 |x  1.00
+
+DUST's attention-output target vs exact (cosine per block): 0: +0.073, 1: +0.054, 2: +0.023, 3: +0.008, 4: +0.006, 5: +0.002, 6: +0.002, 7: +0.001
+
+Median seconds for the local phase, per rule (target/credit): dust/gamma 0.562, dust/uniform 0.558, dust/attention 1.414, dust/exact 0.103, exact/gamma 0.563, exact/uniform 0.559, exact/attention 1.414, exact/exact 0.103
+
+Sanity check (exact credit + exact target = backprop): min cosine 0.9999586207037743, PASS

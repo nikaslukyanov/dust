@@ -20,6 +20,7 @@ W&B:  add --wandb PROJECT [--wandb-entity E --wandb-group G --wandb-name N --wan
       --upload OUTPUT/attention_credit.json logs a finished run without recomputing it.
 """
 import argparse
+from dataclasses import replace
 import json
 import math
 from pathlib import Path
@@ -189,6 +190,8 @@ def main():
     parser.add_argument('--seeds', type=int, default=3)
     parser.add_argument('--model-seed', type=int, default=0)
     parser.add_argument('--scale', type=int, default=1, help='Multiply the recipe local draws (draw rules only)')
+    parser.add_argument('--hub-scale', type=int, default=1,
+                        help="Multiply the recipe's hub draws (a better target ĝ for every rule)")
     parser.add_argument('--credits', nargs='+', choices=CREDITS, default=list(CREDITS))
     parser.add_argument('--chunk', type=int, help='Sequences per reference backward (default: 1 on CUDA)')
     parser.add_argument('--device', default='cuda' if torch.cuda.is_available() else 'cpu')
@@ -217,6 +220,8 @@ def main():
         config, settings = GPTConfig(), recipe(args.tokens, args.population)
         rows = load_sequences(args.data_dir / args.train_file, args.batch, config.sequence_len)
         data = dict(source=str(args.data_dir / args.train_file), first_row=0, rows=args.batch)
+    if args.hub_scale != 1:
+        settings = replace(settings, hubs=[h * args.hub_scale for h in settings.hubs])
     model = make_model(config, device, args.model_seed).eval()
     if args.checkpoint:
         model.load_state_dict(torch.load(args.checkpoint, map_location='cpu', weights_only=True), strict=True)
@@ -237,7 +242,7 @@ def main():
     header = (f'{"toy" if args.toy else "real"} model, '
               f'{"checkpoint " + str(args.checkpoint) if args.checkpoint else "initial weights"}, '
               f'batch {args.batch} x {config.sequence_len}, {args.seeds} seeds, local draws x{args.scale} '
-              f'{dict(settings.local)}, gamma {settings.gamma}, device {device}')
+              f'{dict(settings.local)}, hubs {list(settings.hubs)}, gamma {settings.gamma}, device {device}')
     text = render(table, hubs, timings, args.credits, kinds, header)
     text += f"\n\nSanity check (exact credit + exact target = backprop): min cosine {worst}, " \
             f"{'PASS' if check['passed'] else 'FAIL'}"
@@ -255,7 +260,7 @@ def main():
         command=sys.argv, commit=commit, dirty=dirty, torch=torch.__version__, python=platform.python_version(),
         device=str(device), gpu=torch.cuda.get_device_name(device) if device.type == 'cuda' else None,
         config=str(config), recipe=dict(local=dict(settings.local), gamma=settings.gamma, nrep=settings.nrep),
-        scale=args.scale, seeds=args.seeds, checkpoint=str(args.checkpoint) if args.checkpoint else None,
+        scale=args.scale, hub_scale=args.hub_scale, hubs=list(settings.hubs), seeds=args.seeds, checkpoint=str(args.checkpoint) if args.checkpoint else None,
         data=data, seconds=time.time() - started, check=check,
         summary={k: v for k, v in table.items()}, hub_cosine=hubs, timings=timings, samples=samples,
     )

@@ -1,0 +1,8285 @@
+{
+ "command": [
+  "new_implementation/attention_credit_diagnostic.py",
+  "--tokens",
+  "1M",
+  "--population",
+  "256",
+  "--data-dir",
+  "data",
+  "--seeds",
+  "3",
+  "--output",
+  "runs/p3-gpu/frozen-init"
+ ],
+ "commit": "0a69e78d7ac7418b1060335283b0553cc119d6d7",
+ "dirty": false,
+ "torch": "2.10.0+cu128",
+ "python": "3.11.5",
+ "device": "cuda",
+ "gpu": "NVIDIA L40S",
+ "config": "GPTConfig(sequence_len=2048, vocab_size=4096, n_layer=8, n_head=8, n_kv_head=8, n_embd=512, window_pattern='SSSL')",
+ "recipe": {
+  "local": {
+   "q": 2,
+   "v": 20,
+   "gate": 6,
+   "k": 12,
+   "ve": 8
+  },
+  "gamma": 0.98,
+  "nrep": 2
+ },
+ "scale": 1,
+ "seeds": 3,
+ "checkpoint": null,
+ "data": {
+  "source": "data/train_1M.pt",
+  "first_row": 0,
+  "rows": 8
+ },
+ "seconds": 40.759161949157715,
+ "check": {
+  "exact_credit_exact_target_min_cosine": 0.9998864709699932,
+  "passed": true
+ },
+ "summary": {
+  "dust/gamma/q": {
+   "cosine": [
+    0.02053770173334901,
+    0.0029256828467401166
+   ],
+   "norm_ratio": [
+    24.78472638130188,
+    0.17137883469471335
+   ],
+   "seeds": 3
+  },
+  "dust/gamma/v": {
+   "cosine": [
+    0.02675098961493821,
+    0.0023300822429798717
+   ],
+   "norm_ratio": [
+    2.362837716937065,
+    0.015276621427174602
+   ],
+   "seeds": 3
+  },
+  "dust/gamma/gate": {
+   "cosine": [
+    -0.0348500593404212,
+    0.050543708829506435
+   ],
+   "norm_ratio": [
+    2.715061525503794,
+    0.14123821134384928
+   ],
+   "seeds": 3
+  },
+  "dust/gamma/k": {
+   "cosine": [
+    0.0008417155649238973,
+    0.0014344177810877603
+   ],
+   "norm_ratio": [
+    37.894980907440186,
+    0.1301867914786484
+   ],
+   "seeds": 3
+  },
+  "dust/gamma/ve": {
+   "cosine": [
+    0.0026182173729643933,
+    0.0037371808602514804
+   ],
+   "norm_ratio": [
+    16.164422909418743,
+    0.21203687773699656
+   ],
+   "seeds": 3
+  },
+  "dust/uniform/q": {
+   "cosine": [
+    0.02053770173334901,
+    0.0029256828467401166
+   ],
+   "norm_ratio": [
+    24.78472638130188,
+    0.17137883469471335
+   ],
+   "seeds": 3
+  },
+  "dust/uniform/v": {
+   "cosine": [
+    0.04858918250111826,
+    0.006042003003900612
+   ],
+   "norm_ratio": [
+    9.786401232083639,
+    0.05111957740258982
+   ],
+   "seeds": 3
+  },
+  "dust/uniform/gate": {
+   "cosine": [
+    0.06373116889606063,
+    0.08980072026556328
+   ],
+   "norm_ratio": [
+    10.788676222165426,
+    0.5104743108068762
+   ],
+   "seeds": 3
+  },
+  "dust/uniform/k": {
+   "cosine": [
+    0.0024129629941542136,
+    0.0025647979422730974
+   ],
+   "norm_ratio": [
+    170.793257077535,
+    1.2072479140274273
+   ],
+   "seeds": 3
+  },
+  "dust/uniform/ve": {
+   "cosine": [
+    0.006901014274992029,
+    0.004543144871489855
+   ],
+   "norm_ratio": [
+    68.02792199452718,
+    0.23690934964720567
+   ],
+   "seeds": 3
+  },
+  "dust/attention/q": {
+   "cosine": [
+    0.02053770173334901,
+    0.0029256828467401166
+   ],
+   "norm_ratio": [
+    24.78472638130188,
+    0.17137883469471335
+   ],
+   "seeds": 3
+  },
+  "dust/attention/v": {
+   "cosine": [
+    0.016146161863885802,
+    0.0007240188182883808
+   ],
+   "norm_ratio": [
+    0.20858500401178995,
+    0.0009926502400525769
+   ],
+   "seeds": 3
+  },
+  "dust/attention/gate": {
+   "cosine": [
+    -0.013927226650270288,
+    0.005262223013096722
+   ],
+   "norm_ratio": [
+    0.4838945542772611,
+    0.01911017289120781
+   ],
+   "seeds": 3
+  },
+  "dust/attention/k": {
+   "cosine": [
+    0.004201711011531683,
+    0.0040018080061937755
+   ],
+   "norm_ratio": [
+    1.735641896724701,
+    0.022540303274972886
+   ],
+   "seeds": 3
+  },
+  "dust/attention/ve": {
+   "cosine": [
+    0.004358305854270524,
+    0.005913373239791755
+   ],
+   "norm_ratio": [
+    1.3625542124112446,
+    0.0728023868776373
+   ],
+   "seeds": 3
+  },
+  "dust/exact/q": {
+   "cosine": [
+    0.09809343791799842,
+    0.008993966962372063
+   ],
+   "norm_ratio": [
+    4.105115671952565,
+    0.022045854034545568
+   ],
+   "seeds": 3
+  },
+  "dust/exact/v": {
+   "cosine": [
+    0.25063787413630073,
+    0.006769063606669409
+   ],
+   "norm_ratio": [
+    1.3385702222585678,
+    0.016341915132945344
+   ],
+   "seeds": 3
+  },
+  "dust/exact/gate": {
+   "cosine": [
+    0.16517696462446474,
+    0.06735490185702286
+   ],
+   "norm_ratio": [
+    2.039578249057134,
+    0.06666769269928441
+   ],
+   "seeds": 3
+  },
+  "dust/exact/k": {
+   "cosine": [
+    0.10044716630819835,
+    0.008791049898042904
+   ],
+   "norm_ratio": [
+    4.033941686153412,
+    0.019756055187737834
+   ],
+   "seeds": 3
+  },
+  "dust/exact/ve": {
+   "cosine": [
+    0.16497727963398293,
+    0.0040654205721395815
+   ],
+   "norm_ratio": [
+    2.020981421073278,
+    0.01194336102418833
+   ],
+   "seeds": 3
+  },
+  "exact/gamma/q": {
+   "cosine": [
+    0.3577951879978547,
+    0.0067889606416632175
+   ],
+   "norm_ratio": [
+    2.87001304825147,
+    0.01138862615434286
+   ],
+   "seeds": 3
+  },
+  "exact/gamma/v": {
+   "cosine": [
+    0.5013827248092637,
+    0.005227495748944265
+   ],
+   "norm_ratio": [
+    0.47060393417874974,
+    0.002339397826827618
+   ],
+   "seeds": 3
+  },
+  "exact/gamma/gate": {
+   "cosine": [
+    0.42312002039548874,
+    0.03459557363025344
+   ],
+   "norm_ratio": [
+    0.40991561363140744,
+    0.008245731025660185
+   ],
+   "seeds": 3
+  },
+  "exact/gamma/k": {
+   "cosine": [
+    0.04531539120916861,
+    0.0027216358756239857
+   ],
+   "norm_ratio": [
+    4.315608382225037,
+    0.012418498407392882
+   ],
+   "seeds": 3
+  },
+  "exact/gamma/ve": {
+   "cosine": [
+    0.08024049187230063,
+    0.0034335853405160297
+   ],
+   "norm_ratio": [
+    2.0981545646985373,
+    0.01556297675107497
+   ],
+   "seeds": 3
+  },
+  "exact/uniform/q": {
+   "cosine": [
+    0.3577951879978547,
+    0.0067889606416632175
+   ],
+   "norm_ratio": [
+    2.87001304825147,
+    0.01138862615434286
+   ],
+   "seeds": 3
+  },
+  "exact/uniform/v": {
+   "cosine": [
+    0.5890927515609997,
+    0.0040218666015426575
+   ],
+   "norm_ratio": [
+    2.3356113582849503,
+    0.01695602602117327
+   ],
+   "seeds": 3
+  },
+  "exact/uniform/gate": {
+   "cosine": [
+    0.48567157146436674,
+    0.018996651661600965
+   ],
+   "norm_ratio": [
+    2.1538771986961365,
+    0.08154726176284129
+   ],
+   "seeds": 3
+  },
+  "exact/uniform/k": {
+   "cosine": [
+    0.04918628657369373,
+    0.002071175497312558
+   ],
+   "norm_ratio": [
+    20.004309097925823,
+    0.06038488376547837
+   ],
+   "seeds": 3
+  },
+  "exact/uniform/ve": {
+   "cosine": [
+    0.08598952341566268,
+    0.0023339595016799593
+   ],
+   "norm_ratio": [
+    12.134947220484415,
+    0.16554336990628088
+   ],
+   "seeds": 3
+  },
+  "exact/attention/q": {
+   "cosine": [
+    0.3577951879978547,
+    0.0067889606416632175
+   ],
+   "norm_ratio": [
+    2.87001304825147,
+    0.01138862615434286
+   ],
+   "seeds": 3
+  },
+  "exact/attention/v": {
+   "cosine": [
+    0.4108989368619775,
+    3.351969663799305e-05
+   ],
+   "norm_ratio": [
+    0.060632890944058694,
+    0.000574505696703557
+   ],
+   "seeds": 3
+  },
+  "exact/attention/gate": {
+   "cosine": [
+    0.2645692413601399,
+    0.018782162571317793
+   ],
+   "norm_ratio": [
+    0.08021091980238755,
+    0.003973801951782548
+   ],
+   "seeds": 3
+  },
+  "exact/attention/k": {
+   "cosine": [
+    0.07688695685522909,
+    0.0016669042836781093
+   ],
+   "norm_ratio": [
+    0.23556539043784142,
+    0.0013051494371950332
+   ],
+   "seeds": 3
+  },
+  "exact/attention/ve": {
+   "cosine": [
+    0.09164845884204746,
+    0.003932469511629481
+   ],
+   "norm_ratio": [
+    0.2110376643637816,
+    0.0021325036222042885
+   ],
+   "seeds": 3
+  },
+  "exact/exact/q": {
+   "cosine": [
+    0.9999353097203979,
+    9.981789456624994e-13
+   ],
+   "norm_ratio": [
+    0.9997772425413132,
+    0.0
+   ],
+   "seeds": 3
+  },
+  "exact/exact/v": {
+   "cosine": [
+    0.999996464266495,
+    0.0
+   ],
+   "norm_ratio": [
+    0.999980092048645,
+    0.0
+   ],
+   "seeds": 3
+  },
+  "exact/exact/gate": {
+   "cosine": [
+    0.999976414633435,
+    1.3597399555105182e-16
+   ],
+   "norm_ratio": [
+    0.9993503987789154,
+    0.0
+   ],
+   "seeds": 3
+  },
+  "exact/exact/k": {
+   "cosine": [
+    0.9999376463099666,
+    0.0
+   ],
+   "norm_ratio": [
+    0.9999841973185539,
+    0.0
+   ],
+   "seeds": 3
+  },
+  "exact/exact/ve": {
+   "cosine": [
+    0.9999960623803211,
+    1.0370144021725866e-12
+   ],
+   "norm_ratio": [
+    1.000021035472552,
+    1.72063788530119e-08
+   ],
+   "seeds": 3
+  }
+ },
+ "hub_cosine": {
+  "0": [
+   0.0706468507753115,
+   0.00020059269925336252
+  ],
+  "1": [
+   0.07419229359523823,
+   0.0002916293507987457
+  ],
+  "2": [
+   0.061340341459459276,
+   0.00020973411136292623
+  ],
+  "3": [
+   0.04359818080448158,
+   0.00022154518613156347
+  ],
+  "4": [
+   0.04367825641711521,
+   5.720118539018213e-05
+  ],
+  "5": [
+   0.0439276817231887,
+   0.00021174430061220175
+  ],
+  "6": [
+   0.044148357975773954,
+   0.00014164919622278865
+  ],
+  "7": [
+   0.04421135004497732,
+   0.00028900394746927396
+  ]
+ },
+ "timings": {
+  "dust/gamma": [
+   0.5591838271357119,
+   0.5588250821456313,
+   0.5595767199993134
+  ],
+  "dust/uniform": [
+   0.55488137062639,
+   0.5549357128329575,
+   0.5555060622282326
+  ],
+  "dust/attention": [
+   1.4116477989591658,
+   1.4110558140091598,
+   1.4110575490631163
+  ],
+  "dust/exact": [
+   0.10233360202983022,
+   0.10215997509658337,
+   0.10226607229560614
+  ],
+  "exact/gamma": [
+   0.5594027820043266,
+   0.5588907562196255,
+   0.5600598831661046
+  ],
+  "exact/uniform": [
+   0.5564497769810259,
+   0.555186522193253,
+   0.5559945432469249
+  ],
+  "exact/attention": [
+   1.411662358790636,
+   1.410846739076078,
+   1.4114577481523156
+  ],
+  "exact/exact": [
+   0.10195461101830006,
+   0.10192036209627986,
+   0.10308135021477938
+  ]
+ },
+ "samples": [
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.0.attn.c_q.weight",
+   "kind": "q",
+   "layer": 0,
+   "cosine": 0.01770499812695205,
+   "norm_ratio": 21.511444091796875
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.1.attn.c_q.weight",
+   "kind": "q",
+   "layer": 1,
+   "cosine": 0.028475879341213404,
+   "norm_ratio": 18.122995376586914
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.2.attn.c_q.weight",
+   "kind": "q",
+   "layer": 2,
+   "cosine": 0.011556706222776393,
+   "norm_ratio": 19.30638885498047
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.3.attn.c_q.weight",
+   "kind": "q",
+   "layer": 3,
+   "cosine": 0.032631503463025416,
+   "norm_ratio": 28.627180099487305
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.4.attn.c_q.weight",
+   "kind": "q",
+   "layer": 4,
+   "cosine": 0.024241904200010614,
+   "norm_ratio": 27.79420280456543
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.5.attn.c_q.weight",
+   "kind": "q",
+   "layer": 5,
+   "cosine": 0.0010091170261696328,
+   "norm_ratio": 26.537389755249023
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.6.attn.c_q.weight",
+   "kind": "q",
+   "layer": 6,
+   "cosine": 0.034898888885452534,
+   "norm_ratio": 27.17695426940918
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.7.attn.c_q.weight",
+   "kind": "q",
+   "layer": 7,
+   "cosine": 0.019112745196473664,
+   "norm_ratio": 28.026193618774414
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.0.attn.c_v.weight",
+   "kind": "v",
+   "layer": 0,
+   "cosine": 0.007372598400608364,
+   "norm_ratio": 7.694195747375488
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.1.attn.c_v.weight",
+   "kind": "v",
+   "layer": 1,
+   "cosine": 0.027896096856505754,
+   "norm_ratio": 1.4294499158859253
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.2.attn.c_v.weight",
+   "kind": "v",
+   "layer": 2,
+   "cosine": 0.012282090372306452,
+   "norm_ratio": 1.4380403757095337
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.3.attn.c_v.weight",
+   "kind": "v",
+   "layer": 3,
+   "cosine": 0.05321046677620147,
+   "norm_ratio": 1.7318978309631348
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.4.attn.c_v.weight",
+   "kind": "v",
+   "layer": 4,
+   "cosine": 0.009919749830351259,
+   "norm_ratio": 1.7873889207839966
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.5.attn.c_v.weight",
+   "kind": "v",
+   "layer": 5,
+   "cosine": 0.02502728269839996,
+   "norm_ratio": 1.7169299125671387
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.6.attn.c_v.weight",
+   "kind": "v",
+   "layer": 6,
+   "cosine": 0.03680126685529448,
+   "norm_ratio": 1.5465810298919678
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.7.attn.c_v.weight",
+   "kind": "v",
+   "layer": 7,
+   "cosine": 0.03749982278882332,
+   "norm_ratio": 1.450539469718933
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.1.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 1,
+   "cosine": -0.0376493959840393,
+   "norm_ratio": 2.005282402038574
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.3.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 3,
+   "cosine": 0.08973131410476916,
+   "norm_ratio": 2.378584384918213
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.5.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 5,
+   "cosine": -0.0336126074763214,
+   "norm_ratio": 3.0687179565429688
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.7.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 7,
+   "cosine": -0.0057972372724177865,
+   "norm_ratio": 3.351503372192383
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.0.attn.c_k.weight",
+   "kind": "k",
+   "layer": 0,
+   "cosine": -0.0007912383972119292,
+   "norm_ratio": 30.964962005615234
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.1.attn.c_k.weight",
+   "kind": "k",
+   "layer": 1,
+   "cosine": -0.005666392194657465,
+   "norm_ratio": 26.39940643310547
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.2.attn.c_k.weight",
+   "kind": "k",
+   "layer": 2,
+   "cosine": -0.0007771574425067406,
+   "norm_ratio": 31.493038177490234
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.3.attn.c_k.weight",
+   "kind": "k",
+   "layer": 3,
+   "cosine": -0.001484288623405934,
+   "norm_ratio": 42.99742889404297
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.4.attn.c_k.weight",
+   "kind": "k",
+   "layer": 4,
+   "cosine": 0.008464931393663121,
+   "norm_ratio": 42.19328308105469
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.5.attn.c_k.weight",
+   "kind": "k",
+   "layer": 5,
+   "cosine": -0.011790003331611636,
+   "norm_ratio": 41.81831359863281
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.6.attn.c_k.weight",
+   "kind": "k",
+   "layer": 6,
+   "cosine": -0.0031072904562698587,
+   "norm_ratio": 42.72123336791992
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.7.attn.c_k.weight",
+   "kind": "k",
+   "layer": 7,
+   "cosine": 0.013661661256236794,
+   "norm_ratio": 43.39802932739258
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "value_embeds.1.weight",
+   "kind": "ve",
+   "layer": 1,
+   "cosine": 0.006022777023926266,
+   "norm_ratio": 10.408587455749512
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "value_embeds.3.weight",
+   "kind": "ve",
+   "layer": 3,
+   "cosine": 0.01227288876506516,
+   "norm_ratio": 16.615907669067383
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "value_embeds.5.weight",
+   "kind": "ve",
+   "layer": 5,
+   "cosine": 0.006441659983492331,
+   "norm_ratio": 19.401105880737305
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "value_embeds.7.weight",
+   "kind": "ve",
+   "layer": 7,
+   "cosine": 0.0028983914800735098,
+   "norm_ratio": 17.252817153930664
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.0.attn.c_q.weight",
+   "kind": "q",
+   "layer": 0,
+   "cosine": 0.01770499812695205,
+   "norm_ratio": 21.511444091796875
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.1.attn.c_q.weight",
+   "kind": "q",
+   "layer": 1,
+   "cosine": 0.028475879341213404,
+   "norm_ratio": 18.122995376586914
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.2.attn.c_q.weight",
+   "kind": "q",
+   "layer": 2,
+   "cosine": 0.011556706222776393,
+   "norm_ratio": 19.30638885498047
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.3.attn.c_q.weight",
+   "kind": "q",
+   "layer": 3,
+   "cosine": 0.032631503463025416,
+   "norm_ratio": 28.627180099487305
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.4.attn.c_q.weight",
+   "kind": "q",
+   "layer": 4,
+   "cosine": 0.024241904200010614,
+   "norm_ratio": 27.79420280456543
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.5.attn.c_q.weight",
+   "kind": "q",
+   "layer": 5,
+   "cosine": 0.0010091170261696328,
+   "norm_ratio": 26.537389755249023
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.6.attn.c_q.weight",
+   "kind": "q",
+   "layer": 6,
+   "cosine": 0.034898888885452534,
+   "norm_ratio": 27.17695426940918
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.7.attn.c_q.weight",
+   "kind": "q",
+   "layer": 7,
+   "cosine": 0.019112745196473664,
+   "norm_ratio": 28.026193618774414
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.0.attn.c_v.weight",
+   "kind": "v",
+   "layer": 0,
+   "cosine": 0.009238989946811722,
+   "norm_ratio": 31.51986312866211
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.1.attn.c_v.weight",
+   "kind": "v",
+   "layer": 1,
+   "cosine": 0.028052920738014533,
+   "norm_ratio": 5.753582954406738
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.2.attn.c_v.weight",
+   "kind": "v",
+   "layer": 2,
+   "cosine": 0.04311655624912156,
+   "norm_ratio": 5.973567962646484
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.3.attn.c_v.weight",
+   "kind": "v",
+   "layer": 3,
+   "cosine": 0.07236890717503026,
+   "norm_ratio": 7.504000186920166
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.4.attn.c_v.weight",
+   "kind": "v",
+   "layer": 4,
+   "cosine": 0.035318106950496544,
+   "norm_ratio": 7.404355525970459
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.5.attn.c_v.weight",
+   "kind": "v",
+   "layer": 5,
+   "cosine": 0.05938458482965766,
+   "norm_ratio": 7.323172092437744
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.6.attn.c_v.weight",
+   "kind": "v",
+   "layer": 6,
+   "cosine": 0.05026676488621024,
+   "norm_ratio": 6.4085164070129395
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.7.attn.c_v.weight",
+   "kind": "v",
+   "layer": 7,
+   "cosine": 0.10094210220098145,
+   "norm_ratio": 6.050452709197998
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.1.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 1,
+   "cosine": 0.10397028177132561,
+   "norm_ratio": 7.311002254486084
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.3.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 3,
+   "cosine": 0.2467284262855024,
+   "norm_ratio": 10.331012725830078
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.5.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 5,
+   "cosine": 0.194530272910539,
+   "norm_ratio": 11.1403226852417
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.7.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 7,
+   "cosine": 0.014161646190550766,
+   "norm_ratio": 13.008122444152832
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.0.attn.c_k.weight",
+   "kind": "k",
+   "layer": 0,
+   "cosine": 0.00021874381884626117,
+   "norm_ratio": 127.70655059814453
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.1.attn.c_k.weight",
+   "kind": "k",
+   "layer": 1,
+   "cosine": -0.0028108861182292114,
+   "norm_ratio": 114.9313735961914
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.2.attn.c_k.weight",
+   "kind": "k",
+   "layer": 2,
+   "cosine": 0.0018346935947473127,
+   "norm_ratio": 138.7448272705078
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.3.attn.c_k.weight",
+   "kind": "k",
+   "layer": 3,
+   "cosine": -0.0021084791714213666,
+   "norm_ratio": 207.0609893798828
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.4.attn.c_k.weight",
+   "kind": "k",
+   "layer": 4,
+   "cosine": 0.018436846237021277,
+   "norm_ratio": 183.81739807128906
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.5.attn.c_k.weight",
+   "kind": "k",
+   "layer": 5,
+   "cosine": -0.006881779135334191,
+   "norm_ratio": 189.8133544921875
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.6.attn.c_k.weight",
+   "kind": "k",
+   "layer": 6,
+   "cosine": -0.0029628192199495688,
+   "norm_ratio": 188.6499481201172
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.7.attn.c_k.weight",
+   "kind": "k",
+   "layer": 7,
+   "cosine": 0.0008483147080052356,
+   "norm_ratio": 210.25872802734375
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "value_embeds.1.weight",
+   "kind": "ve",
+   "layer": 1,
+   "cosine": 0.0038785199120745443,
+   "norm_ratio": 40.879661560058594
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "value_embeds.3.weight",
+   "kind": "ve",
+   "layer": 3,
+   "cosine": 0.0086411956026337,
+   "norm_ratio": 73.41350555419922
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "value_embeds.5.weight",
+   "kind": "ve",
+   "layer": 5,
+   "cosine": 0.006347591900113917,
+   "norm_ratio": 80.91046142578125
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "value_embeds.7.weight",
+   "kind": "ve",
+   "layer": 7,
+   "cosine": 0.004502894071638509,
+   "norm_ratio": 76.15547180175781
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.0.attn.c_q.weight",
+   "kind": "q",
+   "layer": 0,
+   "cosine": 0.01770499812695205,
+   "norm_ratio": 21.511444091796875
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.1.attn.c_q.weight",
+   "kind": "q",
+   "layer": 1,
+   "cosine": 0.028475879341213404,
+   "norm_ratio": 18.122995376586914
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.2.attn.c_q.weight",
+   "kind": "q",
+   "layer": 2,
+   "cosine": 0.011556706222776393,
+   "norm_ratio": 19.30638885498047
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.3.attn.c_q.weight",
+   "kind": "q",
+   "layer": 3,
+   "cosine": 0.032631503463025416,
+   "norm_ratio": 28.627180099487305
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.4.attn.c_q.weight",
+   "kind": "q",
+   "layer": 4,
+   "cosine": 0.024241904200010614,
+   "norm_ratio": 27.79420280456543
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.5.attn.c_q.weight",
+   "kind": "q",
+   "layer": 5,
+   "cosine": 0.0010091170261696328,
+   "norm_ratio": 26.537389755249023
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.6.attn.c_q.weight",
+   "kind": "q",
+   "layer": 6,
+   "cosine": 0.034898888885452534,
+   "norm_ratio": 27.17695426940918
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.7.attn.c_q.weight",
+   "kind": "q",
+   "layer": 7,
+   "cosine": 0.019112745196473664,
+   "norm_ratio": 28.026193618774414
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.0.attn.c_v.weight",
+   "kind": "v",
+   "layer": 0,
+   "cosine": -0.002454416314092549,
+   "norm_ratio": 0.643778920173645
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.1.attn.c_v.weight",
+   "kind": "v",
+   "layer": 1,
+   "cosine": 0.03501334858682719,
+   "norm_ratio": 0.140228271484375
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.2.attn.c_v.weight",
+   "kind": "v",
+   "layer": 2,
+   "cosine": 0.02629495153114448,
+   "norm_ratio": 0.13479557633399963
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.3.attn.c_v.weight",
+   "kind": "v",
+   "layer": 3,
+   "cosine": 0.011763121986325504,
+   "norm_ratio": 0.1799469143152237
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.4.attn.c_v.weight",
+   "kind": "v",
+   "layer": 4,
+   "cosine": 0.017570706574863502,
+   "norm_ratio": 0.13992220163345337
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.5.attn.c_v.weight",
+   "kind": "v",
+   "layer": 5,
+   "cosine": 0.043656325505437854,
+   "norm_ratio": 0.13226422667503357
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.6.attn.c_v.weight",
+   "kind": "v",
+   "layer": 6,
+   "cosine": -0.019769511710782027,
+   "norm_ratio": 0.1689380407333374
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.7.attn.c_v.weight",
+   "kind": "v",
+   "layer": 7,
+   "cosine": 0.01072095713474399,
+   "norm_ratio": 0.1248706504702568
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.1.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 1,
+   "cosine": -0.022271682858229586,
+   "norm_ratio": 0.46303966641426086
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.3.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 3,
+   "cosine": 0.03258266961464286,
+   "norm_ratio": 0.49107232689857483
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.5.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 5,
+   "cosine": 0.15698589925457873,
+   "norm_ratio": 0.42059314250946045
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.7.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 7,
+   "cosine": -0.22245344872891784,
+   "norm_ratio": 0.6486101150512695
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.0.attn.c_k.weight",
+   "kind": "k",
+   "layer": 0,
+   "cosine": 0.008664381052289043,
+   "norm_ratio": 1.5125643014907837
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.1.attn.c_k.weight",
+   "kind": "k",
+   "layer": 1,
+   "cosine": -0.003115811915309751,
+   "norm_ratio": 1.2905323505401611
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.2.attn.c_k.weight",
+   "kind": "k",
+   "layer": 2,
+   "cosine": -0.0004991317261261305,
+   "norm_ratio": 1.5187435150146484
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.3.attn.c_k.weight",
+   "kind": "k",
+   "layer": 3,
+   "cosine": -0.013302246394647164,
+   "norm_ratio": 1.8306305408477783
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.4.attn.c_k.weight",
+   "kind": "k",
+   "layer": 4,
+   "cosine": 0.0016137869022995804,
+   "norm_ratio": 1.8213486671447754
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.5.attn.c_k.weight",
+   "kind": "k",
+   "layer": 5,
+   "cosine": -0.004688755905780021,
+   "norm_ratio": 1.9822686910629272
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.6.attn.c_k.weight",
+   "kind": "k",
+   "layer": 6,
+   "cosine": 0.0014689639083209245,
+   "norm_ratio": 2.0951006412506104
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.7.attn.c_k.weight",
+   "kind": "k",
+   "layer": 7,
+   "cosine": 0.00704290667798225,
+   "norm_ratio": 1.7639662027359009
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "value_embeds.1.weight",
+   "kind": "ve",
+   "layer": 1,
+   "cosine": 0.010712789103979742,
+   "norm_ratio": 1.0040251016616821
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "value_embeds.3.weight",
+   "kind": "ve",
+   "layer": 3,
+   "cosine": 0.003666030268977603,
+   "norm_ratio": 1.7630301713943481
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "value_embeds.5.weight",
+   "kind": "ve",
+   "layer": 5,
+   "cosine": 0.0032978773305266757,
+   "norm_ratio": 1.4405784606933594
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "value_embeds.7.weight",
+   "kind": "ve",
+   "layer": 7,
+   "cosine": -0.0010559329313445942,
+   "norm_ratio": 1.3271806240081787
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.0.attn.c_q.weight",
+   "kind": "q",
+   "layer": 0,
+   "cosine": 0.09395000478029124,
+   "norm_ratio": 3.748643636703491
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.0.attn.c_v.weight",
+   "kind": "v",
+   "layer": 0,
+   "cosine": 0.10200509448121164,
+   "norm_ratio": 1.5280160903930664
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.0.attn.c_k.weight",
+   "kind": "k",
+   "layer": 0,
+   "cosine": 0.09566984987764932,
+   "norm_ratio": 3.740598201751709
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.1.attn.c_q.weight",
+   "kind": "q",
+   "layer": 1,
+   "cosine": 0.10161676095376493,
+   "norm_ratio": 3.055730104446411
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.1.attn.c_v.weight",
+   "kind": "v",
+   "layer": 1,
+   "cosine": 0.20181626579461556,
+   "norm_ratio": 0.8324234485626221
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.1.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 1,
+   "cosine": 0.21219680949936293,
+   "norm_ratio": 1.5575206279754639
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.1.attn.c_k.weight",
+   "kind": "k",
+   "layer": 1,
+   "cosine": 0.08642773081101535,
+   "norm_ratio": 3.003366231918335
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "value_embeds.1.weight",
+   "kind": "ve",
+   "layer": 1,
+   "cosine": 0.14380812157010298,
+   "norm_ratio": 1.3031446933746338
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.2.attn.c_q.weight",
+   "kind": "q",
+   "layer": 2,
+   "cosine": 0.11423056427479042,
+   "norm_ratio": 3.288224697113037
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.2.attn.c_v.weight",
+   "kind": "v",
+   "layer": 2,
+   "cosine": 0.32937538297534247,
+   "norm_ratio": 1.0044989585876465
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.2.attn.c_k.weight",
+   "kind": "k",
+   "layer": 2,
+   "cosine": 0.1122669526356206,
+   "norm_ratio": 3.416889190673828
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.3.attn.c_q.weight",
+   "kind": "q",
+   "layer": 3,
+   "cosine": 0.053422831614306054,
+   "norm_ratio": 4.669826507568359
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.3.attn.c_v.weight",
+   "kind": "v",
+   "layer": 3,
+   "cosine": 0.21188884215726236,
+   "norm_ratio": 1.386969804763794
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.3.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 3,
+   "cosine": 0.24602393393381716,
+   "norm_ratio": 1.9014663696289062
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.3.attn.c_k.weight",
+   "kind": "k",
+   "layer": 3,
+   "cosine": 0.053696412304710686,
+   "norm_ratio": 4.52714204788208
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "value_embeds.3.weight",
+   "kind": "ve",
+   "layer": 3,
+   "cosine": 0.13507105556455995,
+   "norm_ratio": 2.134448528289795
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.4.attn.c_q.weight",
+   "kind": "q",
+   "layer": 4,
+   "cosine": 0.09386105861535582,
+   "norm_ratio": 4.537068843841553
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.4.attn.c_v.weight",
+   "kind": "v",
+   "layer": 4,
+   "cosine": 0.22317783489634269,
+   "norm_ratio": 1.4525785446166992
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.4.attn.c_k.weight",
+   "kind": "k",
+   "layer": 4,
+   "cosine": 0.08282240790568292,
+   "norm_ratio": 4.425179481506348
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.5.attn.c_q.weight",
+   "kind": "q",
+   "layer": 5,
+   "cosine": 0.09907844354349168,
+   "norm_ratio": 4.448121547698975
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.5.attn.c_v.weight",
+   "kind": "v",
+   "layer": 5,
+   "cosine": 0.25163910553269064,
+   "norm_ratio": 1.556725263595581
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.5.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 5,
+   "cosine": 0.33551176683296813,
+   "norm_ratio": 2.4893171787261963
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.5.attn.c_k.weight",
+   "kind": "k",
+   "layer": 5,
+   "cosine": 0.07533078496923329,
+   "norm_ratio": 4.3824310302734375
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "value_embeds.5.weight",
+   "kind": "ve",
+   "layer": 5,
+   "cosine": 0.16387341561491736,
+   "norm_ratio": 2.3903026580810547
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.6.attn.c_q.weight",
+   "kind": "q",
+   "layer": 6,
+   "cosine": 0.11223974890883576,
+   "norm_ratio": 4.454692840576172
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.6.attn.c_v.weight",
+   "kind": "v",
+   "layer": 6,
+   "cosine": 0.356588175641346,
+   "norm_ratio": 1.3673510551452637
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.6.attn.c_k.weight",
+   "kind": "k",
+   "layer": 6,
+   "cosine": 0.13294429761450433,
+   "norm_ratio": 4.2623982429504395
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.7.attn.c_q.weight",
+   "kind": "q",
+   "layer": 7,
+   "cosine": 0.04842018042853584,
+   "norm_ratio": 4.494704246520996
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.7.attn.c_v.weight",
+   "kind": "v",
+   "layer": 7,
+   "cosine": 0.3105469926180643,
+   "norm_ratio": 1.4762496948242188
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.7.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 7,
+   "cosine": 0.13949574231605377,
+   "norm_ratio": 2.4378013610839844
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.7.attn.c_k.weight",
+   "kind": "k",
+   "layer": 7,
+   "cosine": 0.08321069314631277,
+   "norm_ratio": 4.365453720092773
+  },
+  {
+   "seed": 0,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "value_embeds.7.weight",
+   "kind": "ve",
+   "layer": 7,
+   "cosine": 0.19863572821210612,
+   "norm_ratio": 2.2124135494232178
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.0.attn.c_q.weight",
+   "kind": "q",
+   "layer": 0,
+   "cosine": 0.2574935572499013,
+   "norm_ratio": 3.9692091941833496
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.1.attn.c_q.weight",
+   "kind": "q",
+   "layer": 1,
+   "cosine": 0.32915576875251823,
+   "norm_ratio": 3.022787094116211
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.2.attn.c_q.weight",
+   "kind": "q",
+   "layer": 2,
+   "cosine": 0.3605691945089793,
+   "norm_ratio": 2.6134085655212402
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.3.attn.c_q.weight",
+   "kind": "q",
+   "layer": 3,
+   "cosine": 0.37451522313311164,
+   "norm_ratio": 2.7981464862823486
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.4.attn.c_q.weight",
+   "kind": "q",
+   "layer": 4,
+   "cosine": 0.3725973360202398,
+   "norm_ratio": 2.7238428592681885
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.5.attn.c_q.weight",
+   "kind": "q",
+   "layer": 5,
+   "cosine": 0.366422425140992,
+   "norm_ratio": 2.5803918838500977
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.6.attn.c_q.weight",
+   "kind": "q",
+   "layer": 6,
+   "cosine": 0.376802581374428,
+   "norm_ratio": 2.5402984619140625
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.7.attn.c_q.weight",
+   "kind": "q",
+   "layer": 7,
+   "cosine": 0.36211504811459305,
+   "norm_ratio": 2.6119751930236816
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.0.attn.c_v.weight",
+   "kind": "v",
+   "layer": 0,
+   "cosine": 0.15160270770120754,
+   "norm_ratio": 1.903114914894104
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.1.attn.c_v.weight",
+   "kind": "v",
+   "layer": 1,
+   "cosine": 0.49037167106139756,
+   "norm_ratio": 0.38939428329467773
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.2.attn.c_v.weight",
+   "kind": "v",
+   "layer": 2,
+   "cosine": 0.5557625942436892,
+   "norm_ratio": 0.31742581725120544
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.3.attn.c_v.weight",
+   "kind": "v",
+   "layer": 3,
+   "cosine": 0.5686899514645889,
+   "norm_ratio": 0.2647387683391571
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.4.attn.c_v.weight",
+   "kind": "v",
+   "layer": 4,
+   "cosine": 0.5522797585521724,
+   "norm_ratio": 0.2598477005958557
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.5.attn.c_v.weight",
+   "kind": "v",
+   "layer": 5,
+   "cosine": 0.546542006702509,
+   "norm_ratio": 0.23720760643482208
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.6.attn.c_v.weight",
+   "kind": "v",
+   "layer": 6,
+   "cosine": 0.5373960477466448,
+   "norm_ratio": 0.19822752475738525
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.7.attn.c_v.weight",
+   "kind": "v",
+   "layer": 7,
+   "cosine": 0.5802362060065256,
+   "norm_ratio": 0.17977969348430634
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.1.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 1,
+   "cosine": 0.4628915717182132,
+   "norm_ratio": 0.5252497792243958
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.3.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 3,
+   "cosine": 0.4014871840283252,
+   "norm_ratio": 0.3755761384963989
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.5.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 5,
+   "cosine": 0.5110571838488536,
+   "norm_ratio": 0.3579411506652832
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.7.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 7,
+   "cosine": 0.21903777973823252,
+   "norm_ratio": 0.35077279806137085
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.0.attn.c_k.weight",
+   "kind": "k",
+   "layer": 0,
+   "cosine": 0.05832323587974846,
+   "norm_ratio": 5.598326683044434
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.1.attn.c_k.weight",
+   "kind": "k",
+   "layer": 1,
+   "cosine": 0.06193694259267809,
+   "norm_ratio": 4.454622268676758
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.2.attn.c_k.weight",
+   "kind": "k",
+   "layer": 2,
+   "cosine": 0.051175190101734644,
+   "norm_ratio": 4.276105880737305
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.3.attn.c_k.weight",
+   "kind": "k",
+   "layer": 3,
+   "cosine": 0.045712394507978316,
+   "norm_ratio": 4.147166728973389
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.4.attn.c_k.weight",
+   "kind": "k",
+   "layer": 4,
+   "cosine": 0.04462172922209208,
+   "norm_ratio": 4.146286964416504
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.5.attn.c_k.weight",
+   "kind": "k",
+   "layer": 5,
+   "cosine": 0.044304492283187655,
+   "norm_ratio": 4.011190891265869
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.6.attn.c_k.weight",
+   "kind": "k",
+   "layer": 6,
+   "cosine": 0.041636166099545874,
+   "norm_ratio": 3.9507157802581787
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.7.attn.c_k.weight",
+   "kind": "k",
+   "layer": 7,
+   "cosine": 0.038278579332360056,
+   "norm_ratio": 4.017910003662109
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "value_embeds.1.weight",
+   "kind": "ve",
+   "layer": 1,
+   "cosine": 0.09564300187144648,
+   "norm_ratio": 2.379772424697876
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "value_embeds.3.weight",
+   "kind": "ve",
+   "layer": 3,
+   "cosine": 0.07819111190810143,
+   "norm_ratio": 2.002863645553589
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "value_embeds.5.weight",
+   "kind": "ve",
+   "layer": 5,
+   "cosine": 0.06783934572043109,
+   "norm_ratio": 2.1535301208496094
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "value_embeds.7.weight",
+   "kind": "ve",
+   "layer": 7,
+   "cosine": 0.06599705568121139,
+   "norm_ratio": 1.8101651668548584
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.0.attn.c_q.weight",
+   "kind": "q",
+   "layer": 0,
+   "cosine": 0.2574935572499013,
+   "norm_ratio": 3.9692091941833496
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.1.attn.c_q.weight",
+   "kind": "q",
+   "layer": 1,
+   "cosine": 0.32915576875251823,
+   "norm_ratio": 3.022787094116211
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.2.attn.c_q.weight",
+   "kind": "q",
+   "layer": 2,
+   "cosine": 0.3605691945089793,
+   "norm_ratio": 2.6134085655212402
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.3.attn.c_q.weight",
+   "kind": "q",
+   "layer": 3,
+   "cosine": 0.37451522313311164,
+   "norm_ratio": 2.7981464862823486
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.4.attn.c_q.weight",
+   "kind": "q",
+   "layer": 4,
+   "cosine": 0.3725973360202398,
+   "norm_ratio": 2.7238428592681885
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.5.attn.c_q.weight",
+   "kind": "q",
+   "layer": 5,
+   "cosine": 0.366422425140992,
+   "norm_ratio": 2.5803918838500977
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.6.attn.c_q.weight",
+   "kind": "q",
+   "layer": 6,
+   "cosine": 0.376802581374428,
+   "norm_ratio": 2.5402984619140625
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.7.attn.c_q.weight",
+   "kind": "q",
+   "layer": 7,
+   "cosine": 0.36211504811459305,
+   "norm_ratio": 2.6119751930236816
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.0.attn.c_v.weight",
+   "kind": "v",
+   "layer": 0,
+   "cosine": 0.13353692101488812,
+   "norm_ratio": 7.913334846496582
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.1.attn.c_v.weight",
+   "kind": "v",
+   "layer": 1,
+   "cosine": 0.5388077292838778,
+   "norm_ratio": 1.754757046699524
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.2.attn.c_v.weight",
+   "kind": "v",
+   "layer": 2,
+   "cosine": 0.6110162324656803,
+   "norm_ratio": 1.6109594106674194
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.3.attn.c_v.weight",
+   "kind": "v",
+   "layer": 3,
+   "cosine": 0.6413620165203521,
+   "norm_ratio": 1.6144154071807861
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.4.attn.c_v.weight",
+   "kind": "v",
+   "layer": 4,
+   "cosine": 0.6738714156862371,
+   "norm_ratio": 1.4741331338882446
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.5.attn.c_v.weight",
+   "kind": "v",
+   "layer": 5,
+   "cosine": 0.6897628569877775,
+   "norm_ratio": 1.4388365745544434
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.6.attn.c_v.weight",
+   "kind": "v",
+   "layer": 6,
+   "cosine": 0.7006213823142404,
+   "norm_ratio": 1.3376781940460205
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.7.attn.c_v.weight",
+   "kind": "v",
+   "layer": 7,
+   "cosine": 0.6906408497161052,
+   "norm_ratio": 1.4662097692489624
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.1.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 1,
+   "cosine": 0.31186488085814035,
+   "norm_ratio": 1.9822065830230713
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.3.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 3,
+   "cosine": 0.5089371294102935,
+   "norm_ratio": 1.9355685710906982
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.5.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 5,
+   "cosine": 0.5980522487045894,
+   "norm_ratio": 2.038632869720459
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.7.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 7,
+   "cosine": 0.4361215071328365,
+   "norm_ratio": 2.3946523666381836
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.0.attn.c_k.weight",
+   "kind": "k",
+   "layer": 0,
+   "cosine": 0.043777869048828445,
+   "norm_ratio": 23.277568817138672
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.1.attn.c_k.weight",
+   "kind": "k",
+   "layer": 1,
+   "cosine": 0.05003164697506786,
+   "norm_ratio": 18.93440818786621
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.2.attn.c_k.weight",
+   "kind": "k",
+   "layer": 2,
+   "cosine": 0.0477998640378275,
+   "norm_ratio": 18.7959041595459
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.3.attn.c_k.weight",
+   "kind": "k",
+   "layer": 3,
+   "cosine": 0.047731813068398,
+   "norm_ratio": 20.10244369506836
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.4.attn.c_k.weight",
+   "kind": "k",
+   "layer": 4,
+   "cosine": 0.05846346643381231,
+   "norm_ratio": 18.87272834777832
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.5.attn.c_k.weight",
+   "kind": "k",
+   "layer": 5,
+   "cosine": 0.05389432525838278,
+   "norm_ratio": 19.272897720336914
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.6.attn.c_k.weight",
+   "kind": "k",
+   "layer": 6,
+   "cosine": 0.054641841963685586,
+   "norm_ratio": 19.33936309814453
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.7.attn.c_k.weight",
+   "kind": "k",
+   "layer": 7,
+   "cosine": 0.05543380091837902,
+   "norm_ratio": 21.6087589263916
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "value_embeds.1.weight",
+   "kind": "ve",
+   "layer": 1,
+   "cosine": 0.08303468722824045,
+   "norm_ratio": 10.752861976623535
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "value_embeds.3.weight",
+   "kind": "ve",
+   "layer": 3,
+   "cosine": 0.08372588063652096,
+   "norm_ratio": 12.195837020874023
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "value_embeds.5.weight",
+   "kind": "ve",
+   "layer": 5,
+   "cosine": 0.08360648098782275,
+   "norm_ratio": 12.00090503692627
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "value_embeds.7.weight",
+   "kind": "ve",
+   "layer": 7,
+   "cosine": 0.08344578926019217,
+   "norm_ratio": 12.827349662780762
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.0.attn.c_q.weight",
+   "kind": "q",
+   "layer": 0,
+   "cosine": 0.2574935572499013,
+   "norm_ratio": 3.9692091941833496
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.1.attn.c_q.weight",
+   "kind": "q",
+   "layer": 1,
+   "cosine": 0.32915576875251823,
+   "norm_ratio": 3.022787094116211
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.2.attn.c_q.weight",
+   "kind": "q",
+   "layer": 2,
+   "cosine": 0.3605691945089793,
+   "norm_ratio": 2.6134085655212402
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.3.attn.c_q.weight",
+   "kind": "q",
+   "layer": 3,
+   "cosine": 0.37451522313311164,
+   "norm_ratio": 2.7981464862823486
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.4.attn.c_q.weight",
+   "kind": "q",
+   "layer": 4,
+   "cosine": 0.3725973360202398,
+   "norm_ratio": 2.7238428592681885
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.5.attn.c_q.weight",
+   "kind": "q",
+   "layer": 5,
+   "cosine": 0.366422425140992,
+   "norm_ratio": 2.5803918838500977
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.6.attn.c_q.weight",
+   "kind": "q",
+   "layer": 6,
+   "cosine": 0.376802581374428,
+   "norm_ratio": 2.5402984619140625
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.7.attn.c_q.weight",
+   "kind": "q",
+   "layer": 7,
+   "cosine": 0.36211504811459305,
+   "norm_ratio": 2.6119751930236816
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.0.attn.c_v.weight",
+   "kind": "v",
+   "layer": 0,
+   "cosine": 0.18056819318260786,
+   "norm_ratio": 0.2990395426750183
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.1.attn.c_v.weight",
+   "kind": "v",
+   "layer": 1,
+   "cosine": 0.40182711505352103,
+   "norm_ratio": 0.052124425768852234
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.2.attn.c_v.weight",
+   "kind": "v",
+   "layer": 2,
+   "cosine": 0.4529579315574692,
+   "norm_ratio": 0.03624758496880531
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.3.attn.c_v.weight",
+   "kind": "v",
+   "layer": 3,
+   "cosine": 0.4709830656131715,
+   "norm_ratio": 0.028197716921567917
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.4.attn.c_v.weight",
+   "kind": "v",
+   "layer": 4,
+   "cosine": 0.42773639118611906,
+   "norm_ratio": 0.02469111606478691
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.5.attn.c_v.weight",
+   "kind": "v",
+   "layer": 5,
+   "cosine": 0.45736136454106324,
+   "norm_ratio": 0.020322084426879883
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.6.attn.c_v.weight",
+   "kind": "v",
+   "layer": 6,
+   "cosine": 0.44053451256010184,
+   "norm_ratio": 0.015957573428750038
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.7.attn.c_v.weight",
+   "kind": "v",
+   "layer": 7,
+   "cosine": 0.4551736957109689,
+   "norm_ratio": 0.013571349903941154
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.1.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 1,
+   "cosine": 0.32527554267335435,
+   "norm_ratio": 0.13193076848983765
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.3.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 3,
+   "cosine": 0.358704324977292,
+   "norm_ratio": 0.06603716313838959
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.5.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 5,
+   "cosine": 0.23192151646724907,
+   "norm_ratio": 0.05339660122990608
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.7.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 7,
+   "cosine": 0.055807221989591496,
+   "norm_ratio": 0.05677507445216179
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.0.attn.c_k.weight",
+   "kind": "k",
+   "layer": 0,
+   "cosine": 0.11480406220727618,
+   "norm_ratio": 0.40175962448120117
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.1.attn.c_k.weight",
+   "kind": "k",
+   "layer": 1,
+   "cosine": 0.09815899844751999,
+   "norm_ratio": 0.28746625781059265
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.2.attn.c_k.weight",
+   "kind": "k",
+   "layer": 2,
+   "cosine": 0.07726479660625094,
+   "norm_ratio": 0.23754237592220306
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.3.attn.c_k.weight",
+   "kind": "k",
+   "layer": 3,
+   "cosine": 0.07647326923422677,
+   "norm_ratio": 0.2283475399017334
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.4.attn.c_k.weight",
+   "kind": "k",
+   "layer": 4,
+   "cosine": 0.06889476461553554,
+   "norm_ratio": 0.18945112824440002
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.5.attn.c_k.weight",
+   "kind": "k",
+   "layer": 5,
+   "cosine": 0.06786954142854723,
+   "norm_ratio": 0.18181943893432617
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.6.attn.c_k.weight",
+   "kind": "k",
+   "layer": 6,
+   "cosine": 0.06150696101156811,
+   "norm_ratio": 0.1708664447069168
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.7.attn.c_k.weight",
+   "kind": "k",
+   "layer": 7,
+   "cosine": 0.06187058479132428,
+   "norm_ratio": 0.17885185778141022
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "value_embeds.1.weight",
+   "kind": "ve",
+   "layer": 1,
+   "cosine": 0.1071736732927644,
+   "norm_ratio": 0.31692859530448914
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "value_embeds.3.weight",
+   "kind": "ve",
+   "layer": 3,
+   "cosine": 0.09584040554997303,
+   "norm_ratio": 0.20361505448818207
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "value_embeds.5.weight",
+   "kind": "ve",
+   "layer": 5,
+   "cosine": 0.0784474214329168,
+   "norm_ratio": 0.1844193935394287
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "value_embeds.7.weight",
+   "kind": "ve",
+   "layer": 7,
+   "cosine": 0.07420099993824064,
+   "norm_ratio": 0.14036522805690765
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.0.attn.c_q.weight",
+   "kind": "q",
+   "layer": 0,
+   "cosine": 0.9999839072306783,
+   "norm_ratio": 1.0000030994415283
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.0.attn.c_v.weight",
+   "kind": "v",
+   "layer": 0,
+   "cosine": 0.9999966885463462,
+   "norm_ratio": 1.0000196695327759
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.0.attn.c_k.weight",
+   "kind": "k",
+   "layer": 0,
+   "cosine": 0.9999832532008495,
+   "norm_ratio": 0.9999503493309021
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.1.attn.c_q.weight",
+   "kind": "q",
+   "layer": 1,
+   "cosine": 0.9999612138659505,
+   "norm_ratio": 1.0002604722976685
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.1.attn.c_v.weight",
+   "kind": "v",
+   "layer": 1,
+   "cosine": 0.9999983684275757,
+   "norm_ratio": 1.0001533031463623
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.1.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 1,
+   "cosine": 0.9999856430878549,
+   "norm_ratio": 0.99956876039505
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.1.attn.c_k.weight",
+   "kind": "k",
+   "layer": 1,
+   "cosine": 0.9999637757446092,
+   "norm_ratio": 0.9996636509895325
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "value_embeds.1.weight",
+   "kind": "ve",
+   "layer": 1,
+   "cosine": 0.999998200591289,
+   "norm_ratio": 1.0000120401382446
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.2.attn.c_q.weight",
+   "kind": "q",
+   "layer": 2,
+   "cosine": 0.9999529033100121,
+   "norm_ratio": 0.9998925924301147
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.2.attn.c_v.weight",
+   "kind": "v",
+   "layer": 2,
+   "cosine": 0.9999974367411872,
+   "norm_ratio": 1.0000994205474854
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.2.attn.c_k.weight",
+   "kind": "k",
+   "layer": 2,
+   "cosine": 0.999950713837187,
+   "norm_ratio": 1.000185251235962
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.3.attn.c_q.weight",
+   "kind": "q",
+   "layer": 3,
+   "cosine": 0.9999380312741774,
+   "norm_ratio": 1.0002895593643188
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.3.attn.c_v.weight",
+   "kind": "v",
+   "layer": 3,
+   "cosine": 0.9999966287825215,
+   "norm_ratio": 0.9999943971633911
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.3.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 3,
+   "cosine": 0.9999844667551608,
+   "norm_ratio": 0.9987849593162537
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.3.attn.c_k.weight",
+   "kind": "k",
+   "layer": 3,
+   "cosine": 0.9999425505296297,
+   "norm_ratio": 0.9998710751533508
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "value_embeds.3.weight",
+   "kind": "ve",
+   "layer": 3,
+   "cosine": 0.9999970377341689,
+   "norm_ratio": 1.0000693798065186
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.4.attn.c_q.weight",
+   "kind": "q",
+   "layer": 4,
+   "cosine": 0.999926382777754,
+   "norm_ratio": 0.9998494386672974
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.4.attn.c_v.weight",
+   "kind": "v",
+   "layer": 4,
+   "cosine": 0.9999956903695023,
+   "norm_ratio": 0.9999624490737915
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.4.attn.c_k.weight",
+   "kind": "k",
+   "layer": 4,
+   "cosine": 0.9999306450434591,
+   "norm_ratio": 1.000404953956604
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.5.attn.c_q.weight",
+   "kind": "q",
+   "layer": 5,
+   "cosine": 0.9999225385123156,
+   "norm_ratio": 0.9993410110473633
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.5.attn.c_v.weight",
+   "kind": "v",
+   "layer": 5,
+   "cosine": 0.9999958452526395,
+   "norm_ratio": 0.9999414682388306
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.5.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 5,
+   "cosine": 0.9999762815516161,
+   "norm_ratio": 0.9998644590377808
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.5.attn.c_k.weight",
+   "kind": "k",
+   "layer": 5,
+   "cosine": 0.9999234292680458,
+   "norm_ratio": 0.999862015247345
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "value_embeds.5.weight",
+   "kind": "ve",
+   "layer": 5,
+   "cosine": 0.9999948375953598,
+   "norm_ratio": 1.0001742839813232
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.6.attn.c_q.weight",
+   "kind": "q",
+   "layer": 6,
+   "cosine": 0.9999110298126519,
+   "norm_ratio": 0.9987795352935791
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.6.attn.c_v.weight",
+   "kind": "v",
+   "layer": 6,
+   "cosine": 0.9999954533153702,
+   "norm_ratio": 0.9998705387115479
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.6.attn.c_k.weight",
+   "kind": "k",
+   "layer": 6,
+   "cosine": 0.999908689095011,
+   "norm_ratio": 0.9994950890541077
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.7.attn.c_q.weight",
+   "kind": "q",
+   "layer": 7,
+   "cosine": 0.9998864709773019,
+   "norm_ratio": 0.9998022317886353
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.7.attn.c_v.weight",
+   "kind": "v",
+   "layer": 7,
+   "cosine": 0.9999956026968171,
+   "norm_ratio": 0.9997994899749756
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.7.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 7,
+   "cosine": 0.9999592671391084,
+   "norm_ratio": 0.9991834163665771
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.7.attn.c_k.weight",
+   "kind": "k",
+   "layer": 7,
+   "cosine": 0.999898113760942,
+   "norm_ratio": 1.0004411935806274
+  },
+  {
+   "seed": 0,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "value_embeds.7.weight",
+   "kind": "ve",
+   "layer": 7,
+   "cosine": 0.9999941735972302,
+   "norm_ratio": 0.9998285174369812
+  },
+  {
+   "seed": 0,
+   "hub_cosine": {
+    "0": 0.07047176607992411,
+    "1": 0.0745273930726306,
+    "2": 0.06115053853806293,
+    "3": 0.04340527718713204,
+    "4": 0.04361983124281145,
+    "5": 0.04375852716115766,
+    "6": 0.044050464880505104,
+    "7": 0.04388315445375722
+   }
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.0.attn.c_q.weight",
+   "kind": "q",
+   "layer": 0,
+   "cosine": 0.019125249278030384,
+   "norm_ratio": 21.65228843688965
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.1.attn.c_q.weight",
+   "kind": "q",
+   "layer": 1,
+   "cosine": 0.006489407207175934,
+   "norm_ratio": 17.773555755615234
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.2.attn.c_q.weight",
+   "kind": "q",
+   "layer": 2,
+   "cosine": 0.013207267895781784,
+   "norm_ratio": 19.70327377319336
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.3.attn.c_q.weight",
+   "kind": "q",
+   "layer": 3,
+   "cosine": 0.02253527894163902,
+   "norm_ratio": 30.128767013549805
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.4.attn.c_q.weight",
+   "kind": "q",
+   "layer": 4,
+   "cosine": -0.021147648208937813,
+   "norm_ratio": 27.79341697692871
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.5.attn.c_q.weight",
+   "kind": "q",
+   "layer": 5,
+   "cosine": 0.03518482734021286,
+   "norm_ratio": 27.323537826538086
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.6.attn.c_q.weight",
+   "kind": "q",
+   "layer": 6,
+   "cosine": 0.0262469049413867,
+   "norm_ratio": 26.83603858947754
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.7.attn.c_q.weight",
+   "kind": "q",
+   "layer": 7,
+   "cosine": 0.03704950037500902,
+   "norm_ratio": 28.573238372802734
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.0.attn.c_v.weight",
+   "kind": "v",
+   "layer": 0,
+   "cosine": 0.00993330316506332,
+   "norm_ratio": 7.717118740081787
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.1.attn.c_v.weight",
+   "kind": "v",
+   "layer": 1,
+   "cosine": 0.0013439309944207945,
+   "norm_ratio": 1.4129546880722046
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.2.attn.c_v.weight",
+   "kind": "v",
+   "layer": 2,
+   "cosine": 0.02119496737842107,
+   "norm_ratio": 1.4470716714859009
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.3.attn.c_v.weight",
+   "kind": "v",
+   "layer": 3,
+   "cosine": 0.03194475245734981,
+   "norm_ratio": 1.774293303489685
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.4.attn.c_v.weight",
+   "kind": "v",
+   "layer": 4,
+   "cosine": 0.05406617449626353,
+   "norm_ratio": 1.759840965270996
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.5.attn.c_v.weight",
+   "kind": "v",
+   "layer": 5,
+   "cosine": 0.05118706593575344,
+   "norm_ratio": 1.7731637954711914
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.6.attn.c_v.weight",
+   "kind": "v",
+   "layer": 6,
+   "cosine": 0.026206775856065165,
+   "norm_ratio": 1.539122462272644
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.7.attn.c_v.weight",
+   "kind": "v",
+   "layer": 7,
+   "cosine": 0.03844640935785652,
+   "norm_ratio": 1.453981637954712
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.1.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 1,
+   "cosine": 0.09681837149857607,
+   "norm_ratio": 1.8175585269927979
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.3.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 3,
+   "cosine": -0.021895349456890017,
+   "norm_ratio": 2.7619965076446533
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.5.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 5,
+   "cosine": -0.11624618454997916,
+   "norm_ratio": 3.576537847518921
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.7.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 7,
+   "cosine": -0.02071775027717124,
+   "norm_ratio": 3.2950878143310547
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.0.attn.c_k.weight",
+   "kind": "k",
+   "layer": 0,
+   "cosine": -0.0030356424831150526,
+   "norm_ratio": 30.881208419799805
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.1.attn.c_k.weight",
+   "kind": "k",
+   "layer": 1,
+   "cosine": 0.006304553165957055,
+   "norm_ratio": 25.911558151245117
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.2.attn.c_k.weight",
+   "kind": "k",
+   "layer": 2,
+   "cosine": 0.009450024377371835,
+   "norm_ratio": 31.330318450927734
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.3.attn.c_k.weight",
+   "kind": "k",
+   "layer": 3,
+   "cosine": 0.003262550631030482,
+   "norm_ratio": 43.450111389160156
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.4.attn.c_k.weight",
+   "kind": "k",
+   "layer": 4,
+   "cosine": 0.0015238661205262904,
+   "norm_ratio": 42.68849182128906
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.5.attn.c_k.weight",
+   "kind": "k",
+   "layer": 5,
+   "cosine": 0.009443973742226866,
+   "norm_ratio": 42.71192169189453
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.6.attn.c_k.weight",
+   "kind": "k",
+   "layer": 6,
+   "cosine": -0.008820299395618902,
+   "norm_ratio": 42.273101806640625
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.7.attn.c_k.weight",
+   "kind": "k",
+   "layer": 7,
+   "cosine": 0.0017144485727869777,
+   "norm_ratio": 44.274967193603516
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "value_embeds.1.weight",
+   "kind": "ve",
+   "layer": 1,
+   "cosine": 0.0006846290240592109,
+   "norm_ratio": 10.42147159576416
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "value_embeds.3.weight",
+   "kind": "ve",
+   "layer": 3,
+   "cosine": 0.00211141426907587,
+   "norm_ratio": 17.115922927856445
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "value_embeds.5.weight",
+   "kind": "ve",
+   "layer": 5,
+   "cosine": -0.005328182600144483,
+   "norm_ratio": 20.10285758972168
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "value_embeds.7.weight",
+   "kind": "ve",
+   "layer": 7,
+   "cosine": 0.0028292746999699007,
+   "norm_ratio": 17.49604034423828
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.0.attn.c_q.weight",
+   "kind": "q",
+   "layer": 0,
+   "cosine": 0.019125249278030384,
+   "norm_ratio": 21.65228843688965
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.1.attn.c_q.weight",
+   "kind": "q",
+   "layer": 1,
+   "cosine": 0.006489407207175934,
+   "norm_ratio": 17.773555755615234
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.2.attn.c_q.weight",
+   "kind": "q",
+   "layer": 2,
+   "cosine": 0.013207267895781784,
+   "norm_ratio": 19.70327377319336
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.3.attn.c_q.weight",
+   "kind": "q",
+   "layer": 3,
+   "cosine": 0.02253527894163902,
+   "norm_ratio": 30.128767013549805
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.4.attn.c_q.weight",
+   "kind": "q",
+   "layer": 4,
+   "cosine": -0.021147648208937813,
+   "norm_ratio": 27.79341697692871
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.5.attn.c_q.weight",
+   "kind": "q",
+   "layer": 5,
+   "cosine": 0.03518482734021286,
+   "norm_ratio": 27.323537826538086
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.6.attn.c_q.weight",
+   "kind": "q",
+   "layer": 6,
+   "cosine": 0.0262469049413867,
+   "norm_ratio": 26.83603858947754
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.7.attn.c_q.weight",
+   "kind": "q",
+   "layer": 7,
+   "cosine": 0.03704950037500902,
+   "norm_ratio": 28.573238372802734
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.0.attn.c_v.weight",
+   "kind": "v",
+   "layer": 0,
+   "cosine": 0.007688187575750385,
+   "norm_ratio": 31.218460083007812
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.1.attn.c_v.weight",
+   "kind": "v",
+   "layer": 1,
+   "cosine": 0.030922090118897426,
+   "norm_ratio": 5.659818172454834
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.2.attn.c_v.weight",
+   "kind": "v",
+   "layer": 2,
+   "cosine": 0.06519651902657027,
+   "norm_ratio": 5.91671895980835
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.3.attn.c_v.weight",
+   "kind": "v",
+   "layer": 3,
+   "cosine": 0.0771980480381337,
+   "norm_ratio": 7.75191068649292
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.4.attn.c_v.weight",
+   "kind": "v",
+   "layer": 4,
+   "cosine": 0.07744832740659532,
+   "norm_ratio": 7.466939926147461
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.5.attn.c_v.weight",
+   "kind": "v",
+   "layer": 5,
+   "cosine": 0.07436666692537373,
+   "norm_ratio": 7.248345375061035
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.6.attn.c_v.weight",
+   "kind": "v",
+   "layer": 6,
+   "cosine": 0.05068502840689159,
+   "norm_ratio": 6.535755634307861
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.7.attn.c_v.weight",
+   "kind": "v",
+   "layer": 7,
+   "cosine": 0.04777859644280717,
+   "norm_ratio": 6.3991522789001465
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.1.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 1,
+   "cosine": -0.07096198566951578,
+   "norm_ratio": 6.734811305999756
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.3.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 3,
+   "cosine": 0.028995258370667434,
+   "norm_ratio": 11.090914726257324
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.5.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 5,
+   "cosine": -0.02249034619667632,
+   "norm_ratio": 14.409660339355469
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.7.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 7,
+   "cosine": -0.07678169428477069,
+   "norm_ratio": 13.266815185546875
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.0.attn.c_k.weight",
+   "kind": "k",
+   "layer": 0,
+   "cosine": 0.0016182394013318766,
+   "norm_ratio": 128.3701171875
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.1.attn.c_k.weight",
+   "kind": "k",
+   "layer": 1,
+   "cosine": 0.009779899326108796,
+   "norm_ratio": 113.22823333740234
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.2.attn.c_k.weight",
+   "kind": "k",
+   "layer": 2,
+   "cosine": 0.005449038380920849,
+   "norm_ratio": 137.7457275390625
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.3.attn.c_k.weight",
+   "kind": "k",
+   "layer": 3,
+   "cosine": 0.006364490899559911,
+   "norm_ratio": 197.02244567871094
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.4.attn.c_k.weight",
+   "kind": "k",
+   "layer": 4,
+   "cosine": -0.0018761643075353995,
+   "norm_ratio": 189.31922912597656
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.5.attn.c_k.weight",
+   "kind": "k",
+   "layer": 5,
+   "cosine": -0.004588097444260867,
+   "norm_ratio": 189.7279510498047
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.6.attn.c_k.weight",
+   "kind": "k",
+   "layer": 6,
+   "cosine": -0.016077441379027356,
+   "norm_ratio": 192.56134033203125
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.7.attn.c_k.weight",
+   "kind": "k",
+   "layer": 7,
+   "cosine": 0.007692720822882458,
+   "norm_ratio": 212.58450317382812
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "value_embeds.1.weight",
+   "kind": "ve",
+   "layer": 1,
+   "cosine": 0.006281126053065532,
+   "norm_ratio": 43.84345245361328
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "value_embeds.3.weight",
+   "kind": "ve",
+   "layer": 3,
+   "cosine": 0.007517718518872242,
+   "norm_ratio": 74.05699157714844
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "value_embeds.5.weight",
+   "kind": "ve",
+   "layer": 5,
+   "cosine": -0.0011388962472958977,
+   "norm_ratio": 80.45793151855469
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "value_embeds.7.weight",
+   "kind": "ve",
+   "layer": 7,
+   "cosine": -0.0007377975133458364,
+   "norm_ratio": 74.81752014160156
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.0.attn.c_q.weight",
+   "kind": "q",
+   "layer": 0,
+   "cosine": 0.019125249278030384,
+   "norm_ratio": 21.65228843688965
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.1.attn.c_q.weight",
+   "kind": "q",
+   "layer": 1,
+   "cosine": 0.006489407207175934,
+   "norm_ratio": 17.773555755615234
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.2.attn.c_q.weight",
+   "kind": "q",
+   "layer": 2,
+   "cosine": 0.013207267895781784,
+   "norm_ratio": 19.70327377319336
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.3.attn.c_q.weight",
+   "kind": "q",
+   "layer": 3,
+   "cosine": 0.02253527894163902,
+   "norm_ratio": 30.128767013549805
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.4.attn.c_q.weight",
+   "kind": "q",
+   "layer": 4,
+   "cosine": -0.021147648208937813,
+   "norm_ratio": 27.79341697692871
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.5.attn.c_q.weight",
+   "kind": "q",
+   "layer": 5,
+   "cosine": 0.03518482734021286,
+   "norm_ratio": 27.323537826538086
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.6.attn.c_q.weight",
+   "kind": "q",
+   "layer": 6,
+   "cosine": 0.0262469049413867,
+   "norm_ratio": 26.83603858947754
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.7.attn.c_q.weight",
+   "kind": "q",
+   "layer": 7,
+   "cosine": 0.03704950037500902,
+   "norm_ratio": 28.573238372802734
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.0.attn.c_v.weight",
+   "kind": "v",
+   "layer": 0,
+   "cosine": 0.012867621738481758,
+   "norm_ratio": 0.6811495423316956
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.1.attn.c_v.weight",
+   "kind": "v",
+   "layer": 1,
+   "cosine": -0.008296368968660619,
+   "norm_ratio": 0.1440844088792801
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.2.attn.c_v.weight",
+   "kind": "v",
+   "layer": 2,
+   "cosine": 0.01865752081420384,
+   "norm_ratio": 0.12715543806552887
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.3.attn.c_v.weight",
+   "kind": "v",
+   "layer": 3,
+   "cosine": 0.014437437238882796,
+   "norm_ratio": 0.19951418042182922
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.4.attn.c_v.weight",
+   "kind": "v",
+   "layer": 4,
+   "cosine": 0.04813783432513888,
+   "norm_ratio": 0.15189310908317566
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.5.attn.c_v.weight",
+   "kind": "v",
+   "layer": 5,
+   "cosine": 0.027372304205316063,
+   "norm_ratio": 0.14419829845428467
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.6.attn.c_v.weight",
+   "kind": "v",
+   "layer": 6,
+   "cosine": -0.0004876818453274003,
+   "norm_ratio": 0.10840792953968048
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.7.attn.c_v.weight",
+   "kind": "v",
+   "layer": 7,
+   "cosine": 0.02142249818479411,
+   "norm_ratio": 0.12141747772693634
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.1.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 1,
+   "cosine": 0.025424247199866544,
+   "norm_ratio": 0.3471769094467163
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.3.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 3,
+   "cosine": -0.062077727676011926,
+   "norm_ratio": 0.5235222578048706
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.5.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 5,
+   "cosine": -0.08445703025013078,
+   "norm_ratio": 0.5333871245384216
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.7.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 7,
+   "cosine": 0.04408197610318485,
+   "norm_ratio": 0.4792664349079132
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.0.attn.c_k.weight",
+   "kind": "k",
+   "layer": 0,
+   "cosine": 0.006494272039462401,
+   "norm_ratio": 1.5631016492843628
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.1.attn.c_k.weight",
+   "kind": "k",
+   "layer": 1,
+   "cosine": 0.015528774315805065,
+   "norm_ratio": 1.2048704624176025
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.2.attn.c_k.weight",
+   "kind": "k",
+   "layer": 2,
+   "cosine": 0.006659939250283512,
+   "norm_ratio": 1.4333364963531494
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.3.attn.c_k.weight",
+   "kind": "k",
+   "layer": 3,
+   "cosine": 0.004577106162536979,
+   "norm_ratio": 2.1762595176696777
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.4.attn.c_k.weight",
+   "kind": "k",
+   "layer": 4,
+   "cosine": 0.008548940952365983,
+   "norm_ratio": 1.7589601278305054
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.5.attn.c_k.weight",
+   "kind": "k",
+   "layer": 5,
+   "cosine": 0.0031721679678238745,
+   "norm_ratio": 2.0688843727111816
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.6.attn.c_k.weight",
+   "kind": "k",
+   "layer": 6,
+   "cosine": -0.0004336102493270053,
+   "norm_ratio": 1.760916829109192
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.7.attn.c_k.weight",
+   "kind": "k",
+   "layer": 7,
+   "cosine": 0.0018412871851666783,
+   "norm_ratio": 2.123628854751587
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "value_embeds.1.weight",
+   "kind": "ve",
+   "layer": 1,
+   "cosine": -0.007618843641201342,
+   "norm_ratio": 1.0334538221359253
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "value_embeds.3.weight",
+   "kind": "ve",
+   "layer": 3,
+   "cosine": 0.003353474856140071,
+   "norm_ratio": 1.7731400728225708
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "value_embeds.5.weight",
+   "kind": "ve",
+   "layer": 5,
+   "cosine": 0.0016303637868087784,
+   "norm_ratio": 1.550170660018921
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "value_embeds.7.weight",
+   "kind": "ve",
+   "layer": 7,
+   "cosine": -0.003168567396900145,
+   "norm_ratio": 1.3329964876174927
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.0.attn.c_q.weight",
+   "kind": "q",
+   "layer": 0,
+   "cosine": 0.10008632863124264,
+   "norm_ratio": 3.761535882949829
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.0.attn.c_v.weight",
+   "kind": "v",
+   "layer": 0,
+   "cosine": 0.10567190335879764,
+   "norm_ratio": 1.531564712524414
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.0.attn.c_k.weight",
+   "kind": "k",
+   "layer": 0,
+   "cosine": 0.08474314857118366,
+   "norm_ratio": 3.779348850250244
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.1.attn.c_q.weight",
+   "kind": "q",
+   "layer": 1,
+   "cosine": 0.0868579332899555,
+   "norm_ratio": 3.051908493041992
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.1.attn.c_v.weight",
+   "kind": "v",
+   "layer": 1,
+   "cosine": 0.19593403279886187,
+   "norm_ratio": 0.8576124310493469
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.1.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 1,
+   "cosine": -0.005920048712711748,
+   "norm_ratio": 1.5303093194961548
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.1.attn.c_k.weight",
+   "kind": "k",
+   "layer": 1,
+   "cosine": 0.09416056131660272,
+   "norm_ratio": 2.9765546321868896
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "value_embeds.1.weight",
+   "kind": "ve",
+   "layer": 1,
+   "cosine": 0.13282929497008017,
+   "norm_ratio": 1.3148164749145508
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.2.attn.c_q.weight",
+   "kind": "q",
+   "layer": 2,
+   "cosine": 0.13087008558076116,
+   "norm_ratio": 3.317254066467285
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.2.attn.c_v.weight",
+   "kind": "v",
+   "layer": 2,
+   "cosine": 0.252816904155943,
+   "norm_ratio": 0.995293140411377
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.2.attn.c_k.weight",
+   "kind": "k",
+   "layer": 2,
+   "cosine": 0.0970834229521287,
+   "norm_ratio": 3.3901171684265137
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.3.attn.c_q.weight",
+   "kind": "q",
+   "layer": 3,
+   "cosine": 0.1063345816438571,
+   "norm_ratio": 4.890708923339844
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.3.attn.c_v.weight",
+   "kind": "v",
+   "layer": 3,
+   "cosine": 0.29551662720690275,
+   "norm_ratio": 1.394033432006836
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.3.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 3,
+   "cosine": 0.15300436920106908,
+   "norm_ratio": 1.7065174579620361
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.3.attn.c_k.weight",
+   "kind": "k",
+   "layer": 3,
+   "cosine": 0.15981737709338037,
+   "norm_ratio": 4.666122913360596
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "value_embeds.3.weight",
+   "kind": "ve",
+   "layer": 3,
+   "cosine": 0.17554624120403886,
+   "norm_ratio": 2.2020959854125977
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.4.attn.c_q.weight",
+   "kind": "q",
+   "layer": 4,
+   "cosine": 0.13715357220286847,
+   "norm_ratio": 4.488559246063232
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.4.attn.c_v.weight",
+   "kind": "v",
+   "layer": 4,
+   "cosine": 0.3371877078559456,
+   "norm_ratio": 1.5031458139419556
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.4.attn.c_k.weight",
+   "kind": "k",
+   "layer": 4,
+   "cosine": 0.1260889339478521,
+   "norm_ratio": 4.3392720222473145
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.5.attn.c_q.weight",
+   "kind": "q",
+   "layer": 5,
+   "cosine": 0.06648551879553458,
+   "norm_ratio": 4.431535243988037
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.5.attn.c_v.weight",
+   "kind": "v",
+   "layer": 5,
+   "cosine": 0.28519987039101924,
+   "norm_ratio": 1.5247825384140015
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.5.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 5,
+   "cosine": 0.08853455575037564,
+   "norm_ratio": 2.294544219970703
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.5.attn.c_k.weight",
+   "kind": "k",
+   "layer": 5,
+   "cosine": 0.06546057942869868,
+   "norm_ratio": 4.357619762420654
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "value_embeds.5.weight",
+   "kind": "ve",
+   "layer": 5,
+   "cosine": 0.1758117029379429,
+   "norm_ratio": 2.4158689975738525
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.6.attn.c_q.weight",
+   "kind": "q",
+   "layer": 6,
+   "cosine": 0.07158767125614376,
+   "norm_ratio": 4.388740062713623
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.6.attn.c_v.weight",
+   "kind": "v",
+   "layer": 6,
+   "cosine": 0.3163202851802163,
+   "norm_ratio": 1.411805510520935
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.6.attn.c_k.weight",
+   "kind": "k",
+   "layer": 6,
+   "cosine": 0.07768475688481631,
+   "norm_ratio": 4.27302885055542
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.7.attn.c_q.weight",
+   "kind": "q",
+   "layer": 7,
+   "cosine": 0.07790629047846624,
+   "norm_ratio": 4.457851886749268
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.7.attn.c_v.weight",
+   "kind": "v",
+   "layer": 7,
+   "cosine": 0.277331613466418,
+   "norm_ratio": 1.4472310543060303
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.7.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 7,
+   "cosine": 0.15888109969392283,
+   "norm_ratio": 2.3336126804351807
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.7.attn.c_k.weight",
+   "kind": "k",
+   "layer": 7,
+   "cosine": 0.13907354860576582,
+   "norm_ratio": 4.471124172210693
+  },
+  {
+   "seed": 1,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "value_embeds.7.weight",
+   "kind": "ve",
+   "layer": 7,
+   "cosine": 0.18230321983828335,
+   "norm_ratio": 2.2022016048431396
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.0.attn.c_q.weight",
+   "kind": "q",
+   "layer": 0,
+   "cosine": 0.25149191680786953,
+   "norm_ratio": 3.9397435188293457
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.1.attn.c_q.weight",
+   "kind": "q",
+   "layer": 1,
+   "cosine": 0.32822984746547335,
+   "norm_ratio": 3.0104691982269287
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.2.attn.c_q.weight",
+   "kind": "q",
+   "layer": 2,
+   "cosine": 0.38206514927312185,
+   "norm_ratio": 2.681814432144165
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.3.attn.c_q.weight",
+   "kind": "q",
+   "layer": 3,
+   "cosine": 0.3637775273518413,
+   "norm_ratio": 2.8127987384796143
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.4.attn.c_q.weight",
+   "kind": "q",
+   "layer": 4,
+   "cosine": 0.41046357971621367,
+   "norm_ratio": 2.73199200630188
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.5.attn.c_q.weight",
+   "kind": "q",
+   "layer": 5,
+   "cosine": 0.38536068550198177,
+   "norm_ratio": 2.6015543937683105
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.6.attn.c_q.weight",
+   "kind": "q",
+   "layer": 6,
+   "cosine": 0.40560835998138545,
+   "norm_ratio": 2.5932259559631348
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.7.attn.c_q.weight",
+   "kind": "q",
+   "layer": 7,
+   "cosine": 0.3681919530898682,
+   "norm_ratio": 2.6667091846466064
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.0.attn.c_v.weight",
+   "kind": "v",
+   "layer": 0,
+   "cosine": 0.15611282715438227,
+   "norm_ratio": 1.9341708421707153
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.1.attn.c_v.weight",
+   "kind": "v",
+   "layer": 1,
+   "cosine": 0.5010203293330916,
+   "norm_ratio": 0.38638660311698914
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.2.attn.c_v.weight",
+   "kind": "v",
+   "layer": 2,
+   "cosine": 0.5620341505592138,
+   "norm_ratio": 0.3117246627807617
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.3.attn.c_v.weight",
+   "kind": "v",
+   "layer": 3,
+   "cosine": 0.546670316015025,
+   "norm_ratio": 0.2575773298740387
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.4.attn.c_v.weight",
+   "kind": "v",
+   "layer": 4,
+   "cosine": 0.5590799814371323,
+   "norm_ratio": 0.2559913694858551
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.5.attn.c_v.weight",
+   "kind": "v",
+   "layer": 5,
+   "cosine": 0.5303812266057368,
+   "norm_ratio": 0.22411316633224487
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.6.attn.c_v.weight",
+   "kind": "v",
+   "layer": 6,
+   "cosine": 0.5525701546109305,
+   "norm_ratio": 0.208589568734169
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.7.attn.c_v.weight",
+   "kind": "v",
+   "layer": 7,
+   "cosine": 0.5833231296214236,
+   "norm_ratio": 0.1804329752922058
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.1.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 1,
+   "cosine": 0.53385976512907,
+   "norm_ratio": 0.5430592894554138
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.3.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 3,
+   "cosine": 0.4992956918399175,
+   "norm_ratio": 0.39277464151382446
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.5.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 5,
+   "cosine": 0.2857078536515514,
+   "norm_ratio": 0.40064945816993713
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.7.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 7,
+   "cosine": 0.31332345554503627,
+   "norm_ratio": 0.29805755615234375
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.0.attn.c_k.weight",
+   "kind": "k",
+   "layer": 0,
+   "cosine": 0.05296835250518328,
+   "norm_ratio": 5.611881256103516
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.1.attn.c_k.weight",
+   "kind": "k",
+   "layer": 1,
+   "cosine": 0.05602827539684062,
+   "norm_ratio": 4.5081353187561035
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.2.attn.c_k.weight",
+   "kind": "k",
+   "layer": 2,
+   "cosine": 0.057843464115780535,
+   "norm_ratio": 4.36898136138916
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.3.attn.c_k.weight",
+   "kind": "k",
+   "layer": 3,
+   "cosine": 0.03994105504554643,
+   "norm_ratio": 4.139621257781982
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.4.attn.c_k.weight",
+   "kind": "k",
+   "layer": 4,
+   "cosine": 0.03836480524163242,
+   "norm_ratio": 4.025716781616211
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.5.attn.c_k.weight",
+   "kind": "k",
+   "layer": 5,
+   "cosine": 0.0439609109607148,
+   "norm_ratio": 4.037896633148193
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.6.attn.c_k.weight",
+   "kind": "k",
+   "layer": 6,
+   "cosine": 0.04263072238348138,
+   "norm_ratio": 3.9083335399627686
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.7.attn.c_k.weight",
+   "kind": "k",
+   "layer": 7,
+   "cosine": 0.02686885017269039,
+   "norm_ratio": 3.9588534832000732
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "value_embeds.1.weight",
+   "kind": "ve",
+   "layer": 1,
+   "cosine": 0.09744493812998961,
+   "norm_ratio": 2.4785571098327637
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "value_embeds.3.weight",
+   "kind": "ve",
+   "layer": 3,
+   "cosine": 0.08290023293031194,
+   "norm_ratio": 2.0646965503692627
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "value_embeds.5.weight",
+   "kind": "ve",
+   "layer": 5,
+   "cosine": 0.07026497377444961,
+   "norm_ratio": 2.1265597343444824
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "value_embeds.7.weight",
+   "kind": "ve",
+   "layer": 7,
+   "cosine": 0.06950521243669834,
+   "norm_ratio": 1.7935764789581299
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.0.attn.c_q.weight",
+   "kind": "q",
+   "layer": 0,
+   "cosine": 0.25149191680786953,
+   "norm_ratio": 3.9397435188293457
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.1.attn.c_q.weight",
+   "kind": "q",
+   "layer": 1,
+   "cosine": 0.32822984746547335,
+   "norm_ratio": 3.0104691982269287
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.2.attn.c_q.weight",
+   "kind": "q",
+   "layer": 2,
+   "cosine": 0.38206514927312185,
+   "norm_ratio": 2.681814432144165
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.3.attn.c_q.weight",
+   "kind": "q",
+   "layer": 3,
+   "cosine": 0.3637775273518413,
+   "norm_ratio": 2.8127987384796143
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.4.attn.c_q.weight",
+   "kind": "q",
+   "layer": 4,
+   "cosine": 0.41046357971621367,
+   "norm_ratio": 2.73199200630188
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.5.attn.c_q.weight",
+   "kind": "q",
+   "layer": 5,
+   "cosine": 0.38536068550198177,
+   "norm_ratio": 2.6015543937683105
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.6.attn.c_q.weight",
+   "kind": "q",
+   "layer": 6,
+   "cosine": 0.40560835998138545,
+   "norm_ratio": 2.5932259559631348
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.7.attn.c_q.weight",
+   "kind": "q",
+   "layer": 7,
+   "cosine": 0.3681919530898682,
+   "norm_ratio": 2.6667091846466064
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.0.attn.c_v.weight",
+   "kind": "v",
+   "layer": 0,
+   "cosine": 0.13829483152219932,
+   "norm_ratio": 7.932459354400635
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.1.attn.c_v.weight",
+   "kind": "v",
+   "layer": 1,
+   "cosine": 0.5434919123942183,
+   "norm_ratio": 1.7820385694503784
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.2.attn.c_v.weight",
+   "kind": "v",
+   "layer": 2,
+   "cosine": 0.6280058770884931,
+   "norm_ratio": 1.5401583909988403
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.3.attn.c_v.weight",
+   "kind": "v",
+   "layer": 3,
+   "cosine": 0.624945535981738,
+   "norm_ratio": 1.5896457433700562
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.4.attn.c_v.weight",
+   "kind": "v",
+   "layer": 4,
+   "cosine": 0.6721979279059289,
+   "norm_ratio": 1.479020357131958
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.5.attn.c_v.weight",
+   "kind": "v",
+   "layer": 5,
+   "cosine": 0.7021682065177897,
+   "norm_ratio": 1.442859172821045
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.6.attn.c_v.weight",
+   "kind": "v",
+   "layer": 6,
+   "cosine": 0.7139599316649553,
+   "norm_ratio": 1.381184458732605
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.7.attn.c_v.weight",
+   "kind": "v",
+   "layer": 7,
+   "cosine": 0.6916652847518207,
+   "norm_ratio": 1.4555171728134155
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.1.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 1,
+   "cosine": 0.4576223135462832,
+   "norm_ratio": 2.1337289810180664
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.3.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 3,
+   "cosine": 0.5829316901719945,
+   "norm_ratio": 2.3506112098693848
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.5.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 5,
+   "cosine": 0.4529019511519346,
+   "norm_ratio": 1.8371964693069458
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.7.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 7,
+   "cosine": 0.4910575540506458,
+   "norm_ratio": 2.1939258575439453
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.0.attn.c_k.weight",
+   "kind": "k",
+   "layer": 0,
+   "cosine": 0.03815575048515826,
+   "norm_ratio": 23.34187889099121
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.1.attn.c_k.weight",
+   "kind": "k",
+   "layer": 1,
+   "cosine": 0.05417179136604279,
+   "norm_ratio": 19.409820556640625
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.2.attn.c_k.weight",
+   "kind": "k",
+   "layer": 2,
+   "cosine": 0.06689993454668965,
+   "norm_ratio": 19.524974822998047
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.3.attn.c_k.weight",
+   "kind": "k",
+   "layer": 3,
+   "cosine": 0.046228815951496555,
+   "norm_ratio": 20.287172317504883
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.4.attn.c_k.weight",
+   "kind": "k",
+   "layer": 4,
+   "cosine": 0.042714403140766355,
+   "norm_ratio": 19.157690048217773
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.5.attn.c_k.weight",
+   "kind": "k",
+   "layer": 5,
+   "cosine": 0.050787267241398946,
+   "norm_ratio": 19.167539596557617
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.6.attn.c_k.weight",
+   "kind": "k",
+   "layer": 6,
+   "cosine": 0.05606664389636613,
+   "norm_ratio": 18.72162628173828
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.7.attn.c_k.weight",
+   "kind": "k",
+   "layer": 7,
+   "cosine": 0.03420280782575459,
+   "norm_ratio": 20.799179077148438
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "value_embeds.1.weight",
+   "kind": "ve",
+   "layer": 1,
+   "cosine": 0.09070490086684155,
+   "norm_ratio": 11.20639419555664
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "value_embeds.3.weight",
+   "kind": "ve",
+   "layer": 3,
+   "cosine": 0.08131171542641719,
+   "norm_ratio": 12.745820999145508
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "value_embeds.5.weight",
+   "kind": "ve",
+   "layer": 5,
+   "cosine": 0.08644704576649845,
+   "norm_ratio": 11.65723705291748
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "value_embeds.7.weight",
+   "kind": "ve",
+   "layer": 7,
+   "cosine": 0.08741060350794741,
+   "norm_ratio": 13.356871604919434
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.0.attn.c_q.weight",
+   "kind": "q",
+   "layer": 0,
+   "cosine": 0.25149191680786953,
+   "norm_ratio": 3.9397435188293457
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.1.attn.c_q.weight",
+   "kind": "q",
+   "layer": 1,
+   "cosine": 0.32822984746547335,
+   "norm_ratio": 3.0104691982269287
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.2.attn.c_q.weight",
+   "kind": "q",
+   "layer": 2,
+   "cosine": 0.38206514927312185,
+   "norm_ratio": 2.681814432144165
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.3.attn.c_q.weight",
+   "kind": "q",
+   "layer": 3,
+   "cosine": 0.3637775273518413,
+   "norm_ratio": 2.8127987384796143
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.4.attn.c_q.weight",
+   "kind": "q",
+   "layer": 4,
+   "cosine": 0.41046357971621367,
+   "norm_ratio": 2.73199200630188
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.5.attn.c_q.weight",
+   "kind": "q",
+   "layer": 5,
+   "cosine": 0.38536068550198177,
+   "norm_ratio": 2.6015543937683105
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.6.attn.c_q.weight",
+   "kind": "q",
+   "layer": 6,
+   "cosine": 0.40560835998138545,
+   "norm_ratio": 2.5932259559631348
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.7.attn.c_q.weight",
+   "kind": "q",
+   "layer": 7,
+   "cosine": 0.3681919530898682,
+   "norm_ratio": 2.6667091846466064
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.0.attn.c_v.weight",
+   "kind": "v",
+   "layer": 0,
+   "cosine": 0.1927935091808261,
+   "norm_ratio": 0.2950288951396942
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.1.attn.c_v.weight",
+   "kind": "v",
+   "layer": 1,
+   "cosine": 0.3890374534573176,
+   "norm_ratio": 0.05308918654918671
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.2.attn.c_v.weight",
+   "kind": "v",
+   "layer": 2,
+   "cosine": 0.45578612661457785,
+   "norm_ratio": 0.0354674831032753
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.3.attn.c_v.weight",
+   "kind": "v",
+   "layer": 3,
+   "cosine": 0.45793827855356595,
+   "norm_ratio": 0.027162447571754456
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.4.attn.c_v.weight",
+   "kind": "v",
+   "layer": 4,
+   "cosine": 0.42322385968578585,
+   "norm_ratio": 0.023548251017928123
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.5.attn.c_v.weight",
+   "kind": "v",
+   "layer": 5,
+   "cosine": 0.42876352510027793,
+   "norm_ratio": 0.019571540877223015
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.6.attn.c_v.weight",
+   "kind": "v",
+   "layer": 6,
+   "cosine": 0.4583469784034894,
+   "norm_ratio": 0.01643533818423748
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.7.attn.c_v.weight",
+   "kind": "v",
+   "layer": 7,
+   "cosine": 0.4810616293653067,
+   "norm_ratio": 0.013521911576390266
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.1.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 1,
+   "cosine": 0.3920068355513845,
+   "norm_ratio": 0.1200861930847168
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.3.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 3,
+   "cosine": 0.40847667144110267,
+   "norm_ratio": 0.0744536966085434
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.5.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 5,
+   "cosine": 0.16074873021485583,
+   "norm_ratio": 0.06636329740285873
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.7.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 7,
+   "cosine": 0.13545515519043422,
+   "norm_ratio": 0.05482027679681778
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.0.attn.c_k.weight",
+   "kind": "k",
+   "layer": 0,
+   "cosine": 0.12306489841279006,
+   "norm_ratio": 0.4032895863056183
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.1.attn.c_k.weight",
+   "kind": "k",
+   "layer": 1,
+   "cosine": 0.10037409512952346,
+   "norm_ratio": 0.2897528409957886
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.2.attn.c_k.weight",
+   "kind": "k",
+   "layer": 2,
+   "cosine": 0.08180651631004085,
+   "norm_ratio": 0.2522168457508087
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.3.attn.c_k.weight",
+   "kind": "k",
+   "layer": 3,
+   "cosine": 0.0706782092038429,
+   "norm_ratio": 0.2289002686738968
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.4.attn.c_k.weight",
+   "kind": "k",
+   "layer": 4,
+   "cosine": 0.06493013751914221,
+   "norm_ratio": 0.18649281561374664
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.5.attn.c_k.weight",
+   "kind": "k",
+   "layer": 5,
+   "cosine": 0.06307687163857696,
+   "norm_ratio": 0.186300128698349
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.6.attn.c_k.weight",
+   "kind": "k",
+   "layer": 6,
+   "cosine": 0.061867713845979694,
+   "norm_ratio": 0.17654825747013092
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.7.attn.c_k.weight",
+   "kind": "k",
+   "layer": 7,
+   "cosine": 0.05204496425421509,
+   "norm_ratio": 0.17270594835281372
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "value_embeds.1.weight",
+   "kind": "ve",
+   "layer": 1,
+   "cosine": 0.10683417012009577,
+   "norm_ratio": 0.3125872313976288
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "value_embeds.3.weight",
+   "kind": "ve",
+   "layer": 3,
+   "cosine": 0.10242122772427234,
+   "norm_ratio": 0.20908579230308533
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "value_embeds.5.weight",
+   "kind": "ve",
+   "layer": 5,
+   "cosine": 0.08056404683380351,
+   "norm_ratio": 0.18551059067249298
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "value_embeds.7.weight",
+   "kind": "ve",
+   "layer": 7,
+   "cosine": 0.06967787306049557,
+   "norm_ratio": 0.1448470652103424
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.0.attn.c_q.weight",
+   "kind": "q",
+   "layer": 0,
+   "cosine": 0.9999839072301202,
+   "norm_ratio": 1.0000030994415283
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.0.attn.c_v.weight",
+   "kind": "v",
+   "layer": 0,
+   "cosine": 0.9999966885463462,
+   "norm_ratio": 1.0000196695327759
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.0.attn.c_k.weight",
+   "kind": "k",
+   "layer": 0,
+   "cosine": 0.9999832532008495,
+   "norm_ratio": 0.9999503493309021
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.1.attn.c_q.weight",
+   "kind": "q",
+   "layer": 1,
+   "cosine": 0.9999612138669008,
+   "norm_ratio": 1.0002604722976685
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.1.attn.c_v.weight",
+   "kind": "v",
+   "layer": 1,
+   "cosine": 0.9999983684275757,
+   "norm_ratio": 1.0001533031463623
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.1.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 1,
+   "cosine": 0.9999856430878549,
+   "norm_ratio": 0.99956876039505
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.1.attn.c_k.weight",
+   "kind": "k",
+   "layer": 1,
+   "cosine": 0.9999637757446092,
+   "norm_ratio": 0.9996636509895325
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "value_embeds.1.weight",
+   "kind": "ve",
+   "layer": 1,
+   "cosine": 0.999998200592036,
+   "norm_ratio": 1.000011920928955
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.2.attn.c_q.weight",
+   "kind": "q",
+   "layer": 2,
+   "cosine": 0.9999529033076174,
+   "norm_ratio": 0.9998925924301147
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.2.attn.c_v.weight",
+   "kind": "v",
+   "layer": 2,
+   "cosine": 0.9999974367411872,
+   "norm_ratio": 1.0000994205474854
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.2.attn.c_k.weight",
+   "kind": "k",
+   "layer": 2,
+   "cosine": 0.999950713837187,
+   "norm_ratio": 1.000185251235962
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.3.attn.c_q.weight",
+   "kind": "q",
+   "layer": 3,
+   "cosine": 0.9999380312717399,
+   "norm_ratio": 1.0002895593643188
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.3.attn.c_v.weight",
+   "kind": "v",
+   "layer": 3,
+   "cosine": 0.9999966287825215,
+   "norm_ratio": 0.9999943971633911
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.3.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 3,
+   "cosine": 0.9999844667551608,
+   "norm_ratio": 0.9987849593162537
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.3.attn.c_k.weight",
+   "kind": "k",
+   "layer": 3,
+   "cosine": 0.9999425505296297,
+   "norm_ratio": 0.9998710751533508
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "value_embeds.3.weight",
+   "kind": "ve",
+   "layer": 3,
+   "cosine": 0.9999970377352982,
+   "norm_ratio": 1.0000693798065186
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.4.attn.c_q.weight",
+   "kind": "q",
+   "layer": 4,
+   "cosine": 0.9999263827842917,
+   "norm_ratio": 0.9998494386672974
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.4.attn.c_v.weight",
+   "kind": "v",
+   "layer": 4,
+   "cosine": 0.9999956903695023,
+   "norm_ratio": 0.9999624490737915
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.4.attn.c_k.weight",
+   "kind": "k",
+   "layer": 4,
+   "cosine": 0.9999306450434591,
+   "norm_ratio": 1.000404953956604
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.5.attn.c_q.weight",
+   "kind": "q",
+   "layer": 5,
+   "cosine": 0.9999225385101697,
+   "norm_ratio": 0.9993410110473633
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.5.attn.c_v.weight",
+   "kind": "v",
+   "layer": 5,
+   "cosine": 0.9999958452526395,
+   "norm_ratio": 0.9999414682388306
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.5.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 5,
+   "cosine": 0.9999762815516161,
+   "norm_ratio": 0.9998644590377808
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.5.attn.c_k.weight",
+   "kind": "k",
+   "layer": 5,
+   "cosine": 0.9999234292680458,
+   "norm_ratio": 0.999862015247345
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "value_embeds.5.weight",
+   "kind": "ve",
+   "layer": 5,
+   "cosine": 0.9999948375949639,
+   "norm_ratio": 1.0001742839813232
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.6.attn.c_q.weight",
+   "kind": "q",
+   "layer": 6,
+   "cosine": 0.9999110298157979,
+   "norm_ratio": 0.9987795352935791
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.6.attn.c_v.weight",
+   "kind": "v",
+   "layer": 6,
+   "cosine": 0.9999954533153702,
+   "norm_ratio": 0.9998705387115479
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.6.attn.c_k.weight",
+   "kind": "k",
+   "layer": 6,
+   "cosine": 0.999908689095011,
+   "norm_ratio": 0.9994950890541077
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.7.attn.c_q.weight",
+   "kind": "q",
+   "layer": 7,
+   "cosine": 0.9998864709699932,
+   "norm_ratio": 0.9998022317886353
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.7.attn.c_v.weight",
+   "kind": "v",
+   "layer": 7,
+   "cosine": 0.9999956026968171,
+   "norm_ratio": 0.9997994899749756
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.7.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 7,
+   "cosine": 0.9999592671391084,
+   "norm_ratio": 0.9991834163665771
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.7.attn.c_k.weight",
+   "kind": "k",
+   "layer": 7,
+   "cosine": 0.999898113760942,
+   "norm_ratio": 1.0004411935806274
+  },
+  {
+   "seed": 1,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "value_embeds.7.weight",
+   "kind": "ve",
+   "layer": 7,
+   "cosine": 0.999994173603662,
+   "norm_ratio": 0.9998285174369812
+  },
+  {
+   "seed": 1,
+   "hub_cosine": {
+    "0": 0.07060306740932133,
+    "1": 0.0740535350606818,
+    "2": 0.061565510090777126,
+    "3": 0.04384014349009744,
+    "4": 0.043734149518987075,
+    "5": 0.043859367868261626,
+    "6": 0.04408382676693348,
+    "7": 0.04432311217320277
+   }
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.0.attn.c_q.weight",
+   "kind": "q",
+   "layer": 0,
+   "cosine": 0.011610239849252194,
+   "norm_ratio": 21.846773147583008
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.1.attn.c_q.weight",
+   "kind": "q",
+   "layer": 1,
+   "cosine": 0.02170228810910779,
+   "norm_ratio": 17.816585540771484
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.2.attn.c_q.weight",
+   "kind": "q",
+   "layer": 2,
+   "cosine": 0.018881956186202857,
+   "norm_ratio": 19.289243698120117
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.3.attn.c_q.weight",
+   "kind": "q",
+   "layer": 3,
+   "cosine": 0.014045184847806487,
+   "norm_ratio": 29.183557510375977
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.4.attn.c_q.weight",
+   "kind": "q",
+   "layer": 4,
+   "cosine": 0.04241929602147785,
+   "norm_ratio": 27.553646087646484
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.5.attn.c_q.weight",
+   "kind": "q",
+   "layer": 5,
+   "cosine": 0.03147215256354528,
+   "norm_ratio": 26.860713958740234
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.6.attn.c_q.weight",
+   "kind": "q",
+   "layer": 6,
+   "cosine": 0.018442263716147978,
+   "norm_ratio": 27.284048080444336
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.7.attn.c_q.weight",
+   "kind": "q",
+   "layer": 7,
+   "cosine": 0.026008930074464212,
+   "norm_ratio": 28.11199951171875
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.0.attn.c_v.weight",
+   "kind": "v",
+   "layer": 0,
+   "cosine": 0.009849878610007988,
+   "norm_ratio": 7.821046829223633
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.1.attn.c_v.weight",
+   "kind": "v",
+   "layer": 1,
+   "cosine": 0.0046894120577501116,
+   "norm_ratio": 1.3984546661376953
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.2.attn.c_v.weight",
+   "kind": "v",
+   "layer": 2,
+   "cosine": 0.022110348684175045,
+   "norm_ratio": 1.4389948844909668
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.3.attn.c_v.weight",
+   "kind": "v",
+   "layer": 3,
+   "cosine": 0.03595902689768125,
+   "norm_ratio": 1.7605600357055664
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.4.attn.c_v.weight",
+   "kind": "v",
+   "layer": 4,
+   "cosine": 0.04575056701957774,
+   "norm_ratio": 1.787460207939148
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.5.attn.c_v.weight",
+   "kind": "v",
+   "layer": 5,
+   "cosine": 0.01689931361572192,
+   "norm_ratio": 1.7543567419052124
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.6.attn.c_v.weight",
+   "kind": "v",
+   "layer": 6,
+   "cosine": 0.027104191590252517,
+   "norm_ratio": 1.5838700532913208
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.7.attn.c_v.weight",
+   "kind": "v",
+   "layer": 7,
+   "cosine": 0.035328258063665734,
+   "norm_ratio": 1.4907913208007812
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.1.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 1,
+   "cosine": -0.17543911225573597,
+   "norm_ratio": 1.9634737968444824
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.3.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 3,
+   "cosine": 0.008147830262235103,
+   "norm_ratio": 2.150236129760742
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.5.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 5,
+   "cosine": -0.24804150220866272,
+   "norm_ratio": 3.2913455963134766
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.7.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 7,
+   "cosine": 0.046500911530582854,
+   "norm_ratio": 2.9204139709472656
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.0.attn.c_k.weight",
+   "kind": "k",
+   "layer": 0,
+   "cosine": 0.000649071146956038,
+   "norm_ratio": 31.26255989074707
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.1.attn.c_k.weight",
+   "kind": "k",
+   "layer": 1,
+   "cosine": -0.004001074522417022,
+   "norm_ratio": 26.039278030395508
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.2.attn.c_k.weight",
+   "kind": "k",
+   "layer": 2,
+   "cosine": -0.006222353849367394,
+   "norm_ratio": 31.145648956298828
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.3.attn.c_k.weight",
+   "kind": "k",
+   "layer": 3,
+   "cosine": 0.018404281356611228,
+   "norm_ratio": 42.42042922973633
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.4.attn.c_k.weight",
+   "kind": "k",
+   "layer": 4,
+   "cosine": 0.00093647634081166,
+   "norm_ratio": 42.91653823852539
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.5.attn.c_k.weight",
+   "kind": "k",
+   "layer": 5,
+   "cosine": -0.006795904877116757,
+   "norm_ratio": 42.8576545715332
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.6.attn.c_k.weight",
+   "kind": "k",
+   "layer": 6,
+   "cosine": 0.005951275406755255,
+   "norm_ratio": 43.1213493347168
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "transformer.h.7.attn.c_k.weight",
+   "kind": "k",
+   "layer": 7,
+   "cosine": -0.007074294379461377,
+   "norm_ratio": 44.208709716796875
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "value_embeds.1.weight",
+   "kind": "ve",
+   "layer": 1,
+   "cosine": -0.0038193452158155404,
+   "norm_ratio": 10.3753023147583
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "value_embeds.3.weight",
+   "kind": "ve",
+   "layer": 3,
+   "cosine": 0.003082417527094139,
+   "norm_ratio": 16.929256439208984
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "value_embeds.5.weight",
+   "kind": "ve",
+   "layer": 5,
+   "cosine": 0.007935306487449001,
+   "norm_ratio": 19.913270950317383
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "gamma",
+   "parameter": "value_embeds.7.weight",
+   "kind": "ve",
+   "layer": 7,
+   "cosine": -0.003712622968672642,
+   "norm_ratio": 17.940534591674805
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.0.attn.c_q.weight",
+   "kind": "q",
+   "layer": 0,
+   "cosine": 0.011610239849252194,
+   "norm_ratio": 21.846773147583008
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.1.attn.c_q.weight",
+   "kind": "q",
+   "layer": 1,
+   "cosine": 0.02170228810910779,
+   "norm_ratio": 17.816585540771484
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.2.attn.c_q.weight",
+   "kind": "q",
+   "layer": 2,
+   "cosine": 0.018881956186202857,
+   "norm_ratio": 19.289243698120117
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.3.attn.c_q.weight",
+   "kind": "q",
+   "layer": 3,
+   "cosine": 0.014045184847806487,
+   "norm_ratio": 29.183557510375977
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.4.attn.c_q.weight",
+   "kind": "q",
+   "layer": 4,
+   "cosine": 0.04241929602147785,
+   "norm_ratio": 27.553646087646484
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.5.attn.c_q.weight",
+   "kind": "q",
+   "layer": 5,
+   "cosine": 0.03147215256354528,
+   "norm_ratio": 26.860713958740234
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.6.attn.c_q.weight",
+   "kind": "q",
+   "layer": 6,
+   "cosine": 0.018442263716147978,
+   "norm_ratio": 27.284048080444336
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.7.attn.c_q.weight",
+   "kind": "q",
+   "layer": 7,
+   "cosine": 0.026008930074464212,
+   "norm_ratio": 28.11199951171875
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.0.attn.c_v.weight",
+   "kind": "v",
+   "layer": 0,
+   "cosine": 0.00994952131146425,
+   "norm_ratio": 31.871374130249023
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.1.attn.c_v.weight",
+   "kind": "v",
+   "layer": 1,
+   "cosine": 0.043996059426989365,
+   "norm_ratio": 5.8140387535095215
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.2.attn.c_v.weight",
+   "kind": "v",
+   "layer": 2,
+   "cosine": 0.04404853475836141,
+   "norm_ratio": 5.929313659667969
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.3.attn.c_v.weight",
+   "kind": "v",
+   "layer": 3,
+   "cosine": 0.050413764183092596,
+   "norm_ratio": 7.3422322273254395
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.4.attn.c_v.weight",
+   "kind": "v",
+   "layer": 4,
+   "cosine": 0.019278339085261855,
+   "norm_ratio": 7.307936668395996
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.5.attn.c_v.weight",
+   "kind": "v",
+   "layer": 5,
+   "cosine": 0.02994890505543224,
+   "norm_ratio": 7.577670097351074
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.6.attn.c_v.weight",
+   "kind": "v",
+   "layer": 6,
+   "cosine": 0.0715749875239371,
+   "norm_ratio": 6.484189510345459
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.7.attn.c_v.weight",
+   "kind": "v",
+   "layer": 7,
+   "cosine": 0.06695787176495578,
+   "norm_ratio": 6.412262439727783
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.1.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 1,
+   "cosine": 0.03752630612777638,
+   "norm_ratio": 7.416072368621826
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.3.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 3,
+   "cosine": 0.09970193410771633,
+   "norm_ratio": 10.163766860961914
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.5.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 5,
+   "cosine": 0.04521643578999962,
+   "norm_ratio": 11.478521347045898
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.7.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 7,
+   "cosine": 0.16417749134961296,
+   "norm_ratio": 13.113092422485352
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.0.attn.c_k.weight",
+   "kind": "k",
+   "layer": 0,
+   "cosine": 0.004055771186874622,
+   "norm_ratio": 132.18283081054688
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.1.attn.c_k.weight",
+   "kind": "k",
+   "layer": 1,
+   "cosine": -0.0012302083486630268,
+   "norm_ratio": 116.73883056640625
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.2.attn.c_k.weight",
+   "kind": "k",
+   "layer": 2,
+   "cosine": -0.0019180481293432508,
+   "norm_ratio": 135.57955932617188
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.3.attn.c_k.weight",
+   "kind": "k",
+   "layer": 3,
+   "cosine": 0.006765661569476746,
+   "norm_ratio": 203.90907287597656
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.4.attn.c_k.weight",
+   "kind": "k",
+   "layer": 4,
+   "cosine": -0.0007952799988938566,
+   "norm_ratio": 193.62196350097656
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.5.attn.c_k.weight",
+   "kind": "k",
+   "layer": 5,
+   "cosine": 0.020216379101766907,
+   "norm_ratio": 189.76486206054688
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.6.attn.c_k.weight",
+   "kind": "k",
+   "layer": 6,
+   "cosine": 0.01245517049813633,
+   "norm_ratio": 193.65725708007812
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "transformer.h.7.attn.c_k.weight",
+   "kind": "k",
+   "layer": 7,
+   "cosine": 0.0034243455666806326,
+   "norm_ratio": 212.04107666015625
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "value_embeds.1.weight",
+   "kind": "ve",
+   "layer": 1,
+   "cosine": 0.00404664444262274,
+   "norm_ratio": 42.66299819946289
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "value_embeds.3.weight",
+   "kind": "ve",
+   "layer": 3,
+   "cosine": 0.014287334114611618,
+   "norm_ratio": 70.63214874267578
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "value_embeds.5.weight",
+   "kind": "ve",
+   "layer": 5,
+   "cosine": 0.01608267636176238,
+   "norm_ratio": 81.81591033935547
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "uniform",
+   "parameter": "value_embeds.7.weight",
+   "kind": "ve",
+   "layer": 7,
+   "cosine": 0.01310316408315089,
+   "norm_ratio": 76.68901062011719
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.0.attn.c_q.weight",
+   "kind": "q",
+   "layer": 0,
+   "cosine": 0.011610239849252194,
+   "norm_ratio": 21.846773147583008
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.1.attn.c_q.weight",
+   "kind": "q",
+   "layer": 1,
+   "cosine": 0.02170228810910779,
+   "norm_ratio": 17.816585540771484
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.2.attn.c_q.weight",
+   "kind": "q",
+   "layer": 2,
+   "cosine": 0.018881956186202857,
+   "norm_ratio": 19.289243698120117
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.3.attn.c_q.weight",
+   "kind": "q",
+   "layer": 3,
+   "cosine": 0.014045184847806487,
+   "norm_ratio": 29.183557510375977
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.4.attn.c_q.weight",
+   "kind": "q",
+   "layer": 4,
+   "cosine": 0.04241929602147785,
+   "norm_ratio": 27.553646087646484
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.5.attn.c_q.weight",
+   "kind": "q",
+   "layer": 5,
+   "cosine": 0.03147215256354528,
+   "norm_ratio": 26.860713958740234
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.6.attn.c_q.weight",
+   "kind": "q",
+   "layer": 6,
+   "cosine": 0.018442263716147978,
+   "norm_ratio": 27.284048080444336
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.7.attn.c_q.weight",
+   "kind": "q",
+   "layer": 7,
+   "cosine": 0.026008930074464212,
+   "norm_ratio": 28.11199951171875
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.0.attn.c_v.weight",
+   "kind": "v",
+   "layer": 0,
+   "cosine": 0.009168304451137728,
+   "norm_ratio": 0.6415239572525024
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.1.attn.c_v.weight",
+   "kind": "v",
+   "layer": 1,
+   "cosine": 0.019368318196291243,
+   "norm_ratio": 0.12306412309408188
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.2.attn.c_v.weight",
+   "kind": "v",
+   "layer": 2,
+   "cosine": -0.004569273906990378,
+   "norm_ratio": 0.13106973469257355
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.3.attn.c_v.weight",
+   "kind": "v",
+   "layer": 3,
+   "cosine": 0.017452721891449474,
+   "norm_ratio": 0.12607727944850922
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.4.attn.c_v.weight",
+   "kind": "v",
+   "layer": 4,
+   "cosine": 0.012671399417948292,
+   "norm_ratio": 0.21018946170806885
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.5.attn.c_v.weight",
+   "kind": "v",
+   "layer": 5,
+   "cosine": 0.01788625381632705,
+   "norm_ratio": 0.14237821102142334
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.6.attn.c_v.weight",
+   "kind": "v",
+   "layer": 6,
+   "cosine": 0.05212505448260947,
+   "norm_ratio": 0.1378786265850067
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.7.attn.c_v.weight",
+   "kind": "v",
+   "layer": 7,
+   "cosine": 0.006498457397189034,
+   "norm_ratio": 0.15129351615905762
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.1.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 1,
+   "cosine": -0.09116142675186495,
+   "norm_ratio": 0.4401801824569702
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.3.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 3,
+   "cosine": 0.05207500596009147,
+   "norm_ratio": 0.33201083540916443
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.5.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 5,
+   "cosine": -0.05801751840411579,
+   "norm_ratio": 0.4906615912914276
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.7.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 7,
+   "cosine": 0.06216231673366296,
+   "norm_ratio": 0.6372140645980835
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.0.attn.c_k.weight",
+   "kind": "k",
+   "layer": 0,
+   "cosine": 0.018243461790401663,
+   "norm_ratio": 1.6227521896362305
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.1.attn.c_k.weight",
+   "kind": "k",
+   "layer": 1,
+   "cosine": 0.0002943286882816443,
+   "norm_ratio": 1.1313650608062744
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.2.attn.c_k.weight",
+   "kind": "k",
+   "layer": 2,
+   "cosine": 0.0008241358926342375,
+   "norm_ratio": 1.419956088066101
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.3.attn.c_k.weight",
+   "kind": "k",
+   "layer": 3,
+   "cosine": 0.0074915213905484,
+   "norm_ratio": 1.8396873474121094
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.4.attn.c_k.weight",
+   "kind": "k",
+   "layer": 4,
+   "cosine": 0.007583294744002243,
+   "norm_ratio": 2.1689794063568115
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.5.attn.c_k.weight",
+   "kind": "k",
+   "layer": 5,
+   "cosine": 0.0070910126208056125,
+   "norm_ratio": 1.8133808374404907
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.6.attn.c_k.weight",
+   "kind": "k",
+   "layer": 6,
+   "cosine": -0.0016108339995630151,
+   "norm_ratio": 1.731008768081665
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "transformer.h.7.attn.c_k.weight",
+   "kind": "k",
+   "layer": 7,
+   "cosine": 0.017351172926503386,
+   "norm_ratio": 2.023162603378296
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "value_embeds.1.weight",
+   "kind": "ve",
+   "layer": 1,
+   "cosine": 0.0196373553341797,
+   "norm_ratio": 0.8741413354873657
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "value_embeds.3.weight",
+   "kind": "ve",
+   "layer": 3,
+   "cosine": 0.010222632599352546,
+   "norm_ratio": 1.1467381715774536
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "value_embeds.5.weight",
+   "kind": "ve",
+   "layer": 5,
+   "cosine": 0.0074089099869898275,
+   "norm_ratio": 1.4561775922775269
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "attention",
+   "parameter": "value_embeds.7.weight",
+   "kind": "ve",
+   "layer": 7,
+   "cosine": 0.004213580953737434,
+   "norm_ratio": 1.6490180492401123
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.0.attn.c_q.weight",
+   "kind": "q",
+   "layer": 0,
+   "cosine": 0.09739652732253043,
+   "norm_ratio": 3.7885444164276123
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.0.attn.c_v.weight",
+   "kind": "v",
+   "layer": 0,
+   "cosine": 0.13589158978313606,
+   "norm_ratio": 1.5404480695724487
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.0.attn.c_k.weight",
+   "kind": "k",
+   "layer": 0,
+   "cosine": 0.10723440122340294,
+   "norm_ratio": 3.823056936264038
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.1.attn.c_q.weight",
+   "kind": "q",
+   "layer": 1,
+   "cosine": 0.1039451658136153,
+   "norm_ratio": 3.017199754714966
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.1.attn.c_v.weight",
+   "kind": "v",
+   "layer": 1,
+   "cosine": 0.29726836305141924,
+   "norm_ratio": 0.8241953253746033
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.1.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 1,
+   "cosine": 0.19680402983421108,
+   "norm_ratio": 1.5555167198181152
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.1.attn.c_k.weight",
+   "kind": "k",
+   "layer": 1,
+   "cosine": 0.08924401598705434,
+   "norm_ratio": 2.962122678756714
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "value_embeds.1.weight",
+   "kind": "ve",
+   "layer": 1,
+   "cosine": 0.19444861829978824,
+   "norm_ratio": 1.271764874458313
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.2.attn.c_q.weight",
+   "kind": "q",
+   "layer": 2,
+   "cosine": 0.11653634346401803,
+   "norm_ratio": 3.2697579860687256
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.2.attn.c_v.weight",
+   "kind": "v",
+   "layer": 2,
+   "cosine": 0.1973982535899664,
+   "norm_ratio": 1.0955246686935425
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.2.attn.c_k.weight",
+   "kind": "k",
+   "layer": 2,
+   "cosine": 0.08695690906648186,
+   "norm_ratio": 3.3830246925354004
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.3.attn.c_q.weight",
+   "kind": "q",
+   "layer": 3,
+   "cosine": 0.049487043847526745,
+   "norm_ratio": 4.887761116027832
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.3.attn.c_v.weight",
+   "kind": "v",
+   "layer": 3,
+   "cosine": 0.16924195300543352,
+   "norm_ratio": 1.458509922027588
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.3.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 3,
+   "cosine": 0.20474411988584998,
+   "norm_ratio": 2.1379666328430176
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.3.attn.c_k.weight",
+   "kind": "k",
+   "layer": 3,
+   "cosine": 0.05573377004812458,
+   "norm_ratio": 4.577393531799316
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "value_embeds.3.weight",
+   "kind": "ve",
+   "layer": 3,
+   "cosine": 0.11112470248323442,
+   "norm_ratio": 2.1475002765655518
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.4.attn.c_q.weight",
+   "kind": "q",
+   "layer": 4,
+   "cosine": 0.21217488484378427,
+   "norm_ratio": 4.770139694213867
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.4.attn.c_v.weight",
+   "kind": "v",
+   "layer": 4,
+   "cosine": 0.26341421446493984,
+   "norm_ratio": 1.5110162496566772
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.4.attn.c_k.weight",
+   "kind": "k",
+   "layer": 4,
+   "cosine": 0.141941197759972,
+   "norm_ratio": 4.546764373779297
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.5.attn.c_q.weight",
+   "kind": "q",
+   "layer": 5,
+   "cosine": 0.07764589896040572,
+   "norm_ratio": 4.436551570892334
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.5.attn.c_v.weight",
+   "kind": "v",
+   "layer": 5,
+   "cosine": 0.19075063316354207,
+   "norm_ratio": 1.5478012561798096
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.5.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 5,
+   "cosine": 0.06648940140163175,
+   "norm_ratio": 2.252769708633423
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.5.attn.c_k.weight",
+   "kind": "k",
+   "layer": 5,
+   "cosine": 0.12518872744105775,
+   "norm_ratio": 4.423243522644043
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "value_embeds.5.weight",
+   "kind": "ve",
+   "layer": 5,
+   "cosine": 0.1257281479209394,
+   "norm_ratio": 2.424145221710205
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.6.attn.c_q.weight",
+   "kind": "q",
+   "layer": 6,
+   "cosine": 0.07730913608925755,
+   "norm_ratio": 4.438584804534912
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.6.attn.c_v.weight",
+   "kind": "v",
+   "layer": 6,
+   "cosine": 0.3314824354582493,
+   "norm_ratio": 1.4550458192825317
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.6.attn.c_k.weight",
+   "kind": "k",
+   "layer": 6,
+   "cosine": 0.08392166328968297,
+   "norm_ratio": 4.325798511505127
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.7.attn.c_q.weight",
+   "kind": "q",
+   "layer": 7,
+   "cosine": 0.12564593469262283,
+   "norm_ratio": 4.429130554199219
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.7.attn.c_v.weight",
+   "kind": "v",
+   "layer": 7,
+   "cosine": 0.3768448982435514,
+   "norm_ratio": 1.4228625297546387
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.7.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 7,
+   "cosine": 0.1863577958570264,
+   "norm_ratio": 2.2775967121124268
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "transformer.h.7.attn.c_k.weight",
+   "kind": "k",
+   "layer": 7,
+   "cosine": 0.15402984851582616,
+   "norm_ratio": 4.396549701690674
+  },
+  {
+   "seed": 2,
+   "target": "dust",
+   "credit": "exact",
+   "parameter": "value_embeds.7.weight",
+   "kind": "ve",
+   "layer": 7,
+   "cosine": 0.2405471069918014,
+   "norm_ratio": 2.233074188232422
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.0.attn.c_q.weight",
+   "kind": "q",
+   "layer": 0,
+   "cosine": 0.25387214868272767,
+   "norm_ratio": 3.933664083480835
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.1.attn.c_q.weight",
+   "kind": "q",
+   "layer": 1,
+   "cosine": 0.3367267563910126,
+   "norm_ratio": 3.0604770183563232
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.2.attn.c_q.weight",
+   "kind": "q",
+   "layer": 2,
+   "cosine": 0.3800407682440321,
+   "norm_ratio": 2.658172369003296
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.3.attn.c_q.weight",
+   "kind": "q",
+   "layer": 3,
+   "cosine": 0.3544428896959226,
+   "norm_ratio": 2.784167528152466
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.4.attn.c_q.weight",
+   "kind": "q",
+   "layer": 4,
+   "cosine": 0.39011093590167933,
+   "norm_ratio": 2.7255587577819824
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.5.attn.c_q.weight",
+   "kind": "q",
+   "layer": 5,
+   "cosine": 0.39269102384560767,
+   "norm_ratio": 2.5819811820983887
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.6.attn.c_q.weight",
+   "kind": "q",
+   "layer": 6,
+   "cosine": 0.403441411946205,
+   "norm_ratio": 2.6466615200042725
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.7.attn.c_q.weight",
+   "kind": "q",
+   "layer": 7,
+   "cosine": 0.380898423758806,
+   "norm_ratio": 2.59126353263855
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.0.attn.c_v.weight",
+   "kind": "v",
+   "layer": 0,
+   "cosine": 0.1514266315304444,
+   "norm_ratio": 1.9389774799346924
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.1.attn.c_v.weight",
+   "kind": "v",
+   "layer": 1,
+   "cosine": 0.5205191511791084,
+   "norm_ratio": 0.38923928141593933
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.2.attn.c_v.weight",
+   "kind": "v",
+   "layer": 2,
+   "cosine": 0.5701449409163825,
+   "norm_ratio": 0.3234746754169464
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.3.attn.c_v.weight",
+   "kind": "v",
+   "layer": 3,
+   "cosine": 0.5467182950638878,
+   "norm_ratio": 0.2603987753391266
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.4.attn.c_v.weight",
+   "kind": "v",
+   "layer": 4,
+   "cosine": 0.5773527436152264,
+   "norm_ratio": 0.25629690289497375
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.5.attn.c_v.weight",
+   "kind": "v",
+   "layer": 5,
+   "cosine": 0.548950290443867,
+   "norm_ratio": 0.231344535946846
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.6.attn.c_v.weight",
+   "kind": "v",
+   "layer": 6,
+   "cosine": 0.5553041229773354,
+   "norm_ratio": 0.20130184292793274
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.7.attn.c_v.weight",
+   "kind": "v",
+   "layer": 7,
+   "cosine": 0.5886961608804067,
+   "norm_ratio": 0.18473809957504272
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.1.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 1,
+   "cosine": 0.5214211398881581,
+   "norm_ratio": 0.5496336221694946
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.3.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 3,
+   "cosine": 0.6099855824520426,
+   "norm_ratio": 0.40206480026245117
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.5.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 5,
+   "cosine": 0.3141183379158001,
+   "norm_ratio": 0.3828831613063812
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.7.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 7,
+   "cosine": 0.4052546989906643,
+   "norm_ratio": 0.3403249680995941
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.0.attn.c_k.weight",
+   "kind": "k",
+   "layer": 0,
+   "cosine": 0.05258532653223508,
+   "norm_ratio": 5.696584701538086
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.1.attn.c_k.weight",
+   "kind": "k",
+   "layer": 1,
+   "cosine": 0.05732391443780374,
+   "norm_ratio": 4.468681335449219
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.2.attn.c_k.weight",
+   "kind": "k",
+   "layer": 2,
+   "cosine": 0.05462285720497573,
+   "norm_ratio": 4.24261999130249
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.3.attn.c_k.weight",
+   "kind": "k",
+   "layer": 3,
+   "cosine": 0.0383419916872717,
+   "norm_ratio": 4.080474376678467
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.4.attn.c_k.weight",
+   "kind": "k",
+   "layer": 4,
+   "cosine": 0.05099829612827437,
+   "norm_ratio": 4.014435768127441
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.5.attn.c_k.weight",
+   "kind": "k",
+   "layer": 5,
+   "cosine": 0.036604702525968466,
+   "norm_ratio": 3.9476006031036377
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.6.attn.c_k.weight",
+   "kind": "k",
+   "layer": 6,
+   "cosine": 0.02937998292799641,
+   "norm_ratio": 3.9473485946655273
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "transformer.h.7.attn.c_k.weight",
+   "kind": "k",
+   "layer": 7,
+   "cosine": 0.02311715173432608,
+   "norm_ratio": 4.015110969543457
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "value_embeds.1.weight",
+   "kind": "ve",
+   "layer": 1,
+   "cosine": 0.1007209086421203,
+   "norm_ratio": 2.3497204780578613
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "value_embeds.3.weight",
+   "kind": "ve",
+   "layer": 3,
+   "cosine": 0.09608098302497632,
+   "norm_ratio": 2.0580382347106934
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "value_embeds.5.weight",
+   "kind": "ve",
+   "layer": 5,
+   "cosine": 0.06660973743679369,
+   "norm_ratio": 2.1414880752563477
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "gamma",
+   "parameter": "value_embeds.7.weight",
+   "kind": "ve",
+   "layer": 7,
+   "cosine": 0.07168840091107745,
+   "norm_ratio": 1.8188867568969727
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.0.attn.c_q.weight",
+   "kind": "q",
+   "layer": 0,
+   "cosine": 0.25387214868272767,
+   "norm_ratio": 3.933664083480835
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.1.attn.c_q.weight",
+   "kind": "q",
+   "layer": 1,
+   "cosine": 0.3367267563910126,
+   "norm_ratio": 3.0604770183563232
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.2.attn.c_q.weight",
+   "kind": "q",
+   "layer": 2,
+   "cosine": 0.3800407682440321,
+   "norm_ratio": 2.658172369003296
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.3.attn.c_q.weight",
+   "kind": "q",
+   "layer": 3,
+   "cosine": 0.3544428896959226,
+   "norm_ratio": 2.784167528152466
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.4.attn.c_q.weight",
+   "kind": "q",
+   "layer": 4,
+   "cosine": 0.39011093590167933,
+   "norm_ratio": 2.7255587577819824
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.5.attn.c_q.weight",
+   "kind": "q",
+   "layer": 5,
+   "cosine": 0.39269102384560767,
+   "norm_ratio": 2.5819811820983887
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.6.attn.c_q.weight",
+   "kind": "q",
+   "layer": 6,
+   "cosine": 0.403441411946205,
+   "norm_ratio": 2.6466615200042725
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.7.attn.c_q.weight",
+   "kind": "q",
+   "layer": 7,
+   "cosine": 0.380898423758806,
+   "norm_ratio": 2.59126353263855
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.0.attn.c_v.weight",
+   "kind": "v",
+   "layer": 0,
+   "cosine": 0.13281532014264208,
+   "norm_ratio": 8.00504207611084
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.1.attn.c_v.weight",
+   "kind": "v",
+   "layer": 1,
+   "cosine": 0.5565431083087522,
+   "norm_ratio": 1.7728140354156494
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.2.attn.c_v.weight",
+   "kind": "v",
+   "layer": 2,
+   "cosine": 0.6360664627271846,
+   "norm_ratio": 1.6136932373046875
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.3.attn.c_v.weight",
+   "kind": "v",
+   "layer": 3,
+   "cosine": 0.618525573917706,
+   "norm_ratio": 1.5732483863830566
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.4.attn.c_v.weight",
+   "kind": "v",
+   "layer": 4,
+   "cosine": 0.680183013517125,
+   "norm_ratio": 1.5194849967956543
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.5.attn.c_v.weight",
+   "kind": "v",
+   "layer": 5,
+   "cosine": 0.6937928441466711,
+   "norm_ratio": 1.4425491094589233
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.6.attn.c_v.weight",
+   "kind": "v",
+   "layer": 6,
+   "cosine": 0.7250111804109948,
+   "norm_ratio": 1.4056205749511719
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.7.attn.c_v.weight",
+   "kind": "v",
+   "layer": 7,
+   "cosine": 0.7009396224766155,
+   "norm_ratio": 1.5090125799179077
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.1.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 1,
+   "cosine": 0.5057967812492593,
+   "norm_ratio": 2.097658634185791
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.3.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 3,
+   "cosine": 0.5340412739920393,
+   "norm_ratio": 2.3527328968048096
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.5.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 5,
+   "cosine": 0.49052215662826376,
+   "norm_ratio": 1.868242621421814
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.7.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 7,
+   "cosine": 0.4582093706761203,
+   "norm_ratio": 2.6613693237304688
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.0.attn.c_k.weight",
+   "kind": "k",
+   "layer": 0,
+   "cosine": 0.046259439504443764,
+   "norm_ratio": 23.293733596801758
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.1.attn.c_k.weight",
+   "kind": "k",
+   "layer": 1,
+   "cosine": 0.048929261565274995,
+   "norm_ratio": 18.644634246826172
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.2.attn.c_k.weight",
+   "kind": "k",
+   "layer": 2,
+   "cosine": 0.05434495169201623,
+   "norm_ratio": 18.575700759887695
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.3.attn.c_k.weight",
+   "kind": "k",
+   "layer": 3,
+   "cosine": 0.053693071285913704,
+   "norm_ratio": 20.31281280517578
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.4.attn.c_k.weight",
+   "kind": "k",
+   "layer": 4,
+   "cosine": 0.053200984194589226,
+   "norm_ratio": 18.968965530395508
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.5.attn.c_k.weight",
+   "kind": "k",
+   "layer": 5,
+   "cosine": 0.05136852380986477,
+   "norm_ratio": 19.52533531188965
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.6.attn.c_k.weight",
+   "kind": "k",
+   "layer": 6,
+   "cosine": 0.04205730139803164,
+   "norm_ratio": 18.634599685668945
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "transformer.h.7.attn.c_k.weight",
+   "kind": "k",
+   "layer": 7,
+   "cosine": 0.02961530216046021,
+   "norm_ratio": 21.533681869506836
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "value_embeds.1.weight",
+   "kind": "ve",
+   "layer": 1,
+   "cosine": 0.09298223321576246,
+   "norm_ratio": 11.084585189819336
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "value_embeds.3.weight",
+   "kind": "ve",
+   "layer": 3,
+   "cosine": 0.08410578764146524,
+   "norm_ratio": 11.883061408996582
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "value_embeds.5.weight",
+   "kind": "ve",
+   "layer": 5,
+   "cosine": 0.0896039288252454,
+   "norm_ratio": 12.085180282592773
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "uniform",
+   "parameter": "value_embeds.7.weight",
+   "kind": "ve",
+   "layer": 7,
+   "cosine": 0.0854952276249982,
+   "norm_ratio": 13.823262214660645
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.0.attn.c_q.weight",
+   "kind": "q",
+   "layer": 0,
+   "cosine": 0.25387214868272767,
+   "norm_ratio": 3.933664083480835
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.1.attn.c_q.weight",
+   "kind": "q",
+   "layer": 1,
+   "cosine": 0.3367267563910126,
+   "norm_ratio": 3.0604770183563232
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.2.attn.c_q.weight",
+   "kind": "q",
+   "layer": 2,
+   "cosine": 0.3800407682440321,
+   "norm_ratio": 2.658172369003296
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.3.attn.c_q.weight",
+   "kind": "q",
+   "layer": 3,
+   "cosine": 0.3544428896959226,
+   "norm_ratio": 2.784167528152466
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.4.attn.c_q.weight",
+   "kind": "q",
+   "layer": 4,
+   "cosine": 0.39011093590167933,
+   "norm_ratio": 2.7255587577819824
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.5.attn.c_q.weight",
+   "kind": "q",
+   "layer": 5,
+   "cosine": 0.39269102384560767,
+   "norm_ratio": 2.5819811820983887
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.6.attn.c_q.weight",
+   "kind": "q",
+   "layer": 6,
+   "cosine": 0.403441411946205,
+   "norm_ratio": 2.6466615200042725
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.7.attn.c_q.weight",
+   "kind": "q",
+   "layer": 7,
+   "cosine": 0.380898423758806,
+   "norm_ratio": 2.59126353263855
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.0.attn.c_v.weight",
+   "kind": "v",
+   "layer": 0,
+   "cosine": 0.1815106023848237,
+   "norm_ratio": 0.2918252646923065
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.1.attn.c_v.weight",
+   "kind": "v",
+   "layer": 1,
+   "cosine": 0.409322145324044,
+   "norm_ratio": 0.052281249314546585
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.2.attn.c_v.weight",
+   "kind": "v",
+   "layer": 2,
+   "cosine": 0.4564216471386794,
+   "norm_ratio": 0.036304324865341187
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.3.attn.c_v.weight",
+   "kind": "v",
+   "layer": 3,
+   "cosine": 0.46588272507570344,
+   "norm_ratio": 0.027659360319375992
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.4.attn.c_v.weight",
+   "kind": "v",
+   "layer": 4,
+   "cosine": 0.4328670623201624,
+   "norm_ratio": 0.022871287539601326
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.5.attn.c_v.weight",
+   "kind": "v",
+   "layer": 5,
+   "cosine": 0.43017664596760297,
+   "norm_ratio": 0.02025461383163929
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.6.attn.c_v.weight",
+   "kind": "v",
+   "layer": 6,
+   "cosine": 0.45572567974708866,
+   "norm_ratio": 0.016198284924030304
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.7.attn.c_v.weight",
+   "kind": "v",
+   "layer": 7,
+   "cosine": 0.45557434696318455,
+   "norm_ratio": 0.013818548992276192
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.1.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 1,
+   "cosine": 0.30531322681650386,
+   "norm_ratio": 0.14418263733386993
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.3.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 3,
+   "cosine": 0.4843444691675038,
+   "norm_ratio": 0.0699060782790184
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.5.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 5,
+   "cosine": 0.16899343268901776,
+   "norm_ratio": 0.06235722452402115
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.7.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 7,
+   "cosine": 0.14778376914338912,
+   "norm_ratio": 0.06222202628850937
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.0.attn.c_k.weight",
+   "kind": "k",
+   "layer": 0,
+   "cosine": 0.12462209185432871,
+   "norm_ratio": 0.39287495613098145
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.1.attn.c_k.weight",
+   "kind": "k",
+   "layer": 1,
+   "cosine": 0.08792049089605689,
+   "norm_ratio": 0.29534444212913513
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.2.attn.c_k.weight",
+   "kind": "k",
+   "layer": 2,
+   "cosine": 0.08278737611390599,
+   "norm_ratio": 0.24614624679088593
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.3.attn.c_k.weight",
+   "kind": "k",
+   "layer": 3,
+   "cosine": 0.0755957812885331,
+   "norm_ratio": 0.2286502718925476
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.4.attn.c_k.weight",
+   "kind": "k",
+   "layer": 4,
+   "cosine": 0.06268245607748646,
+   "norm_ratio": 0.19121360778808594
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.5.attn.c_k.weight",
+   "kind": "k",
+   "layer": 5,
+   "cosine": 0.06168011288488687,
+   "norm_ratio": 0.1808914840221405
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.6.attn.c_k.weight",
+   "kind": "k",
+   "layer": 6,
+   "cosine": 0.05746888212270947,
+   "norm_ratio": 0.1677848845720291
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "transformer.h.7.attn.c_k.weight",
+   "kind": "k",
+   "layer": 7,
+   "cosine": 0.047843388631230284,
+   "norm_ratio": 0.17835211753845215
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "value_embeds.1.weight",
+   "kind": "ve",
+   "layer": 1,
+   "cosine": 0.11958744524122547,
+   "norm_ratio": 0.2945237159729004
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "value_embeds.3.weight",
+   "kind": "ve",
+   "layer": 3,
+   "cosine": 0.10641420529006168,
+   "norm_ratio": 0.219603031873703
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "value_embeds.5.weight",
+   "kind": "ve",
+   "layer": 5,
+   "cosine": 0.08399670495876799,
+   "norm_ratio": 0.1788015365600586
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "attention",
+   "parameter": "value_embeds.7.weight",
+   "kind": "ve",
+   "layer": 7,
+   "cosine": 0.07462333266195231,
+   "norm_ratio": 0.14216473698616028
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.0.attn.c_q.weight",
+   "kind": "q",
+   "layer": 0,
+   "cosine": 0.9999839072314458,
+   "norm_ratio": 1.0000030994415283
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.0.attn.c_v.weight",
+   "kind": "v",
+   "layer": 0,
+   "cosine": 0.9999966885463462,
+   "norm_ratio": 1.0000196695327759
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.0.attn.c_k.weight",
+   "kind": "k",
+   "layer": 0,
+   "cosine": 0.9999832532008495,
+   "norm_ratio": 0.9999503493309021
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.1.attn.c_q.weight",
+   "kind": "q",
+   "layer": 1,
+   "cosine": 0.999961213866764,
+   "norm_ratio": 1.0002604722976685
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.1.attn.c_v.weight",
+   "kind": "v",
+   "layer": 1,
+   "cosine": 0.9999983684275757,
+   "norm_ratio": 1.0001533031463623
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.1.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 1,
+   "cosine": 0.9999856430878549,
+   "norm_ratio": 0.99956876039505
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.1.attn.c_k.weight",
+   "kind": "k",
+   "layer": 1,
+   "cosine": 0.9999637757446092,
+   "norm_ratio": 0.9996636509895325
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "value_embeds.1.weight",
+   "kind": "ve",
+   "layer": 1,
+   "cosine": 0.9999982005906081,
+   "norm_ratio": 1.000011920928955
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.2.attn.c_q.weight",
+   "kind": "q",
+   "layer": 2,
+   "cosine": 0.9999529033086494,
+   "norm_ratio": 0.9998925924301147
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.2.attn.c_v.weight",
+   "kind": "v",
+   "layer": 2,
+   "cosine": 0.9999974367411872,
+   "norm_ratio": 1.0000994205474854
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.2.attn.c_k.weight",
+   "kind": "k",
+   "layer": 2,
+   "cosine": 0.999950713837187,
+   "norm_ratio": 1.000185251235962
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.3.attn.c_q.weight",
+   "kind": "q",
+   "layer": 3,
+   "cosine": 0.9999380312691828,
+   "norm_ratio": 1.0002895593643188
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.3.attn.c_v.weight",
+   "kind": "v",
+   "layer": 3,
+   "cosine": 0.9999966287825215,
+   "norm_ratio": 0.9999943971633911
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.3.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 3,
+   "cosine": 0.9999844667551608,
+   "norm_ratio": 0.9987849593162537
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.3.attn.c_k.weight",
+   "kind": "k",
+   "layer": 3,
+   "cosine": 0.9999425505296297,
+   "norm_ratio": 0.9998710751533508
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "value_embeds.3.weight",
+   "kind": "ve",
+   "layer": 3,
+   "cosine": 0.9999970377379886,
+   "norm_ratio": 1.0000693798065186
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.4.attn.c_q.weight",
+   "kind": "q",
+   "layer": 4,
+   "cosine": 0.9999263827778061,
+   "norm_ratio": 0.9998494386672974
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.4.attn.c_v.weight",
+   "kind": "v",
+   "layer": 4,
+   "cosine": 0.9999956903695023,
+   "norm_ratio": 0.9999624490737915
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.4.attn.c_k.weight",
+   "kind": "k",
+   "layer": 4,
+   "cosine": 0.9999306450434591,
+   "norm_ratio": 1.000404953956604
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.5.attn.c_q.weight",
+   "kind": "q",
+   "layer": 5,
+   "cosine": 0.999922538520159,
+   "norm_ratio": 0.9993410110473633
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.5.attn.c_v.weight",
+   "kind": "v",
+   "layer": 5,
+   "cosine": 0.9999958452526395,
+   "norm_ratio": 0.9999414682388306
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.5.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 5,
+   "cosine": 0.9999762815516161,
+   "norm_ratio": 0.9998644590377808
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.5.attn.c_k.weight",
+   "kind": "k",
+   "layer": 5,
+   "cosine": 0.9999234292680458,
+   "norm_ratio": 0.999862015247345
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "value_embeds.5.weight",
+   "kind": "ve",
+   "layer": 5,
+   "cosine": 0.9999948375913632,
+   "norm_ratio": 1.0001742839813232
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.6.attn.c_q.weight",
+   "kind": "q",
+   "layer": 6,
+   "cosine": 0.9999110298209007,
+   "norm_ratio": 0.9987795352935791
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.6.attn.c_v.weight",
+   "kind": "v",
+   "layer": 6,
+   "cosine": 0.9999954533153702,
+   "norm_ratio": 0.9998705387115479
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.6.attn.c_k.weight",
+   "kind": "k",
+   "layer": 6,
+   "cosine": 0.999908689095011,
+   "norm_ratio": 0.9994950890541077
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.7.attn.c_q.weight",
+   "kind": "q",
+   "layer": 7,
+   "cosine": 0.9998864709771699,
+   "norm_ratio": 0.9998022317886353
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.7.attn.c_v.weight",
+   "kind": "v",
+   "layer": 7,
+   "cosine": 0.9999956026968171,
+   "norm_ratio": 0.9997994899749756
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.7.attn.ve_gate.weight",
+   "kind": "gate",
+   "layer": 7,
+   "cosine": 0.9999592671391084,
+   "norm_ratio": 0.9991834163665771
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "transformer.h.7.attn.c_k.weight",
+   "kind": "k",
+   "layer": 7,
+   "cosine": 0.999898113760942,
+   "norm_ratio": 1.0004411935806274
+  },
+  {
+   "seed": 2,
+   "target": "exact",
+   "credit": "exact",
+   "parameter": "value_embeds.7.weight",
+   "kind": "ve",
+   "layer": 7,
+   "cosine": 0.9999941735998856,
+   "norm_ratio": 0.9998285174369812
+  },
+  {
+   "seed": 2,
+   "hub_cosine": {
+    "0": 0.07086571883668907,
+    "1": 0.07399595265240227,
+    "2": 0.06130497574953777,
+    "3": 0.04354912173621525,
+    "4": 0.043680788489547116,
+    "5": 0.04416515014014681,
+    "6": 0.04431078227988327,
+    "7": 0.04442778350797196
+   }
+  }
+ ]
+}
