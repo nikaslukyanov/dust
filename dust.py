@@ -1388,6 +1388,9 @@ def main():
     parser.add_argument('--local-horizon', type=int, default=0, metavar='K',
                         help='Writer and hidden-layer draws rerun only K >= 2 blocks and score the stream change '
                              'against the estimated error there (DUST.local_direct_errors). 0: off.')
+    parser.add_argument('--hub-scale', type=int, default=1, metavar='N',
+                        help="Multiply every block's hub (attention-output) draws by N: a better target for the "
+                             'attention internals (Priority 3 pairs it with --local-credit exact).')
     parser.add_argument('--local-credit', choices=LOCAL_CREDITS, default='gamma',
                         help='How q/k/v/gate/value-embedding draws credit the attention-output error: gamma '
                              '(the paper), uniform or attention (diagnostic controls), or exact (the closed-form '
@@ -1494,6 +1497,10 @@ def main():
             step = world * settings.nrep
             scale = lambda counts: [max(step, step * round(k * args.direct_scale / step)) for k in counts]
             settings = dataclass_replace(settings, writers=scale(settings.writers), hidden=scale(settings.hidden))
+        if args.hub_scale != 1:
+            if args.hub_scale < 1:
+                parser.error('--hub-scale must be a positive integer')
+            settings = dataclass_replace(settings, hubs=[h * args.hub_scale for h in settings.hubs])
         defaults = DEFAULT_CONFIGS[args.tokens]
         config, steps, interval = GPTConfig(), defaults['steps'], defaults['eval_interval']
         paths = dict(
@@ -1542,6 +1549,7 @@ def main():
         fast=args.fast,
         local_horizon=args.local_horizon,
         local_credit=args.local_credit,
+        hub_scale=args.hub_scale,
         multiplex_match_lr=args.multiplex_match_lr,
         multiplex_hubs=args.multiplex_hubs,
         draw_schedule=dict(kind=args.draw_schedule, start=args.draw_start) if args.draw_schedule else None,
