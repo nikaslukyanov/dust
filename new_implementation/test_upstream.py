@@ -137,3 +137,31 @@ def test_public_check_rejects_changed_denominator_with_matching_rng(archive, sta
     assert original['initial'] == split['initial']
     assert original['steps'][0]['loss'] == split['steps'][0]['loss']
     assert [step['rng'] for step in original['steps']] == [step['rng'] for step in split['steps']]
+
+
+def test_explicit_native_gpu_identity(monkeypatch):
+    import upstream_check
+    import torch
+    monkeypatch.setattr(torch.cuda, 'is_available', lambda: True)
+    monkeypatch.setattr(torch.cuda, 'set_device', lambda device: None)
+    monkeypatch.setattr(torch.cuda, 'get_device_name', lambda device: 'NVIDIA GeForce RTX 3090')
+    monkeypatch.setattr(torch.cuda, 'is_bf16_supported', lambda **kwargs: True)
+    assert upstream_check.native_gpu('cuda:0', 'NVIDIA GeForce RTX 3090') == 'NVIDIA GeForce RTX 3090'
+    with pytest.raises(RuntimeError, match='NVIDIA L40S'):
+        upstream_check.native_gpu('cuda:0', 'NVIDIA L40S')
+    monkeypatch.setattr(torch.cuda, 'is_bf16_supported', lambda **kwargs: False)
+    with pytest.raises(RuntimeError, match='native bfloat16'):
+        upstream_check.native_gpu('cuda:0', 'NVIDIA GeForce RTX 3090')
+
+
+def test_worker_command_binds_explicit_gpu_name(tmp_path, monkeypatch):
+    import upstream_check
+    captured = []
+    def fake_run(command, **kwargs):
+        captured.append(command)
+        (tmp_path / 'split.json').write_text('{}')
+        return type('Result', (), {'returncode': 0})()
+    monkeypatch.setattr(upstream_check.subprocess, 'run', fake_run)
+    upstream_check.run_worker(tmp_path, 'split', tmp_path / 'inputs.pt', tmp_path,
+                              device='cuda', toy=False, gpu_name='NVIDIA GeForce RTX 3090')
+    assert captured[0][-3:] == ['cuda', 'fineweb', 'NVIDIA GeForce RTX 3090']
