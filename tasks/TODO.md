@@ -82,8 +82,12 @@ which also sees learning rates and curvature.
   and x1.5, take one SGD step, and measure the dev-loss change per modeled TFLOP and per measured
   second, paired over noise seeds; optional gradient error vs FP32 backprop for contrast
   (`new_implementation/test_marginal_allocation.py`).
-- [ ] **(GPU) Run the probe** (`scripts/p5_marginal.sbatch REPO 0` and `REPO 30`, 32 seeds each).
-- [ ] **Budget-matched reallocation**, only if the probe ranks groups with clear separation: move
+- [x] **(GPU) Run the probe** (jobs 14354921/14354922, L40S, 32 seeds, states 0 and 30).
+  **Negative:** more draws cut every group's gradient error sharply (z 190-750), but tripling a
+  group's draws moves the next dev loss by at most 3e-5. Only the token embedding reaches z ~ 2.5,
+  which is the direction the variance allocator took and lost with. Decision gate not met.
+  [Evidence](../results/p5-marginal/README.md)
+- [ ] ~~**Budget-matched reallocation**~~ (not started: the gate failed), only if the probe ranks groups with clear separation: move
   whole chunks from low-value to high-value groups at equal FLOPs, test on the reserved
   validation rows against the fixed recipe and the B policies, then 3 seeds if it wins.
 

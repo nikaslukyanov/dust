@@ -1,0 +1,507 @@
+{
+  "args": {
+    "tokens": "1M",
+    "population": 256,
+    "batch_size": 8,
+    "seed": 42,
+    "states": [
+      30
+    ],
+    "seeds": 32,
+    "factors": [
+      0.5,
+      1.5
+    ],
+    "dev_rows": 32,
+    "reference": true,
+    "checkpoint": null,
+    "fast": true,
+    "data_dir": "data",
+    "toy": false,
+    "output": "/insomnia001/depts/edu/users/skn2134/dust/runs/p5-marginal/state30/probe",
+    "wandb": "dust-hpml",
+    "wandb_entity": "dyf2101-columbia-university",
+    "wandb_group": "p5-marginal"
+  },
+  "commit": "70f648f247d62ef930539b03410e824aa596c425",
+  "device": "NVIDIA L40S",
+  "torch": "2.10.0+cu128",
+  "dev_rows": [
+    0,
+    32
+  ],
+  "reserved_rows": [
+    32,
+    64
+  ],
+  "arms": {
+    "base": {
+      "group": null,
+      "factor": 1.0,
+      "writers": [
+        38,
+        32,
+        16,
+        10,
+        6,
+        4,
+        2,
+        2
+      ],
+      "hidden": [
+        38,
+        32,
+        16,
+        10,
+        6,
+        4,
+        2,
+        2
+      ],
+      "hubs": [
+        6,
+        6,
+        4,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "embedding": 10,
+      "flops_needed": 268673424031744.0
+    },
+    "writers.earlyx0.5": {
+      "group": "writers.early",
+      "factor": 0.5,
+      "writers": [
+        20,
+        16,
+        8,
+        6,
+        6,
+        4,
+        2,
+        2
+      ],
+      "hidden": [
+        38,
+        32,
+        16,
+        10,
+        6,
+        4,
+        2,
+        2
+      ],
+      "hubs": [
+        6,
+        6,
+        4,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "embedding": 10,
+      "flops_needed": 222967590027264.0
+    },
+    "writers.earlyx1.5": {
+      "group": "writers.early",
+      "factor": 1.5,
+      "writers": [
+        58,
+        48,
+        24,
+        16,
+        6,
+        4,
+        2,
+        2
+      ],
+      "hidden": [
+        38,
+        32,
+        16,
+        10,
+        6,
+        4,
+        2,
+        2
+      ],
+      "hubs": [
+        6,
+        6,
+        4,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "embedding": 10,
+      "flops_needed": 318073517113344.0
+    },
+    "writers.latex0.5": {
+      "group": "writers.late",
+      "factor": 0.5,
+      "writers": [
+        38,
+        32,
+        16,
+        10,
+        4,
+        2,
+        2,
+        2
+      ],
+      "hidden": [
+        38,
+        32,
+        16,
+        10,
+        6,
+        4,
+        2,
+        2
+      ],
+      "hubs": [
+        6,
+        6,
+        4,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "embedding": 10,
+      "flops_needed": 266559981355008.0
+    },
+    "writers.latex1.5": {
+      "group": "writers.late",
+      "factor": 1.5,
+      "writers": [
+        38,
+        32,
+        16,
+        10,
+        10,
+        6,
+        4,
+        4
+      ],
+      "hidden": [
+        38,
+        32,
+        16,
+        10,
+        6,
+        4,
+        2,
+        2
+      ],
+      "hubs": [
+        6,
+        6,
+        4,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "embedding": 10,
+      "flops_needed": 273054911430656.0
+    },
+    "hidden.earlyx0.5": {
+      "group": "hidden.early",
+      "factor": 0.5,
+      "writers": [
+        38,
+        32,
+        16,
+        10,
+        6,
+        4,
+        2,
+        2
+      ],
+      "hidden": [
+        20,
+        16,
+        8,
+        6,
+        6,
+        4,
+        2,
+        2
+      ],
+      "hubs": [
+        6,
+        6,
+        4,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "embedding": 10,
+      "flops_needed": 222967590027264.0
+    },
+    "hidden.earlyx1.5": {
+      "group": "hidden.early",
+      "factor": 1.5,
+      "writers": [
+        38,
+        32,
+        16,
+        10,
+        6,
+        4,
+        2,
+        2
+      ],
+      "hidden": [
+        58,
+        48,
+        24,
+        16,
+        6,
+        4,
+        2,
+        2
+      ],
+      "hubs": [
+        6,
+        6,
+        4,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "embedding": 10,
+      "flops_needed": 318073517113344.0
+    },
+    "hidden.latex0.5": {
+      "group": "hidden.late",
+      "factor": 0.5,
+      "writers": [
+        38,
+        32,
+        16,
+        10,
+        6,
+        4,
+        2,
+        2
+      ],
+      "hidden": [
+        38,
+        32,
+        16,
+        10,
+        4,
+        2,
+        2,
+        2
+      ],
+      "hubs": [
+        6,
+        6,
+        4,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "embedding": 10,
+      "flops_needed": 266559981355008.0
+    },
+    "hidden.latex1.5": {
+      "group": "hidden.late",
+      "factor": 1.5,
+      "writers": [
+        38,
+        32,
+        16,
+        10,
+        6,
+        4,
+        2,
+        2
+      ],
+      "hidden": [
+        38,
+        32,
+        16,
+        10,
+        10,
+        6,
+        4,
+        4
+      ],
+      "hubs": [
+        6,
+        6,
+        4,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "embedding": 10,
+      "flops_needed": 273054911430656.0
+    },
+    "hubsx0.5": {
+      "group": "hubs",
+      "factor": 0.5,
+      "writers": [
+        38,
+        32,
+        16,
+        10,
+        6,
+        4,
+        2,
+        2
+      ],
+      "hidden": [
+        38,
+        32,
+        16,
+        10,
+        6,
+        4,
+        2,
+        2
+      ],
+      "hubs": [
+        4,
+        4,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "embedding": 10,
+      "flops_needed": 262745412861952.0
+    },
+    "hubsx1.5": {
+      "group": "hubs",
+      "factor": 1.5,
+      "writers": [
+        38,
+        32,
+        16,
+        10,
+        6,
+        4,
+        2,
+        2
+      ],
+      "hidden": [
+        38,
+        32,
+        16,
+        10,
+        6,
+        4,
+        2,
+        2
+      ],
+      "hubs": [
+        10,
+        10,
+        6,
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "embedding": 10,
+      "flops_needed": 283467589877760.0
+    },
+    "embeddingx0.5": {
+      "group": "embedding",
+      "factor": 0.5,
+      "writers": [
+        38,
+        32,
+        16,
+        10,
+        6,
+        4,
+        2,
+        2
+      ],
+      "hidden": [
+        38,
+        32,
+        16,
+        10,
+        6,
+        4,
+        2,
+        2
+      ],
+      "hubs": [
+        6,
+        6,
+        4,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "embedding": 6,
+      "flops_needed": 264205919846400.0
+    },
+    "embeddingx1.5": {
+      "group": "embedding",
+      "factor": 1.5,
+      "writers": [
+        38,
+        32,
+        16,
+        10,
+        6,
+        4,
+        2,
+        2
+      ],
+      "hidden": [
+        38,
+        32,
+        16,
+        10,
+        6,
+        4,
+        2,
+        2
+      ],
+      "hubs": [
+        6,
+        6,
+        4,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "embedding": 16,
+      "flops_needed": 275374680309760.0
+    }
+  }
+}
