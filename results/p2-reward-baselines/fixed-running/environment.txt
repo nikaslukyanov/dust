@@ -1,0 +1,4 @@
+Slurm job 14355418
+Allocated CPU threads 11
+ins039
+ 11:47:05 up 30 days, 23:48,  0 users,  load average: 1.40, 1.75, 1.87
