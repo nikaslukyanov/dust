@@ -89,7 +89,7 @@ Project `dyf2101-columbia-university/dust-hpml`, group `p3-attention-credit`: fr
 
 ## Reproduce
 
-`frozen.sbatch` and `train.sbatch` (here) are the exact job scripts; run from the repo root on Insomnia
+`frozen.sbatch`, `train.sbatch` and `train-hubs.sbatch` (here) are the exact job scripts; run from the repo root on Insomnia
 with `.venv/baseline-cu128` and prepared `data/` (`SEED=42 sbatch train.sbatch`). CPU tests:
 `python -m pytest new_implementation/test_attention_credit.py`.
 
@@ -145,3 +145,39 @@ own target; cosine to FP32 backprop, mean of 3 seeds; norm = estimate / backprop
 - More hub draws also bring exact's norms toward backprop's (target noise shrinks).
 - L40S cost (from the training runs): hubs ×2 adds ~0.58 s per update and exact credit saves ~0.46 s,
   so "exact + hubs ×2" is about +0.1 s (≈ +1.5%) over stock γ; ×4 is about +1.3 s (≈ +16%).
+
+## Training: exact credit + hubs ×2 (jobs 14377232, 14377233, 14377234)
+
+`train-hubs.sbatch`: `--local-credit exact --hub-scale 2`, same recipe, seeds and data order as the
+paired runs above, which are reused as controls (source 4abf5af; `dust.py` differs from the controls'
+revision only by the `--hub-scale` flag, which is a no-op at its default). All three ran on one node
+(ins060, L40S); the controls ran in different jobs, so timing pairs are cross-job.
+[Comparisons](train/) (`seed*-hubs2-comparison.txt`).
+
+| Seed | Best val | Test at best val | Train s | Median step s | FLOPs / step |
+|---|---:|---:|---:|---:|---:|
+| 42 | 6.07435 | 6.05675 | 493.4 | 8.066 | 2.799e14 |
+| 43 | 6.07741 | 6.06510 | 492.6 | 8.074 | 2.799e14 |
+| 44 | 6.06391 | 6.05185 | 492.4 | 8.069 | 2.799e14 |
+
+Paired differences, mean ± sample SD over the three seeds:
+
+| Case − control | Best val | Test at best val | Training time | Needed FLOPs |
+|---|---:|---:|---:|---:|
+| exact + hubs ×2 − γ | −0.01025 ± 0.01042 | −0.01007 ± 0.00780 | +1.06% ± 0.94 pp | +4.17% |
+| exact + hubs ×2 − exact | −0.00123 ± 0.00437 | −0.00129 ± 0.00478 | +7.13% ± 0.78 pp | +8.00% |
+
+Per seed, test vs γ: −0.00337, −0.01863, −0.00820 (lower on all three); vs exact: −0.00317,
++0.00414, −0.00485. The hub phase doubles (0.58 → 1.16 s per update); the local phase stays at
+~0.10 s.
+
+**Reading:** the doubled hubs buy nothing measurable on top of exact credit: the loss difference vs
+exact is about zero, and it costs ~7% more time. Against stock γ the arm is lower on all three seeds
+(t ≈ 2.2 on 2 degrees of freedom, not significant) at about equal time, but that gain is no larger
+than plain exact's (−0.0088), which is also ~5.7% faster. The frozen sweep's better attention-internal
+cosines at ×2 do not show up in 61-update loss, consistent with the attention internals being a small
+share of the update. Plain exact credit remains the recommended setting.
+
+W&B: these three ran offline because the stored API key was rejected (401); the offline runs are on
+Insomnia under `runs/p3-gpu/train/seed*-exact-hubs2/wandb/` and need `wandb sync` once the key is
+replaced.
