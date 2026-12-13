@@ -6,7 +6,7 @@
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=8
-#SBATCH --mem=48G
+#SBATCH --mem=64G
 #SBATCH --gres=gpu:1
 #SBATCH --constraint=l40s
 #SBATCH --time=03:30:00
@@ -14,7 +14,9 @@
 # Stages 0-2 of results/p4-learned-baseline/PROTOCOL.md on one L40S: make the checkpoints, tape the
 # development split, fit the two priors, apply the headroom gate, then score every arm on the held-out
 # split and write the training arms to ROOT/arms.txt. Exits 3 when a gate says stop, which cancels the
-# training jobs chained behind it. Finished steps are skipped when the job is resubmitted.
+# training jobs chained behind it. The checkpoints are kept in node-local scratch as weights only (the
+# shared disk is nearly full), so a resubmitted job remakes them; the tape, the priors and the scores are
+# kept in ROOT and are not redone.
 # Usage: sbatch scripts/p4_frozen.sbatch REPO ROOT
 set -eo pipefail
 repo=$1; root=$2
@@ -24,7 +26,7 @@ unset PYTHONPATH
 export PYTHONNOUSERSITE=1 PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 export OMP_NUM_THREADS="$SLURM_CPUS_PER_TASK" MKL_NUM_THREADS="$SLURM_CPUS_PER_TASK"
 py="$repo/.venv/baseline-cu128/bin/python"
-ck="$root/checkpoints"; mkdir -p "$ck"
+ck="${TMPDIR:-/tmp}/p4-frozen-$SLURM_JOB_ID"; mkdir -p "$ck"; trap 'rm -rf -- "$ck"' EXIT
 nvidia-smi > "$root/nvidia-smi-frozen-$SLURM_JOB_ID.txt"
 "$py" -c 'import torch; n = torch.cuda.get_device_name(0); assert "L40S" in n, n; print(n, torch.__version__)'
 cd "$root/source"
@@ -47,17 +49,19 @@ gate() {  # run a p4_compare rule: 0 continues, 3 is the rule saying stop, anyth
 checkpoint() {
     local seed=$1; shift
     local resume=()
-    for updates in "$@"; do
-        if [ ! -f "$ck/s$seed-u$updates.pt" ]; then
-            "$py" -u dust.py --device cuda --tokens 1M --population 256 --seed "$seed" --data-dir "$repo/data" \
-                --fast --reward-baseline running --checkpoint-interval 10 --steps "$updates" \
-                ${resume[@]+"${resume[@]}"} --output "$ck/seed$seed" >> "$ck/seed$seed.log" 2>&1
-            cp "$ck/seed$seed/state.pt" "$ck/s$seed-u$updates.pt"
-        fi
+    for updates in "$@"; do  # --checkpoint-interval 61: state.pt is written at the run's last update only
+        "$py" -u dust.py --device cuda --tokens 1M --population 256 --seed "$seed" --data-dir "$repo/data" \
+            --fast --reward-baseline running --checkpoint-interval 61 --steps "$updates" \
+            ${resume[@]+"${resume[@]}"} --output "$ck/seed$seed" >> "$root/checkpoints-seed$seed.log" 2>&1
+        "$py" -c 'import sys, torch; s = torch.load(sys.argv[1], map_location="cpu", weights_only=False); assert s["step"] == int(sys.argv[3]), s["step"]; torch.save(s["model"], sys.argv[2])' \
+            "$ck/seed$seed/state.pt" "$ck/s$seed-u$updates.pt" "$updates"
         resume=(--resume)
         echo "checkpoint s$seed-u$updates ready"
     done
+    rm -rf -- "$ck/seed$seed"
 }
+needed=0; for file in tape-dev.pt stage0-score.json heldout-score.json; do [ -f "$root/$file" ] || needed=1; done
+if [ "$needed" = 0 ]; then checkpoint() { :; }; fi  # every step that reads a checkpoint is already done
 checkpoint 42 20 40 61
 checkpoint 43 10 30 61
 checkpoint 44 10 30 61
