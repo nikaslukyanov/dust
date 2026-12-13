@@ -39,6 +39,8 @@ finish() {
 trap finish EXIT
 
 test -f "$batch/environment.ready"
+# Batch shells no longer inherit Lmod; initialize it before loading modules.
+[[ $(type -t module) == function ]] || source /etc/profile.d/modules.sh
 module load anaconda/2023.09
 unset PYTHONPATH
 export PYTHONNOUSERSITE=1
