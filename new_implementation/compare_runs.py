@@ -6,6 +6,12 @@ Reads each run's config.json, metrics.jsonl and result.json. For the upstream-vs
 comparison both runs consume the same noise, so their loss curves should agree up to bf16 rounding
 (``max |val diff|``) and the difference is in time, memory and FLOPs. Warmup steps are excluded from the
 step-time percentiles (result.json's timing).
+
+    python new_implementation/compare_runs.py --target 6.15 runs/a runs/b
+
+``--target`` adds Lecture 3's second number for a change that alters the math: train seconds (and
+FLOPs) until validation loss first reaches the target, read from the evaluations in metrics.jsonl.
+Validation runs every few steps, so this is the first evaluated step at or below the target.
 """
 import json
 import statistics
@@ -33,7 +39,15 @@ def peak_memory_gib(record):
     return record.get('peak_memory_gib', record.get('peak_memory_gb', float('nan')))
 
 
-def summarize(run, warmup=3):
+def time_to_target(run, target):
+    """(train seconds, FLOPs, step) at the first evaluation with val loss <= target, or NaNs."""
+    for record in run['records']:
+        if record['step'] > 0 and record.get('val_loss', float('inf')) <= target:
+            return record['train_seconds'], record['flops'], record['step']
+    return float('nan'), float('nan'), float('nan')
+
+
+def summarize(run, warmup=3, target=None):
     steps = [r for r in run['records'] if r['step'] > 0]
     kept = steps[warmup:] or steps
     last, result = steps[-1], run['result'] or {}
@@ -53,6 +67,11 @@ def summarize(run, warmup=3):
     }
     for phase in PHASES:
         row[f'  {phase} s (median)'] = median([r['phase_seconds'][phase] for r in kept if 'phase_seconds' in r])
+    if target is not None:
+        seconds, flops, step = time_to_target(run, target)
+        row[f'seconds to val {target:g}'] = seconds
+        row[f'FLOPs to val {target:g}'] = flops
+        row[f'step reaching val {target:g}'] = step
     probes = [r['probe'] for r in steps if 'probe' in r]
     if probes:
         row['probe cosine (mean over probes)'] = sum(p['mean_group_cosine'] for p in probes) / len(probes)
@@ -60,10 +79,13 @@ def summarize(run, warmup=3):
 
 
 def main():
-    if len(sys.argv) < 2:
+    arguments, target = sys.argv[1:], None
+    if arguments[:1] == ['--target']:
+        target, arguments = float(arguments[1]), arguments[2:]
+    if not arguments:
         sys.exit(__doc__)
-    runs = [load(folder) for folder in sys.argv[1:]]
-    rows = [summarize(run) for run in runs]
+    runs = [load(folder) for folder in arguments]
+    rows = [summarize(run, target=target) for run in runs]
     width = max(len(key) for row in rows for key in row)
     print(' ' * width + ''.join(f'{run["name"]:>18}' for run in runs) + ('   vs first' if len(runs) > 1 else ''))
     for key in rows[0]:
