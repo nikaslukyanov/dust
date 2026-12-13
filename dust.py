@@ -38,7 +38,7 @@ from model import GPT, GPTConfig, attention, apply_rotary_emb, has_ve, norm
 # Training-time logging and checkpointing live in new_implementation/ (the team's additions).
 sys.path.append(str(Path(__file__).resolve().parent / 'new_implementation'))
 from accounting import ACCOUNTING_VERSION, validate_checkpoint_accounting  # noqa: E402
-from allocation import Allocator, draw_costs  # noqa: E402
+from allocation import Allocator, draw_costs, override_draws  # noqa: E402
 from checkpoint import (  # noqa: E402
     campaign_checkpoint_identity, descriptor_path, file_hash, load_state, read_distributed_state,
     read_metrics_prefix, save_state, validate_distributed_training, validate_training_state,
@@ -1298,6 +1298,9 @@ def main():
                         help='Round every block\'s writer and hidden draws up to a multiple of N (0: off). '
                              '--multiplex needs multiples of the code length 4, which the population-256 '
                              'recipe lacks; give the plain-DUST comparison run the same N so both match.')
+    parser.add_argument('--draws', nargs='+', metavar='UNIT=N',
+                        help='Set fixed draw counts per unit after the other recipe options, e.g. embedding=20 '
+                             'hidden.0=28 (Priority 5 reallocation). Units: writers.L, hidden.L, hubs.L, embedding.')
     parser.add_argument('--direct-scale', type=float, default=1.0,
                         help='Scale every block\'s writer and hidden draws by this factor (after --direct-multiple), '
                              'rounded to a multiple of the chunk size: the plain-DUST draw-count control, e.g. 0.5 '
@@ -1371,6 +1374,8 @@ def main():
         parser.error('--multiplex-match-lr / --multiplex-hubs need --multiplex')
     if args.multiplex_hubs and args.multiplex != 'hadamard':
         parser.error('--multiplex-hubs needs --multiplex hadamard')
+    if args.draws and (args.adaptive or args.draw_schedule):
+        parser.error('--draws sets a fixed recipe; it does not combine with --adaptive or --draw-schedule')
     if args.draw_schedule and args.adaptive:
         parser.error('--draw-schedule with --adaptive is not built')
     if args.fast:
@@ -1430,6 +1435,11 @@ def main():
         validation = load_sequences(paths['val'], 544)
         testing = load_sequences(paths['test'], 544)
         data = dict(sha256={k: file_hash(v) for k, v in paths.items()}) if rank == 0 else {}
+    if args.draws:
+        try:
+            settings = override_draws(settings, args.draws, world * settings.nrep)
+        except ValueError as error:
+            parser.error(f'--draws: {error}')
     # --batch-size B: the same training sequences in smaller updates. The recipe's batch (8) must be a
     # multiple of B; steps and the evaluation interval grow by 8 / B, so the token budget, the data
     # order and the number of validation checks are unchanged. The draw counts are per update.

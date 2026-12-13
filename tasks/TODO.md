@@ -90,9 +90,15 @@ which also sees learning rates and curvature.
 - [ ] **(GPU) Multi-step probe** (`--trial-steps 10`, state 30, 32 seeds over 4 jobs, then
   `marginal_allocation.py --merge`): does a group's value show up over 10 updates when it does not
   over one?
-- [ ] ~~**Budget-matched reallocation**~~ (not started: the gate failed), only if the probe ranks groups with clear separation: move
-  whole chunks from low-value to high-value groups at equal FLOPs, test on the reserved
-  validation rows against the fixed recipe and the B policies, then 3 seeds if it wins.
+- [x] **Budget-matched reallocation, built** (`--draws UNIT=N` in `dust.py`; `--shifts`/`--reserved`
+  in the probe; `scripts/p5_realloc.sbatch`). The first 8 seeds of the multi-step probe rank the
+  embedding ~3x every other group per TFLOP and block-0/early hidden lowest, so draws move from
+  `hidden.0` to the embedding. An embedding draw and a block-0 draw cost the same (1.117 TFLOP), so
+  FLOPs match exactly: shift10 = embedding 20 / hidden.0 28, shift20 = embedding 30 / hidden.0 18.
+- [ ] **(GPU) Reserved-row check**: 10-update paired trials at state 30, 32 seeds, scored on
+  validation rows 32..63. Gate: a shift lowers dev loss with z <= -2.
+- [ ] **(GPU) 3-seed training** (42/43/44; base, shift10, shift20, `--fast`): submitted alongside the
+  check for time; counted only if the check passes the gate.
 
 ### Left to do when external access is available
 

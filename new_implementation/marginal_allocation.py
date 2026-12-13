@@ -47,7 +47,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from accounting import analytic_cost  # noqa: E402
-from allocation import unit_counts, with_counts  # noqa: E402
+from allocation import override_draws, unit_counts, with_counts  # noqa: E402
 from dust import DUST, evaluate, make_model, make_optimizer, recipe as make_recipe  # noqa: E402
 from groups import layer_of, param_group  # noqa: E402
 
@@ -92,6 +92,40 @@ def arms(recipe, n_layer, factors=DEFAULT_FACTORS, world=1):
             changed = scaled(recipe, units, factor, quantum)
             if changed != recipe:
                 out.append((f'{group}x{factor:g}', group, factor, changed))
+    return out
+
+
+def shift_arms(recipe, sizes, donor='hidden.0', receiver='embedding', world=1):
+    """[(name, None, 1.0, recipe)]: ``base`` first, then for each n in ``sizes`` the recipe with n draws
+    moved from ``donor`` to ``receiver`` (the Priority 5 decision step). The donor keeps at least one chunk."""
+    quantum = world * recipe.nrep
+    counts = unit_counts(recipe, hubs=True)
+    out = [('base', None, 1.0, recipe)]
+    for n in sizes:
+        if n <= 0 or n % quantum or counts[donor] - n < quantum:
+            raise ValueError(f'shift {n}: must be a positive multiple of {quantum} leaving {donor} at least {quantum}')
+        changed = override_draws(recipe, [f'{receiver}={counts[receiver] + n}', f'{donor}={counts[donor] - n}'], quantum)
+        out.append((f'shift{n}', None, 1.0, changed))
+    return out
+
+
+def compare(records):
+    """Per non-base arm: paired mean dev-loss change vs ``base`` (negative = better), its SE and z,
+    and how many seeds it beat base on."""
+    by = {}
+    for r in records:
+        by.setdefault(r['arm'], {})[r['seed']] = r
+    base = by['base']
+    out = {}
+    for arm, rows in by.items():
+        if arm == 'base':
+            continue
+        deltas = [rows[s]['dev_loss'] - base[s]['dev_loss'] for s in base]
+        mean, se = _mean_se(deltas)
+        out[arm] = dict(dev_loss_delta=mean, se=se, z=mean / se if se and se > 0 else math.nan,
+                        wins=sum(d < 0 for d in deltas), seeds=len(deltas),
+                        seconds_delta=statistics.median(rows[s]['seconds'] for s in base)
+                        - statistics.median(base[s]['seconds'] for s in base))
     return out
 
 
@@ -259,6 +293,11 @@ def parse_args(argv=None):
                    help='Updates per trial with the changed allocation, on consecutive training batches.')
     p.add_argument('--factors', type=float, nargs=2, default=list(DEFAULT_FACTORS))
     p.add_argument('--dev-rows', type=int, default=32)
+    p.add_argument('--reserved', action='store_true',
+                   help='Score on the reserved validation rows [dev_rows, 2 * dev_rows) instead of the dev rows.')
+    p.add_argument('--shifts', type=int, nargs='+',
+                   help='Decision step: compare base with recipes that move N draws from hidden.0 to the embedding '
+                        '(same modeled FLOPs), instead of the per-group arms.')
     p.add_argument('--reference', action='store_true', help='Also record gradient error vs FP32 backprop.')
     p.add_argument('--checkpoint', type=Path, help='Start from these weights (zero momentum) instead of init.')
     p.add_argument('--fast', action='store_true')
@@ -288,7 +327,9 @@ def merge(directories, output):
         seeds = [r['seed'] for r in records if r['arm'] == 'base']
         if len(seeds) != len(set(seeds)):
             raise ValueError(f'state {state}: a seed appears in more than one run')
-        result['states'][state] = dict(records=records, summary=summarize(records, arm_table, flops))
+        shifted = all(a['group'] is None for a in arms_.values())
+        summary = compare(records) if shifted else summarize(records, arm_table, flops)
+        result['states'][state] = dict(records=records, summary=summary)
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
     (output / 'result.json').write_text(json.dumps(result, indent=2))
@@ -325,14 +366,18 @@ def main(argv=None):
     if args.fast:
         import model as model_module
         model_module.set_fast(True)
-    dev = validation[:args.dev_rows]
-    arm_table = arms(recipe, config.n_layer, tuple(args.factors))
+    rows = (args.dev_rows, 2 * args.dev_rows) if args.reserved else (0, args.dev_rows)
+    dev = validation[rows[0]:rows[1]]
+    if args.shifts:
+        arm_table = shift_arms(recipe, args.shifts)
+    else:
+        arm_table = arms(recipe, config.n_layer, tuple(args.factors))
     flops = {name: analytic_cost(r, config, batch=args.batch_size).flops_total for name, _, _, r in arm_table}
 
     manifest = dict(
         args={k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()},
         commit=git_commit(), device=torch.cuda.get_device_name() if device.type == 'cuda' else 'cpu',
-        torch=torch.__version__, dev_rows=[0, args.dev_rows], reserved_rows=[args.dev_rows, 2 * args.dev_rows],
+        torch=torch.__version__, dev_rows=[0, args.dev_rows], reserved_rows=[args.dev_rows, 2 * args.dev_rows], scored_rows=list(rows),
         arms={name: dict(group=group, factor=factor, writers=r.writers, hidden=r.hidden, hubs=r.hubs,
                          embedding=r.embedding, flops_needed=flops[name])
               for name, group, factor, r in arm_table},
@@ -365,6 +410,16 @@ def main(argv=None):
         records = probe_state(model, recipe, optimizer, x, y, dev,
                               range(args.first_seed, args.first_seed + args.seeds), arm_table,
                               reference=args.reference, later=later)
+        if args.shifts:
+            summary = compare(records)
+            result['states'][str(state)] = dict(records=records, summary=summary)
+            for arm, c in summary.items():
+                print(f"  {arm:>14}: dev change {c['dev_loss_delta']:+.5f} ± {c['se']:.5f} (z {c['z']:+.2f}), "
+                      f"better on {c['wins']}/{c['seeds']} seeds, {c['seconds_delta']:+.2f} s")
+                if wandb_run:
+                    wandb_run.log({f'state{state}/{arm}/{k}': v for k, v in c.items() if isinstance(v, (int, float))})
+            (args.output / 'result.json').write_text(json.dumps(result, indent=2))
+            continue
         summary = summarize(records, arm_table, flops)
         result['states'][str(state)] = dict(records=records, summary=summary)
         for group, entry in summary.items():

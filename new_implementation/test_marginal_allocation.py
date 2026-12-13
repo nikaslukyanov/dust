@@ -148,3 +148,53 @@ def test_merge_pools_seeds_and_refuses_overlap(tmp_path):
     assert len(records) == 4 * len(ma.arms(toy_recipe(), TOY_CONFIG.n_layer))
     with pytest.raises(ValueError, match='more than one run'):
         ma.merge([tmp_path / 'a', tmp_path / 'a'], tmp_path / 'm2')
+
+
+def test_shift_arms_move_draws_at_equal_modeled_flops():
+    from accounting import analytic_cost
+    from model import GPTConfig
+    r = make_recipe('1M', 256)  # embedding 10, hidden.0 38
+    table = ma.shift_arms(r, [10, 20])
+    assert [name for name, *_ in table] == ['base', 'shift10', 'shift20']
+    for (_, _, _, changed), n in zip(table[1:], (10, 20)):
+        assert changed.embedding == 10 + n and changed.hidden[0] == 38 - n
+        assert changed.hidden[1:] == r.hidden[1:] and changed.writers == r.writers and changed.hubs == r.hubs
+        # an embedding draw and a block-0 draw both rerun the whole stack: the cost must not move
+        assert analytic_cost(changed, GPTConfig()).flops_total == analytic_cost(r, GPTConfig()).flops_total
+    for bad in (3, 0, 38):  # not a chunk multiple, empty, would empty the donor
+        with pytest.raises(ValueError):
+            ma.shift_arms(r, [bad])
+
+
+def test_compare_arithmetic():
+    records = [dict(arm='base', seed=s, dev_loss=1.0, seconds=2.0) for s in range(3)]
+    records += [dict(arm='shift10', seed=s, dev_loss=1.0 + d, seconds=2.5) for s, d in enumerate((-0.3, -0.1, 0.1))]
+    c = ma.compare(records)['shift10']
+    assert c['dev_loss_delta'] == pytest.approx(-0.1)
+    assert c['se'] == pytest.approx(0.2 / math.sqrt(3))
+    assert c['wins'] == 2 and c['seeds'] == 3 and c['seconds_delta'] == pytest.approx(0.5)
+
+
+def test_shift_cli_scores_reserved_rows(tmp_path):
+    out = ma.main(['--toy', '--states', '1', '--seeds', '2', '--trial-steps', '2', '--dev-rows', '4',
+                   '--reserved', '--shifts', '2', '--output', str(tmp_path / 'run')])
+    import json
+    manifest = json.loads((tmp_path / 'run' / 'manifest.json').read_text())
+    assert manifest['scored_rows'] == [4, 8] and set(manifest['arms']) == {'base', 'shift2'}
+    assert out['states']['1']['summary']['shift2']['seeds'] == 2
+
+
+def test_dust_draws_flag_sets_the_recipe(tmp_path):
+    import json
+    import subprocess
+    root = Path(__file__).resolve().parent.parent
+    run = lambda *a: subprocess.run([sys.executable, 'dust.py', '--toy', '--device', 'cpu', '--steps', '1', *a],
+                                    cwd=root, capture_output=True, text=True, timeout=600)
+    done = run('--draws', 'embedding=4', 'hidden.0=2', '--output', str(tmp_path / 'ok'))
+    assert done.returncode == 0, done.stderr
+    recipe = json.loads((tmp_path / 'ok' / 'config.json').read_text())['recipe']
+    assert recipe['embedding'] == 4 and recipe['hidden'] == [2] + toy_recipe().hidden[1:]
+    assert recipe['writers'] == toy_recipe().writers
+    for bad in (['embedding=3'], ['bogus=2'], ['hidden.0=0']):
+        failed = run('--draws', *bad, '--output', str(tmp_path / 'bad'))
+        assert failed.returncode != 0 and '--draws' in failed.stderr
