@@ -41,6 +41,8 @@ resume check for `running-site` and `cprime` on the toy model. The GPU jobs depe
 
 Arms `mean`, `site`, `running`, `running-site`, `chubs`, `chubs-site`, `shared0`, `cprime`, each changing
 one thing against its neighbour. Median step time over updates 4-16 and the per-phase seconds.
+(Changed before any GPU result: runs write their weights to node-local scratch and keep only config,
+metrics and result, because the cluster's shared disk was nearly full. No arm, metric or rule changed.)
 
 - **F2 is exact** if `site` matches `mean`, and `running-site` matches `running`, to within 0.005
   validation loss at every evaluation (bf16 rounding; the noise is the same).

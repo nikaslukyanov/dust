@@ -14,7 +14,9 @@
 # Stage 1 of results/bc-gpu/PROTOCOL.md: systems changes one at a time (Lecture 3: change one thing), all
 # with --fast on one L40S so the times compare. Each arm trains 16 updates (the first 3 are dropped from
 # the medians); compare_runs prints median step time, per-phase seconds and the largest validation-loss
-# gap to the arm's reference. Then one profiled estimate for four arms (kernel table, trace, phase rows).
+# gap to the arm's reference. Each arm runs in node-local scratch and only its config, metrics and result
+# are copied to ROOT (the shared disk is nearly full). For a kernel table and trace of one arm, run
+# new_implementation/profile_step.py with the same flags.
 #
 #   mean           stock DUST                         site           + --site-resume (F2, exact)
 #   running        P2's running baseline (control)    running-site   + --site-resume
@@ -31,7 +33,8 @@ export PYTHONNOUSERSITE=1 PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 export OMP_NUM_THREADS="$SLURM_CPUS_PER_TASK" MKL_NUM_THREADS="$SLURM_CPUS_PER_TASK"
 py="$repo/.venv/baseline-cu128/bin/python"
 out="$root/systems-seed$seed"
-mkdir -p "$out/profile"
+mkdir -p "$out"
+scratch="${TMPDIR:-/tmp}/bc-$SLURM_JOB_ID"; mkdir -p "$scratch"; trap 'rm -rf -- "$scratch"' EXIT
 nvidia-smi > "$out/nvidia-smi-$SLURM_JOB_ID.txt"
 "$py" -c 'import torch; n = torch.cuda.get_device_name(0); assert "L40S" in n, n; print(n, torch.__version__)'
 cd "$root/source"
@@ -42,12 +45,16 @@ run() {
     local name=$1; shift
     want "$name" || return 0
     [ -f "$out/$name/result.json" ] && return 0
-    rm -rf "$out/$name"
+    rm -rf "$out/$name" "$scratch/$name"
     # An arm that fails is reported and the rest still run, so one job shows every failure.
-    if ! "$py" -u dust.py --device cuda --tokens 1M --population 256 --seed "$seed" --data-dir "$repo/data" \
-            --fast --steps 16 "$@" --output "$out/$name" 2>&1 | tee "$out/$name.log"; then
+    if "$py" -u dust.py --device cuda --tokens 1M --population 256 --seed "$seed" --data-dir "$repo/data" \
+            --fast --steps 16 "$@" --output "$scratch/$name" 2>&1 | tee "$out/$name.log"; then
+        mkdir -p "$out/$name"
+        cp "$scratch/$name"/{config.json,metrics.jsonl,result.json} "$out/$name/"
+    else
         failed+=("$name"); echo "ARM_FAILED $name"
     fi
+    rm -rf -- "$scratch/$name"
 }
 failed=()
 run mean
@@ -70,16 +77,5 @@ compare() {  # each pair: reference first
     compare mean running chubs cprime
 } | tee "$out/comparison.txt"
 
-profile() {
-    local name=$1; shift
-    want "$name" || return 0
-    "$py" -u new_implementation/profile_step.py --device cuda --tokens 1M --population 256 --data-dir "$repo/data" \
-        --fast --warmup 3 --active 1 "$@" --output "$out/profile/$name" 2>&1 | tee "$out/profile/$name.log" \
-        || echo "profile $name failed (the timings above do not depend on it)"
-}
-profile running --reward-baseline running
-profile running-site --reward-baseline running --site-resume
-profile chubs --variant multiplex --multiplex-hubs
-profile cprime --variant multiplex --multiplex-hubs --multiplex-shared0 --site-resume
 if [ ${#failed[@]} -gt 0 ]; then echo "SYSTEMS_FAILED ${failed[*]}"; exit 1; fi
 echo SYSTEMS_OK

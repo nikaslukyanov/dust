@@ -5,6 +5,8 @@
 #
 #   bash scripts/bc_launch.sh [ROOT]        (run from a clean checkout of the branch; REPO is its root)
 #
+# The frozen source leaves out results/ (700 MB of archives that no job reads).
+#
 # ROOT defaults to REPO/runs/bc-gpu-<short commit>. REPO must hold .venv/baseline-cu128 and data/.
 # STAGES="preflight systems" submits a subset; a stage waits only on stages submitted in the same call.
 set -eo pipefail
@@ -18,12 +20,12 @@ for needed in "$repo/.venv/baseline-cu128/bin/python" "$repo/data/train_1M.pt"; 
 done
 mkdir -p "$root/source" "$root/logs"
 if [ ! -f "$root/commit.txt" ]; then
-    git archive "$commit" | tar -x -C "$root/source"
+    git archive "$commit" -- . ':(exclude)results' | tar -x -C "$root/source"
     echo "$commit" > "$root/commit.txt"
 elif [ "$(cat "$root/commit.txt")" != "$commit" ]; then
     echo "$root was frozen at another commit" >&2; exit 1
 fi
-cp results/bc-gpu/PROTOCOL.md "$root/PROTOCOL.md"
+git show "$commit:results/bc-gpu/PROTOCOL.md" > "$root/PROTOCOL.md"
 stages=" ${STAGES:-preflight systems training} "
 submit() { sbatch --parsable --kill-on-invalid-dep=yes --chdir "$root" --output "$root/logs/%x-%j.log" "$@"; }
 after=()
