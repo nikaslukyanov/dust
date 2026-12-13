@@ -89,7 +89,7 @@ Project `dyf2101-columbia-university/dust-hpml`, group `p3-attention-credit`: fr
 
 ## Reproduce
 
-`frozen.sbatch`, `train.sbatch` and `train-hubs.sbatch` (here) are the exact job scripts; run from the repo root on Insomnia
+`frozen.sbatch`, `train.sbatch`, `train-hubs.sbatch` and `train-local.sbatch` (here) are the exact job scripts; run from the repo root on Insomnia
 with `.venv/baseline-cu128` and prepared `data/` (`SEED=42 sbatch train.sbatch`). CPU tests:
 `python -m pytest new_implementation/test_attention_credit.py`.
 
@@ -180,3 +180,40 @@ share of the update. Plain exact credit remains the recommended setting.
 
 W&B: these three ran offline (the stored API key had been revoked) and were synced afterwards with
 `wandb sync`: `4430d293` (42), `788c0f55` (43), `d4e68277` (44), same project and group.
+
+## Training: fewer attention-internal draws, backprop-free (jobs 14386157–14386162)
+
+`train-local.sbatch`: stock γ credit with the q/v/gate/k/ve draws scaled by `--local-scale` (source
+6d228d8). ×0.25 keeps 2/4/2/4/2 draws per block (14 of 48); ×0 takes none, so those weights get a zero
+estimate and, with plain SGD and no weight decay, stay at their init. Same recipe, seeds and data order;
+the paired γ and exact runs above are the controls (cross-job timing; nodes ins059/ins061, L40S).
+[Comparisons](train/) (`seed*-local*-comparison.txt`). W&B (online): ×0.25 `2abae03d`, `6d32483b`,
+`11669bbe`; ×0 `20e086ed`, `0a0a74b8`, `758c359b` (seeds 42, 43, 44).
+
+| Seed | Local draws | Best val | Test at best val | Train s | Local s / update | FLOPs / step |
+|---|---|---:|---:|---:|---:|---:|
+| 42 | ×0.25 | 6.10066 | 6.08591 | 472.6 | 0.224 | 2.621e14 |
+| 43 | ×0.25 | 6.06721 | 6.05475 | 472.5 | 0.224 | 2.621e14 |
+| 44 | ×0.25 | 6.07042 | 6.05599 | 470.9 | 0.223 | 2.621e14 |
+| 42 | ×0 | 6.06714 | 6.05074 | 459.0 | 0.004 | 2.585e14 |
+| 43 | ×0 | 6.08288 | 6.07036 | 457.1 | 0.004 | 2.585e14 |
+| 44 | ×0 | 6.08572 | 6.07363 | 458.7 | 0.004 | 2.585e14 |
+
+Paired differences, mean ± sample SD over the three seeds:
+
+| Case − control | Best val | Test at best val | Training time | Needed FLOPs |
+|---|---:|---:|---:|---:|
+| ×0.25 − γ | −0.00271 ± 0.02857 | −0.00242 ± 0.02742 | −3.20% ± 1.00 pp | −2.44% |
+| ×0 − γ | −0.00356 ± 0.01516 | −0.00306 ± 0.01455 | −6.02% ± 0.81 pp | −3.79% |
+| ×0 − exact | +0.00546 ± 0.01284 | +0.00572 ± 0.01344 | −0.38% ± 0.66 pp | −0.26% |
+
+Per seed, test vs γ: ×0.25 +0.02579, −0.02898, −0.00406; ×0 −0.00938, −0.01337, +0.01358.
+
+**Reading:** at this recipe (1M tokens, K = 256, 61 updates) the attention internals' updates do not
+measurably matter. Freezing q, k, v, the gate and value embeddings at init (×0) matches stock γ loss
+within noise and is ~6% faster, about the same as exact credit (−5.7%); exact vs frozen is +0.006 ±
+0.013 on test, also within noise. ×0.25 is in between on time and noisier on loss (seed 42 +0.026,
+seed 43 −0.029). So exact credit's speedup is the removed draws, and its small loss edge over γ is not
+distinguishable from not training these weights at all. This is a statement about a short run: with
+random, frozen q/k/v the attention pattern never adapts, which should cost loss over longer training
+(e.g. the 10M recipe); that is the test that would separate frozen, γ and exact.

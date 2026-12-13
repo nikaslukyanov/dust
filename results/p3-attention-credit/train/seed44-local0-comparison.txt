@@ -1,0 +1,22 @@
+                                seed44-gamma      seed44-exact     seed44-local0   vs first
+execution                      cached-suffix     cached-suffix     cached-suffix
+steps                                     61                61                61     +0.0%     +0.0%
+best val                             6.07238           6.06938           6.08572     -0.0%     +0.2%
+test at best val                     6.06005            6.0567           6.07363     -0.1%     +0.2%
+final train loss                     6.09507           6.10266           6.10604     +0.1%     +0.2%
+forward-equivalents / step           240.558           232.029           231.429     -3.5%     -3.8%
+FLOPs / step                     2.68673e+14       2.59148e+14       2.58478e+14     -3.5%     -3.8%
+FLOPs executed / step            3.55761e+14       3.32671e+14       3.31022e+14     -6.5%     -7.0%
+step host ms (median)                8065.71           7593.98           7518.68     -5.8%     -6.8%
+step gpu ms (median)                 8066.82           7595.15           7519.85     -5.8%     -6.8%
+train seconds                        492.127            463.22           458.661     -5.9%     -6.8%
+peak memory GiB                      6.66829            6.6678           6.66829     -0.0%     +0.0%
+  clean s (median)                  0.031387         0.0312319         0.0312293     -0.5%     -0.5%
+  direct s (median)                  5.82025           5.81478           5.83486     -0.1%     +0.3%
+  embedding s (median)              0.304566          0.304114          0.305257     -0.1%     +0.2%
+  hubs s (median)                   0.588616          0.587724           0.58992     -0.2%     +0.2%
+  head s (median)                   0.280836          0.282037          0.281544     +0.4%     +0.3%
+  local s (median)                  0.566315          0.101655        0.00414947    -82.0%    -99.3%
+  scalars s (median)                0.468056          0.465369          0.466401     -0.6%     -0.4%
+max |val diff| seed44-exact vs seed44-gamma: 0.161 over 33 evaluations
+max |val diff| seed44-local0 vs seed44-gamma: 0.0384 over 33 evaluations
