@@ -101,8 +101,13 @@ def sync(device):
 
 
 def trial(model, start, optimizer, optimizer_start, recipe, x, y, dev, streams, *, reference=None,
-          antithetic=False):
-    """One update from ``start`` with ``recipe``: (dev loss after the step, estimate seconds, errors)."""
+          antithetic=False, later=()):
+    """Updates from ``start`` with ``recipe``: (dev loss after the last, estimate seconds, errors).
+
+    The first update uses (x, y); ``later`` holds the (x, y) batches of any further updates, which keep
+    the same recipe and momentum. Update i > 0 uses noise streams '<streams>.<i>', the same in every arm.
+    Errors (vs ``reference``) are for the first update's estimate; seconds sum over all updates.
+    """
     device = x.device
     model.load_state_dict(start)
     optimizer.load_state_dict(copy.deepcopy(optimizer_start))
@@ -123,6 +128,14 @@ def trial(model, start, optimizer, optimizer_start, recipe, x, y, dev, streams, 
                 group = error_group(name, n_layer)
                 errors[group] = errors.get(group, 0.0) + diff.pow(2).sum().item()
         estimator.apply(gradients, valid_tokens, optimizer)
+        for i, (bx, by) in enumerate(later, start=1):
+            estimator.noise_streams = f'{streams}.{i}'
+            sync(device)
+            began = time.perf_counter()
+            gradients, valid_tokens, _ = estimator.estimate(bx, by)
+            sync(device)
+            seconds += time.perf_counter() - began
+            estimator.apply(gradients, valid_tokens, optimizer)
     finally:
         estimator.close()
     return evaluate(model, dev, device), seconds, errors
@@ -199,8 +212,9 @@ def advance(model, recipe, optimizer, training, start, stop, batch_size, seed, g
         estimator.close()
 
 
-def probe_state(model, recipe, optimizer, x, y, dev, seeds, arm_table, *, reference=False, echo=print):
-    """Every arm for every seed from the model's current state. Returns the raw records."""
+def probe_state(model, recipe, optimizer, x, y, dev, seeds, arm_table, *, reference=False, echo=print, later=()):
+    """Every arm for every seed from the model's current state. Returns the raw records.
+    ``later``: batches for further updates per trial (multi-step probe, see trial)."""
     from gradient_check import reference_gradients
     start, optimizer_start = snapshot(model), copy.deepcopy(optimizer.state_dict())
     ref = None
@@ -212,7 +226,7 @@ def probe_state(model, recipe, optimizer, x, y, dev, seeds, arm_table, *, refere
     for seed in seeds:
         for name, group, factor, arm_recipe in arm_table:
             loss, seconds, errors = trial(model, start, optimizer, optimizer_start, arm_recipe, x, y, dev,
-                                          streams=seed, reference=ref)
+                                          streams=seed, reference=ref, later=later)
             if not math.isfinite(loss):
                 raise FloatingPointError(f'{name} seed {seed}: non-finite dev loss')
             records.append(dict(arm=name, group=group, factor=factor, seed=seed, dev_loss=loss,
@@ -240,6 +254,9 @@ def parse_args(argv=None):
     p.add_argument('--states', type=int, nargs='+', default=[0, 30],
                    help='Probe after this many stock DUST updates (0 = initialization).')
     p.add_argument('--seeds', type=int, default=32, help='Paired noise replicates per arm.')
+    p.add_argument('--first-seed', type=int, default=0, help='Replicates are first-seed .. first-seed + seeds - 1.')
+    p.add_argument('--trial-steps', type=int, default=1,
+                   help='Updates per trial with the changed allocation, on consecutive training batches.')
     p.add_argument('--factors', type=float, nargs=2, default=list(DEFAULT_FACTORS))
     p.add_argument('--dev-rows', type=int, default=32)
     p.add_argument('--reference', action='store_true', help='Also record gradient error vs FP32 backprop.')
@@ -254,7 +271,36 @@ def parse_args(argv=None):
     return p.parse_args(argv)
 
 
+def merge(directories, output):
+    """Pool the records of probe runs that differ only in their seeds; write the combined result.json."""
+    manifests = [json.loads((Path(d) / 'manifest.json').read_text()) for d in directories]
+    arms_ = manifests[0]['arms']
+    if any(m['arms'] != arms_ for m in manifests):
+        raise ValueError('The runs probe different arms')
+    arm_table = [(name, a['group'], a['factor'], None) for name, a in arms_.items()]
+    flops = {name: a['flops_needed'] for name, a in arms_.items()}
+    pooled = {}
+    for d in directories:
+        for state, entry in json.loads((Path(d) / 'result.json').read_text())['states'].items():
+            pooled.setdefault(state, []).extend(entry['records'])
+    result = dict(merged=[str(d) for d in directories], states={})
+    for state, records in pooled.items():
+        seeds = [r['seed'] for r in records if r['arm'] == 'base']
+        if len(seeds) != len(set(seeds)):
+            raise ValueError(f'state {state}: a seed appears in more than one run')
+        result['states'][state] = dict(records=records, summary=summarize(records, arm_table, flops))
+    output = Path(output)
+    output.mkdir(parents=True, exist_ok=True)
+    (output / 'result.json').write_text(json.dumps(result, indent=2))
+    (output / 'manifest.json').write_text(json.dumps(manifests[0], indent=2))
+    return result
+
+
 def main(argv=None):
+    if argv is None:
+        argv = sys.argv[1:]
+    if argv and argv[0] == '--merge':  # marginal_allocation.py --merge OUTPUT RUN_DIR...
+        return merge(argv[2:], argv[1])
     args = parse_args(argv)
     if args.output.exists() and any(args.output.iterdir()):
         sys.exit(f'{args.output} is not empty; use a new output directory')
@@ -263,7 +309,7 @@ def main(argv=None):
     if args.toy:
         from toy import TOY_CONFIG, toy_data, toy_recipe
         config, recipe = TOY_CONFIG, toy_recipe()
-        training, validation, _ = toy_data(steps=max(args.states) + 1, batch=args.batch_size,
+        training, validation, _ = toy_data(steps=max(args.states) + args.trial_steps, batch=args.batch_size,
                                            held_out=2 * args.dev_rows)
     else:
         from dust import DEFAULT_CONFIGS, load_sequences
@@ -274,7 +320,7 @@ def main(argv=None):
         order = torch.randperm(len(training), generator=torch.Generator().manual_seed(args.seed + 1))
         training = training[order]  # the training run's data order (dust.py main)
         validation = load_sequences(args.data_dir / 'val.pt', 544)
-        if (max(args.states) + 1) * args.batch_size > len(training):
+        if (max(args.states) + args.trial_steps) * args.batch_size > len(training):
             sys.exit('--states runs past the training data')
     if args.fast:
         import model as model_module
@@ -297,7 +343,7 @@ def main(argv=None):
     if args.wandb:
         import wandb
         wandb_run = wandb.init(project=args.wandb, entity=args.wandb_entity, group=args.wandb_group,
-                               name=f'{args.wandb_group}/{args.output.name}', config=manifest,
+                               name=f'{args.wandb_group}/{args.output.parent.name}/{args.output.name}', config=manifest,
                                dir=str(args.output), tags=['p5', 'marginal-allocation'])
 
     model = make_model(config, device, args.seed)
@@ -311,9 +357,14 @@ def main(argv=None):
         done = state
         batch = training[state * args.batch_size:(state + 1) * args.batch_size].to(device)
         x, y = batch[:, :-1].contiguous(), batch[:, 1:].contiguous()
+        later = []
+        for step in range(state + 1, state + args.trial_steps):
+            b = training[step * args.batch_size:(step + 1) * args.batch_size].to(device)
+            later.append((b[:, :-1].contiguous(), b[:, 1:].contiguous()))
         print(f'state {state}: dev {evaluate(model, dev, device):.5f}')
-        records = probe_state(model, recipe, optimizer, x, y, dev, range(args.seeds), arm_table,
-                              reference=args.reference)
+        records = probe_state(model, recipe, optimizer, x, y, dev,
+                              range(args.first_seed, args.first_seed + args.seeds), arm_table,
+                              reference=args.reference, later=later)
         summary = summarize(records, arm_table, flops)
         result['states'][str(state)] = dict(records=records, summary=summary)
         for group, entry in summary.items():

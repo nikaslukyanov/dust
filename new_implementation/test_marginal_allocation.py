@@ -114,3 +114,37 @@ def test_an_arms_result_does_not_depend_on_the_arms_before_it(setting):
     after = ma.probe_state(model, r, optimizer, x, y, dev, [0], table[1:3] + table[:1], echo=lambda *_: None)
     assert alone[0]['arm'] == after[-1]['arm'] == 'base'
     assert alone[0]['dev_loss'] == after[-1]['dev_loss']
+
+
+def test_multi_step_trial_runs_all_updates_and_one_step_is_unchanged(setting):
+    model, r, optimizer, x, y, dev = setting
+    table = ma.arms(r, TOY_CONFIG.n_layer)[:2]
+    one = ma.probe_state(model, r, optimizer, x, y, dev, [0], table, echo=lambda *_: None)
+    again = ma.probe_state(model, r, optimizer, x, y, dev, [0], table, echo=lambda *_: None, later=())
+    two = ma.probe_state(model, r, optimizer, x, y, dev, [0], table, echo=lambda *_: None, later=[(x, y)])
+    assert [a['dev_loss'] for a in one] == [b['dev_loss'] for b in again]
+    # independent truth: two stock updates by hand with the same streams give the same dev loss
+    start, opt_start = ma.snapshot(model), __import__('copy').deepcopy(optimizer.state_dict())
+    estimator = DUST(model, r, seed=0)
+    try:
+        for streams in (0, '0.1'):
+            estimator.noise_streams = streams
+            estimator.apply(*estimator.estimate(x, y)[:2], optimizer)
+    finally:
+        estimator.close()
+    by_hand = ma.evaluate(model, dev, torch.device('cpu'))
+    model.load_state_dict(start)
+    optimizer.load_state_dict(opt_start)
+    assert two[0]['arm'] == 'base' and two[0]['dev_loss'] == by_hand != one[0]['dev_loss']
+
+
+def test_merge_pools_seeds_and_refuses_overlap(tmp_path):
+    common = ['--toy', '--states', '1', '--seeds', '2', '--trial-steps', '2']
+    ma.main(common + ['--output', str(tmp_path / 'a')])
+    ma.main(common + ['--first-seed', '2', '--output', str(tmp_path / 'b')])
+    merged = ma.merge([tmp_path / 'a', tmp_path / 'b'], tmp_path / 'm')
+    records = merged['states']['1']['records']
+    assert sorted({r['seed'] for r in records}) == [0, 1, 2, 3]
+    assert len(records) == 4 * len(ma.arms(toy_recipe(), TOY_CONFIG.n_layer))
+    with pytest.raises(ValueError, match='more than one run'):
+        ma.merge([tmp_path / 'a', tmp_path / 'a'], tmp_path / 'm2')

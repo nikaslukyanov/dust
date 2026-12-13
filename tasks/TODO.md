@@ -87,6 +87,9 @@ which also sees learning rates and curvature.
   group's draws moves the next dev loss by at most 3e-5. Only the token embedding reaches z ~ 2.5,
   which is the direction the variance allocator took and lost with. Decision gate not met.
   [Evidence](../results/p5-marginal/README.md)
+- [ ] **(GPU) Multi-step probe** (`--trial-steps 10`, state 30, 32 seeds over 4 jobs, then
+  `marginal_allocation.py --merge`): does a group's value show up over 10 updates when it does not
+  over one?
 - [ ] ~~**Budget-matched reallocation**~~ (not started: the gate failed), only if the probe ranks groups with clear separation: move
   whole chunks from low-value to high-value groups at equal FLOPs, test on the reserved
   validation rows against the fixed recipe and the B policies, then 3 seeds if it wins.
