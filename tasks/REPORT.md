@@ -281,6 +281,22 @@ an external dependency.
 
 ![Local gradient cosines and published Figure 5 fits by layer type, with signed local-minus-paper differences](../results/report-figures/gradient-quality-10m.png)
 
+### A different reward baseline lowers loss at population 256
+
+Stock DUST centers each direct draw on its chunk's mean reward. At population 256 a chunk holds two
+draws, so that mean is noisy. Two alternatives that do not depend on the current draw cut estimator
+variance by 37–49% in the writer, hidden and embedding groups of two frozen checkpoints. In training
+(1M tokens, 61 updates, three paired seeds) both lowered test loss on every seed at identical modeled
+FLOPs and training time within 0.1%. Values are means ± sample SD of paired deltas against stock.
+The `running` comparison passed a rule fixed before launch. The learning rate was not retuned, and
+frozen gains are much smaller at populations 1,024 and 4,096.
+[Training evidence](../results/p2-training/README.md) · [Frozen diagnostics](../results/p2-reward-baselines/README.md)
+
+| Reward baseline | Δ best validation | Δ test | Seeds improved |
+|---|---:|---:|---:|
+| `running`: mean of earlier chunks | −0.0581 ± 0.0127 | −0.0571 ± 0.0125 | 3/3 |
+| `clean`: no centering | −0.0645 ± 0.0103 | −0.0643 ± 0.0102 | 3/3 |
+
 ### Native timelines show sustained GPU activity
 
 Five fixed-order L40S cases used five ordinary estimates after three warm-ups and one separate

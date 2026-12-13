@@ -53,7 +53,7 @@ Writer-group cosine to the backprop reference, with variance relative to `mean` 
 helps most (small populations), and on the trained checkpoint it is the only arm that is never more
 than 0.006 writer cosine behind `mean` and that improves at population 4096. `antithetic` should not be used at these population sizes.
 These are single-batch, frozen-model diagnostics. They measure estimator quality, not training
-outcomes.
+outcomes. Training results at population 256 are in [p2-training](../p2-training/README.md).
 
 ## Reproduce
 

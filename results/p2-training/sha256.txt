@@ -1,0 +1,9 @@
+fd74f06dc83dfc9e45855f8c3ea2ffca644dda3488d792bab7cfb8626c31b573  /insomnia001/depts/edu/users/nl2951/dust/runs/p2-training/source/dust.py
+c32097af34362f005447928c6fe659482e5a6a7a687e47c38f72445d9d811cb4  /insomnia001/depts/edu/users/nl2951/dust/runs/p2-training/source/model.py
+cf7185682b3cae85d35024890f94fe6dd8192cad9122815a43fcccb6e61b9483  data/test.pt
+eae3a22f5d589c7c02d3aa135abc83b3e23eabc1c5697ec788cb908d675a1d45  data/train_10M.pt
+f9996e06a0a617c5acf25e3454ccfbbe550db89f1ab0d587fe7d48b7d38efd7d  data/train_1M.pt
+8d123afe426b7789a47e7959a17f912ee58436941fa02e32bf4662373cf1e52c  data/val.pt
+66e2c4297cba141b6e15f91ad28ba4175d4c5ffd6dafd246cd0c6c2dad02a6a2  /insomnia001/depts/edu/users/nl2951/dust/runs/p2-training/preflight.sbatch
+1dfb386c04746b468f6d60795d84755b46d38174a24076242dbcba0b9a794156  /insomnia001/depts/edu/users/nl2951/dust/runs/p2-training/train.sbatch
+9fdeef66f8e3016a8d0dc48917ceb880218ccff8e768af4a5d0c80304a48df80  /insomnia001/depts/edu/users/nl2951/dust/runs/p2-training/PROTOCOL.md

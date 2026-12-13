@@ -68,6 +68,11 @@ The detailed checklist below preserves the individual tasks and their evidence.
   toy training became unstable. Not run on GPU.
   [Evidence](../results/local-horizon-cpu/README.md)
 
+- [x] **Reward baselines (positive at population 256).** `--reward-baseline running|clean` lowers test
+  loss by 0.057 / 0.064 on three paired seeds at equal FLOPs and time.
+  [Training](../results/p2-training/README.md) · [Frozen](../results/p2-reward-baselines/README.md)
+- [ ] **(GPU) Reward baselines, frozen check** at the 10M backprop checkpoint and on held-out batches.
+
 ### Left to do when external access is available
 
 - [ ] **Hardware-counter attribution.** Obtain cluster permission for Nsight Compute,
