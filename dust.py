@@ -629,6 +629,8 @@ class DUST:
         }
         width = h if kind == 'gate' else cfg.n_embd
         errors = {i: torch.zeros(b, t, width, device=self.device) for i in layers}
+        if draws == 0:  # --local-scale 0: no draws, zero estimate (these weights stay at their init)
+            return {sites[i]: errors[i] for i in layers}
         cos, sin = self.model.cos[:, :t].float(), self.model.sin[:, :t].float()
 
         def processed(raw):
@@ -1391,6 +1393,10 @@ def main():
     parser.add_argument('--hub-scale', type=int, default=1, metavar='N',
                         help="Multiply every block's hub (attention-output) draws by N: a better target for the "
                              'attention internals (Priority 3 pairs it with --local-credit exact).')
+    parser.add_argument('--local-scale', type=float, default=1.0,
+                        help='Scale the q/v/gate/k/value-embedding draws per block by this factor, rounded to a '
+                             'multiple of the chunk size (minimum one chunk). 0: no local draws at all, so the '
+                             'attention internals get a zero estimate and stay at their init.')
     parser.add_argument('--local-credit', choices=LOCAL_CREDITS, default='gamma',
                         help='How q/k/v/gate/value-embedding draws credit the attention-output error: gamma '
                              '(the paper), uniform or attention (diagnostic controls), or exact (the closed-form '
@@ -1501,6 +1507,13 @@ def main():
             if args.hub_scale < 1:
                 parser.error('--hub-scale must be a positive integer')
             settings = dataclass_replace(settings, hubs=[h * args.hub_scale for h in settings.hubs])
+        if args.local_scale != 1.0:
+            if args.local_scale < 0:
+                parser.error('--local-scale must be >= 0')
+            step = world * settings.nrep
+            settings = dataclass_replace(settings, local={
+                kind: 0 if args.local_scale == 0 else max(step, step * round(k * args.local_scale / step))
+                for kind, k in settings.local.items()})
         defaults = DEFAULT_CONFIGS[args.tokens]
         config, steps, interval = GPTConfig(), defaults['steps'], defaults['eval_interval']
         paths = dict(
@@ -1550,6 +1563,7 @@ def main():
         local_horizon=args.local_horizon,
         local_credit=args.local_credit,
         hub_scale=args.hub_scale,
+        local_scale=args.local_scale,
         multiplex_match_lr=args.multiplex_match_lr,
         multiplex_hubs=args.multiplex_hubs,
         draw_schedule=dict(kind=args.draw_schedule, start=args.draw_start) if args.draw_schedule else None,

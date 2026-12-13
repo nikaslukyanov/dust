@@ -209,7 +209,9 @@ def analytic_cost(recipe, config, world=1, batch=8, suffix=True, multiplex=False
         for layer in group_layers(group, config.n_layer):
             draws_here = group_draw_count(recipe, group, layer)
             total_draws += draws_here
-            total_flops += (draws_here + world) * attention_flops(tokens, windows[layer], config, count)
+            # draws plus each rank's clean baseline; zero draws (--local-scale 0) skip the block entirely
+            total_flops += (draws_here + world) * attention_flops(tokens, windows[layer], config, count) \
+                if draws_here else 0.0
         draws[group], flops_per_group[group] = total_draws, total_flops
 
     # Residual scalars: 8 two-sided draws = 16 full forwards (scalar_gradients reruns the whole model).

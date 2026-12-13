@@ -125,3 +125,40 @@ def test_exact_credit_cost_matches_the_flop_counter(setup):
     assert all(cost.draws[g] == 0 and cost.flops_per_group[g] == 0 for g in ('q', 'v', 'gate', 'k', 've'))
     stock = analytic_cost(toy_recipe(), model.config, batch=estimator.batch, count='executed')
     assert 'local_exact' not in stock.flops_per_group and stock.draws['v'] > 0
+
+
+def test_zero_local_draws_freeze_the_attention_internals(setup):
+    """--local-scale 0: the internals get an exact zero estimate; everything before the local phase is unchanged."""
+    from dataclasses import replace
+    from accounting import analytic_cost
+
+    model, _, _, _ = setup
+    training, _, _ = toy_data(4, 8)
+    x, y = training[:8, :-1].contiguous(), training[:8, 1:].contiguous()
+    zero_recipe = replace(toy_recipe(), local={kind: 0 for kind in toy_recipe().local})
+    stock = DUST(model, toy_recipe(), seed=0)
+    zero = DUST(model, zero_recipe, seed=0)
+    try:
+        with torch.no_grad():
+            g_stock, _, _ = stock.estimate(x, y)
+            g_zero, _, _ = zero.estimate(x, y)
+            for layer in range(model.config.n_layer):
+                torch.testing.assert_close(zero.targets[layer], stock.targets[layer])
+    finally:
+        stock.close()
+        zero.close()
+    internal = [name for name in g_stock if any(s in name for s in ('attn.c_q', 'attn.c_k', 'attn.c_v',
+                                                                     'attn.ve_gate', 'value_embeds'))]
+    assert internal and set(g_stock) == set(g_zero)
+    for name in internal:
+        assert torch.count_nonzero(g_zero[name]) == 0
+        assert torch.count_nonzero(g_stock[name]) > 0  # negative control: stock draws do move them
+    assert torch.count_nonzero(g_zero['lm_head.weight']) > 0
+
+    cost_stock = analytic_cost(toy_recipe(), model.config, batch=8)
+    cost_zero = analytic_cost(zero_recipe, model.config, batch=8)
+    local = ('q', 'v', 'gate', 'k', 've')
+    assert all(cost_zero.draws[g] == 0 and cost_zero.flops_per_group[g] == 0 for g in local)
+    saved = sum(cost_stock.flops_per_group[g] for g in local)
+    assert saved > 0
+    assert cost_zero.flops_total == pytest.approx(cost_stock.flops_total - saved)
