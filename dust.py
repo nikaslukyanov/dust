@@ -45,6 +45,7 @@ from checkpoint import (  # noqa: E402
 )
 from tracking import WandbLogger  # noqa: E402
 from groups import LOCAL_GROUPS, layer_of  # noqa: E402
+from learned_baseline import BaselineModel, group_key, token_features  # noqa: E402
 from multiplexing import KINDS, centered, code_length, code_spec, codebook  # noqa: E402
 from run_metrics import TrainingLog, dust_update_cost, gradient_probe, validate_completed_result  # noqa: E402
 
@@ -94,7 +95,7 @@ DEFAULT_CONFIGS = {
 
 # Draws per forward pass (the batch is repeated this many times).
 DRAW_CHUNK_SIZES = {256: 2, 1024: 8, 4096: 8, 16384: 16}
-REWARD_BASELINES = ('mean', 'clean', 'running')
+REWARD_BASELINES = ('mean', 'clean', 'running', 'prior')
 
 
 def recipe(tokens, population):
@@ -140,7 +141,7 @@ class DUST:
     """
 
     def __init__(self, model, settings, seed=42, rank=0, world=1, suffix=True, multiplex=None, antithetic=False,
-                 local_horizon=0, reward_baseline='mean'):
+                 local_horizon=0, reward_baseline='mean', baseline_model=None):
         self.model, self.settings, self.world, self.suffix = model, settings, world, suffix
         # Local-horizon rewards (off at 0): a writer or hidden-layer draw at block l reruns only blocks
         # l..l+k-1 and scores each token's change in the stream entering block l+k against the estimated
@@ -169,14 +170,24 @@ class DUST:
         # - 'clean': no centering; the clean loss alone (already in the reward) is the baseline.
         # - 'running': per token, the mean reward of the earlier chunks of the same call (same batch and
         #   sites, independent noise); the first chunk uses 'clean'.
-        # 'clean' and 'running' are unshrunk, so they are scaled by (1 - 1/n), as antithetic is, to keep
-        # the learning rate's meaning. A leave-one-out chunk mean is n / (n - 1) times 'mean': after that
-        # same rescale it is identical to 'mean', so it is not an option.
+        # - 'prior' (Priority 4): 'running' started from a prediction: per token,
+        #   (kappa * f + sum of earlier rewards) / (kappa + earlier draws), with f and kappa from
+        #   ``baseline_model`` (new_implementation/learned_baseline.py). f is computed from the clean pass
+        #   and frozen parameters, so it is independent of the draw as well. kappa 0 is 'running'.
+        # 'clean', 'running' and 'prior' are unshrunk, so they are scaled by (1 - 1/n), as antithetic is,
+        # to keep the learning rate's meaning. A leave-one-out chunk mean is n / (n - 1) times 'mean':
+        # after that same rescale it is identical to 'mean', so it is not an option.
         if reward_baseline not in REWARD_BASELINES:
             raise ValueError(f'reward_baseline must be one of {REWARD_BASELINES}')
         if reward_baseline != 'mean' and (antithetic or multiplex is not None or local_horizon):
             raise ValueError('reward_baseline other than mean is only built for plain independent direct draws')
-        self.reward_baseline = reward_baseline
+        if (reward_baseline == 'prior') != (baseline_model is not None):
+            raise ValueError("reward_baseline 'prior' needs a baseline_model, and only 'prior' takes one")
+        self.reward_baseline, self.baseline_model = reward_baseline, baseline_model
+        self.features = None      # clean-pass token features of the current batch ('prior', reward_tape)
+        # Diagnostics: a callable(key, sigma, rewards [n, b, t]) that sees every chunk's raw rewards
+        # (new_implementation/reward_tape.py). Off by default; it does not change the estimate.
+        self.reward_tape = None
         # Method C variants (Track 3, round 2), both off by default:
         # - multiplex_match_lr: multiply the multiplexed estimates by (1 - 1/nrep), the shrink plain DUST's
         #   reward centering applies, so C takes the same size of step at the same learning rate. Without
@@ -283,6 +294,9 @@ class DUST:
             self.clean_loss = self.losses(x, y, streams=self.streams)
         finally:
             self.capturing = False
+        if self.baseline_model is not None or self.reward_tape is not None:
+            self.features = token_features(self.clean_loss, self.outputs['lm_head'], y,
+                                           self.model.config.vocab_size)
 
     def direct_errors(self, sites, draws, sigma, start=None, split=False):
         """One-sided loss drops, centered across each chunk of draws.
@@ -308,7 +322,12 @@ class DUST:
         chunks = draws // n
         paired = 2 * (chunks // 2) if split else 0  # an odd last chunk is left out of the comparison
         halves = {s: [torch.zeros_like(errors[s]), torch.zeros_like(errors[s])] for s in sites} if paired else {}
-        running_sum = torch.zeros(self.batch, self.length, device=self.device) if self.reward_baseline == 'running' else None
+        running_sum = prior = None
+        if self.reward_baseline in ('running', 'prior'):
+            running_sum = torch.zeros(self.batch, self.length, device=self.device)
+        if self.reward_baseline == 'prior':  # (prediction [b, t], pseudo-count); None, 0: plain running
+            prior, weight = self.baseline_model.predict(group_key(sites), sigma, self.features)
+            numerator = None if prior is None else weight * prior.float()
 
         for chunk in range(chunks):
             if self.antithetic:
@@ -323,6 +342,8 @@ class DUST:
                 self.jitter = {}
 
             reward = self.clean_loss.unsqueeze(0) - perturbed_loss
+            if self.reward_tape is not None:
+                self.reward_tape(group_key(sites), sigma, reward)
             if self.reward_baseline == 'mean':
                 if n > 1:
                     reward = reward - reward.mean(0, keepdim=True)
@@ -330,6 +351,13 @@ class DUST:
                 raw = reward.float()
                 if chunk:
                     reward = reward - (running_sum / (chunk * n)).unsqueeze(0)
+                running_sum += raw.sum(0)  # after use: a chunk never sees its own draws
+            elif self.reward_baseline == 'prior':
+                raw = reward.float()
+                seen = weight + chunk * n  # pseudo-count plus the draws of earlier chunks
+                if seen > 0:
+                    reward = reward - ((numerator + running_sum) / seen if prior is not None
+                                       else running_sum / seen).unsqueeze(0)
                 running_sum += raw.sum(0)  # after use: a chunk never sees its own draws
             for site, a in noise.items():
                 contribution = torch.einsum(
@@ -974,7 +1002,8 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
           device=torch.device('cpu'), rank=0, world=1, suffix=True, batch_size=8, checkpoint_interval=0,
           resume=False, probe_interval=0, probe_seeds=(0,), allocation=None, multiplex=None, metadata=None,
           wandb=None, echo=print, resume_payload=None, antithetic=False, multiplex_match_lr=False,
-          multiplex_hubs=False, draw_schedule=None, local_horizon=0, reward_baseline='mean'):
+          multiplex_hubs=False, draw_schedule=None, local_horizon=0, reward_baseline='mean',
+          baseline_model=None):
     """Train with DUST and write the run to ``output``; returns result.json's contents (rank 0) or None.
 
     ``training`` rows are consumed in order, ``batch_size`` per step; every rank sees the same batch and
@@ -1034,6 +1063,8 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
         fingerprint['local_horizon'] = local_horizon
     if reward_baseline != 'mean':  # only in the fingerprint when changed, so older checkpoints still resume
         fingerprint['reward_baseline'] = reward_baseline
+    if baseline_model is not None:  # a BaselineModel: a resumed run must use the same predictions
+        fingerprint['baseline_model'] = baseline_model.sha256()
     if multiplex_match_lr or multiplex_hubs:
         if multiplex is None:
             raise ValueError('multiplex_match_lr / multiplex_hubs need multiplex')
@@ -1051,7 +1082,7 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
                                    suffix=suffix, multiplex=multiplex, **allocation)
     estimator = DUST(model, allocator.recipe(settings) if allocator else settings, seed, rank, world,
                      suffix=suffix, multiplex=multiplex, antithetic=antithetic, local_horizon=local_horizon,
-                     reward_baseline=reward_baseline)
+                     reward_baseline=reward_baseline, baseline_model=baseline_model)
     estimator.multiplex_match_lr, estimator.multiplex_hubs = multiplex_match_lr, multiplex_hubs
     schedule = None
     if draw_schedule is not None:
@@ -1311,7 +1342,10 @@ def main():
                              'forward passes. Needs an even nrep.')
     parser.add_argument('--reward-baseline', choices=REWARD_BASELINES, default='mean',
                         help='Baseline subtracted from direct-draw rewards: mean (stock chunk centering), clean '
-                             '(none), running (per-token mean of earlier chunks). See DUST.__init__.')
+                             '(none), running (per-token mean of earlier chunks), prior (running, started from '
+                             'the prediction of --baseline-model). See DUST.__init__.')
+    parser.add_argument('--baseline-model', type=Path,
+                        help='With --reward-baseline prior: a fitted prior (new_implementation/learned_baseline.py).')
     parser.add_argument('--batch-size', type=int, default=8,
                         help='Sequences per update (a divisor of 8). Steps and the eval interval grow by '
                              '8 / batch size, so the training tokens are unchanged.')
@@ -1380,6 +1414,9 @@ def main():
         parser.error('--multiplex-hubs needs --multiplex hadamard')
     if args.draw_schedule and args.adaptive:
         parser.error('--draw-schedule with --adaptive is not built')
+    if (args.reward_baseline == 'prior') != (args.baseline_model is not None):
+        parser.error('--reward-baseline prior and --baseline-model go together')
+    baseline_model = BaselineModel.load(args.baseline_model) if args.baseline_model else None
     if args.fast:
         import model as model_module
         model_module.set_fast(True)
@@ -1484,6 +1521,8 @@ def main():
     if args.reward_baseline != 'mean':  # only recorded when changed, like the fingerprint
         metadata['reward_baseline'] = args.reward_baseline
         metadata['reward_centering'] = f'direct draws: {args.reward_baseline} baseline, scaled by (1 - 1/nrep)'
+    if baseline_model is not None:
+        metadata['baseline_model'] = dict(sha256=baseline_model.sha256(), features=list(baseline_model.features))
     if rank == 0:
         print(f"{metadata['tokens']}: {steps} steps, population={metadata['population']}, GPUs={world}, "
               f'device={device}', flush=True)
@@ -1495,7 +1534,8 @@ def main():
         allocation=allocation, multiplex=args.multiplex, metadata=metadata, antithetic=args.antithetic,
         multiplex_match_lr=args.multiplex_match_lr, multiplex_hubs=args.multiplex_hubs,
         draw_schedule=dict(kind=args.draw_schedule, start=args.draw_start) if args.draw_schedule else None,
-        local_horizon=args.local_horizon, reward_baseline=args.reward_baseline, wandb=wandb_options(args),
+        local_horizon=args.local_horizon, reward_baseline=args.reward_baseline, baseline_model=baseline_model,
+        wandb=wandb_options(args),
         echo=lambda line: print(line, flush=True),
     )
     if world > 1:

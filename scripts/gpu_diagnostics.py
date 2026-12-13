@@ -96,7 +96,7 @@ def parse_args(argv, *, launcher=False, paired=False):
                              help='Distinct unsigned 32-bit perturbation seeds (default: 0 1 2).')
         quality.add_argument('--reference-chunk', type=int, default=1)
         quality.add_argument('--warmup', type=int, default=1, help='Discarded estimates per recipe (default: 1).')
-        quality.add_argument('--reward-baseline', choices=REWARD_BASELINES, default='mean',
+        quality.add_argument('--reward-baseline', choices=[b for b in REWARD_BASELINES if b != 'prior'], default='mean',
                              help='Direct-draw reward baseline (default: mean, the stock chunk centering).')
         quality.add_argument('--antithetic', action='store_true', help='Antithetic direct draws (a, -a).')
     args = parser.parse_args(argv)
