@@ -87,6 +87,11 @@ Project `dyf2101-columbia-university/dust-hpml`, group `p3-attention-credit`: fr
 (43 γ), `e4653721` (43 exact), `7dcbbc66` (44 γ), `bf8493f3` (44 exact); hub sweep `njro52ai`,
 `v1mdgetq` (init ×2, ×4), `zotmue1m`, `n4wzbhxe` (trained ×2, ×4).
 
+On 2026-12-13 `scripts/p3_wandb_organize.py` renamed these runs to `P3 <tokens> | <arm letter> <arm> | seed N`
+(arms A = γ control, B = exact, C = exact + hubs ×2, D = local ×0.25, E = local ×0), added a note to each run
+saying what it tests and its paired result, and added `p3_arm` / `p3_original_name` to each run's config.
+Run IDs did not change. Walkthrough report: [Priority 3 results walkthrough](https://forge.coreweave.com/wandb/dyf2101-columbia-university/dust-hpml/reports/Priority-3:-attention-aware-credit-—-results-walkthrough--VmlldzoxODQ0MDAwNA==).
+
 ## Reproduce
 
 `frozen.sbatch`, `train.sbatch`, `train-hubs.sbatch` and `train-local.sbatch` (here) are the exact job scripts; run from the repo root on Insomnia
