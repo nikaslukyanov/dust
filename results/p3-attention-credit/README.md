@@ -178,6 +178,5 @@ than plain exact's (−0.0088), which is also ~5.7% faster. The frozen sweep's b
 cosines at ×2 do not show up in 61-update loss, consistent with the attention internals being a small
 share of the update. Plain exact credit remains the recommended setting.
 
-W&B: these three ran offline because the stored API key was rejected (401); the offline runs are on
-Insomnia under `runs/p3-gpu/train/seed*-exact-hubs2/wandb/` and need `wandb sync` once the key is
-replaced.
+W&B: these three ran offline (the stored API key had been revoked) and were synced afterwards with
+`wandb sync`: `4430d293` (42), `788c0f55` (43), `d4e68277` (44), same project and group.
