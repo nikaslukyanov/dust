@@ -1,0 +1,21 @@
+                                               b2
+execution                           cached-suffix
+steps                                         244
+best val                                  5.91866
+test at best val                          5.90595
+final train loss                          6.05867
+forward-equivalents / step                240.558
+FLOPs / step                          6.71684e+13
+FLOPs executed / step                 8.89402e+13
+step host ms (median)                     1022.12
+step gpu ms (median)                      1023.37
+train seconds                             260.057
+peak memory GiB                           2.13195
+  clean s (median)                     0.00666988
+  direct s (median)                      0.579931
+  embedding s (median)                  0.0313302
+  hubs s (median)                       0.0588779
+  head s (median)                        0.171584
+  local s (median)                      0.0761813
+  scalars s (median)                    0.0924713
+probe cosine (mean over probes)          0.184115
