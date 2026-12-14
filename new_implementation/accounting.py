@@ -128,7 +128,7 @@ class CostRecord:
 
 
 def analytic_cost(recipe, config, world=1, batch=8, suffix=True, multiplex=False, count='needed',
-                  local_horizon=0, local_credit='gamma'):
+                  local_horizon=0, local_credit='gamma', site_resume=False, shared0=False):
     """Expected FLOPs and forward-equivalents of one DUST.estimate update, from the Recipe alone.
 
     ``count`` picks the attention convention of every FLOP field ('needed' or 'executed', module
@@ -154,6 +154,12 @@ def analytic_cost(recipe, config, world=1, batch=8, suffix=True, multiplex=False
     each block instead runs one local vector-Jacobian product through its attention op, charged as one
     attention forward plus a backward of twice its matmuls (3x attention_flops), on every rank. The
     group is reported as ``local_exact``; the q/v/gate/k/ve groups cost and count nothing.
+
+    ``site_resume`` models DUST(site_resume=True): writer and hub draws skip their start block's q/k/v
+    projections and attention, hidden draws also its attn.c_proj (GPT.forward_from_site).
+    ``shared0`` models --multiplex-shared0: the residual-mixing scalars ride block 0's coded passes, so
+    their 16 forwards are not run; block 0's passes run from the tokens (no site resume there). Zero
+    the recipe's embedding draws as well, as train() does, since the embedding rides the same passes.
     """
     if count not in COUNTS:
         raise ValueError(f'count must be one of {COUNTS}')
@@ -166,6 +172,17 @@ def analytic_cost(recipe, config, world=1, batch=8, suffix=True, multiplex=False
 
     draws, flops_per_group = {}, {}
 
+    n, kv = config.n_embd, config.n_kv_head * (config.n_embd // config.n_head)
+    qkv = 2 * tokens * n * (n + 2 * kv)       # c_q (n->n), c_k and c_v (n->kv)
+    projection = 2 * tokens * n * n           # attn.c_proj
+
+    def skipped(group, layer):
+        """FLOPs a site-resumed draw does not rerun in its start block."""
+        if not (site_resume and suffix) or (shared0 and layer == 0):
+            return 0.0
+        saved = qkv + attention_flops(tokens, windows[layer], config, count)
+        return saved + projection if group == 'hidden' and not multiplex else saved
+
     def direct_group(group):
         total_draws, total_flops = 0, 0.0
         for layer in range(config.n_layer):
@@ -175,7 +192,8 @@ def analytic_cost(recipe, config, world=1, batch=8, suffix=True, multiplex=False
             if local_horizon and group != 'hubs' and layer + local_horizon < config.n_layer:
                 total_flops += draws_here * sum(blocks[layer:layer + local_horizon])  # k blocks, no head
                 continue
-            total_flops += draws_here * (suffix_flops[start] + head_full)  # blocks reran + full head/CE
+            # blocks reran + full head/CE, less what a site-level resume skips
+            total_flops += draws_here * (suffix_flops[start] + head_full - skipped(group, layer))
         return total_draws, total_flops
 
     for group in ('writers', 'hidden', 'hubs'):
@@ -214,8 +232,9 @@ def analytic_cost(recipe, config, world=1, batch=8, suffix=True, multiplex=False
                 if draws_here else 0.0
         draws[group], flops_per_group[group] = total_draws, total_flops
 
-    # Residual scalars: 8 two-sided draws = 16 full forwards (scalar_gradients reruns the whole model).
-    scalar_forwards = group_draw_count(recipe, 'scalars') * 2
+    # Residual scalars: 8 two-sided draws = 16 full forwards (scalar_gradients reruns the whole model),
+    # none when they ride block 0's coded passes (shared0).
+    scalar_forwards = 0 if shared0 else group_draw_count(recipe, 'scalars') * 2
     draws['scalars'] = group_draw_count(recipe, 'scalars')
     flops_per_group['scalars'] = scalar_forwards * clean_forward
 
@@ -232,7 +251,8 @@ def analytic_cost(recipe, config, world=1, batch=8, suffix=True, multiplex=False
         direct_forwards=direct_forwards, count=count,
         flops_total_executed=(total_flops if count == 'executed' else analytic_cost(
             recipe, config, world=world, batch=batch, suffix=suffix, multiplex=multiplex,
-            count='executed', local_horizon=local_horizon, local_credit=local_credit).flops_total),
+            count='executed', local_horizon=local_horizon, local_credit=local_credit, site_resume=site_resume,
+            shared0=shared0).flops_total),
     )
 
 

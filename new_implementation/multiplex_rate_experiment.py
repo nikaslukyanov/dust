@@ -49,17 +49,28 @@ class Scheme:
     order: int | None = None
     columns: tuple[int, ...] | None = None
     draw_divisor: int = 1
+    reward_baseline: str = 'mean'  # separate draws: DUST.direct_errors' reward baseline (P2)
+    antithetic: bool = False  # separate draws in (a, -a) pairs
 
 
+# E1 (BC_GPU_PLAN.md): 'running/3', 'clean/3' and 'antithetic/3' are the row-matched separate controls
+# with P2's reward baselines and with antithetic pairs. Chunk centering at nrep 2 keeps one direction
+# per two rows, so 'separate/3' is the weakest plain control; a code must beat 'running/3' to pay off.
 SCHEMES = {
     'separate': Scheme('separate'),
     ROW_MATCHED: Scheme('separate', draw_divisor=3),
+    'running': Scheme('separate', reward_baseline='running'),
+    'running/3': Scheme('separate', draw_divisor=3, reward_baseline='running'),
+    'clean/3': Scheme('separate', draw_divisor=3, reward_baseline='clean'),
+    'antithetic/3': Scheme('separate', draw_divisor=3, antithetic=True),
     'joint': Scheme('joint'),
     'hadamard-4': Scheme('hadamard', order=4, columns=(1, 2, 3)),
     'hadamard-8': Scheme('hadamard', order=8, columns=(1, 2, 4)),
     'rademacher-4': Scheme('rademacher', order=4),
     'rademacher-8': Scheme('rademacher', order=8),
 }
+# The CLI default: the methods of the original code-rate pilot. The E1 controls are opt-in (--methods).
+DEFAULT_METHODS = ('separate', ROW_MATCHED, 'joint', 'hadamard-4', 'hadamard-8', 'rademacher-4', 'rademacher-8')
 
 
 def rate_groups(grouping, layer, n_layer):
@@ -80,6 +91,8 @@ def validate_rate_passes(nrep, passes, method):
     order = scheme.order
     if order and (passes % order or (order % nrep and nrep % order)):
         raise ValueError(f'{method} needs whole order-{order} sequences compatible with nrep {nrep}')
+    if scheme.antithetic and nrep % 2:
+        raise ValueError(f'{method} needs an even nrep')
 
 
 def code_details(method, group_count):
@@ -131,6 +144,17 @@ def rate_work_counts(config, batch, groups, nrep, passes, method):
     random = scheme.kind == 'rademacher'
     center = order or nrep
     shrinkage = 1.0 if scheme.kind == 'hadamard' or center == 1 else (center - 1) / center
+    # Usable directions after centering: chunk centering loses one per chunk, a baseline independent of
+    # the draw (running, clean) none, antithetic pairs give one central difference per pair, a code
+    # sequence one per group.
+    if order:
+        effective = directions
+    elif scheme.antithetic:
+        effective = draws // 2
+    elif scheme.reward_baseline != 'mean':
+        effective = draws
+    else:
+        effective = draws // nrep * (nrep - 1) if nrep > 1 else draws
     return dict(
         logical_suffix_rows=suffix_rows,
         batched_suffix_calls=suffix_rows // nrep,
@@ -145,6 +169,7 @@ def rate_work_counts(config, batch, groups, nrep, passes, method):
                 independent_gaussian_directions=directions,
                 independent_gaussian_site_fields=directions * len(group.sites),
                 independent_code_sequences=directions if order else 0,
+                effective_directions=effective,
                 random_code_sequences=directions if random else 0,
                 centering_shrinkage=shrinkage,
                 centering_shrinkage_basis='ideal_iid_sign_expectation' if random else 'exact',
@@ -161,11 +186,16 @@ def estimate_rates(estimator, groups, method, passes, sigma, valid):
     start = min(group.start for group in groups)
     if scheme.kind == 'separate':
         draws = passes // scheme.draw_divisor
-        errors = {
-            site: error
-            for group in groups
-            for site, error in estimator.direct_errors(group.sites, draws, sigma, group.start).items()
-        }
+        saved = estimator.reward_baseline, estimator.antithetic
+        estimator.reward_baseline, estimator.antithetic = scheme.reward_baseline, scheme.antithetic
+        try:
+            errors = {
+                site: error
+                for group in groups
+                for site, error in estimator.direct_errors(group.sites, draws, sigma, group.start).items()
+            }
+        finally:
+            estimator.reward_baseline, estimator.antithetic = saved
     elif scheme.kind == 'joint':
         errors = estimator.direct_errors(_sites(groups), passes, sigma, start)
     else:

@@ -1,0 +1,6 @@
+49b550cfd4903684c71963d61010419b05008a29c4fe1eee5e5bb4088d3a4296  chubs/cached-suffix/trace.json.gz
+246caad50313253e58fd9c821fdecfdac8b7e8176f94cfc75a33ff12f920318a  cprime/cached-suffix/trace.json.gz
+f79396e9e5c99d8c80f4bcefddb1c25884e72d91268d538bfd0935d6de8d011c  eager/cached-suffix/trace.json.gz
+1f97bbf75f9bc6bff22fbed7ea656b24d95b98dbb76e922f58c615d54bb9c6e8  mean/cached-suffix/trace.json.gz
+c5b1c33f63d97571e6723df34cdc154638ca6defd6462ce480323b244b647f14  running-site/cached-suffix/trace.json.gz
+e7e0bb3ead1a4c501f25569f78515d352e84ba7c55c9527f11b426bb66cf4732  running/cached-suffix/trace.json.gz

@@ -98,7 +98,22 @@ def main():
                              'runs the allocator observe/update (dust/allocator), and with --warmup 3 the '
                              'profiled estimate is step 4, a reallocation step. multiplex: method C '
                              '(--multiplex hadamard, writer/hidden draws rounded up to 4).')
+    # BC_GPU_PLAN.md options, so each systems change (E3) gets its own kernel table and trace
+    parser.add_argument('--fast', action='store_true', help='Fused kernels and flash/flex attention (model.set_fast).')
+    parser.add_argument('--reward-baseline', choices=dust.REWARD_BASELINES, default='mean',
+                        help='Direct-draw reward baseline (P2).')
+    parser.add_argument('--site-resume', action='store_true', help='Resume draws inside their start block (F2).')
+    parser.add_argument('--multiplex-hubs', action='store_true', help='With --variant multiplex: c-hubs (H4 1-3).')
+    parser.add_argument('--multiplex-shared0', action='store_true',
+                        help='With --variant multiplex --multiplex-hubs: embedding and scalars ride block 0 (C1).')
     args = parser.parse_args()
+    if args.multiplex_shared0 and not args.multiplex_hubs or args.multiplex_hubs and args.variant != 'multiplex':
+        parser.error('--multiplex-shared0 needs --multiplex-hubs, which needs --variant multiplex')
+    if args.reward_baseline != 'mean' and args.variant == 'multiplex':
+        parser.error('--reward-baseline other than mean is only built for uncoded direct draws')
+    if args.fast:
+        import model as model_module
+        model_module.set_fast(True)
 
     device = torch.device(args.device or ('cuda' if torch.cuda.is_available() else 'cpu'))
     if device.type == 'cuda':
@@ -122,7 +137,9 @@ def main():
     model = dust.make_model(config, device, seed=42)
 
     environment = dict(torch=torch.__version__, device=str(device), population=args.population, toy=args.toy,
-                       variant=args.variant, writers=list(settings.writers), hidden=list(settings.hidden))
+                       variant=args.variant, writers=list(settings.writers), hidden=list(settings.hidden),
+                       fast=args.fast, reward_baseline=args.reward_baseline, site_resume=args.site_resume,
+                       multiplex_hubs=args.multiplex_hubs, multiplex_shared0=args.multiplex_shared0)
     if device.type == 'cuda':
         environment.update(gpu=torch.cuda.get_device_name(device), cuda=torch.version.cuda,
                            flash_sdp=torch.backends.cuda.flash_sdp_enabled(),
@@ -134,7 +151,9 @@ def main():
         folder = args.output / mode
         folder.mkdir(parents=True, exist_ok=True)
         estimator = dust.DUST(model, settings, seed=7, suffix=suffix,
-                              multiplex='hadamard' if args.variant == 'multiplex' else None)
+                              multiplex='hadamard' if args.variant == 'multiplex' else None,
+                              reward_baseline=args.reward_baseline, site_resume=args.site_resume and suffix)
+        estimator.multiplex_hubs, estimator.multiplex_shared0 = args.multiplex_hubs, args.multiplex_shared0
         if args.variant == 'adaptive':
             optimizer = dust.make_optimizer(model, settings)
             allocator = dust.make_allocator(model, optimizer, config, settings, suffix=suffix)

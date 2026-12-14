@@ -58,10 +58,11 @@ def allocation(settings):
 
 
 def dust_update_cost(settings, config, world=1, batch=8, suffix=True, multiplex=False, local_horizon=0,
-                     local_credit='gamma'):
+                     local_credit='gamma', site_resume=False, shared0=False):
     """Cost of one DUST update from the Recipe, population-wide (all GPUs)."""
     cost = analytic_cost(settings, config, world=world, batch=batch, suffix=suffix, multiplex=multiplex,
-                         local_horizon=local_horizon, local_credit=local_credit)
+                         local_horizon=local_horizon, local_credit=local_credit, site_resume=site_resume,
+                         shared0=shared0)
     return dict(flops=cost.flops_total, flops_executed=cost.flops_total_executed,
                 forward_equivalents=cost.forward_equivalents,
                 draws=cost.total_draws, population=cost.population_K, direct_forwards=cost.direct_forwards)

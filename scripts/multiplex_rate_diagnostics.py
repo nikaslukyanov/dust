@@ -26,8 +26,8 @@ try:
         checked_source, checkpoint_paths, comparison_manifest, comparison_parser, run, validate_comparison_args,
     )
     from multiplex_rate_experiment import (
-        GROUPINGS, SCHEMES, code_prediction, method_order, rate_groups, rate_work_counts, run_frozen_rates,
-        validate_rate_passes,
+        DEFAULT_METHODS, GROUPINGS, SCHEMES, code_prediction, method_order, rate_groups, rate_work_counts,
+        run_frozen_rates, validate_rate_passes,
     )
 finally:
     sys.pycache_prefix, sys.dont_write_bytecode = cache_prefix, dont_write_bytecode
@@ -38,6 +38,7 @@ SOURCE_FILES = ('scripts/multiplex_rate_diagnostics.py', 'new_implementation/mul
 def parse_args(argv):
     parser = comparison_parser(__doc__, tuple(SCHEMES), passes=24, seeds=range(200, 208))
     parser.add_argument('--groupings', nargs='+', choices=tuple(GROUPINGS), default=list(GROUPINGS))
+    parser.set_defaults(methods=list(DEFAULT_METHODS))
     args = parser.parse_args(argv)
     try:
         config, batch = validate_comparison_args(args, extra_fields=('groupings',))
