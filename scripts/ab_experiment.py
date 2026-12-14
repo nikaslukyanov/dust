@@ -42,7 +42,7 @@ SOURCE_FILES = (
     'scripts/ab_gpu.sbatch', 'scripts/setup_baseline_gpu.sbatch', 'scripts/optimizer_selection.py',
     *(f'new_implementation/{name}.py' for name in
       ('accounting', 'allocation', 'checkpoint', 'groups', 'multiplexing', 'run_metrics', 'toy', 'tracking',
-       'sigma_control', 'cuda_cutoff', 'native_gpu')),
+       'sigma_control', 'learned_baseline', 'cuda_cutoff', 'native_gpu')),
 )
 BACKPROP_FILES = ('config.json', 'metrics.jsonl', 'result.json', 'best.pt')
 RESULT_FILES = (*BACKPROP_FILES, 'state.pt')

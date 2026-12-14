@@ -53,7 +53,7 @@ SOURCE_FILES = (
     *(f'new_implementation/{name}.py' for name in
       ('accounting', 'allocation', 'calibration', 'checkpoint', 'gradient_check', 'groups',
        'multiplexing', 'profiling', 'quality_metrics', 'roofline', 'run_metrics', 'schedule', 'toy',
-       'trace_summary', 'tracking', 'sigma_control', 'cuda_cutoff', 'native_gpu')),
+       'trace_summary', 'tracking', 'sigma_control', 'learned_baseline', 'cuda_cutoff', 'native_gpu')),
 )
 CALIBRATION_COMMANDS = ('calibrate', 'capture-nsys')
 QUALITY_COMPARISON_FILES = ('new_implementation/quality_protocol.py', 'scripts/compare_quality.py')
@@ -104,7 +104,7 @@ def parse_args(argv, *, launcher=False, paired=False):
                              help='First row of the frozen batch (default: 0).')
         quality.add_argument('--reference-chunk', type=int, default=1)
         quality.add_argument('--warmup', type=int, default=1, help='Discarded estimates per recipe (default: 1).')
-        quality.add_argument('--reward-baseline', choices=REWARD_BASELINES, default='mean',
+        quality.add_argument('--reward-baseline', choices=[b for b in REWARD_BASELINES if b != 'prior'], default='mean',
                              help='Direct-draw reward baseline (default: mean, the stock chunk centering).')
         quality.add_argument('--antithetic', action='store_true', help='Antithetic direct draws (a, -a).')
     args = parser.parse_args(argv)
@@ -247,7 +247,7 @@ def source_identity(*, extra_files=()):
 
 def frozen_rows(args, plan, *, toy_seed=None):
     batch = plan['config']['batch_size']
-    offset = plan['options'].get('batch_offset', 0)
+    offset = plan.get('options', {}).get('batch_offset', 0)
     if args.toy:
         seed = args.seed if toy_seed is None else toy_seed
         stock_prefix = toy_sequences(batch, seed)

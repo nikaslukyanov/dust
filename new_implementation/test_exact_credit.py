@@ -121,13 +121,20 @@ def test_gamma_default_is_unchanged():
     assert all(torch.equal(estimates[0][name], estimates[1][name]) for name in estimates[0])
 
 
-@pytest.mark.parametrize('mode', ['uniform', 'attention', 'invalid'])
-def test_credit_mode_rejects_non_campaign_controls(mode):
+@pytest.mark.parametrize('mode', ['uniform', 'attention'])
+def test_diagnostic_credit_modes_cost_the_same_as_gamma(mode):
+    model = dust.make_model(TOY_CONFIG, CPU, seed=0)
+    dust.DUST(model, toy_recipe(), local_credit=mode).close()
+    assert (analytic_cost(toy_recipe(), TOY_CONFIG, local_credit=mode)
+            == analytic_cost(toy_recipe(), TOY_CONFIG, local_credit='gamma'))
+
+
+def test_unknown_credit_mode_is_rejected():
     model = dust.make_model(TOY_CONFIG, CPU, seed=0)
     with pytest.raises(ValueError, match='local_credit'):
-        dust.DUST(model, toy_recipe(), local_credit=mode)
+        dust.DUST(model, toy_recipe(), local_credit='typo')
     with pytest.raises(ValueError, match='local_credit'):
-        analytic_cost(toy_recipe(), TOY_CONFIG, local_credit=mode)
+        analytic_cost(toy_recipe(), TOY_CONFIG, local_credit='typo')
 
 
 def test_exact_real_cpu_training_has_no_reference_or_test_oracle(tmp_path, monkeypatch):
@@ -168,11 +175,11 @@ def test_exact_resume_preserves_update_sequence(tmp_path):
     assert all(torch.equal(full['model'][name], split['model'][name]) for name in full['model'])
 
 
-def test_gamma_identity_is_explicit_even_with_default_argument(tmp_path):
+def test_default_gamma_is_not_recorded(tmp_path):
     training, validation, _ = toy_data(steps=1, held_out=4)
     result = dust.train(TOY_CONFIG, toy_recipe(), training, validation, None, tmp_path / 'gamma',
                         steps=1, eval_interval=1, checkpoint_interval=1, echo=lambda _: None)
-    assert result['local_credit'] == 'gamma'
-    assert json.loads((tmp_path / 'gamma' / 'config.json').read_text())['local_credit'] == 'gamma'
+    assert 'local_credit' not in result
+    assert 'local_credit' not in json.loads((tmp_path / 'gamma' / 'config.json').read_text())
     state = torch.load(tmp_path / 'gamma' / 'state.pt', weights_only=False)
-    assert state['extra']['fingerprint']['local_credit'] == 'gamma'
+    assert 'local_credit' not in state['extra']['fingerprint']

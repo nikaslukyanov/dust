@@ -1,0 +1,13 @@
+group         best control  ideal / best  clean / ideal  running / ideal
+embedding            clean         0.958          1.044            1.203
+gate                 clean         0.912          1.097            1.143
+head                 clean         1.000          1.000            1.000
+hidden               clean         0.882          1.134            1.190
+k                    clean         0.954          1.048            1.212
+q                    clean         0.956          1.047            1.209
+scalars              clean         1.000          1.000            1.000
+v                    clean         0.955          1.047            1.208
+ve                   clean         0.936          1.069            1.147
+writers              clean         0.868          1.153            1.206
+
+stage 0: proceed: an ideal baseline cuts variance by at least 10% in writers or hidden

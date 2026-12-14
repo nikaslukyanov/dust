@@ -1,0 +1,9 @@
+.................................................                        [100%]
+49 passed in 391.81s (0:06:31)
+init/rows0: 13 groups, 4s
+init/rows8: 13 groups, 7s
+TAPE_OK /tmp/tmp.IwUvoYdRWZ/tape.pt: 2 units, 7s
+constant prior: resume matches uninterrupted run bit for bit
+token prior: resume matches uninterrupted run bit for bit
+PREFLIGHT_OK
+exit status 0
