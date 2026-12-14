@@ -247,13 +247,14 @@ def source_identity(*, extra_files=()):
 
 def frozen_rows(args, plan, *, toy_seed=None):
     batch = plan['config']['batch_size']
+    quality = plan.get('command') == 'quality'
     offset = plan.get('options', {}).get('batch_offset', 0)
     if args.toy:
         seed = args.seed if toy_seed is None else toy_seed
         stock_prefix = toy_sequences(batch, seed)
         rows = stock_prefix
         identity = dict(source='toy rule', seed=seed)
-        if args.command == 'quality':
+        if quality:
             identity['tail_seed'] = seed + 1
             if offset:
                 tail = toy_sequences(TOY_ROW_COUNT - batch, identity['tail_seed'])
@@ -263,7 +264,7 @@ def frozen_rows(args, plan, *, toy_seed=None):
         identity = verify_data(directory, ROOT / 'tokenizer/tokenizer.json', (TRAIN_FILE,))
         rows = load_sequences(directory / TRAIN_FILE, batch, plan['config']['sequence_len'], offset=offset)
         identity.update(source=TRAIN_FILE, first_row=offset, row_count=batch)
-    if args.command == 'quality':
+    if quality:
         identity.update(first_row=offset, row_count=batch,
                         input_target_sha256=data_hash(rows[:, :-1], rows[:, 1:]))
     return rows, dict(**identity, tensor_sha256=data_hash(rows), shape=list(rows.shape), dtype=str(rows.dtype))
