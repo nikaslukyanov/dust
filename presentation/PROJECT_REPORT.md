@@ -45,7 +45,7 @@ About 340 spoken words: roughly two and a half minutes, which leaves room for pa
 
 > First, speed. With the public code's method, one update took 9.2 seconds on an L40S. Ours takes 3.0.
 >
-> If the noise enters at layer five, layers one to four don't change, so we reuse them. Then we profiled. The GPU was busy 99 percent of the time, but ran at only about 12 percent of its peak compute rate. Much of the time went to copying data and running tiny kernels. So we fused kernels and removed wasted conversions. Over five seeds, our last three fixes cut another 24 percent with no change in loss.
+> If the noise enters at layer five, layers one to four don't change, so we reuse them. Then we profiled. The GPU was busy 99 percent of the time, but ran at only about 13 percent of its peak compute rate. Much of the time went to copying data and running tiny kernels. So we fused kernels and removed wasted conversions. Over five seeds, our last three fixes cut another 24 percent with no change in loss.
 
 **3. We lowered the loss at the same compute (35 s)**
 
@@ -177,10 +177,20 @@ Five seeds, each comparison on the same GPU. The last three steps together cut s
 
 ### What profiling taught us
 
-- **The GPU was busy, but not mostly with matrix math.** In the original path it was active for about 99% of each estimate, yet reached only about 12% of its peak compute rate. The fast path raised it to about 25%, and the later fixes to about 30%.
+- **The GPU was busy, but not mostly with matrix math.** In the original path it was active for about 99% of each estimate, yet reached only about 13% of its peak compute rate. The fast path raised it to about 25%, and the later fixes to about 30%.
 - **Data movement dominated.** Copies and simple elementwise operations took most of the time. Direct draws were 59% to 74% of GPU time.
 - **FLOPs do not predict time well.** Site resume is the clearest example.
 - **Not resolved:** the cluster blocked hardware counters, so we cannot say exactly how the limit splits between compute and memory bandwidth.
+
+![Where each update's time goes, for each speed change in order.](figures/profile-phases.png)
+
+![How busy the GPU was, how much of its peak compute rate it reached, and energy per run.](figures/profile-utilization.png)
+
+![GPU time by kind of kernel, before and after the fast path.](figures/profile-kernels.png)
+
+![Real GPU activity from the profiler. In the output head, tiny kernels leave the GPU waiting.](figures/gpu-snapshots.png)
+
+![Validation loss over training time, and for batch 4 against batch 8.](figures/training-curves.png)
 
 ## 5. Lowering loss at the same compute
 
@@ -380,6 +390,8 @@ Points 1 and 2 are our interpretation of these runs, not proven causes.
 | P3 (PR #18) | `results/p3-attention-credit` |
 | P4 (PR #20) | `results/p4-learned-baseline` |
 | P5 | `results/p5-marginal` |
+
+**Weights & Biases.** Runs are in the public project [dyf2101-columbia-university/dust-hpml](https://wandb.ai/dyf2101-columbia-university/dust-hpml). On December 14 we matched it against the 276 archived runs and profiler traces: 273 are online, and the 259 training runs among them match the archive on every final value compared. The other three are toy checks. Some older or short runs were uploaded afterwards from the archive, so W&B may show the uploading computer instead of the GPU; the real hardware is in `results/`. Frozen gradient tests are mostly kept as files in `results/`.
 
 **How these numbers were checked.** The training losses for the baselines, 10M runs, tuned B, D, P2, P4, batch size, coding and speed chain were recomputed from the archived run files for this report. P1 and P3 headline numbers were recomputed during PR review. Detailed tables are in the appendix. Stock B, frozen gradient tests, profiling, energy, local-horizon and P5 numbers come from the team's archived reports.
 
