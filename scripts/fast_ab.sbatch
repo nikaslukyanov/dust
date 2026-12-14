@@ -22,8 +22,15 @@
 # 3. Validate: fast_check from the new source (fast vs eager estimate, per-group cosine >= 0.9).
 #
 # Usage: sbatch scripts/fast_ab.sbatch REPO ROOT   (FLAGS="--reward-baseline running" by default)
+#
+# The loss check, once the short form shows a saving: sbatch scripts/fast_ab.sbatch REPO ROOT SEED 61
+# runs only step 1 at that seed and length into ROOT/seed<SEED>, with the gradient probe and W&B on.
+# The two runs of each side then also show how far two identical runs drift apart over a full run,
+# which is the yardstick for the before/after loss difference.
 set -eo pipefail
-repo=$1; root=$2
+repo=$1; root=$2; seed=${3:-42}; steps=${4:-16}
+source_root=$root
+if [ $# -gt 2 ]; then root="$root/seed$seed"; mkdir -p "$root"; fi
 [[ $(type -t module) == function ]] || source /etc/profile.d/modules.sh
 module load anaconda/2023.09
 unset PYTHONPATH
@@ -34,24 +41,37 @@ nvidia-smi > "$root/nvidia-smi-$SLURM_JOB_ID.txt"
 "$py" -c 'import torch; n = torch.cuda.get_device_name(0); assert "L40S" in n, n; print(n, torch.__version__)'
 scratch="${TMPDIR:-/tmp}/fast-ab-$SLURM_JOB_ID"; mkdir -p "$scratch"; trap 'rm -rf -- "$scratch"' EXIT
 read -r -a flags <<< "${FLAGS:---reward-baseline running}"
-tree() { if [ "$1" = before ]; then echo "$root/source-before"; else echo "$root/source"; fi; }
+tree() { if [ "$1" = before ]; then echo "$source_root/source-before"; else echo "$source_root/source"; fi; }
+extra=()
+if [ $# -gt 2 ]; then
+    source "$source_root/source/scripts/wandb_env.sh"
+    extra=(--probe-interval 10)
+fi
 
 train() {  # train SIDE NAME: 16 updates from that side's source; only config, metrics and result are kept
     local side=$1 name=$2
     [ -f "$root/$name/result.json" ] && return 0
     rm -rf "$root/$name" "$scratch/$name"
-    (cd "$(tree "$side")" && "$py" -u dust.py --device cuda --tokens 1M --population 256 --seed 42 \
-        --data-dir "$repo/data" --fast --steps 16 "${flags[@]}" --output "$scratch/$name") 2>&1 | tee "$root/$name.log"
+    local tracking=()
+    if [ ${#wandb_args[@]} -gt 0 ]; then
+        tracking=("${wandb_args[@]}" --wandb-group "fast-relu2-seed$seed" --wandb-name "fast-relu2-seed$seed/$name"
+                  --wandb-tags fast-relu2 "seed$seed" "$side")
+    fi
+    (cd "$(tree "$side")" && "$py" -u dust.py --device cuda --tokens 1M --population 256 --seed "$seed" \
+        --data-dir "$repo/data" --fast --steps "$steps" "${flags[@]}" ${extra[@]+"${extra[@]}"} \
+        ${tracking[@]+"${tracking[@]}"} --output "$scratch/$name") 2>&1 | tee "$root/$name.log"
     mkdir -p "$root/$name"
     cp "$scratch/$name"/{config.json,metrics.jsonl,result.json} "$root/$name/"
+    if [ -f "$scratch/$name/wandb_id.txt" ]; then cp "$scratch/$name/wandb_id.txt" "$root/$name/"; fi
     rm -rf -- "$scratch/$name"
 }
 train before before-1
 train after after-1
 train after after-2
 train before before-2
-(cd "$root/source" && "$py" new_implementation/compare_runs.py "$root/before-1" "$root/after-1" "$root/after-2" \
-    "$root/before-2") | tee "$root/comparison.txt"
+(cd "$source_root/source" && "$py" new_implementation/compare_runs.py "$root/before-1" "$root/after-1" \
+    "$root/after-2" "$root/before-2") | tee "$root/comparison.txt"
+if [ $# -gt 2 ]; then echo AB_OK; exit 0; fi
 
 for side in before after; do
     [ -f "$root/profile-$side/profile.json" ] && continue
