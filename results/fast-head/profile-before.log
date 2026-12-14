@@ -1,0 +1,11 @@
+/usr/local/lib/python3.11/site-packages/torch/profiler/profiler.py:217: UserWarning: Warning: Profiler clears events at the end of each cycle.Only events from the current cycle will be reported.To keep events across cycles, set acc_events=True.
+  _warn_once(
+[cached-suffix] SDPA kernel: flash
+  dust/clean      gpu       15.5 ms   cpu        0.0 ms
+  dust/direct     gpu     2221.0 ms   cpu        0.0 ms
+  dust/embedding  gpu      111.2 ms   cpu        0.0 ms
+  dust/hubs       gpu      212.2 ms   cpu        0.0 ms
+  dust/head       gpu      407.2 ms   cpu        0.0 ms
+  dust/local      gpu      364.6 ms   cpu        0.0 ms
+  dust/scalars    gpu      183.0 ms   cpu        0.0 ms
+Wrote /work/runs/fast-head-f2fc5c7/profile-before/profile.json and per-mode tables + traces
