@@ -84,4 +84,6 @@ GPU seconds per estimate:
 `before-1`, `after-1`, `after-2`, `before-2` (`config.json`, `metrics.jsonl`, `result.json`) and their
 logs, `comparison.txt` (from `compare_runs.py`), `profile-before`, `profile-after` (operator tables and
 summaries), `breakdown.txt`, `breakdown.json`, `fast_check.json`, `fast-check.log`, `commit.txt`,
-`commit-before.txt`, `nvidia-smi.txt`, `trace-sha256.txt` (the traces are not in the repo).
+`commit-before.txt`, `nvidia-smi.txt`, `trace-sha256.txt`. The two traces are not in the repo: they are the
+W&B artifact `fast-relu2-traces-34f1e18` in `dyf2101-columbia-university/dust-hpml` (run
+`fast-relu2/34f1e18`), as `before/trace.json.gz` and `after/trace.json.gz`.

@@ -14,7 +14,9 @@ ranks what is left. Source `b8cfcb2`, job script `scripts/fast_profile.sbatch`.
   it and to a category by its name. `breakdown.txt` and `breakdown.json` hold every table.
 - The profiler slows the host, so the shares below are from the profile and the step times are from
   the unprofiled 16-update runs of the same configurations (`results/bc-gpu`, systems stage).
-- The traces (11–22 MB each) are not in the repo; `trace-sha256.txt` identifies them.
+- The traces (11–22 MB each) are not in the repo. They are the W&B artifact
+  `fast-profile-traces-b8cfcb2` in `dyf2101-columbia-university/dust-hpml` (run `fast-profile/b8cfcb2`),
+  one `<case>/trace.json.gz` per case; `trace-sha256.txt` holds their checksums.
 
 ## Result 1: the GPU's time moved from elementwise kernels and attention to matmuls and casts
 
