@@ -1,0 +1,41 @@
+{
+  "implementation_head": "a5071a2618c05db7c0f33e5d3d96fcc0e5846f3e",
+  "public_toy_and_broad_regression_head": "87f9a8be04e7c41f82bd9b9dc1230da34937ffe3",
+  "frozen": {
+    "decision": "inconclusive",
+    "protocol_sha256": "b6f2ca4b1352184859aae8f5735baf88684da987e782c42f43b5675f41f2526e",
+    "summary_sha256": "04dc42f50a69ac1dfe9ad3bb682ce51ca664e997b49b05627491e7541024c710",
+    "heldout_cases": 18,
+    "heldout_perturbation_seeds": [
+      1000,
+      1001,
+      1002,
+      1003,
+      1004
+    ],
+    "separately_counted_warmups": 18,
+    "discarded_attempts": 1
+  },
+  "training": {
+    "cases": 9,
+    "seeds": [
+      42,
+      43,
+      44
+    ],
+    "cuda_status": "cuda-unavailable",
+    "summary_sha256": "93321b1a6d68fd4277c1c98f1b214ad9e173d14f94693a082ea0166d333ac2d8",
+    "test_selection_sha256": "5f550f4074cf3da1962fe084ac47b8093175382359ca222d3a2e8fef150df188"
+  },
+  "checks": {
+    "regressions": 286,
+    "staged_gate_final_head": 17,
+    "public_frozen": true,
+    "interrupted_campaign": true,
+    "completed_replay": true,
+    "precheckpoint_retry": true,
+    "separate_test": true,
+    "dry_run_no_writes": true
+  },
+  "native_status": "not run"
+}

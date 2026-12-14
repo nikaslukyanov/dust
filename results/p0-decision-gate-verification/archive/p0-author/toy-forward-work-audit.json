@@ -1,0 +1,185 @@
+{
+  "observed": {
+    "loss_forward_calls": 34,
+    "full_loss_forward_calls": 18,
+    "clean": 1
+  },
+  "recorded": {
+    "total_draws": 138,
+    "loss_forward_calls": 34,
+    "full_loss_forward_calls": 18,
+    "extra_treatment_forward_calls": 0
+  },
+  "calls": [
+    {
+      "draw_rows": 1,
+      "full": true,
+      "clean": true
+    },
+    {
+      "draw_rows": 2,
+      "full": false,
+      "clean": false
+    },
+    {
+      "draw_rows": 2,
+      "full": false,
+      "clean": false
+    },
+    {
+      "draw_rows": 2,
+      "full": false,
+      "clean": false
+    },
+    {
+      "draw_rows": 2,
+      "full": false,
+      "clean": false
+    },
+    {
+      "draw_rows": 2,
+      "full": false,
+      "clean": false
+    },
+    {
+      "draw_rows": 2,
+      "full": false,
+      "clean": false
+    },
+    {
+      "draw_rows": 2,
+      "full": false,
+      "clean": false
+    },
+    {
+      "draw_rows": 2,
+      "full": false,
+      "clean": false
+    },
+    {
+      "draw_rows": 2,
+      "full": false,
+      "clean": false
+    },
+    {
+      "draw_rows": 2,
+      "full": false,
+      "clean": false
+    },
+    {
+      "draw_rows": 2,
+      "full": false,
+      "clean": false
+    },
+    {
+      "draw_rows": 2,
+      "full": false,
+      "clean": false
+    },
+    {
+      "draw_rows": 2,
+      "full": true,
+      "clean": false
+    },
+    {
+      "draw_rows": 2,
+      "full": false,
+      "clean": false
+    },
+    {
+      "draw_rows": 2,
+      "full": false,
+      "clean": false
+    },
+    {
+      "draw_rows": 2,
+      "full": false,
+      "clean": false
+    },
+    {
+      "draw_rows": 2,
+      "full": false,
+      "clean": false
+    },
+    {
+      "draw_rows": 1,
+      "full": true,
+      "clean": false
+    },
+    {
+      "draw_rows": 1,
+      "full": true,
+      "clean": false
+    },
+    {
+      "draw_rows": 1,
+      "full": true,
+      "clean": false
+    },
+    {
+      "draw_rows": 1,
+      "full": true,
+      "clean": false
+    },
+    {
+      "draw_rows": 1,
+      "full": true,
+      "clean": false
+    },
+    {
+      "draw_rows": 1,
+      "full": true,
+      "clean": false
+    },
+    {
+      "draw_rows": 1,
+      "full": true,
+      "clean": false
+    },
+    {
+      "draw_rows": 1,
+      "full": true,
+      "clean": false
+    },
+    {
+      "draw_rows": 1,
+      "full": true,
+      "clean": false
+    },
+    {
+      "draw_rows": 1,
+      "full": true,
+      "clean": false
+    },
+    {
+      "draw_rows": 1,
+      "full": true,
+      "clean": false
+    },
+    {
+      "draw_rows": 1,
+      "full": true,
+      "clean": false
+    },
+    {
+      "draw_rows": 1,
+      "full": true,
+      "clean": false
+    },
+    {
+      "draw_rows": 1,
+      "full": true,
+      "clean": false
+    },
+    {
+      "draw_rows": 1,
+      "full": true,
+      "clean": false
+    },
+    {
+      "draw_rows": 1,
+      "full": true,
+      "clean": false
+    }
+  ]
+}

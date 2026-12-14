@@ -3,6 +3,8 @@ import math
 import re
 from statistics import mean, stdev
 
+from new_implementation.native_gpu import expected_gpu_for, is_native, validate_cuda_runtime
+
 
 # NIST EDA Handbook table 1.3.6.7.2, column 0.975, degrees of freedom 1 through 30.
 _T_95 = (12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228,
@@ -36,6 +38,25 @@ def _number(value, label, minimum=0):
     if type(value) not in (int, float) or not math.isfinite(value) or value < minimum:
         raise ValueError(f'{label}: expected a finite number >= {minimum}')
     return value
+
+
+def _validate_matrix_errors(name, row):
+    squared_error = _number(row['squared_error'], f'{name}.squared_error')
+    ref_norm = _number(row['ref_norm'], f'{name}.ref_norm')
+    coordinates = row['coordinates']
+    if type(coordinates) is not int or coordinates < 1:
+        raise ValueError(f'{name}.coordinates: expected a positive integer')
+    relative_squared = squared_error / ref_norm / ref_norm if ref_norm else None
+    expected = dict(relative_squared_error=relative_squared,
+                    relative_error=math.sqrt(relative_squared) if relative_squared is not None else None,
+                    mse=squared_error / coordinates)
+    for field, value in expected.items():
+        actual = row[field]
+        if value is None:
+            if actual is not None:
+                raise ValueError(f'{name}.{field}: expected null for zero reference norm')
+        elif not math.isclose(_number(actual, f'{name}.{field}'), value, rel_tol=1e-12):
+            raise ValueError(f'{name}.{field}: inconsistent with raw matrix error statistics')
 
 
 def _seeds(values):
@@ -73,11 +94,14 @@ def quality_identity(manifest):
     if (manifest['seed'] != state['model_seed'] or options['batch_offset'] != data['first_row']
             or len(manifest['recipes']) != 1):
         raise ValueError('Inconsistent quality manifest seed, row offset, or recipe')
+    if 'expected_gpu' in manifest:
+        validate_cuda_runtime(manifest['runtime'], expected_gpu_for(manifest))
     return dict(
         common=dict(
             mode=manifest['mode'], source={key: source[key] for key in ('commit', 'files')},
             runtime=_without(manifest['runtime'], 'cuda_visible_devices'), config=manifest['config'],
             execution=_without(manifest['execution'], 'treatment'), data=_without(data, *_BATCH_FIELDS),
+            **({'expected_gpu': manifest['expected_gpu']} if 'expected_gpu' in manifest else {}),
         ),
         checkpoint=dict(
             model_seed=state['model_seed'], model_sha256=state['sha256'],
@@ -109,12 +133,16 @@ def validate_protocol(protocol):
     _number(protocol['training']['gpu_time_cap_seconds'], 'gpu_time_cap_seconds', minimum=1e-12)
     _number(protocol['training']['validation_margin'], 'validation_margin')
     common = protocol['common']
-    if common['mode'] not in ('cpu-toy', 'l40s'):
-        raise ValueError('Expected cpu-toy or l40s diagnostic mode')
-    if common['mode'] == 'l40s' and (
-        common['runtime']['device'] != 'cuda:0' or 'L40S' not in common['runtime']['gpu']
-    ):
+    gpu = expected_gpu_for(common)
+    runtime = common['runtime']
+    if 'expected_gpu' in common:
+        validate_cuda_runtime(runtime, gpu)
+        if common['execution']['precision'] != 'bf16':
+            raise ValueError('Native CUDA estimates require BF16 precision')
+    elif common['mode'] == 'l40s' and (runtime['device'] != 'cuda:0' or 'L40S' not in runtime['gpu']):
         raise ValueError('Native cost requires one L40S')
+    elif gpu is None and runtime['device'] != 'cpu':
+        raise ValueError('CPU diagnostic mode requires a CPU runtime')
     reserved = protocol['reserved_batches']
     history_ranges = _ranges(reserved['controller_history'])
     reserved_ranges = _ranges(reserved['calibration']) + history_ranges
@@ -188,9 +216,11 @@ def _read_samples(protocol, run):
             or any(sample.get('history_state_sha256') != state_sha for sample in samples)):
         raise ValueError('Controller history identity or restored history state differs')
 
-    primary, native = protocol['primary'], protocol['common']['mode'] == 'l40s'
+    primary, native = protocol['primary'], is_native(protocol['common']['mode'])
     values = {}
     for sample in samples:
+        for name, row in sample['per_matrix'].items():
+            _validate_matrix_errors(name, row)
         field = primary['metric']
         groups = sample[primary['scope']]
         metrics = [_number(groups[group][field], f'{group}.{field}', -1 if field == 'cosine' else 0)
@@ -207,7 +237,7 @@ def _read_samples(protocol, run):
     return values, tuple(work[field] for field in _WORK_FIELDS[:-1])
 
 
-def _interval(values):
+def student_t95(values):
     n = len(values)
     average = mean(values)
     sample_sd = stdev(values) if n > 1 else None
@@ -223,7 +253,7 @@ def _cost_ratio(batches, field):
 
 
 def _comparison(protocol, values, checkpoint, control):
-    native = protocol['common']['mode'] == 'l40s'
+    native = is_native(protocol['common']['mode'])
     treatment = protocol['treatment']
     direction = _METRIC_DIRECTION[protocol['primary']['metric']]
     seed_rows = []
@@ -244,8 +274,8 @@ def _comparison(protocol, values, checkpoint, control):
             host_cost_ratio=_cost_ratio(batches, 'host_ms'),
             cuda_cost_ratio=_cost_ratio(batches, 'cuda_event_ms') if native else None,
         ))
-    improvement = _interval([row['improvement'] for row in seed_rows])
-    cost = _interval([row['cuda_cost_ratio'] for row in seed_rows]) if native else None
+    improvement = student_t95([row['improvement'] for row in seed_rows])
+    cost = student_t95([row['cuda_cost_ratio'] for row in seed_rows]) if native else None
     decision = 'inconclusive'
     if native and len(seed_rows) >= 3:
         quality_low, quality_high = improvement['ci95']

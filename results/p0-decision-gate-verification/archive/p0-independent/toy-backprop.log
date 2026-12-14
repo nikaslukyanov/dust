@@ -1,0 +1,7 @@
+Backprop SGD: toy, 4 steps, device=cpu
+{"step": 0, "val_loss": 8.317719459533691, "flops": 0.0, "flops_executed": 0.0, "forward_equivalents": 0.0, "draws": 0, "train_seconds": 0.0, "gpu_hours": 0.0}
+{"step": 1, "train_loss": 8.317832946777344, "flops": 1451261952.0, "flops_executed": 1509949440.0, "forward_equivalents": 3.0, "draws": 0, "population": 0, "train_seconds": 0.05241949995979667, "gpu_hours": 1.456097221105463e-05, "elapsed_seconds": 0.16024833405390382, "step_host_ms": 52.41949995979667, "val_loss": 8.215089797973633}
+{"step": 2, "train_loss": 8.21114444732666, "flops": 2902523904.0, "flops_executed": 3019898880.0, "forward_equivalents": 6.0, "draws": 0, "population": 0, "train_seconds": 0.08912187488749623, "gpu_hours": 2.4756076357637842e-05, "elapsed_seconds": 0.2796842920361087, "step_host_ms": 36.702374927699566}
+{"step": 3, "train_loss": 8.012115478515625, "flops": 4353785856.0, "flops_executed": 4529848320.0, "forward_equivalents": 9.0, "draws": 0, "population": 0, "train_seconds": 0.12555791588965803, "gpu_hours": 3.4877198858238346e-05, "elapsed_seconds": 0.31643820903263986, "step_host_ms": 36.4360410021618}
+{"step": 4, "train_loss": 7.672863006591797, "flops": 5805047808.0, "flops_executed": 6039797760.0, "forward_equivalents": 12.0, "draws": 0, "population": 0, "train_seconds": 0.16373737389221787, "gpu_hours": 4.548260385894941e-05, "elapsed_seconds": 0.35491633403580636, "step_host_ms": 38.17945800255984, "val_loss": 7.2429518699646}
+Best validation: 7.2430 (step 4); test: 7.2274

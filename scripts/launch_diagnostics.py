@@ -15,7 +15,7 @@ from launch_ab import ROOT, git, snapshot, submission, submit
 PYTHON = ROOT / '.venv/baseline-cu128/bin/python'
 
 
-def launch(args, plan, script, inner, *, route=()):
+def launch(args, plan, script, inner, *, route=(), required_paths=()):
     batch = args.output.resolve()
     data = Path(plan['data_dir'])
     command = submission(batch, 'diagnostics_gpu.sbatch', 'job-%j.log', str(data), *route, *inner)
@@ -34,7 +34,7 @@ def launch(args, plan, script, inner, *, route=()):
             raise ValueError('Run this command on an Insomnia login node')
         if git('status', '--porcelain'):
             raise ValueError('Commit changes before launching a source snapshot')
-        required = [PYTHON, data / TRAIN_FILE, data / 'manifest.json']
+        required = [PYTHON, data / TRAIN_FILE, data / 'manifest.json', *required_paths]
         if plan['checkpoint']:
             required.append(Path(plan['checkpoint']))
         for path in required:

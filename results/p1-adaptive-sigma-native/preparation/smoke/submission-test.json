@@ -1,0 +1,15 @@
+{
+  "argv": [
+    "sbatch",
+    "--test-only",
+    "--parsable",
+    "--output=/insomnia001/depts/edu/users/pts2125/dust-p0-p1-20261208-c39aa6f/smoke/job-%j.log",
+    "/insomnia001/depts/edu/users/pts2125/dust-p0-p1-20261208-c39aa6f/smoke/smoke.sbatch",
+    "/insomnia001/depts/edu/users/pts2125/dust-p0-p1-20261208-c39aa6f/checkout/.venv/baseline-cu128/bin/python",
+    "/insomnia001/depts/edu/users/pts2125/dust-p0-p1-20261208-c39aa6f/smoke",
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/quality-10m-source-a6993a7/data"
+  ],
+  "returncode": 0,
+  "stdout": "",
+  "stderr": "sbatch: Job 14308752 to start at 2026-12-08T12:12:17 a using 8 processors on nodes ins039 in partition short\n"
+}

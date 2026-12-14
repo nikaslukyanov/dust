@@ -1,0 +1,7 @@
+In-memory known answers match L40S and RTX 3090 exactly. Paired t intervals, cost upper bound, and omitted/duplicate pairs checked.
+Cutoff selected the last eligible validation and rejected a forged time. RTX and L40S produced identical noninferiority intervals; CPU remained unavailable.
+Staged public comparator refuses a missing or changed GPU helper digest before processing the roster.
+Traceback (most recent call last):
+  File "/Users/patrick/Documents/school/hpml/dust/runs/p0-p1-development/worktrees/ironman-port-verify/runs/independent-ironman/check_decisions.py", line 132, in <module>
+    raise AssertionError(f'Accepted forged retained sample runtime {key}={value!r}')
+AssertionError: Accepted forged retained sample runtime gpus=True

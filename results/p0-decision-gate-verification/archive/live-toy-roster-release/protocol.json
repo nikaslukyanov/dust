@@ -1,0 +1,386 @@
+{
+  "schema_version": 1,
+  "common": {
+    "mode": "cpu-toy",
+    "source": {
+      "commit": "3408e8853190bddc68dc325d1e8b1d8bad3f606c",
+      "files": {
+        "dust.py": "ac16ef98443056e254c76692eb022e53f226270815e7de7f7cfa1a7743977c19",
+        "model.py": "c32097af34362f005447928c6fe659482e5a6a7a687e47c38f72445d9d811cb4",
+        "requirements.txt": "1dbe24f35ad8d47aeeff3b482d0fe2d5115cd1c879a153caf53caffb14830f98",
+        "scripts/diagnostics_gpu.sbatch": "0ed16aa5f643a5f6fc92bb420e0063b3c46dff0d9e7f488607af383bc948825d",
+        "scripts/ab_experiment.py": "58f9bb7a6ad3e212293dd517b2d76bf2fd4f3463a2fedf52960eef66daaab47b",
+        "scripts/ab_results.py": "379e4ab3e341b89319d274be2d39221b9206ec650171dd648460b7451b255098",
+        "scripts/campaign_matrix.py": "a66abb16d39d859aa6d6e9cd70523793c8c2ffb493917d136e503fb34c197321",
+        "scripts/check_baseline_results.py": "db5e58edeaa3e7ead1d9556640d540081100f0ba5f0f2001e8779a4ebb665dca",
+        "scripts/gpu_diagnostics.py": "1fee8ead421b6083fecb18cf39be61a58a39edf2e75484e2e4240bf05896b106",
+        "scripts/launch_ab.py": "f37dd1f8db37a3680ac94ec024acb76a737fc21fff8c044a2836fad3fec1845f",
+        "scripts/launch_diagnostics.py": "db05e5554bc6a573c7d45899ab74492ed9bf74c5c63e58f8384fb2e53c98b187",
+        "scripts/summarize_trace.py": "8cdb782d4ca0fedd29ca7c5888035eb7f60d5c18e6de2d4bda57b878496829d7",
+        "scripts/verify_data.py": "802d428d88cb763ecc99c34f67590b90ff85b4887b1fdac2d73bd28582e4b246",
+        "new_implementation/accounting.py": "4b211ae515d24ced2d26ca1d289392bbe2baca1a5041265b1bf25d4333f4edd8",
+        "new_implementation/allocation.py": "08aa55400ae04f24f60bef206362798825f7bcffb6db30a3597b413cef1ccc27",
+        "new_implementation/calibration.py": "5709da587d820cd78ded318e69093bd58467d00917361da4047f0aa0e237facd",
+        "new_implementation/checkpoint.py": "7a51f87a812b5e8f5eec39a225c08b03c4b0776d1752a491fb6a3bdb7e2ab66b",
+        "new_implementation/gradient_check.py": "120d6987968d7c171aa9b78e50e2c9210b7a2d5d1c757b69fbfb67add53bc24e",
+        "new_implementation/groups.py": "7ae9ca2f732edaef49f35b1ef552bb96ec1812a6d5be47c9c084ab7dd210487d",
+        "new_implementation/multiplexing.py": "d60a593ce79c534f5cf68078a37e800fe25123e01c2a2f61bcaf835d41fb17ee",
+        "new_implementation/profiling.py": "161ae399c2d4b3ea64cabc41d550dbd555afacbb6741309b093ab4a29dc86beb",
+        "new_implementation/quality_metrics.py": "ede2b647a34aeed082b0d61714cf053e715a5d4d58e257e86ec9606814437563",
+        "new_implementation/roofline.py": "3dcd03eb6fe2aecbf0ba11c964e722a94538f84c63bf2e069649a17900654058",
+        "new_implementation/run_metrics.py": "3381a4f60dfc71fea3c0bc9c03d6413e50b8c1ea09b07bf3ae0d523d5b5c844c",
+        "new_implementation/schedule.py": "6b25f63dc2be868de39186acbe616c635826f93cae1c6b62da173d050b087f8f",
+        "new_implementation/toy.py": "52172035502fb7550341def02c0bd88e2c4658f4505af5a89f578f02ec9c0125",
+        "new_implementation/trace_summary.py": "4b344cf99ae2711d60c3db736d3f83ef6ebdde314ef094fa756f08cf50144911",
+        "new_implementation/tracking.py": "be370755cb3f5bc60df294b370685c63d1ad8b9666bdf9c179177603b8e9875d",
+        "new_implementation/quality_protocol.py": "451409850636d4519d8fff20323c696d7582a8e6803de651691561c0b14990dd",
+        "scripts/compare_quality.py": "4e9e0e3d277bcf786378431cf3fd5a2f69ce14c4a79129390221c352f0a939eb"
+      }
+    },
+    "runtime": {
+      "device": "cpu",
+      "python": "3.13.5",
+      "torch": "2.10.0",
+      "system": "Darwin",
+      "architecture": "arm64",
+      "torch_threads": 1,
+      "float32_matmul_precision": "high",
+      "deterministic_algorithms": false,
+      "cuda_matmul_allow_tf32": true,
+      "cudnn": {
+        "enabled": true,
+        "deterministic": false,
+        "benchmark": false,
+        "allow_tf32": true
+      }
+    },
+    "config": {
+      "sequence_len": 64,
+      "vocab_size": 4096,
+      "n_layer": 4,
+      "n_head": 4,
+      "n_kv_head": 4,
+      "n_embd": 64,
+      "window_pattern": "SSSL",
+      "batch_size": 8
+    },
+    "execution": {
+      "suffix": true,
+      "world": 1,
+      "multiplex": null,
+      "precision": "fp32",
+      "float32_matmul_precision": "high",
+      "perturbation_rng": {
+        "seed_argument": "--seeds",
+        "reseed_before_estimate": true,
+        "warmup_seed": 0
+      },
+      "inference_mode": true,
+      "fast": false,
+      "estimator": {
+        "world": 1,
+        "suffix": true,
+        "multiplex": null,
+        "antithetic": false,
+        "local_horizon": 0
+      },
+      "reference": {
+        "precision": "fp32",
+        "float32_matmul_precision": "highest",
+        "chunk": 1
+      }
+    },
+    "data": {
+      "source": "toy rule",
+      "seed": 42,
+      "tail_seed": 43
+    }
+  },
+  "cases": {
+    "stock": {
+      "kind": "stock"
+    },
+    "stock_replay_a": {
+      "kind": "stock"
+    },
+    "stock_replay_b": {
+      "kind": "stock"
+    }
+  },
+  "controls": [
+    "stock",
+    "stock_replay_a"
+  ],
+  "treatment": "stock_replay_b",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "primary": {
+    "scope": "per_matrix",
+    "metric": "relative_squared_error",
+    "minimum_improvement": 0.0,
+    "groups": [
+      "transformer.h.0.mlp.c_fc.weight",
+      "transformer.h.1.mlp.c_fc.weight",
+      "transformer.h.2.mlp.c_fc.weight",
+      "transformer.h.3.mlp.c_fc.weight"
+    ]
+  },
+  "ci": "student-t-95",
+  "max_cuda_cost_ratio": 1.05,
+  "training": {
+    "gpu_time_cap_seconds": 60,
+    "validation_margin": 0.01
+  },
+  "checkpoints": {
+    "init": {
+      "identity": {
+        "model_seed": 42,
+        "model_sha256": "1ee22330c569095a00965daba5f7a8a18c437b035d7910b304c779b92dd56c1d",
+        "checkpoint_sha256": null,
+        "options": {
+          "scales": [
+            1
+          ],
+          "reference_chunk": 1,
+          "warmup": 1
+        },
+        "recipe": {
+          "scale": 1,
+          "recipe": {
+            "writers": [
+              4,
+              4,
+              2,
+              2
+            ],
+            "hidden": [
+              4,
+              4,
+              2,
+              2
+            ],
+            "hubs": [
+              2,
+              2,
+              2,
+              2
+            ],
+            "embedding": 2,
+            "head": 64,
+            "local": {
+              "q": 2,
+              "v": 2,
+              "gate": 2,
+              "k": 2,
+              "ve": 2
+            },
+            "nrep": 2,
+            "lr": 0.25,
+            "momentum": 0.95,
+            "gamma": 0.98
+          },
+          "analytic_cost": {
+            "suffix": true,
+            "world": 1,
+            "batch": 8,
+            "draws": {
+              "writers": 12,
+              "hidden": 12,
+              "hubs": 8,
+              "embedding": 2,
+              "head": 64,
+              "q": 8,
+              "v": 8,
+              "gate": 4,
+              "k": 8,
+              "ve": 4,
+              "scalars": 8
+            },
+            "total_draws": 138,
+            "population_K": 34,
+            "flops_total": 23773118464.0,
+            "flops_per_group": {
+              "writers": 5054988288.0,
+              "hidden": 5054988288.0,
+              "hubs": 3227123712.0,
+              "embedding": 967507968,
+              "head": 1073741824.0,
+              "q": 41975808.0,
+              "v": 41975808.0,
+              "gate": 22511616.0,
+              "k": 41975808.0,
+              "ve": 22511616.0,
+              "scalars": 7740063744
+            },
+            "flops_clean_forward": 483753984,
+            "forward_equivalents": 49.14299261667683,
+            "forward_equivalents_per_gpu": 49.14299261667683,
+            "direct_forwards": 34,
+            "count": "needed",
+            "flops_total_executed": 24796725248.0,
+            "note": "forward_equivalents = update FLOPs / one clean forward. population_K excludes head, attention-internal and scalar draws. Every direct draw pays a full head recompute, which suffix caching does not remove. FLOPs predict wall-clock only when the step is GPU-bound; DUST issues many tiny forwards through Python hooks, so confirm with profiling.launch_bound_test before reading forward_equivalents as time.",
+            "accounting_version": "local-attention-baselines-v1",
+            "flops_clean_forward_executed": 503316480,
+            "forward_equivalents_executed": 49.266666666666666
+          }
+        }
+      },
+      "batches": {
+        "a": {
+          "first_row": 16,
+          "row_count": 8,
+          "tensor_sha256": "c35db3913dce851673a564b418c3281ff2f81db8259636c9e6226a22b383278f",
+          "input_target_sha256": "d55ec4d748772364b8a8a7e70dffed35c4082b42a6063ea39013fbd8a8b2ca09",
+          "shape": [
+            8,
+            65
+          ],
+          "dtype": "torch.int64"
+        },
+        "b": {
+          "first_row": 24,
+          "row_count": 8,
+          "tensor_sha256": "958c6c0ab16dd1e2af7aa1c061aeaa2a6a31392caf05593fa31f9dc50be2c4fb",
+          "input_target_sha256": "9fd2e3de2db89c453c70b22f7dbaecf85cfaa355d2557d83bdeb6389eb104cda",
+          "shape": [
+            8,
+            65
+          ],
+          "dtype": "torch.int64"
+        }
+      },
+      "histories": {}
+    },
+    "trained": {
+      "identity": {
+        "model_seed": 42,
+        "model_sha256": "9206760488873f2dcfb52347b7fa9054db40489f1ce596080e628ff02aea3ca1",
+        "checkpoint_sha256": "260b198e641b95d1961c52540e08d8aa64a441c138edd694adedc324d23094ac",
+        "options": {
+          "scales": [
+            1
+          ],
+          "reference_chunk": 1,
+          "warmup": 1
+        },
+        "recipe": {
+          "scale": 1,
+          "recipe": {
+            "writers": [
+              4,
+              4,
+              2,
+              2
+            ],
+            "hidden": [
+              4,
+              4,
+              2,
+              2
+            ],
+            "hubs": [
+              2,
+              2,
+              2,
+              2
+            ],
+            "embedding": 2,
+            "head": 64,
+            "local": {
+              "q": 2,
+              "v": 2,
+              "gate": 2,
+              "k": 2,
+              "ve": 2
+            },
+            "nrep": 2,
+            "lr": 0.25,
+            "momentum": 0.95,
+            "gamma": 0.98
+          },
+          "analytic_cost": {
+            "suffix": true,
+            "world": 1,
+            "batch": 8,
+            "draws": {
+              "writers": 12,
+              "hidden": 12,
+              "hubs": 8,
+              "embedding": 2,
+              "head": 64,
+              "q": 8,
+              "v": 8,
+              "gate": 4,
+              "k": 8,
+              "ve": 4,
+              "scalars": 8
+            },
+            "total_draws": 138,
+            "population_K": 34,
+            "flops_total": 23773118464.0,
+            "flops_per_group": {
+              "writers": 5054988288.0,
+              "hidden": 5054988288.0,
+              "hubs": 3227123712.0,
+              "embedding": 967507968,
+              "head": 1073741824.0,
+              "q": 41975808.0,
+              "v": 41975808.0,
+              "gate": 22511616.0,
+              "k": 41975808.0,
+              "ve": 22511616.0,
+              "scalars": 7740063744
+            },
+            "flops_clean_forward": 483753984,
+            "forward_equivalents": 49.14299261667683,
+            "forward_equivalents_per_gpu": 49.14299261667683,
+            "direct_forwards": 34,
+            "count": "needed",
+            "flops_total_executed": 24796725248.0,
+            "note": "forward_equivalents = update FLOPs / one clean forward. population_K excludes head, attention-internal and scalar draws. Every direct draw pays a full head recompute, which suffix caching does not remove. FLOPs predict wall-clock only when the step is GPU-bound; DUST issues many tiny forwards through Python hooks, so confirm with profiling.launch_bound_test before reading forward_equivalents as time.",
+            "accounting_version": "local-attention-baselines-v1",
+            "flops_clean_forward_executed": 503316480,
+            "forward_equivalents_executed": 49.266666666666666
+          }
+        }
+      },
+      "batches": {
+        "a": {
+          "first_row": 16,
+          "row_count": 8,
+          "tensor_sha256": "c35db3913dce851673a564b418c3281ff2f81db8259636c9e6226a22b383278f",
+          "input_target_sha256": "d55ec4d748772364b8a8a7e70dffed35c4082b42a6063ea39013fbd8a8b2ca09",
+          "shape": [
+            8,
+            65
+          ],
+          "dtype": "torch.int64"
+        },
+        "b": {
+          "first_row": 24,
+          "row_count": 8,
+          "tensor_sha256": "958c6c0ab16dd1e2af7aa1c061aeaa2a6a31392caf05593fa31f9dc50be2c4fb",
+          "input_target_sha256": "9fd2e3de2db89c453c70b22f7dbaecf85cfaa355d2557d83bdeb6389eb104cda",
+          "shape": [
+            8,
+            65
+          ],
+          "dtype": "torch.int64"
+        }
+      },
+      "histories": {}
+    }
+  },
+  "reserved_batches": {
+    "calibration": [
+      {
+        "first_row": 0,
+        "row_count": 8
+      }
+    ],
+    "controller_history": []
+  }
+}

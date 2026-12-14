@@ -1,0 +1,21 @@
+{
+  "job_id": "14308749",
+  "argv": [
+    "sbatch",
+    "--parsable",
+    "--job-name=dust-p1-prepare",
+    "--account=edu",
+    "--partition=short",
+    "--qos=free_short",
+    "--nodes=1",
+    "--ntasks=1",
+    "--cpus-per-task=2",
+    "--mem=8G",
+    "--time=00:10:00",
+    "--output=/insomnia001/depts/edu/users/pts2125/dust-p0-p1-20261208-c39aa6f/prepare-%j.log",
+    "--wrap",
+    "module load anaconda/2023.09 && /insomnia001/depts/edu/users/pts2125/dust-p0-p1-20261208-c39aa6f/checkout/.venv/baseline-cu128/bin/python /insomnia001/depts/edu/users/pts2125/dust-p0-p1-20261208-c39aa6f/prepare_smoke.py"
+  ],
+  "stdout": "14308749\n",
+  "stderr": ""
+}

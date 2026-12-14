@@ -1,0 +1,4 @@
+Verified 12 live artifacts and 4 paired comparisons.
+Exact-zero quality deltas for stock replays. CPU CUDA cost remains null.
+Stock offset-zero batch, model, seed losses, and matrix metrics match the base.
+Launcher dry-run propagated the offset and left no output directory.

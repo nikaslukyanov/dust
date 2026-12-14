@@ -1,0 +1,6 @@
+In-memory known answers match L40S and RTX 3090 exactly. Paired t intervals, cost upper bound, and omitted/duplicate pairs checked.
+Cutoff selected the last eligible validation and rejected a forged time. RTX and L40S produced identical noninferiority intervals; CPU remained unavailable.
+Staged public comparator refuses a missing or changed GPU helper digest before processing the roster.
+Rejected retained sample runtime gpus=True: ('stock', 'init', 'a'): The GPU experiment requires exactly one visible CUDA GPU
+Rejected retained sample runtime gpus=1.0: ('stock', 'init', 'a'): The GPU experiment requires exactly one visible CUDA GPU
+Rejected retained sample runtime bf16_supported=1: ('stock', 'init', 'a'): The GPU experiment requires a bfloat16-capable NVIDIA GeForce RTX 3090

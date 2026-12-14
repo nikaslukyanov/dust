@@ -1,0 +1,185 @@
+{
+  "data_file_sha256": "f9996e06a0a617c5acf25e3454ccfbbe550db89f1ab0d587fe7d48b7d38efd7d",
+  "batches": {
+    "0": {
+      "first_row": 0,
+      "row_count": 8,
+      "tensor_sha256": "1e204526b83e3fa1e27e5f0aa50f35129fff84b34bbfb7d2e4993acb6a3e8951",
+      "input_target_sha256": "e797916a6ed23d40ec23fc63b0658961035154839906d274bd71af9d4e681909",
+      "shape": [
+        8,
+        2049
+      ],
+      "dtype": "torch.int64",
+      "valid_targets": 16384
+    },
+    "8": {
+      "first_row": 8,
+      "row_count": 8,
+      "tensor_sha256": "0aba2a76f21c37474f2245797aa4c2301582374bae720b01777ce560f061065a",
+      "input_target_sha256": "78e179591e75b4b38aa9df47f401a457ff26c7ab9df3c678f44fc94aa72cd3b4",
+      "shape": [
+        8,
+        2049
+      ],
+      "dtype": "torch.int64",
+      "valid_targets": 16384
+    },
+    "16": {
+      "first_row": 16,
+      "row_count": 8,
+      "tensor_sha256": "14a7a840d61866e513b0309231908ca5ff2037edcece0f0343c6174edd21ccaa",
+      "input_target_sha256": "f4f84c24608ef28f0633070aaf1a59ca839c1d76362d5affa033c7f0caec2b3e",
+      "shape": [
+        8,
+        2049
+      ],
+      "dtype": "torch.int64",
+      "valid_targets": 16384
+    },
+    "24": {
+      "first_row": 24,
+      "row_count": 8,
+      "tensor_sha256": "b48628c2f6f81998985fccaaebf2f4dc42d33ba65847198046d0ae69a2aa2b5d",
+      "input_target_sha256": "2e1590a8fdb365851f18b5b87de8892119a9b3125922c8c60ddbe3060ba37d5b",
+      "shape": [
+        8,
+        2049
+      ],
+      "dtype": "torch.int64",
+      "valid_targets": 16384
+    },
+    "32": {
+      "first_row": 32,
+      "row_count": 8,
+      "tensor_sha256": "44effe18ea70f58688cf7f37349190b181f2c96a927d96393d947c7bd7c65da4",
+      "input_target_sha256": "9b07c3d98b406fee9505542a4aee504d882989e706778644303e7c106f1c2d76",
+      "shape": [
+        8,
+        2049
+      ],
+      "dtype": "torch.int64",
+      "valid_targets": 16384
+    },
+    "40": {
+      "first_row": 40,
+      "row_count": 8,
+      "tensor_sha256": "2d27c73d18adc0956d4f7da5ca7514169849e8f89a3f8ea74cff6c3d37db9514",
+      "input_target_sha256": "afb83c80ddb69c3ec9407cfa9512e3c50bb5278d8da877a29c6b94f034056743",
+      "shape": [
+        8,
+        2049
+      ],
+      "dtype": "torch.int64",
+      "valid_targets": 16384
+    },
+    "48": {
+      "first_row": 48,
+      "row_count": 8,
+      "tensor_sha256": "2bef3261408786104c2b75911041b42f900df3cebd5a4abbbac63a8579375a41",
+      "input_target_sha256": "9e1356e555a1bae7fc32b0e6ce4af29f53c2864dc18c29777a9d953bee0b1791",
+      "shape": [
+        8,
+        2049
+      ],
+      "dtype": "torch.int64",
+      "valid_targets": 16384
+    },
+    "56": {
+      "first_row": 56,
+      "row_count": 8,
+      "tensor_sha256": "682f84478c4b41b757ebce3b453aaea1258f266a00cc4ccadc4c3a475c291f6c",
+      "input_target_sha256": "55161b0e6293b09ee94dac91170a31e6b4210248ec95198cdd0161fea0f3cf88",
+      "shape": [
+        8,
+        2049
+      ],
+      "dtype": "torch.int64",
+      "valid_targets": 16384
+    },
+    "80": {
+      "first_row": 80,
+      "row_count": 8,
+      "tensor_sha256": "6f256ca48f18212e167042d41737d7757d4569b34fe2450028b1224bf3ff0449",
+      "input_target_sha256": "1a6d8c8d1e4474a2061ebf74f92433776e2b6f459595a00aec35ec2eb786342b",
+      "shape": [
+        8,
+        2049
+      ],
+      "dtype": "torch.int64",
+      "valid_targets": 16384
+    },
+    "88": {
+      "first_row": 88,
+      "row_count": 8,
+      "tensor_sha256": "f8949d30b1a677f5f1bbb539a006638c42088f6f291401dd3f880b91a87c01a4",
+      "input_target_sha256": "97cb3050711031f1fb9cc30ad33229be8c7b734fafccb7c1f571f423a33bb0d6",
+      "shape": [
+        8,
+        2049
+      ],
+      "dtype": "torch.int64",
+      "valid_targets": 16384
+    },
+    "96": {
+      "first_row": 96,
+      "row_count": 8,
+      "tensor_sha256": "94895eb8ab4115c98851b54b8b826acdbc5e3913d0f88bd9d0e2e99165820f4b",
+      "input_target_sha256": "f8d3ef6a818c6aa41b9a85e2386f1cbe9d6cb3d312704fdbd44ebea405928e39",
+      "shape": [
+        8,
+        2049
+      ],
+      "dtype": "torch.int64",
+      "valid_targets": 16384
+    },
+    "112": {
+      "first_row": 112,
+      "row_count": 8,
+      "tensor_sha256": "f1896834eb9ef87674012e32d5db7fee804e6a4f2b4f4adea291243f4c57a027",
+      "input_target_sha256": "318ba570b0e714a914fef410c8f5eb6e87a588d050e6b9256d540f2c2c4d8724",
+      "shape": [
+        8,
+        2049
+      ],
+      "dtype": "torch.int64",
+      "valid_targets": 16384
+    },
+    "120": {
+      "first_row": 120,
+      "row_count": 8,
+      "tensor_sha256": "adcb3c14414b0136c9a8a53dfc49fd389c6bac094c2fdc35633bf24392495fb1",
+      "input_target_sha256": "f0d3c7343eca99d7ee472665cf230a6542b367ce4075ad3cfd1006f09ff1e569",
+      "shape": [
+        8,
+        2049
+      ],
+      "dtype": "torch.int64",
+      "valid_targets": 16384
+    },
+    "128": {
+      "first_row": 128,
+      "row_count": 8,
+      "tensor_sha256": "b66a6c8c60edd8e25c8b3e6d8b7b588cf34584862e6120a743ae2a1789a8217b",
+      "input_target_sha256": "49c327a3acc1f3900322509260cffe751a0bb8c17587624c814563931fa0fd82",
+      "shape": [
+        8,
+        2049
+      ],
+      "dtype": "torch.int64",
+      "valid_targets": 16384
+    },
+    "136": {
+      "first_row": 136,
+      "row_count": 8,
+      "tensor_sha256": "c2536c15d9a8e7180fb38754464026b000ac5cce79b3f9944b673c167b826243",
+      "input_target_sha256": "32107b3a6efe33deb677bd18d9a8c89e9b207a861f59325bb593d049f32f433d",
+      "shape": [
+        8,
+        2049
+      ],
+      "dtype": "torch.int64",
+      "valid_targets": 16384
+    }
+  }
+}

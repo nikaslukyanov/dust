@@ -1,0 +1,16 @@
+{
+  "argv": [
+    "/Users/patrick/Documents/school/hpml/dust/runs/todo-completion-development/venv/bin/python",
+    "baselines/backprop.py",
+    "--toy",
+    "--steps",
+    "2",
+    "--device",
+    "cpu",
+    "--output",
+    "/Users/patrick/Documents/school/hpml/dust/runs/p0-p1-development/p0-author/live-toy-roster-release/backprop"
+  ],
+  "status": 0,
+  "stdout": "Backprop SGD: toy, 2 steps, device=cpu\n{\"step\": 0, \"val_loss\": 8.317719459533691, \"flops\": 0.0, \"flops_executed\": 0.0, \"forward_equivalents\": 0.0, \"draws\": 0, \"train_seconds\": 0.0, \"gpu_hours\": 0.0}\n{\"step\": 1, \"train_loss\": 8.317832946777344, \"flops\": 1451261952.0, \"flops_executed\": 1509949440.0, \"forward_equivalents\": 3.0, \"draws\": 0, \"population\": 0, \"train_seconds\": 0.05552333395462483, \"gpu_hours\": 1.542314832072912e-05, \"elapsed_seconds\": 0.1612826669588685, \"step_host_ms\": 55.52333395462483, \"val_loss\": 8.215089797973633}\n{\"step\": 2, \"train_loss\": 8.21114444732666, \"flops\": 2902523904.0, \"flops_executed\": 3019898880.0, \"forward_equivalents\": 6.0, \"draws\": 0, \"population\": 0, \"train_seconds\": 0.0951006249524653, \"gpu_hours\": 2.6416840264573692e-05, \"elapsed_seconds\": 0.2889628750272095, \"step_host_ms\": 39.577290997840464, \"val_loss\": 8.002779960632324}\nBest validation: 8.0028 (step 2); test: 7.9925\n",
+  "stderr": ""
+}

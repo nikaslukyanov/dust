@@ -1,0 +1,25 @@
+omitted 2 absolute frozen evidence directory
+relative 2 absolute frozen evidence directory
+missing 2 protocol.json
+unverified 2 protocol.json
+cpu-frozen-summary-replay 0 inconclusive
+cpu-proof-with-native-envelope 2 differs from the launch record
+cpu-proof-as-recorded 2 requires a passing frozen gate
+cpu-proof-live-launch 2 requires a passing frozen gate
+tampered-cpu-summary 2 Saved summary differs
+tampered-frozen-member 2 result hash differs
+published-by-old-prepare-direct-seed 2 Source differs from the experiment manifest
+changed-protocol-digest passed synthetic assertion
+changed-selection-digest passed synthetic assertion
+changed-summary-digest passed synthetic assertion
+missing-source-file passed synthetic assertion
+extra-source-file passed synthetic assertion
+wrong-source-hash passed synthetic assertion
+wrong-source-commit passed synthetic assertion
+wrong-token-hash passed synthetic assertion
+wrong-data-manifest-hash passed synthetic assertion
+wrong-tokenizer-hash passed synthetic assertion
+wrong-cpu-mode passed synthetic assertion
+positive-synthetic passed synthetic assertion
+positive-synthetic-direct-seed 2 requires exactly one visible CUDA GPU
+synthetic launcher archived absolute evidence path and built one setup plus three dependent seed jobs

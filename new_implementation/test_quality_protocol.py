@@ -15,6 +15,13 @@ def digest(key):
     return key * 64
 
 
+def matrix_errors(squared_error=2, ref_norm=2, coordinates=2):
+    relative = squared_error / ref_norm**2 if ref_norm else None
+    return dict(squared_error=squared_error, ref_norm=ref_norm, coordinates=coordinates,
+                mse=squared_error / coordinates, relative_squared_error=relative,
+                relative_error=math.sqrt(relative) if relative is not None else None)
+
+
 def fixture(*, mode='l40s'):
     native = mode == 'l40s'
     seeds = [11, 13, 17]
@@ -66,6 +73,7 @@ def fixture(*, mode='l40s'):
                     improvement = (0.2 + 0.1 * index + (0.1 if batch == 'a' else -0.1)) if case == 'adaptive' else 0
                     samples.append(dict(
                         seed=seed, host_ms=5, cuda_event_ms=5 if native else None,
+                        per_matrix={'lm_head.weight': matrix_errors()},
                         per_group={
                             'hidden': dict(relative_squared_error=value - 1.25 * improvement),
                             'q': dict(relative_squared_error=value - 0.75 * improvement),
@@ -91,6 +99,126 @@ def test_pairing_uses_seed_means_with_equal_batch_and_group_weights():
     assert row['improvement']['sample_sd'] == pytest.approx(0.1)
     assert row['improvement']['ci95'] == pytest.approx([0.05156, 0.54844], abs=1e-5)
     assert row['cuda_cost_ratio']['ci95'] == pytest.approx([1, 1])
+
+
+@pytest.mark.parametrize(('field', 'value'), [
+    ('squared_error', 4), ('ref_norm', 4), ('relative_squared_error', 1),
+    ('relative_error', 1), ('mse', 2), ('coordinates', 4),
+    ('squared_error', True), ('ref_norm', '2'), ('mse', math.inf),
+    ('relative_squared_error', math.nan), ('relative_error', False),
+    ('coordinates', True), ('coordinates', 2.0), ('coordinates', 0),
+    ('squared_error', -1), ('ref_norm', -1), ('relative_squared_error', None),
+])
+def test_rejects_inconsistent_raw_matrix_errors(field, value):
+    protocol, runs = fixture()
+    row = runs[0].result['quality']['populations'][0]['samples'][0]['per_matrix']['lm_head.weight']
+    row[field] = value
+    with pytest.raises(ValueError):
+        qp.compare_quality(protocol, runs)
+
+
+@pytest.mark.parametrize('field', ['squared_error', 'ref_norm', 'mse', 'coordinates',
+                                  'relative_squared_error', 'relative_error'])
+def test_rejects_missing_raw_matrix_error_fields(field):
+    protocol, runs = fixture()
+    del runs[0].result['quality']['populations'][0]['samples'][0]['per_matrix']['lm_head.weight'][field]
+    with pytest.raises(ValueError):
+        qp.compare_quality(protocol, runs)
+
+
+@pytest.mark.parametrize('squared_error', [0, 2, 2e-200])
+@pytest.mark.parametrize('ref_norm', [0, 2, 2e-100])
+def test_raw_matrix_error_validation_preserves_zero_and_scaled_values(squared_error, ref_norm):
+    protocol, runs = fixture()
+    rows = runs[0].result['quality']['populations'][0]['samples'][0]['per_matrix']
+    rows['lm_head.weight'] = matrix_errors(squared_error, ref_norm)
+    assert qp.compare_quality(protocol, runs)['decision'] == 'pass'
+
+
+@pytest.mark.parametrize('field', ['relative_squared_error', 'relative_error'])
+def test_zero_reference_requires_null_relative_errors(field):
+    protocol, runs = fixture()
+    row = matrix_errors(ref_norm=0)
+    runs[0].result['quality']['populations'][0]['samples'][0]['per_matrix']['lm_head.weight'] = row
+    row[field] = 0
+    with pytest.raises(ValueError):
+        qp.compare_quality(protocol, runs)
+
+
+def test_raw_matrix_error_validation_accepts_roundoff_but_rejects_tiny_inconsistency():
+    protocol, runs = fixture()
+    row = matrix_errors(squared_error=2e-200)
+    runs[0].result['quality']['populations'][0]['samples'][0]['per_matrix']['lm_head.weight'] = row
+    row['relative_squared_error'] *= 1 + 2e-15
+    row['mse'] *= 1 + 2e-15
+    assert qp.compare_quality(protocol, runs)['decision'] == 'pass'
+    row['relative_squared_error'] *= 2
+    with pytest.raises(ValueError):
+        qp.compare_quality(protocol, runs)
+
+
+def ironman_fixture():
+    protocol, runs = fixture()
+    gpu = 'NVIDIA GeForce RTX 3090'
+    for identity in (protocol['common'], *(run.manifest for run in runs)):
+        identity.update(mode='cuda', expected_gpu=gpu)
+        identity['runtime'].update(gpu=gpu, gpus=1, bf16_supported=True, torch='2.10.0+cu128', cuda='12.8')
+    return protocol, runs
+
+
+def test_cuda_protocol_uses_the_native_cost_gate():
+    protocol, runs = ironman_fixture()
+    report = qp.compare_quality(protocol, runs)
+    assert report['decision'] == 'pass'
+    assert all(row['cuda_cost_ratio']['ci95'] == [1, 1] for row in report['comparisons'])
+    for run in runs:
+        if run.case == 'adaptive' and run.checkpoint == 'trained':
+            for sample in run.result['quality']['populations'][0]['samples']:
+                sample['cuda_event_ms'] = 6
+    assert qp.compare_quality(protocol, runs)['decision'] == 'fail'
+    runs[0].result['quality']['populations'][0]['samples'][0]['cuda_event_ms'] = None
+    with pytest.raises(ValueError, match='cuda_event_ms'):
+        qp.compare_quality(protocol, runs)
+
+
+@pytest.mark.parametrize(('field', 'value'), [
+    ('expected_gpu', None), ('expected_gpu', 'unrecognized GPU'), ('expected_gpu', 'NVIDIA L40S'),
+    ('mode', 'l40s'), ('mode', 'cpu-toy'), ('gpu', 'NVIDIA L40S'), ('gpus', 2),
+    ('bf16_supported', False), ('cuda', '12.6'), ('torch', '2.9.0+cu128'),
+])
+def test_cuda_protocol_rejects_unbound_identity_or_runtime(field, value):
+    protocol, _ = ironman_fixture()
+    common = protocol['common']
+    identity = common if field in ('mode', 'expected_gpu') else common['runtime']
+    if value is None:
+        identity.pop(field)
+    else:
+        identity[field] = value
+    with pytest.raises(ValueError, match='GPU|CUDA|PyTorch'):
+        qp.validate_protocol(protocol)
+
+
+def test_explicit_l40s_requires_recorded_cuda_capabilities():
+    protocol, _ = fixture()
+    qp.validate_protocol(protocol)
+    common = protocol['common']
+    common['expected_gpu'] = 'NVIDIA L40S'
+    with pytest.raises(ValueError, match='exactly one'):
+        qp.validate_protocol(protocol)
+    common['runtime'].update(gpus=1, bf16_supported=True, torch='2.10.0+cu128', cuda='12.8')
+    qp.validate_protocol(protocol)
+
+
+@pytest.mark.parametrize(('key', 'value', 'error'), [
+    ('gpus', True, 'exactly one'),
+    ('gpus', 1.0, 'exactly one'),
+    ('bf16_supported', 1, 'bfloat16'),
+])
+def test_case_cuda_runtime_rejects_numeric_aliases(key, value, error):
+    protocol, runs = ironman_fixture()
+    runs[0].manifest['runtime'][key] = value
+    with pytest.raises(ValueError, match=error):
+        qp.compare_quality(protocol, runs)
 
 
 @pytest.mark.parametrize('damage, message', [
@@ -217,15 +345,18 @@ def test_cost_cap_uses_only_evaluated_checkpoints_and_breaks_ties_by_step():
         qp.select_validation_checkpoint([dict(step=1, val_loss=math.inf, cumulative_gpu_seconds=5)], 10)
 
 
-def test_comparison_cli_binds_fresh_artifacts_to_the_locked_protocol(tmp_path):
+@pytest.mark.parametrize('mode', ['cpu-toy', 'cuda', 'cuda-missing-source'])
+def test_comparison_cli_binds_fresh_artifacts_to_the_locked_protocol(tmp_path, mode):
     def write(path, value):
         path.write_text(json.dumps(value) + '\n')
         return hashlib.sha256(path.read_bytes()).hexdigest()
 
-    protocol, runs = fixture(mode='cpu-toy')
+    protocol, runs = fixture(mode=mode) if mode == 'cpu-toy' else ironman_fixture()
     root = Path(__file__).resolve().parents[1]
-    files = {name: hashlib.sha256((root / name).read_bytes()).hexdigest()
-             for name in ('new_implementation/quality_protocol.py', 'scripts/compare_quality.py')}
+    sources = ['new_implementation/quality_protocol.py', 'scripts/compare_quality.py']
+    if mode == 'cuda':
+        sources.append('new_implementation/native_gpu.py')
+    files = {name: hashlib.sha256((root / name).read_bytes()).hexdigest() for name in sources}
     protocol['common']['source']['files'].update(files)
     for run in runs:
         run.manifest['source']['files'].update(files)
@@ -251,9 +382,13 @@ def test_comparison_cli_binds_fresh_artifacts_to_the_locked_protocol(tmp_path):
         ], capture_output=True, text=True, check=False)
 
     run = cli(output)
+    if mode == 'cuda-missing-source':
+        assert run.returncode == 1 and 'new_implementation/native_gpu.py' in run.stderr
+        assert not output.exists()
+        return
     assert run.returncode == 0, run.stderr
     report = json.loads(output.read_text())
-    assert report['decision'] == 'inconclusive'
+    assert report['decision'] == ('pass' if mode == 'cuda' else 'inconclusive')
     assert report['protocol_sha256'] == lock_sha
     assert len(report['artifacts']) == 12
 
@@ -302,7 +437,7 @@ def test_equal_matrix_weights_can_reverse_the_pooled_group_comparison():
         squared_error = {first: 0, second: 100} if run.case == 'adaptive' else {first: 4, second: 0}
         for sample in run.result['quality']['populations'][0]['samples']:
             sample['per_matrix'] = {
-                name: dict(relative_squared_error=error / reference_squared[name])
+                name: matrix_errors(error, math.sqrt(reference_squared[name]))
                 for name, error in squared_error.items()
             }
             sample['per_group']['hidden']['relative_squared_error'] = (

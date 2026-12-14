@@ -1,0 +1,14 @@
+{
+  "utc": "2026-12-08T21:09:25.574716+00:00",
+  "branch": "patrick-p1-adaptive-sigma",
+  "commit": "0fbdb2694367eb5e3341922e46157183173435f0",
+  "commits": [
+    "de60c15",
+    "e5e802d",
+    "0fbdb26"
+  ],
+  "remote_ref": "0fbdb2694367eb5e3341922e46157183173435f0\trefs/heads/patrick-p1-adaptive-sigma",
+  "pr": "https://github.com/nikaslukyanov/dust/pull/15",
+  "independent_review": "worktrees/ironman-port-verify/runs/independent-ironman/",
+  "native_status": "deterministic two-update smoke running; frozen not started"
+}

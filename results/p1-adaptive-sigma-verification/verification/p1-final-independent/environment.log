@@ -1,0 +1,4 @@
+3.13.5 (v3.13.5:6cb20a219a8, Jun 11 2025, 12:23:45) [Clang 16.0.0 (clang-1600.0.26.6)]
+PyTorch 2.10.0
+CUDA available False
+torch threads 1

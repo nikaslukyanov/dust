@@ -1,0 +1,23 @@
+{
+  "argv": [
+    "sbatch",
+    "--parsable",
+    "--output=/insomnia001/depts/edu/users/pts2125/dust-p0-p1-20261208-c39aa6f/followup/job-%j.log",
+    "/insomnia001/depts/edu/users/pts2125/dust-p0-p1-20261208-c39aa6f/followup/followup.sbatch",
+    "/insomnia001/depts/edu/users/pts2125/dust-p0-p1-20261208-c39aa6f",
+    "14d7525ff5e55dbbea8b63e45685545e27c54a8ab2ac70e06c85b36479d0c8be",
+    "9033a649076cc485aaeae624212ff2176c07f555a0ec78aef35f92e04862f48c"
+  ],
+  "smoke_job_id": "14308757",
+  "dependency": "afterany:14308757",
+  "verified_precheck_job_id": "14308853",
+  "test_only": {
+    "returncode": 0,
+    "stdout": "",
+    "stderr": "sbatch: Job 14308856 to start at 2026-12-08T11:49:07 a using 2 processors on nodes ins080 in partition short\n"
+  },
+  "returncode": 0,
+  "stdout": "14308857\n",
+  "stderr": "",
+  "job_id": "14308857"
+}

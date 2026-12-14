@@ -1,0 +1,3 @@
+frozen-0fbdb26: unchanged summary, decision=fail, samples=90, discarded_attempts=0
+frozen-public: unchanged summary, decision=inconclusive, samples=90, discarded_attempts=1
+rehashed corruption: exit=1, stdout=, stderr=ValueError: ('stock', 'seed42-initialization', 'rows-80'): transformer.h.0.mlp.c_fc.weight.relative_squared_error: inconsistent with raw matrix error statistics

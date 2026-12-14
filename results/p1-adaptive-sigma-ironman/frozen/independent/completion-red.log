@@ -1,0 +1,33 @@
+test_changed_summary (test_verify_frozen.VerifyFrozen.test_changed_summary) ... ok
+test_controller_raw_counts_and_strict_threshold (test_verify_frozen.VerifyFrozen.test_controller_raw_counts_and_strict_threshold) ... ok
+test_cost_failure_and_interval_overlap (test_verify_frozen.VerifyFrozen.test_cost_failure_and_interval_overlap) ... ok
+test_declared_selection_ties (test_verify_frozen.VerifyFrozen.test_declared_selection_ties) ... ERROR
+test_incomplete_changed_duplicate_or_nonfinite (test_verify_frozen.VerifyFrozen.test_incomplete_changed_duplicate_or_nonfinite) ... ok
+test_intervals (test_verify_frozen.VerifyFrozen.test_intervals) ... ok
+test_json_rejects_duplicate_keys_and_nonfinite_values (test_verify_frozen.VerifyFrozen.test_json_rejects_duplicate_keys_and_nonfinite_values) ... FAIL
+test_known_comparisons (test_verify_frozen.VerifyFrozen.test_known_comparisons) ... ok
+test_matrix_weights_are_equal (test_verify_frozen.VerifyFrozen.test_matrix_weights_are_equal) ... ok
+test_raw_sse_cross_check (test_verify_frozen.VerifyFrozen.test_raw_sse_cross_check) ... ok
+
+======================================================================
+ERROR: test_declared_selection_ties (test_verify_frozen.VerifyFrozen.test_declared_selection_ties)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/patrick/Documents/school/hpml/dust/runs/p0-p1-development/worktrees/ironman-frozen-verify/runs/native-frozen-review/test_verify_frozen.py", line 51, in test_declared_selection_ties
+    self.assertEqual(verifier.select_controls(scores, ['a', 'b'], ['1', '0', '2']), ([0.2, 0.2], '1'))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'verify_frozen' has no attribute 'select_controls'
+
+======================================================================
+FAIL: test_json_rejects_duplicate_keys_and_nonfinite_values (test_verify_frozen.VerifyFrozen.test_json_rejects_duplicate_keys_and_nonfinite_values)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/patrick/Documents/school/hpml/dust/runs/p0-p1-development/worktrees/ironman-frozen-verify/runs/native-frozen-review/test_verify_frozen.py", line 46, in test_json_rejects_duplicate_keys_and_nonfinite_values
+    with self.assertRaises(ValueError):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.005s
+
+FAILED (failures=1, errors=1)

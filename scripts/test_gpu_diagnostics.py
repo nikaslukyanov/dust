@@ -30,6 +30,45 @@ def read_json(path):
     return json.loads(path.read_text())
 
 
+@pytest.mark.parametrize(('name', 'count', 'bf16', 'torch_version', 'cuda', 'error'), [
+    ('NVIDIA GeForce RTX 3090', 1, True, '2.10.0+cu128', '12.8', None),
+    ('NVIDIA L40S', 1, True, '2.10.0+cu128', '12.8', 'RTX 3090'),
+    ('NVIDIA GeForce RTX 3090', 2, True, '2.10.0+cu128', '12.8', 'exactly one'),
+    ('NVIDIA GeForce RTX 3090', 1, False, '2.10.0+cu128', '12.8', 'bfloat16'),
+    ('NVIDIA GeForce RTX 3090', 1, True, '2.10.0+cu126', '12.6', 'CUDA 12.8'),
+    ('NVIDIA GeForce RTX 3090', 1, True, '2.9.0+cu128', '12.8', 'PyTorch 2.10.0'),
+])
+def test_frozen_runtime_requires_the_declared_single_bf16_gpu(
+    monkeypatch, name, count, bf16, torch_version, cuda, error,
+):
+    import torch
+
+    from gpu_diagnostics import diagnostic_runtime
+
+    monkeypatch.setattr(torch.cuda, 'device_count', lambda: count)
+    monkeypatch.setattr(torch.cuda, 'set_device', lambda _: None)
+    monkeypatch.setattr(torch.cuda, 'get_device_properties', lambda _: SimpleNamespace(name=name, total_memory=2**34))
+    monkeypatch.setattr(torch.cuda, 'get_device_capability', lambda _: (8, 6))
+    monkeypatch.setattr(torch.cuda, 'is_bf16_supported', lambda **_: bf16)
+    monkeypatch.setattr(torch, '__version__', torch_version)
+    monkeypatch.setattr(torch.version, 'cuda', cuda)
+    execution = dict(float32_matmul_precision='high')
+    plan = dict(mode='cuda', expected_gpu='NVIDIA GeForce RTX 3090', execution=execution)
+    if error:
+        with pytest.raises(ValueError, match=error):
+            diagnostic_runtime(False, plan)
+    else:
+        runtime = diagnostic_runtime(False, plan)
+        assert (runtime['gpu'], runtime['gpus'], runtime['bf16_supported'], runtime['cuda']) == (name, 1, True, cuda)
+        with pytest.raises(ValueError, match='L40S'):
+            diagnostic_runtime(False, dict(mode='l40s', execution=execution))
+        name = 'NVIDIA L40S'
+        legacy = diagnostic_runtime(False, dict(mode='l40s', execution=execution))
+        declared = diagnostic_runtime(False, dict(mode='l40s', expected_gpu=name, execution=execution))
+        assert legacy['gpu'] == name
+        assert declared == dict(legacy, gpus=1, bf16_supported=True)
+
+
 def test_profile_toy_writes_evidence(tmp_path):
     output = tmp_path / 'toy profile'
     run = cli('profile', '--toy', '--output', output, '--warmup', 1, '--repeats', 2, '--active', 2)
@@ -637,3 +676,20 @@ def test_quality_offset_launcher_dry_run_forwards_offset(tmp_path):
     assert run.returncode == 0, run.stderr
     assert run.stdout.count('--batch-offset 16') == 2
     assert not output.exists()
+
+
+def test_quality_forwards_hidden_sigma_in_plan_and_estimate(tmp_path):
+    import gpu_diagnostics as diagnostics
+
+    output = tmp_path / 'fixed-sigma'
+    treatment = dict(kind='fixed', scales=[0.4, 0.2, 0.1, 0.2])
+    argv = ['quality', '--toy', '--scales', '1', '--warmup', '0', '--seeds', '3', '4',
+            '--sigma-json', json.dumps(treatment), '--output', str(output)]
+    assert diagnostics.main(argv) == 0
+    manifest = json.loads((output / 'manifest.json').read_text())
+    assert manifest['execution']['treatment'] == treatment
+    assert 'sigma' not in manifest['execution']['estimator']
+    result = json.loads((output / 'result.json').read_text())
+    for sample in result['quality']['populations'][0]['samples']:
+        assert [block['used_sigma'] for block in sample['sigma']] == treatment['scales']
+        assert [block['zero_count'] for block in sample['sigma']] == [None] * 4

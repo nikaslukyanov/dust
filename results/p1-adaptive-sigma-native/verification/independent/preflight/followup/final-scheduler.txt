@@ -1,0 +1,11 @@
+2026-12-08T01:29:47-05:00
+14308757|burst|PENDING|2026-12-10T00:15:00|(Priority)
+14308857|short|PENDING|N/A|(Dependency)
+JobId=14308857 JobName=dust-p1-verify UserId=pts2125(562312) GroupId=user(500) MCS_label=N/A Priority=3932 Nice=0 Account=edu QOS=free JobState=PENDING Reason=Dependency Dependency=afterany:14308757(unfulfilled) Requeue=0 Restarts=0 BatchFlag=1 Reboot=0 ExitCode=0:0 RunTime=00:00:00 TimeLimit=00:10:00 TimeMin=N/A SubmitTime=2026-12-08T01:29:07 EligibleTime=Unknown AccrueTime=Unknown StartTime=Unknown EndTime=Unknown Deadline=N/A SuspendTime=None SecsPreSuspend=0 LastSchedEval=2026-12-08T01:29:07 Scheduler=Main Partition=short AllocNode:Sid=2402-login-002:3571702 ReqNodeList=(null) ExcNodeList=(null) NodeList= NumNodes=1-1 NumCPUs=2 NumTasks=1 CPUs/Task=2 ReqB:S:C:T=0:0:*:* ReqTRES=cpu=2,mem=8G,node=1,billing=2 AllocTRES=(null) Socks/Node=* NtasksPerN:B:S:C=0:0:*:* CoreSpec=* MinCPUsNode=2 MinMemoryNode=8G MinTmpDiskNode=0 Features=(null) DelayBoot=00:00:00 OverSubscribe=OK Contiguous=0 Licenses=(null) LicensesAlloc=(null) Network=(null) Command=/insomnia001/depts/edu/users/pts2125/dust-p0-p1-20261208-c39aa6f/followup/followup.sbatch WorkDir=/insomnia001/home/pts2125 StdErr=/insomnia001/depts/edu/users/pts2125/dust-p0-p1-20261208-c39aa6f/followup/job-14308857.log StdIn=/dev/null StdOut=/insomnia001/depts/edu/users/pts2125/dust-p0-p1-20261208-c39aa6f/followup/job-14308857.log TresPerTask=cpu=2 
+14308757|PENDING|0:0|00:00:00|None assigned|billing=8,cpu=8,gres/gpu=1,mem=64G,node=1|
+14308853|COMPLETED|0:0|00:00:05|ins096|billing=2,cpu=2,mem=8G,node=1|billing=2,cpu=2,mem=8G,node=1
+14308853.batch|COMPLETED|0:0|00:00:05|ins096||cpu=2,mem=8G,node=1
+14308853.extern|COMPLETED|0:0|00:00:05|ins096||billing=2,cpu=2,mem=8G,node=1
+14308857|PENDING|0:0|00:00:00|None assigned|billing=2,cpu=2,mem=8G,node=1|
+drwxr-s--- 2 pts2125 somedu 4096 Dec  8 01:29 followup
+drwxr-s--- 3 pts2125 somedu 4096 Dec  8 01:12 smoke

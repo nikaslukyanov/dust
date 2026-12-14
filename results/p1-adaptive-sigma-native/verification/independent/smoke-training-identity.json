@@ -1,0 +1,11 @@
+{
+  "training_rows": [
+    0,
+    16
+  ],
+  "validation_rows": [
+    16,
+    24
+  ],
+  "checkpoint_data_sha256": "e8a46ecaf32ce356dc0516f16805627afd6f6ab9bf7b3f224264f9af3a617b97"
+}

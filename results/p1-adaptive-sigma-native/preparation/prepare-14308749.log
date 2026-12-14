@@ -1,0 +1,25 @@
+{
+  "commit": "c39aa6f2aac8cd5b53a99eb36301d59a6706f73e",
+  "purpose": "P1 native equivalence and resume smoke",
+  "sbatch_argv": [
+    "sbatch",
+    "--parsable",
+    "--output=/insomnia001/depts/edu/users/pts2125/dust-p0-p1-20261208-c39aa6f/smoke/job-%j.log",
+    "/insomnia001/depts/edu/users/pts2125/dust-p0-p1-20261208-c39aa6f/smoke/smoke.sbatch",
+    "/insomnia001/depts/edu/users/pts2125/dust-p0-p1-20261208-c39aa6f/checkout/.venv/baseline-cu128/bin/python",
+    "/insomnia001/depts/edu/users/pts2125/dust-p0-p1-20261208-c39aa6f/smoke",
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/quality-10m-source-a6993a7/data"
+  ],
+  "data": "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/quality-10m-source-a6993a7/data",
+  "inputs": {
+    "native_sigma_smoke.py": "b1650b0fc0eee5d4ad96980e130af3f969fceeaa8c39edb8322f3a7b471578e8",
+    "smoke.sbatch": "1d2c2be1933c76638031d885cca0e06ef1abe39a9967ecb6e0f3a793901d67a9"
+  },
+  "runtime": {
+    "python": "3.11.5",
+    "torch": "2.10.0+cu128",
+    "cuda": "12.8"
+  }
+}
+ sbatch: Job 14308752 to start at 2026-12-08T12:12:17 a using 8 processors on nodes ins039 in partition short
+

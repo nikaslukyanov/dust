@@ -1,0 +1,11 @@
+{
+  "observed_at": "2026-12-08T01:23:07.359653+00:00",
+  "status": "pending",
+  "ssh": "TCP connection to insomnia.rcs.columbia.edu:22 timed out before authentication",
+  "jobs_submitted_this_goal": [],
+  "native_smoke": "not run",
+  "native_calibration": "not run",
+  "native_held_out": "not run",
+  "training_promotion": "closed pending correctness review and native frozen gate",
+  "cpu_smoke_receipt": "native-smoke-cpu-check-final/smoke.json"
+}

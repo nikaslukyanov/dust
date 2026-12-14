@@ -1,0 +1,18 @@
+test_complete_archive (test_archive_cli.ArchivedCLI.test_complete_archive) ... ok
+test_missing_and_duplicate_artifacts_fail (test_archive_cli.ArchivedCLI.test_missing_and_duplicate_artifacts_fail) ... ok
+test_rehashed_wrong_raw_error_fails_independent_math (test_archive_cli.ArchivedCLI.test_rehashed_wrong_raw_error_fails_independent_math) ... ok
+test_changed_summary (test_verify_frozen.VerifyFrozen.test_changed_summary) ... ok
+test_controller_raw_counts_and_strict_threshold (test_verify_frozen.VerifyFrozen.test_controller_raw_counts_and_strict_threshold) ... ok
+test_cost_failure_and_interval_overlap (test_verify_frozen.VerifyFrozen.test_cost_failure_and_interval_overlap) ... ok
+test_declared_selection_ties (test_verify_frozen.VerifyFrozen.test_declared_selection_ties) ... ok
+test_incomplete_changed_duplicate_or_nonfinite (test_verify_frozen.VerifyFrozen.test_incomplete_changed_duplicate_or_nonfinite) ... ok
+test_intervals (test_verify_frozen.VerifyFrozen.test_intervals) ... ok
+test_json_rejects_duplicate_keys_and_nonfinite_values (test_verify_frozen.VerifyFrozen.test_json_rejects_duplicate_keys_and_nonfinite_values) ... ok
+test_known_comparisons (test_verify_frozen.VerifyFrozen.test_known_comparisons) ... ok
+test_matrix_weights_are_equal (test_verify_frozen.VerifyFrozen.test_matrix_weights_are_equal) ... ok
+test_raw_sse_cross_check (test_verify_frozen.VerifyFrozen.test_raw_sse_cross_check) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 5.858s
+
+OK

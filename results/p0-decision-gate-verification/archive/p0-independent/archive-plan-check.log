@@ -1,0 +1,5 @@
+10M population-256 dry-run recipe and analytic accounting exactly match the archived recipe.
+Archived control used rows 0..7 of train_1M.pt with the audited seed-43 checkpoint hash.
+Dry-run uses held-out offset 80 and seeds 1000..1004.
+archive manifest file SHA-256 8c2740794674354a742da0f228e49de297cc69b29a1085eee08c3bae1f48f509
+audit receipt file SHA-256 0dacaad7187a213dedcbee0f4bd3d97daaaca9dc467f3cc420836c76577be144

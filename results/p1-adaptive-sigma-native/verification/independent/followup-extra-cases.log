@@ -1,0 +1,15 @@
+same_missing_cuda (__main__.BoundaryCases.same_missing_cuda) ... ValueError: straight missing one CUDA RNG state
+ok
+different_serialized_best (__main__.BoundaryCases.different_serialized_best) ... ValueError: resumed.best.pt and checkpoint best_state.weight tensor differs
+ok
+two_gpus (__main__.BoundaryCases.two_gpus) ... ValueError: Slurm requested or allocated TRES differs
+ok
+source_runtime_drift (__main__.BoundaryCases.source_runtime_drift) ... ValueError: verify_smoke.py failed: AssertionError: 
+ok
+broken_kernel_timing (__main__.BoundaryCases.broken_kernel_timing) ... ValueError: verify_smoke.py failed: AssertionError: 
+ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.164s
+
+OK

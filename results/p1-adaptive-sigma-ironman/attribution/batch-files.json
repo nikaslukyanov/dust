@@ -1,0 +1,10 @@
+{
+  "/home/hy2774/hpml/dust/runs/p0-p1-ironman/attribution-default/batch.pt": {
+    "bytes": 263829,
+    "sha256": "8ac65a583e0811b43e277f153bc744a16d66c7aae66c2b7027d632c290271a68"
+  },
+  "/home/hy2774/hpml/dust/runs/p0-p1-ironman/attribution-deterministic/batch.pt": {
+    "bytes": 263829,
+    "sha256": "8ac65a583e0811b43e277f153bc744a16d66c7aae66c2b7027d632c290271a68"
+  }
+}

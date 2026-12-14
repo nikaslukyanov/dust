@@ -1,0 +1,11 @@
+{
+  "status": "failed",
+  "error": {
+    "type": "RuntimeError",
+    "message": "Diagnostic source changed during quality evaluation"
+  },
+  "commit_before": "1f025deba820fb3e635a15a935cb1b249f8611d5",
+  "commit_after": "e182e488106b65b1ec831df9b047fa942c3148f6",
+  "changed_files": [],
+  "has_success_receipt": false
+}

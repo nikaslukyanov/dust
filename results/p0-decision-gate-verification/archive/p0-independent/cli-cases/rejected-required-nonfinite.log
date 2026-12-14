@@ -1,0 +1,1 @@
+ValueError: ('stock', 'init', '0'): transformer.h.0.mlp.c_fc.weight.relative_squared_error: expected a finite number >= 0

@@ -1,0 +1,74 @@
+[
+  {
+    "case": "stock",
+    "checkpoint": "init",
+    "batch": "0",
+    "directory": "../stock-init-0"
+  },
+  {
+    "case": "control-copy",
+    "checkpoint": "init",
+    "batch": "0",
+    "directory": "../control-copy-init-0"
+  },
+  {
+    "case": "treatment-copy",
+    "checkpoint": "init",
+    "batch": "0",
+    "directory": "../treatment-copy-init-0"
+  },
+  {
+    "case": "stock",
+    "checkpoint": "init",
+    "batch": "16",
+    "directory": "../stock-init-16"
+  },
+  {
+    "case": "control-copy",
+    "checkpoint": "init",
+    "batch": "16",
+    "directory": "../control-copy-init-16"
+  },
+  {
+    "case": "treatment-copy",
+    "checkpoint": "init",
+    "batch": "16",
+    "directory": "../treatment-copy-init-16"
+  },
+  {
+    "case": "stock",
+    "checkpoint": "trained",
+    "batch": "0",
+    "directory": "../stock-trained-0"
+  },
+  {
+    "case": "control-copy",
+    "checkpoint": "trained",
+    "batch": "0",
+    "directory": "../control-copy-trained-0"
+  },
+  {
+    "case": "treatment-copy",
+    "checkpoint": "trained",
+    "batch": "0",
+    "directory": "../treatment-copy-trained-0"
+  },
+  {
+    "case": "stock",
+    "checkpoint": "trained",
+    "batch": "16",
+    "directory": "../stock-trained-16"
+  },
+  {
+    "case": "control-copy",
+    "checkpoint": "trained",
+    "batch": "16",
+    "directory": "../control-copy-trained-16"
+  },
+  {
+    "case": "treatment-copy",
+    "checkpoint": "trained",
+    "batch": "16",
+    "directory": "../treatment-copy-trained-16"
+  }
+]

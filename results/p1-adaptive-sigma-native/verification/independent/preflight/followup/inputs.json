@@ -1,0 +1,26 @@
+{
+  "checkpoints": {
+    "checkpoint_10m_sha256": "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/controls-10m-43ad4c7-20261130/seed-43/backprop/best.pt",
+    "checkpoint_1m_sha256": "/insomnia001/home/pts2125/hpml/dust/runs/baseline-gpu-20261118-172822/seed-42/backprop/best.pt"
+  },
+  "files": {
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/controls-10m-43ad4c7-20261130/seed-43/backprop/best.pt": "feef79e687079a00a8c78694523bc0ef8c0b136b3fe49c332fc8f449f12a5f63",
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/quality-10m-source-a6993a7/data/manifest.json": "72ef758235245db94b56c3958dca85d1f3b81cdc623b3ed17c82199bdda2d215",
+    "/insomnia001/depts/edu/users/pts2125/dust-todo-20261129/quality-10m-source-a6993a7/data/train_1M.pt": "f9996e06a0a617c5acf25e3454ccfbbe550db89f1ab0d587fe7d48b7d38efd7d",
+    "/insomnia001/home/pts2125/hpml/dust/runs/baseline-gpu-20261118-172822/seed-42/backprop/best.pt": "cb38f3c9d6a05e572968cf263447d382e8206f2b9c82b76b955ca46de3416e1d",
+    "checkout/scripts/sigma_experiment.py": "de9be7a89553a8f7540a69e88724b0d53f43cc2ab47b75afa18a2c30e434ff8e",
+    "context.json": "8c9067d9e8268b04c4edad4f4c046f4515c447fd3c6e3266d060cfe7b7911bf9",
+    "followup/promote.py": "9033a649076cc485aaeae624212ff2176c07f555a0ec78aef35f92e04862f48c",
+    "followup/smoke-source.sha256": "1aef408acd6fa14113527b78c6fc0c9144dd89ca6916535d91335a1b64fe39ef",
+    "followup/smoke-training-identity.json": "470080f1f0cfeef1f10e54fa51fb12bddfc9655919123cd58baff40435fd499c",
+    "followup/token-identities.json": "7a7a05ccecc76a3d0dd253a11390f2ff36e4198f88b0f27f69e759f4dad393c0",
+    "followup/verify_smoke.py": "815013a99cff73fa885491bb4a3ce76aedb89752f22848780e06375ae215195f",
+    "launch_frozen.py": "53d295f21c1bdfec4dd72cb968987ba769601c23db6768c68ede7ac03e06da2d",
+    "smoke/inputs.sha256": "ae34a51bebf5ed4b7fb9221b1e7d5aaff7ef344c4112b4997aa1d9ba72f0b903",
+    "smoke/launch.json": "484a87b68f0128e71dd3d8b4303e23a538d506123800b600f511cd8bb8d4cf8b",
+    "smoke/native_sigma_smoke.py": "b1650b0fc0eee5d4ad96980e130af3f969fceeaa8c39edb8322f3a7b471578e8",
+    "smoke/smoke.sbatch": "1d2c2be1933c76638031d885cca0e06ef1abe39a9967ecb6e0f3a793901d67a9",
+    "smoke/submission.json": "35fad83a11d1765cdea13b75336df6b51a9703d2717151780e216dba6a89f120"
+  },
+  "smoke_job_id": "14308757"
+}

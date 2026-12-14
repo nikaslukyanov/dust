@@ -9,7 +9,7 @@ import pickle
 
 import torch
 
-from campaign_matrix import TEN_MILLION_CONTROLS
+from campaign_matrix import P1_SIGMA, TEN_MILLION_CONTROLS
 from check_baseline_results import distribution
 
 import sys
@@ -18,13 +18,18 @@ from dust import GPTConfig, Recipe, adaptive_multiplexing_metadata, make_optimiz
 from accounting import RunMeters, validate_checkpoint_accounting  # noqa: E402
 from allocation import Allocator, unit_counts, with_counts  # noqa: E402
 from checkpoint import (  # noqa: E402
-    campaign_checkpoint_identity, check_tensors, read_metrics_prefix, validate_training_state,
+    campaign_checkpoint_identity, check_tensors, file_hash, read_metrics_prefix, validate_training_state,
 )
 from model import GPT  # noqa: E402
 from multiplexing import code_length  # noqa: E402
+from new_implementation.native_gpu import is_native  # noqa: E402
 from run_metrics import (  # noqa: E402
     allocation, backprop_update_cost, duration_fits, dust_update_cost, timing_totals_fit, validate_completed_result,
 )
+
+
+from cuda_cutoff import CAP_FIELDS, CAP_FILE, validate_cutoff  # noqa: E402
+from sigma_control import SigmaConfig, SigmaController, fixed_records  # noqa: E402
 
 
 def fingerprint(value):
@@ -128,6 +133,7 @@ def check_records(records, case, settings, last_step, *, validation_only=False):
     changes = []
     elapsed = 0
     allocator = case_allocator(case, active)
+    native = is_native(settings['mode'])
     if validation_only and 'elapsed_seconds' in records[0]:
         raise ValueError('step 0 must omit elapsed_seconds')
     decision = validation_only and check_allocation_measurements(records[0], allocator)
@@ -140,7 +146,7 @@ def check_records(records, case, settings, last_step, *, validation_only=False):
             number(row, 'val_loss')
         number(row, 'train_loss')
         totals['train_seconds'] += number(row, 'step_host_ms', positive=True) / 1000
-        if settings['mode'] == 'l40s':
+        if native:
             number(row, 'step_gpu_ms', positive=True)
         elif 'step_gpu_ms' in row:
             raise ValueError('CPU toy run contains GPU timing')
@@ -201,6 +207,42 @@ def check_next_recipe(state, case, last_row, last_allocation):
         raise ValueError('checkpoint has invalid settings for the next step')
 
 
+def check_sigma_progress(records, case, settings, state=None):
+    config = SigmaConfig.parse(case['sigma'], settings['model']['n_layer'])
+    draws = case['initial_recipe']['hidden']
+    controller = SigmaController(config, draws) if config is not None and config.kind == 'ema' else None
+    fixed = [asdict(block) for block in fixed_records(config.scales, draws)] if config and config.kind == 'fixed' else None
+    for row in records:
+        if not row['step']:
+            continue
+        observed = row.get('sigma')
+        expected = fixed
+        if controller is not None:
+            if not isinstance(observed, list) or len(observed) != len(draws):
+                raise ValueError('Expected one sigma observation per hidden block')
+            valid_tokens = observed[0]['valid_count'] // draws[0]
+            if not 0 <= valid_tokens <= settings['batch_size'] * settings['model']['sequence_len']:
+                raise ValueError('Invalid valid-token count for a sigma update')
+            counts = [block['zero_count'] for block in observed]
+            if any(type(zero) is not int or not 0 <= zero <= valid_tokens * count
+                   for zero, count in zip(counts, draws, strict=True)):
+                raise ValueError('Invalid raw sigma counts')
+            controller.stage(counts, valid_tokens)
+            controller.commit()
+            expected = controller.state_dict()['blocks']
+        if fingerprint(observed) != fingerprint(expected):
+            raise ValueError('Sigma history differs from the configured transitions')
+    if state is not None:
+        expected = None if config is None else dict(config=config.to_json(),
+                                                    controller=controller.state_dict() if controller else None)
+        if fingerprint(state.get('sigma')) != fingerprint(expected):
+            raise ValueError('Checkpoint sigma state differs from committed history')
+    cutoff = validate_cutoff(settings['gpu_time_cap_seconds'], is_native(settings['mode']), records,
+                             state['extra']['cutoff'] if state is not None else None,
+                             state['model'] if state is not None else None)
+    return cutoff.report()
+
+
 def check_checkpoint_progress(state, records, changes, totals, case, settings):
     last_allocation = {key: value for key, value in changes[-1].items() if key != 'step'}
     extra = state['extra']
@@ -225,6 +267,8 @@ def check_checkpoint_progress(state, records, changes, totals, case, settings):
             or type(meters['peak_memory_bytes']) is not int or meters['peak_memory_bytes'] < 0):
         raise ValueError('checkpoint log meters differ from metrics.jsonl')
     check_next_recipe(state, case, records[-1], last_allocation)
+    if 'sigma' in case:
+        check_sigma_progress(records, case, settings, state)
 
 
 def check_decision_time(saved_totals, totals, case):
@@ -257,6 +301,10 @@ def check_checkpoint_identity(extra, metadata, data_sha256, test_sha256=None):
     expected = dict(model=settings['model'], recipe=case['requested_recipe'], seed=metadata['seed'], world=1,
                     suffix=True, batch_size=settings['batch_size'], allocation=case['allocation'],
                     multiplex=case.get('multiplex'), data_sha256=data_sha256)
+    if 'sigma' in case:
+        expected.update(fast=False, gpu_time_cap_seconds=settings['gpu_time_cap_seconds'])
+        if case['sigma'] != {'kind': 'stock'}:
+            expected['sigma'] = case['sigma']
     saved = extra['fingerprint']
     if 'test_enabled' in metadata:
         expected.update(campaign_checkpoint_identity(metadata, test_enabled=test_sha256 is not None))
@@ -316,11 +364,27 @@ def check_final_checkpoint(folder, metadata, result, records, allocation_history
     if any(type(state[key]) is not int or state[key] != value for key, value in expected.items()):
         raise ValueError('invalid saved checkpoint step or rank')
     extra = state['extra']
-    check_checkpoint_identity(extra, metadata, data['training_validation_sha256'], data['test']['sha256'])
+    testing = metadata.get('test_enabled', True)
+    check_checkpoint_identity(extra, metadata, data['training_validation_sha256'],
+                              data['test']['sha256'] if testing else None)
     check_checkpoint_progress(state, records, allocation_history, totals, case, settings)
     if len(extra['history']) != len(result['history']):
         raise ValueError('Completed result history disagrees with its checkpoint')
-    validate_completed_result(result, extra, world=1, test_enabled=True)
+    if 'sigma' in case:
+        expected = check_sigma_progress(records, case, settings)
+        cap_path = folder / CAP_FILE
+        if expected['selected'] is not None:
+            expected['checkpoint_sha256'] = file_hash(cap_path)
+            cap_weights = torch.load(cap_path, map_location='cpu', weights_only=True, mmap=True)
+            check_tensors(cap_weights, state['model'], 'published cutoff weights')
+            if any(not torch.equal(value, extra['cutoff']['weights'][name]) for name, value in cap_weights.items()):
+                raise ValueError('Published cutoff weights differ from committed cutoff weights')
+        elif cap_path.exists():
+            raise ValueError('CPU campaign must not publish CUDA cutoff weights')
+        if result['cuda_cutoff'] != expected:
+            raise ValueError('Completed CUDA cutoff differs from committed history')
+        result = {key: value for key, value in result.items() if key != 'cuda_cutoff'}
+    validate_completed_result(result, extra, world=1, test_enabled=testing)
 
     model = artifact_model(settings)
     optimizer = make_optimizer(model, Recipe(**case['requested_recipe']))
@@ -358,10 +422,19 @@ def validate_result(folder, case, settings, *, test_enabled=True, include_valida
     report = dict(metrics=dict(summarize_metrics(records, result, settings['warmup_steps']),
                                elapsed_seconds=elapsed), allocation_history=history)
     if report_peak_memory:
-        peak_memory = number(timing, 'peak_memory_gib', positive=settings['mode'] == 'l40s')
-        if peak_memory != (records[-1]['peak_memory_gib'] if settings['mode'] == 'l40s' else 0.0):
+        native = is_native(settings['mode'])
+        peak_memory = number(timing, 'peak_memory_gib', positive=native)
+        if peak_memory != (records[-1]['peak_memory_gib'] if native else 0.0):
             raise ValueError('Peak memory differs from metrics.jsonl')
         report['metrics']['peak_memory_gib'] = peak_memory
+    if 'sigma' in case:
+        report['cuda_cutoff'] = result['cuda_cutoff']
+        report['validation_checkpoints'] = [{key: row[key] for key in CAP_FIELDS} for row in records if 'val_loss' in row]
+        report['sigma_trajectory'] = [{'step': row['step'], 'blocks': row.get('sigma')} for row in records[1:]]
+        report['non_update_seconds'] = {key: timing['totals'][f'{key}_seconds'] for key in ('eval', 'checkpoint')}
+        retry = folder / 'retry-work.json'
+        report['discarded_retry_work'] = json.loads(retry.read_text()) if retry.exists() else []
+        return report
     if include_validation_checkpoints:
         report['validation_checkpoints'] = [
             {key: row[key] for key in ('step', 'val_loss', 'flops_executed')} for row in records if 'val_loss' in row
@@ -372,7 +445,7 @@ def validate_result(folder, case, settings, *, test_enabled=True, include_valida
 def artifact_model(settings):
     with torch.device('meta'):
         model = GPT(GPTConfig(**settings['model']))
-    if settings['mode'] == 'l40s':
+    if is_native(settings['mode']):
         model.transformer.wte.bfloat16()
         model.value_embeds.bfloat16()
     return model
@@ -404,7 +477,7 @@ def check_backprop_records(records, settings):
     number(records[0], 'val_loss')
 
     fields = initial.keys() | {'step', 'train_loss', 'population', 'elapsed_seconds', 'step_host_ms'}
-    cuda = settings['mode'] == 'l40s'
+    cuda = is_native(settings['mode'])
     if cuda:
         fields |= {'step_gpu_ms', 'peak_memory_gib'}
     meters = RunMeters(warmup=settings['warmup_steps'])
@@ -501,9 +574,42 @@ def compare_seeds(seeds, cases):
     return comparisons
 
 
+def summarize_sigma(manifest, seeds):
+    from quality_protocol import student_t95
+
+    cap_seconds = manifest['settings']['gpu_time_cap_seconds']
+    margin = manifest['sigma_evidence']['training']['validation_margin']
+    native = is_native(manifest['settings']['mode'])
+    comparisons = []
+    for case, control in (('fixed', 'stock'), ('adaptive', 'stock'), ('adaptive', 'fixed')):
+        by_seed = []
+        for seed in seeds:
+            treated, base = (seed['cases'][name] for name in (case, control))
+            left, right = treated['cuda_cutoff'], base['cuda_cutoff']
+            equal_work = []
+            for current, previous in zip(treated['validation_checkpoints'], base['validation_checkpoints'], strict=True):
+                if any(current[key] != previous[key] for key in ('step', 'draws', 'flops_executed')):
+                    raise ValueError('P1 comparisons require matched observed updates, draws, and executed FLOPs')
+                equal_work.append(dict(
+                    step=current['step'], draws=current['draws'], flops_executed=current['flops_executed'],
+                    delta=current['val_loss'] - previous['val_loss'],
+                ))
+            by_seed.append(dict(seed=seed['seed'], equal_work=equal_work,
+                                cutoff_delta=left['selected']['val_loss'] - right['selected']['val_loss'] if native else None))
+        equal_intervals = [dict(step=rows[0]['step'], delta=student_t95([row['delta'] for row in rows]))
+                           for rows in zip(*(seed['equal_work'] for seed in by_seed), strict=True)]
+        cutoff = student_t95([row['cutoff_delta'] for row in by_seed]) if native else None
+        comparisons.append(dict(case=case, control=control, seeds=by_seed, equal_work=equal_intervals,
+                                cutoff_delta=cutoff, noninferior=cutoff['ci95'][1] <= margin if native else None))
+    return dict(cuda_status='available' if native else 'cuda-unavailable', cap_seconds=cap_seconds,
+                validation_margin=margin, comparisons=comparisons)
+
+
 def summarize_campaign(manifest, seeds):
     controls = {}
-    if manifest.get('matrix') in TEN_MILLION_CONTROLS:
+    if manifest.get('matrix') == P1_SIGMA:
+        controls = dict(sigma_training=summarize_sigma(manifest, seeds))
+    elif manifest.get('matrix') in TEN_MILLION_CONTROLS:
         controls = dict(tokens=manifest['tokens'], steps=manifest['settings']['steps'],
                         test_enabled=manifest['test_enabled'], checkpoint_selection='first-minimum-validation')
     return dict(

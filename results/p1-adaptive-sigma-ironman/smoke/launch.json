@@ -1,0 +1,7 @@
+{
+  "commit": "0fbdb2694367eb5e3341922e46157183173435f0",
+  "kind": "p0-p1-ironman-native",
+  "expected_gpu": "NVIDIA GeForce RTX 3090",
+  "gpu_uuid": "GPU-be4af521-9ead-98f3-b71c-82ce2ea6bf14",
+  "source_branch": "patrick-p1-adaptive-sigma"
+}

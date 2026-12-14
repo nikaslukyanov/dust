@@ -1,0 +1,16 @@
+{
+  "utc": "2026-12-08T21:15:12.050669+00:00",
+  "pid": 2490555,
+  "host": "ironman",
+  "argv": [
+    "bash",
+    "/home/hy2774/hpml/dust/runs/p0-p1-ironman/setup/run-frozen.sh"
+  ],
+  "script_sha256": "12d46676aae300fe33bb6d52c1b64ea3625eab39a716e8597daacad8f4aa034e",
+  "source_commit": "0fbdb2694367eb5e3341922e46157183173435f0",
+  "gpu_uuid": "GPU-be4af521-9ead-98f3-b71c-82ce2ea6bf14",
+  "preflight": "uuid, name, memory.used [MiB], utilization.gpu [%]\nGPU-be4af521-9ead-98f3-b71c-82ce2ea6bf14, NVIDIA GeForce RTX 3090, 1 MiB, 0 %\n",
+  "smoke_sha256": "d6506eab1766111724fa4070b34a8bd8479aadc9bbb365e358835886bd56c62b",
+  "output": "/home/hy2774/hpml/dust/runs/p0-p1-ironman/frozen-0fbdb26",
+  "status": "started, not complete"
+}

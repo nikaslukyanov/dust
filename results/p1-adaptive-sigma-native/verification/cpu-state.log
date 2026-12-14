@@ -1,0 +1,18 @@
+{
+  "scope": "Reopened CPU smoke artifacts, no native or Slurm proof",
+  "source": "/Users/patrick/Documents/school/hpml/dust/runs/p0-p1-development/evidence/native-smoke-cpu-check-final",
+  "check": {
+    "equal_state_fields": [
+      "model",
+      "optimizer",
+      "generator",
+      "torch_rng",
+      "cuda_rng",
+      "sigma"
+    ],
+    "step": 2,
+    "deterministic_history_equal": true,
+    "selected_weights_sha256": "1ecfad0c43e5b262d9cce83eac7b085d5c6fe2a86c3ef8c4003a731a19356b47",
+    "final_weights_sha256": "1ecfad0c43e5b262d9cce83eac7b085d5c6fe2a86c3ef8c4003a731a19356b47"
+  }
+}

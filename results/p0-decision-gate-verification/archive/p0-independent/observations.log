@@ -1,0 +1,5 @@
+known vectors: direct squared error, relative norms, cosine null rules, sample variance, bias passed
+init/0: verified 3 seeds, all matrices, Q/K/V, hidden groups and blocks, 34/18 measured loss calls, 138 draws
+trained/0: verified 3 seeds, all matrices, Q/K/V, hidden groups and blocks, 34/18 measured loss calls, 138 draws
+init/16: verified 3 seeds, all matrices, Q/K/V, hidden groups and blocks, 34/18 measured loss calls, 138 draws
+trained/16: verified 3 seeds, all matrices, Q/K/V, hidden groups and blocks, 34/18 measured loss calls, 138 draws
