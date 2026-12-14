@@ -1,0 +1,22 @@
+                                seed44-gamma      seed44-exactseed44-exact-hubs2   vs first
+execution                      cached-suffix     cached-suffix     cached-suffix
+steps                                     61                61                61     +0.0%     +0.0%
+best val                             6.07238           6.06938           6.06391     -0.0%     -0.1%
+test at best val                     6.06005            6.0567           6.05185     -0.1%     -0.1%
+final train loss                     6.09507           6.10266           6.06477     +0.1%     -0.5%
+forward-equivalents / step           240.558           232.029           250.583     -3.5%     +4.2%
+FLOPs / step                     2.68673e+14       2.59148e+14        2.7987e+14     -3.5%     +4.2%
+FLOPs executed / step            3.55761e+14       3.32671e+14       3.59197e+14     -6.5%     +1.0%
+step host ms (median)                8065.71           7593.98           8068.86     -5.8%     +0.0%
+step gpu ms (median)                 8066.82           7595.15           8070.02     -5.8%     +0.0%
+train seconds                        492.127            463.22           492.363     -5.9%     +0.0%
+peak memory GiB                      6.66829            6.6678           6.66829     -0.0%     +0.0%
+  clean s (median)                  0.031387         0.0312319         0.0308446     -0.5%     -1.7%
+  direct s (median)                  5.82025           5.81478            5.7361     -0.1%     -1.4%
+  embedding s (median)              0.304566          0.304114           0.29992     -0.1%     -1.5%
+  hubs s (median)                   0.588616          0.587724           1.15768     -0.2%    +96.7%
+  head s (median)                   0.280836          0.282037          0.281768     +0.4%     +0.3%
+  local s (median)                  0.566315          0.101655         0.0990438    -82.0%    -82.5%
+  scalars s (median)                0.468056          0.465369           0.45806     -0.6%     -2.1%
+max |val diff| seed44-exact vs seed44-gamma: 0.161 over 33 evaluations
+max |val diff| seed44-exact-hubs2 vs seed44-gamma: 0.0689 over 33 evaluations

@@ -11,7 +11,15 @@ if [ "${WANDB_DISABLE:-0}" != 1 ] && [ -r "$wandb_key_file" ]; then
     WANDB_API_KEY=$(cat "$wandb_key_file"); export WANDB_API_KEY
     export WANDB_SILENT=true
     : "${WANDB_ENTITY:=dyf2101-columbia-university}" "${WANDB_PROJECT:=dust-hpml}"
-    if ! curl -s --max-time 10 -o /dev/null https://api.wandb.ai; then export WANDB_MODE=offline; fi
+    # Ask W&B who the key belongs to (key passed on stdin, not argv): 200 = online; anything else
+    # (no network, or a revoked key -> 401, which would crash wandb.init) = offline, sync later.
+    wandb_status=$(printf 'user = "api:%s"\n' "$WANDB_API_KEY" | curl -s --max-time 10 -K - \
+        -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' \
+        -d '{"query":"{viewer{username}}"}' https://api.wandb.ai/graphql || true)
+    if [ "$wandb_status" != 200 ]; then
+        export WANDB_MODE=offline
+        echo "W&B: key check returned '${wandb_status:-none}' (401 = invalid key); logging offline"
+    fi
     wandb_args=(--wandb "$WANDB_PROJECT" --wandb-entity "$WANDB_ENTITY")
     echo "W&B: $WANDB_ENTITY/$WANDB_PROJECT (${WANDB_MODE:-online})"
 else

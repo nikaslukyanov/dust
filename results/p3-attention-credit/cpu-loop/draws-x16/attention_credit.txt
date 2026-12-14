@@ -1,0 +1,23 @@
+toy model, initial weights, batch 8 x 64, 6 seeds, local draws x16 {'q': 2, 'v': 2, 'gate': 2, 'k': 2, 've': 2}, hubs [2, 2, 2, 2], gamma 0.98, device cpu
+
+Cosine to FP32 backprop (mean ± sample SD over perturbation seeds; each seed averages the
+kind's matrices equally) | norm / backprop. Rows: target x kind. Columns: credit rule.
+
+target  kind                     gamma                   exact
+dust    q       +0.160 ±0.026 |x  3.09  +0.189 ±0.030 |x  2.51
+dust    v       +0.127 ±0.022 |x  2.94  +0.257 ±0.019 |x  1.70
+dust    gate    +0.161 ±0.104 |x  2.38  +0.200 ±0.147 |x  2.27
+dust    k       +0.051 ±0.010 |x  6.53  +0.196 ±0.023 |x  2.50
+dust    ve      +0.084 ±0.010 |x  5.18  +0.229 ±0.018 |x  2.23
+
+exact   q       +0.908 ±0.002 |x  1.11  +1.000 ±0.000 |x  1.00
+exact   v       +0.754 ±0.005 |x  1.11  +1.000 ±0.000 |x  1.00
+exact   gate    +0.917 ±0.007 |x  0.92  +1.000 ±0.000 |x  1.00
+exact   k       +0.447 ±0.007 |x  1.84  +1.000 ±0.000 |x  1.00
+exact   ve      +0.544 ±0.007 |x  1.56  +1.000 ±0.000 |x  1.00
+
+DUST's attention-output target vs exact (cosine per block): 0: +0.105, 1: +0.118, 2: +0.122, 3: +0.124
+
+Median seconds for the local phase, per rule (target/credit): dust/gamma 0.617, dust/exact 0.008, exact/gamma 0.624, exact/exact 0.007
+
+Sanity check (exact credit + exact target = backprop): min cosine 0.9999999999999978, PASS
