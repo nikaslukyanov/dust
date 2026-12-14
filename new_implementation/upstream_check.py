@@ -86,11 +86,11 @@ def rng_record(estimator, device):
     return tensor_records(states.items())
 
 
-def run_worker(source, mode, inputs, output, *, device, toy):
+def run_worker(source, mode, inputs, output, *, device, toy, gpu_name='NVIDIA L40S'):
     result = output / f'{mode}.json'
     log_path = output / f'{mode}.log'
     command = [sys.executable, '-IB', str(SCRIPT), '--worker', str(source.resolve()), mode, str(inputs.resolve()),
-               str(result.resolve()), device, 'toy' if toy else 'fineweb']
+               str(result.resolve()), device, 'toy' if toy else 'fineweb', gpu_name]
     env = dict(os.environ, CUBLAS_WORKSPACE_CONFIG=':4096:8')
     with log_path.open('w') as log:
         run = subprocess.run(command, env=env, stdout=log, stderr=subprocess.STDOUT)
@@ -99,7 +99,19 @@ def run_worker(source, mode, inputs, output, *, device, toy):
     return json.loads(result.read_text())
 
 
-def worker(source, mode, inputs, output, device_name, profile):
+def native_gpu(device, expected):
+    import torch
+
+    if not torch.cuda.is_available():
+        raise RuntimeError('CUDA is required for the FineWeb check.')
+    torch.cuda.set_device(device)
+    gpu = torch.cuda.get_device_name(device)
+    if gpu != expected or not torch.cuda.is_bf16_supported(including_emulation=False):
+        raise RuntimeError(f'Expected {expected} with native bfloat16 support. Found {gpu}.')
+    return gpu
+
+
+def worker(source, mode, inputs, output, device_name, profile, gpu_name='NVIDIA L40S'):
     import torch
 
     source = Path(source)
@@ -120,13 +132,8 @@ def worker(source, mode, inputs, output, device_name, profile):
                    matmul_precision=torch.get_float32_matmul_precision(),
                    cublas_workspace_config=os.environ['CUBLAS_WORKSPACE_CONFIG'])
     if device.type == 'cuda':
-        if not torch.cuda.is_available():
-            raise RuntimeError('CUDA is required for the FineWeb check.')
-        torch.cuda.set_device(device)
-        gpu = torch.cuda.get_device_name(device)
-        if gpu != 'NVIDIA L40S' or not torch.cuda.is_bf16_supported(including_emulation=False):
-            raise RuntimeError(f'Expected an L40S with native bfloat16 support. Found {gpu}.')
-        runtime.update(gpu=gpu, cuda=torch.version.cuda)
+        gpu = native_gpu(device, gpu_name)
+        runtime.update(gpu=gpu, expected_gpu=gpu_name, cuda=torch.version.cuda)
 
     if profile == 'toy':
         config = model.GPTConfig(sequence_len=64, n_layer=4, n_head=4, n_kv_head=4, n_embd=64)
@@ -182,7 +189,7 @@ def worker(source, mode, inputs, output, device_name, profile):
 
 def compare(args, device, output):
     report = dict(status='FAIL', upstream=dict(commit=UPSTREAM, sha256=UPSTREAM_HASHES),
-                  candidate=dict(commit=args.candidate_commit), device=device, seed=SEED,
+                  candidate=dict(commit=args.candidate_commit), device=device, expected_gpu=args.gpu_name, seed=SEED,
                   slurm_job_id=os.getenv('SLURM_JOB_ID'))
     try:
         original_source = output / 'upstream-source'
@@ -212,7 +219,7 @@ def compare(args, device, output):
         runs = {}
         for source, mode in ((original_source, 'upstream'), (ROOT, 'split')):
             print(f'Running {mode} on {device}...', flush=True)
-            run = run_worker(source, mode, inputs, output, device=device, toy=args.toy)
+            run = run_worker(source, mode, inputs, output, device=device, toy=args.toy, gpu_name=args.gpu_name)
             runs[mode] = run
             report['runs'][mode] = dict(implementation=run['implementation'], runtime=run['runtime'],
                                         losses=[step['loss'] for step in run['trajectory']['steps']])
@@ -239,6 +246,7 @@ def main():
     parser.add_argument('--data-dir', type=Path, default=Path('data'), help='Directory containing train_1M.pt.')
     parser.add_argument('--candidate-commit', help='Commit of the candidate source archive. Required on CUDA.')
     parser.add_argument('--device', choices=('cpu', 'cuda'), help='Defaults to CUDA, or CPU with --toy.')
+    parser.add_argument('--gpu-name', default='NVIDIA L40S', help='Exact expected CUDA GPU name.')
     parser.add_argument('--toy', action='store_true', help='Compare two masked-label batches on CPU in float32.')
     args = parser.parse_args()
     device = args.device or ('cpu' if args.toy else 'cuda')

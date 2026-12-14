@@ -4,7 +4,7 @@ The [work package status](REMAINING.md) records the accepted results, scope deci
 external dependencies. The [Team 27 report](REPORT.md) summarizes the final training and 10M
 gradient quality evidence.
 
-Updated 2026-11-30. See [analysis](ANALYSIS.md), the [original plan](old/PROJECT_PLAN.md),
+Updated 2026-12-11. See [analysis](ANALYSIS.md), the [original plan](old/PROJECT_PLAN.md),
 the [measurement notes](lessons/lectures.md), and the [literature review](lessons/literature-findings.md).
 
 `[x]` marks verified work. `[~]` marks an implemented or measured item with an open requirement.
@@ -12,9 +12,35 @@ the [measurement notes](lessons/lectures.md), and the [literature review](lesson
 
 ## Current status
 
-The planned implementation, bounded GPU experiments, artifact audits, plots, and report are
-complete. Only the three external dependencies below remain. They are deferred by user decision.
-The detailed checklist below preserves the individual tasks and their evidence.
+The original A/B/C/D campaign, artifact audits, plots, and report are complete.
+The subsequent batch-size and end-to-end-time investigations remain open as listed below.
+The original external dependencies remain deferred by user decision.
+
+### End-to-end time hillclimb
+
+- [x] **Runner and CPU verification.** Commit `3d24f2b` adds sealed paired P/B/E/C
+  campaigns, common token cadence, immutable checkpoint selection, cap outcomes,
+  interruption/resume accounting, and invalid-score rejection. Independent review
+  passed 67 focused tests. The committed eight-case CPU proof verified 24 receipts.
+  [Usage](../README.md#paired-end-to-end-time-campaign).
+- [x] **Budget enforcement.** Direct Linux and Slurm allocation accounting share the
+  six GPU-hour ceiling and three-hour confirmation reserve. Direct supervision
+  reaps descendant processes before recording a terminal receipt.
+- [~] **Native smoke.** The original two-update CUDA comparison passed on an RTX 3090.
+  Its command exited zero, but the final suffix report and allocation receipt still
+  require retrieval. Retain the 510 GPU-second reservation until reconciliation.
+- [ ] **(GPU) Calibration and baseline development.** Restore cluster connectivity,
+  verify the exact-credit path, measure cold execution, and freeze the common cap,
+  noise estimate, improvement margin, and complete launch budget.
+- [ ] **(GPU) Foreground autoresearch.** Initialize the candidate-only experiment
+  checkout after baseline measurements. Keep scorer and data immutable. Record all
+  retained and rejected trials and their costs.
+- [ ] **(GPU) Fresh confirmation.** Freeze the candidate and contender roster, then
+  run seeds 2201, 2202, and 2203 on the separately prepared validation partition.
+  Preserve failures and report paired uncertainty without retuning.
+- [ ] **Delivery.** Archive native results and reconciled allocation costs, update the
+  report, complete final independent review, and prepare reviewable PRs. No quality
+  or speed improvement has been established by this investigation.
 
 ### Done
 

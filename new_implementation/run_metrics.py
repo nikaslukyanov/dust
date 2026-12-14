@@ -181,7 +181,10 @@ def validate_completed_result(result, extra, *, world, test_enabled):
     fields = {'history', 'best_step', 'best_val', 'timing'}
     if test_enabled:
         fields.add('test_at_best_val')
-    if not isinstance(result, dict) or result.keys() != fields:
+    credit = extra.get('fingerprint', {}).get('local_credit', 'gamma')
+    if credit != 'gamma':  # recorded only when changed
+        fields.add('local_credit')
+    if not isinstance(result, dict) or result.keys() != fields or result.get('local_credit', 'gamma') != credit:
         raise ValueError('Completed result has invalid fields')
     history = result['history']
     saved_history = extra['history']

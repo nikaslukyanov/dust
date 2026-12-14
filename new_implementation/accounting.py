@@ -161,6 +161,8 @@ def analytic_cost(recipe, config, world=1, batch=8, suffix=True, multiplex=False
     their 16 forwards are not run; block 0's passes run from the tokens (no site resume there). Zero
     the recipe's embedding draws as well, as train() does, since the embedding rides the same passes.
     """
+    if local_credit not in ('gamma', 'uniform', 'attention', 'exact'):
+        raise ValueError('local_credit must be gamma, uniform, attention or exact')
     if count not in COUNTS:
         raise ValueError(f'count must be one of {COUNTS}')
     tokens = batch * config.sequence_len

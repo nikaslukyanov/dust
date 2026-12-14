@@ -1,6 +1,7 @@
-"""Minimal DUST implementation: forward-only transformer training with SGD.
+"""DUST transformer training with SGD and optional exact local attention credit.
 
-No autograd or backward pass is used. One update (DUST.step):
+Default gamma credit uses no autograd. Exact credit uses local attention backpropagation
+with DUST-estimated hub errors. One update (DUST.step):
   1. A clean forward caches every layer's input and output and the per-token losses.
   2. Direct draws jitter a layer's output at every token, y + sigma * a with a ~ N(0, I), rerun the
      forward and reward each token's jitter with the loss reduction at that token. The
@@ -972,7 +973,7 @@ class DUST:
                 kp = norm(apply_rotary_emb(leaves['k'], cos, sin))
                 out = plain_attention(qp, kp, values, self.model.window_sizes[i][0])
                 found = torch.autograd.grad(out, [leaves[kind] for kind in wanted],
-                                            grad_outputs=targets[i].float().view(b, t, h, d))
+                                            grad_outputs=targets[i].detach().float().view(b, t, h, d))
             for kind, error in zip(wanted, found):
                 site = f'value_embeds.{i}' if kind == 've' else prefix + {
                     'q': 'c_q', 'k': 'c_k', 'v': 'c_v', 'gate': 've_gate'}[kind]
@@ -1343,7 +1344,7 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
           wandb=None, echo=print, resume_payload=None, antithetic=False, multiplex_match_lr=False,
           multiplex_hubs=False, draw_schedule=None, local_horizon=0, local_credit='gamma',
           reward_baseline='mean', site_resume=False, multiplex_shared0=False,
-          sigma=None, gpu_time_cap_seconds=None):
+          sigma=None, gpu_time_cap_seconds=None, occupancy_clock=None, first_eval_step=1):
     """Train with DUST and write the run to ``output``; returns result.json's contents (rank 0) or None.
 
     ``training`` rows are consumed in order, ``batch_size`` per step; every rank sees the same batch and
@@ -1385,8 +1386,23 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
     shared passes once and still counts both groups' draws. Combining ``multiplex`` with ``allocation``
     selects method D, which ties the writer and hidden counts and measures whole code sequences.
     """
+    if type(first_eval_step) is not int or not 1 <= first_eval_step <= steps:
+        raise ValueError('first_eval_step must be a training step')
+    if local_credit not in LOCAL_CREDITS:
+        raise ValueError(f'local_credit must be one of {LOCAL_CREDITS}')
+    metadata = dict(metadata or {})
+    if local_credit != 'gamma':  # only recorded when changed, so stock configurations are unchanged
+        metadata['local_credit'] = local_credit
     if sigma not in (None, {'kind': 'stock'}) and (allocation is not None or draw_schedule is not None):
         raise ValueError('Hidden sigma requires fixed draw counts without an allocator or draw schedule')
+    if occupancy_clock is not None:
+        if (world != 1 or testing is not None or probe_interval or gpu_time_cap_seconds is not None
+                or occupancy_clock.scope != ('gpu-occupancy' if torch.device(device).type == 'cuda' else 'cpu-wall')):
+            raise ValueError('Occupancy timing requires single-process validation-only training without probes')
+        from occupancy_checkpoint import OccupancyArtifacts
+        occupancy = OccupancyArtifacts(output, occupancy_clock)
+    else:
+        occupancy = None
     cutoff = None
     if gpu_time_cap_seconds is not None:
         if world != 1 or testing is not None or not checkpoint_interval:
@@ -1404,6 +1420,12 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
         fingerprint['test_sha256'] = data_hash(testing)
     if resume_payload is not None and (not resume or world > 1):
         raise ValueError('A resume payload requires single-process resume')
+    if occupancy is not None:
+        fingerprint.update(occupancy_configuration_sha256=occupancy_clock.configuration_sha256,
+                           occupancy_scope=occupancy_clock.scope, occupancy_cap_seconds=occupancy_clock.cap_seconds,
+                           fast=model_module.FAST, steps=steps, eval_interval=eval_interval)
+    if first_eval_step != 1:
+        fingerprint['first_eval_step'] = first_eval_step
     if cutoff is not None:
         fingerprint['gpu_time_cap_seconds'] = gpu_time_cap_seconds
     if antithetic:  # only in the fingerprint when on, so older checkpoints still resume
@@ -1474,7 +1496,8 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
     def check_fingerprint(extra):
         validate_checkpoint_accounting(extra)
         saved = extra['fingerprint']
-        verify_both = world > 1 or {'sigma', 'gpu_time_cap_seconds'} & (saved.keys() | fingerprint.keys())
+        strict_keys = {'sigma', 'gpu_time_cap_seconds', 'occupancy_configuration_sha256'}
+        verify_both = world > 1 or strict_keys & (saved.keys() | fingerprint.keys())
         if verify_both:
             missing = object()
             changed = sorted(key for key in saved.keys() | fingerprint.keys()
@@ -1493,7 +1516,7 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
     if resume:
         prefix = completed = None
         state = None if resume_payload is None else resume_payload.state
-        if world == 1 and not state_file.is_file() and not descriptor_path(state_file).is_file():
+        if world == 1 and state is None and not state_file.is_file() and not descriptor_path(state_file).is_file():
             raise FileNotFoundError(f'Nothing to resume: {state_file} does not exist')
         if world > 1:
             def validate(state):
@@ -1571,6 +1594,35 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
             if tracker is not None:
                 tracker.log(record)
 
+    full_peak = 0
+
+    def synchronize():
+        nonlocal full_peak
+        if torch.device(device).type == 'cuda':
+            torch.cuda.synchronize(device)
+            full_peak = max(full_peak, torch.cuda.max_memory_allocated(device))
+
+    def save_training_state(step):
+        extra = dict(accounting_version=ACCOUNTING_VERSION, fingerprint=fingerprint,
+                     best=best, best_step=best_step, best_state=best_state,
+                     history=history, log=run_log.state_dict())
+        if cutoff is not None:
+            extra['cutoff'] = cutoff.state_dict()
+        save_state(
+            state_file, model=model, optimizer=optimizer, estimator=estimator, step=step,
+            settings=asdict(estimator.settings), rank=rank, world=world,
+            allocator_state=allocator.state_dict() if allocator else (schedule.state_dict() if schedule else None),
+            extra=extra,
+        )
+
+    def complete_evaluation(step, value):
+        if occupancy is not None:
+            synchronize()
+            save_training_state(step)
+            weights = snapshot(model)
+            synchronize()
+            occupancy.publish(step, value, weights, state_file, metrics_file)
+
     if resume:
         if rank == 0:
             atomic_write_text(metrics_file, prefix)
@@ -1588,6 +1640,8 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
             save_best()
         initial = dict(step=0, val_loss=best, flops=0.0, flops_executed=0.0, forward_equivalents=0.0, draws=0,
                        train_seconds=0.0, gpu_hours=0.0)
+        if occupancy is not None:
+            initial['occupancy_start_boundary'] = metadata.get('occupancy_start_boundary', 'unspecified')
         if cutoff is not None:
             cutoff.record(initial)
             if cutoff.eligible(initial):
@@ -1595,12 +1649,17 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
                     cutoff.select(initial, best_state)
         history = [dict(step=0, val_loss=best)]
         write(initial)
+        complete_evaluation(0, best)
 
     if probe_interval:
         rows = validation[:batch_size].to(device)
         probe_x, probe_y = rows[:, :-1].contiguous(), rows[:, 1:].contiguous()
 
     for step in range(start + 1, steps + 1):
+        if occupancy is not None:
+            synchronize()
+            if occupancy_clock.elapsed_seconds() >= occupancy_clock.cap_seconds:
+                break
         batch = training[(step - 1) * batch_size:step * batch_size].to(device)
         reallocated = False
         estimator.phase_seconds = {}
@@ -1614,6 +1673,8 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
                 with run_log.timed('allocation'):  # the decision's own cost; the measurement is in the step
                     allocator.observe(estimator.split_statistics())
                     reallocated = allocator.update(step)
+        if occupancy is not None:
+            synchronize()
         record = run_log.record(step, loss, estimator.settings)  # charged the allocation this step ran
         record['phase_seconds'], estimator.phase_seconds = estimator.phase_seconds, None
         if estimator.sigma_config is not None or cutoff is not None:
@@ -1627,7 +1688,7 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
             record['allocation_agreement'] = allocator.agreement()
         if cutoff is not None:
             cutoff.record(record)
-        if step == 1 or step % eval_interval == 0 or step == steps:
+        if step == first_eval_step or step % eval_interval == 0 or step == steps:
             with run_log.timed('eval'):
                 value = evaluate(model, validation, device)
             record['val_loss'] = value
@@ -1644,25 +1705,23 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
                 record['probe'] = gradient_probe(estimator, probe_x, probe_y, probe_seeds, sync=world > 1)
         history.append(record)
         write(record)
-        if checkpoint_interval and (step % checkpoint_interval == 0 or step == steps):
+        if occupancy is not None and 'val_loss' in record:
+            complete_evaluation(step, record['val_loss'])
+        elif checkpoint_interval and (step % checkpoint_interval == 0 or step == steps):
             with run_log.timed('checkpoint'):
-                extra = dict(accounting_version=ACCOUNTING_VERSION, fingerprint=fingerprint,
-                             best=best, best_step=best_step, best_state=best_state,
-                             history=history, log=run_log.state_dict())
-                if cutoff is not None:
-                    extra['cutoff'] = cutoff.state_dict()
-                save_state(
-                    state_file, model=model, optimizer=optimizer, estimator=estimator, step=step,
-                    settings=asdict(estimator.settings), rank=rank, world=world,
-                    allocator_state=allocator.state_dict() if allocator else (schedule.state_dict() if schedule else None),
-                    extra=extra,
-                )
+                save_training_state(step)
 
     estimator.close()
     if rank != 0:
         return None
     message = f"Best validation: {best:.4f} (step {best_step})"
     result = dict(best_val=best, best_step=best_step)
+    if local_credit != 'gamma':
+        result['local_credit'] = local_credit
+    if occupancy is not None:
+        synchronize()
+        result['occupancy'] = occupancy.report()
+        result['occupancy']['full_process_peak_allocated_gib'] = full_peak / 2 ** 30
     if cutoff is not None:
         report = cutoff.report()
         if cutoff.weights is not None:
@@ -1766,6 +1825,8 @@ def main():
     parser.add_argument('--batch-size', type=int, default=8,
                         help='Sequences per update (a divisor of 8). Steps and the eval interval grow by '
                              '8 / batch size, so the training tokens are unchanged.')
+    parser.add_argument('--local-credit', choices=LOCAL_CREDITS, default='gamma',
+                        help='Local attention credit: gamma draws or an exact local VJP of DUST hub errors.')
     parser.add_argument('--local-horizon', type=int, default=0, metavar='K',
                         help='Writer and hidden-layer draws rerun only K >= 2 blocks and score the stream change '
                              'against the estimated error there (DUST.local_direct_errors). 0: off.')
@@ -1848,6 +1909,10 @@ def main():
         parser.error('--multiplex-hubs needs --multiplex hadamard')
     if args.multiplex_shared0 and not args.multiplex_hubs:
         parser.error('--multiplex-shared0 needs --multiplex hadamard --multiplex-hubs')
+    if args.toy and (args.hub_scale != 1 or args.local_scale != 1.0):
+        parser.error('--hub-scale / --local-scale are not built for --toy')
+    if args.local_credit == 'exact' and args.local_scale != 1.0:
+        parser.error('--local-scale has no effect with --local-credit exact, which takes no local draws')
     if args.draws and (args.adaptive or args.draw_schedule):
         parser.error('--draws sets a fixed recipe; it does not combine with --adaptive or --draw-schedule')
     if args.draw_schedule and args.adaptive:
@@ -1954,9 +2019,6 @@ def main():
         antithetic=args.antithetic,
         fast=args.fast,
         local_horizon=args.local_horizon,
-        local_credit=args.local_credit,
-        hub_scale=args.hub_scale,
-        local_scale=args.local_scale,
         multiplex_match_lr=args.multiplex_match_lr,
         multiplex_hubs=args.multiplex_hubs,
         draw_schedule=dict(kind=args.draw_schedule, start=args.draw_start) if args.draw_schedule else None,
@@ -1974,6 +2036,9 @@ def main():
     if args.reward_baseline != 'mean':  # only recorded when changed, like the fingerprint
         metadata['reward_baseline'] = args.reward_baseline
         metadata['reward_centering'] = f'direct draws: {args.reward_baseline} baseline, scaled by (1 - 1/nrep)'
+    for option, stock in (('local_credit', 'gamma'), ('hub_scale', 1), ('local_scale', 1.0)):  # likewise
+        if getattr(args, option) != stock:
+            metadata[option] = getattr(args, option)
     for option in ('site_resume', 'multiplex_shared0'):  # only recorded when on, like the fingerprint
         if getattr(args, option):
             metadata[option] = True
