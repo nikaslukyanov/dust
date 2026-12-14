@@ -133,6 +133,31 @@ def average_ranks(tensor):
     return tensor
 
 
+LOCAL_CREDITS = ('gamma', 'uniform', 'attention', 'exact')
+
+
+def attention_probabilities(q, k, window):
+    """Clean attention weights A[b, h, s, t] of model.attention's masked SDPA (query s, key t), in fp32."""
+    t, d = q.shape[1], q.shape[-1]
+    positions = torch.arange(t, device=q.device)
+    distance = positions[:, None] - positions[None, :]
+    mask = (distance >= 0) & (distance <= window)
+    scores = torch.einsum('bshd,bthd->bhst', q.float(), k.float()) / math.sqrt(d)
+    return torch.softmax(scores.masked_fill(~mask, float('-inf')), dim=-1)
+
+
+def plain_attention(q, k, v, window):
+    """model.attention's masked SDPA without the fast path, so autograd runs on every device."""
+    t = q.shape[1]
+    positions = torch.arange(t, device=q.device)
+    distance = positions[:, None] - positions[None, :]
+    mask = (distance >= 0) & (distance <= window)
+    out = torch.nn.functional.scaled_dot_product_attention(
+        q.transpose(1, 2), k.transpose(1, 2), v.transpose(1, 2), attn_mask=mask,
+    )
+    return out.transpose(1, 2)
+
+
 def _head_chunk(raw_slab, a, total, slab_sum, target, clean_target, clean_loss, valid, lo, sigma, n):
     """One chunk of DUST.head_error: the error on one vocabulary slab from n jittered copies of it.
 
@@ -176,8 +201,18 @@ class DUST:
     """
 
     def __init__(self, model, settings, seed=42, rank=0, world=1, suffix=True, multiplex=None, antithetic=False,
-                 local_horizon=0, reward_baseline='mean', site_resume=False):
+                 local_horizon=0, local_credit='gamma', reward_baseline='mean', site_resume=False):
         self.model, self.settings, self.world, self.suffix = model, settings, world, suffix
+        # How the attention internals (q, k, v, gate, value embeddings) credit their score against the
+        # estimated attention-output error ĝ (Priority 3, attention-aware credit). 'gamma' is the paper's
+        # rule; 'uniform' (gamma = 1) and 'attention' (receiver weight A[s, t]) are diagnostic controls;
+        # 'exact' replaces the draws by the closed-form local vector-Jacobian product of the one attention
+        # op, Jᵀĝ, the same kind of exact local map reassemble() applies. See local_errors and
+        # exact_local_errors.
+        if local_credit not in LOCAL_CREDITS:
+            raise ValueError(f'local_credit must be one of {LOCAL_CREDITS}')
+        self.local_credit = local_credit
+        self.targets = {}  # the last estimate's attention-output error targets, per layer (diagnostics)
         # Site-level resume (F2): a draw whose sites in its start block all sit at or after attn.c_proj
         # resumes inside that block from the clean pass's cached attention output, skipping the block's
         # q/k/v projections and attention (GPT.forward_from_site). Exact: the same math as resuming at
@@ -727,14 +762,23 @@ class DUST:
 
         return error / (draws // slabs)
 
-    def local_errors(self, kind, draws, targets, sigma=0.05):
+    def local_errors(self, kind, draws, targets, sigma=0.05, credit=None):
         """Score attention-output changes against estimated output errors (no derivatives).
 
         Each draw recomputes the block's attention output from the cached clean activations and scores the
         change per head against the output's estimated error (`targets`, computed by direct_errors on the 
         o@{layer} sites). Queries keep their own token's score; the other kinds sum the scores of later
-        tokens, decayed by gamma per token.
+        tokens s >= t, weighted by ``credit`` (default self.local_credit):
+        - 'gamma' (the paper): gamma ** (s - t). For v its expectation is sum_s gamma^(s-t) A[s,t] ĝ_s, a
+          biased filter of the exact local error Aᵀĝ;
+        - 'uniform': weight 1, unbiased for v (expectation Aᵀĝ) but collects every receiver's noise;
+        - 'attention': the clean attention weight A[s, t] of the head. The value change already travels
+          through A, so for v the expectation is sum_s A[s,t]² ĝ_s: biased, kept as the negative control.
+        'exact' is not a weighting; it is exact_local_errors.
         """
+        credit = credit or self.local_credit
+        if credit not in ('gamma', 'uniform', 'attention'):
+            raise ValueError(f'local_errors credit must be gamma, uniform or attention, not {credit}')
         cfg = self.model.config
         n, b, t, h, d = self.settings.nrep, self.batch, self.length, cfg.n_head, cfg.n_embd // cfg.n_head
         site_suffix = {'q': 'attn.c_q', 'k': 'attn.c_k', 'v': 'attn.c_v', 'gate': 'attn.ve_gate'}
@@ -745,6 +789,8 @@ class DUST:
         }
         width = h if kind == 'gate' else cfg.n_embd
         errors = {i: torch.zeros(b, t, width, device=self.device) for i in layers}
+        if draws == 0:  # --local-scale 0: no draws, zero estimate (these weights stay at their init)
+            return {sites[i]: errors[i] for i in layers}
         cos, sin = self.model.cos[:, :t].float(), self.model.sin[:, :t].float()
 
         def processed(raw):
@@ -766,13 +812,19 @@ class DUST:
             positions = torch.arange(t, device=self.device)
             lag = positions[None, :] - positions[:, None]  # [perturbation position, output position]
             # credit[t, s]: how much of output s's score goes to the jitter at t, inside the causal window
-            credit = ((lag >= 0) & (lag <= window)).float() * self.settings.gamma ** lag.clamp(min=0)
-            clean[i] = q, k, z, ve, qp, kp, values, baseline, credit
+            inside = ((lag >= 0) & (lag <= window)).float()
+            if credit == 'gamma':
+                weight = inside * self.settings.gamma ** lag.clamp(min=0)
+            elif credit == 'uniform':
+                weight = inside
+            else:  # per head: weight[b, h, t, s] = A[b, h, s, t]
+                weight = attention_probabilities(qp, kp, window).transpose(-1, -2).contiguous()
+            clean[i] = q, k, z, ve, qp, kp, values, baseline, weight
 
         for _ in range(draws // n):
             for i in layers:
                 a = self.noise(n, b, t, width, dtype=torch.float32)
-                q, k, z, ve, qp, kp, values, baseline, credit = clean[i]
+                q, k, z, ve, qp, kp, values, baseline, weight = clean[i]
                 window = self.model.window_sizes[i][0]
                 divisor = sigma
                 if kind in ('q', 'k'):
@@ -801,11 +853,53 @@ class DUST:
 
                 score = torch.einsum('bthd,nbthd->nbth', targets[i].view(b, t, h, d).to(self.dtype), delta)
                 if kind != 'q':
-                    score = torch.einsum('nbsh,ts->nbth', score.float(), credit)
+                    if weight.dim() == 2:
+                        score = torch.einsum('nbsh,ts->nbth', score.float(), weight)
+                    else:
+                        score = torch.einsum('nbsh,bhts->nbth', score.float(), weight)
                 estimate = torch.einsum('nbth,nbthd->bthd', score.float(), a.view(n, b, t, h, -1))
                 errors[i] += estimate.reshape(b, t, width) / divisor
 
         return {sites[i]: errors[i] / draws for i in layers}
+
+    def exact_local_errors(self, kinds, targets):
+        """Closed-form attention-internal errors: the local vector-Jacobian product Jᵀĝ, no draws.
+
+        For each block, one autograd pass through that block's attention op alone (rotary, q/k norm,
+        value-embedding gate and masked SDPA, from the cached clean activations) maps the estimated
+        attention-output error ĝ (``targets``) to the errors of the q, k, v, gate and value-embedding
+        outputs. Given the exact ĝ this is the exact backprop error of those outputs; given DUST's ĝ it is
+        what every credit rule in local_errors estimates with noise (and, except 'uniform' for v, with
+        bias). Runs in fp32 through plain masked SDPA, outside autocast.
+        """
+        cfg = self.model.config
+        b, t, h, d = self.batch, self.length, cfg.n_head, cfg.n_embd // cfg.n_head
+        cos, sin = self.model.cos[:, :t].float(), self.model.sin[:, :t].float()
+        errors = {}
+        for i in range(cfg.n_layer):
+            wanted = [kind for kind in kinds if kind not in ('ve', 'gate') or has_ve(i, cfg.n_layer)]
+            if not wanted:
+                continue
+            prefix = f'transformer.h.{i}.attn.'
+            with torch.enable_grad():
+                leaves = {name: self.outputs[prefix + 'c_' + name].float().view(b, t, h, d).detach()
+                          .requires_grad_() for name in ('q', 'k', 'v')}
+                values = leaves['v']
+                if has_ve(i, cfg.n_layer):
+                    leaves['gate'] = self.outputs[prefix + 've_gate'].float().detach().requires_grad_()
+                    leaves['ve'] = self.outputs[f'value_embeds.{i}'].float().view(b, t, h, d).detach() \
+                        .requires_grad_()
+                    values = values + (2 * torch.sigmoid(leaves['gate'])).unsqueeze(-1) * leaves['ve']
+                qp = norm(apply_rotary_emb(leaves['q'], cos, sin))
+                kp = norm(apply_rotary_emb(leaves['k'], cos, sin))
+                out = plain_attention(qp, kp, values, self.model.window_sizes[i][0])
+                found = torch.autograd.grad(out, [leaves[kind] for kind in wanted],
+                                            grad_outputs=targets[i].float().view(b, t, h, d))
+            for kind, error in zip(wanted, found):
+                site = f'value_embeds.{i}' if kind == 've' else prefix + {
+                    'q': 'c_q', 'k': 'c_k', 'v': 'c_v', 'gate': 've_gate'}[kind]
+                errors[site] = error.reshape(b, t, -1)
+        return errors
 
     def reassemble(self, site, error):
         """The exact local linear map: error times input, or scatter-add for an embedding. """
@@ -933,11 +1027,16 @@ class DUST:
         with self.phase('head'):
             self.reseed('lm_head')
             gradients['lm_head.weight'] = self.reassemble('lm_head', self.head_error(r.head // world))
+        self.targets = targets
         with self.phase('local'):
-            for kind, count in r.local.items():
-                self.reseed(f'local.{kind}')
-                for site, error in self.local_errors(kind, count // world, targets).items():
+            if self.local_credit == 'exact':
+                for site, error in self.exact_local_errors(list(r.local), targets).items():
                     gradients[site + '.weight'] = self.reassemble(site, error)
+            else:
+                for kind, count in r.local.items():
+                    self.reseed(f'local.{kind}')
+                    for site, error in self.local_errors(kind, count // world, targets).items():
+                        gradients[site + '.weight'] = self.reassemble(site, error)
         if not shared0:
             with self.phase('scalars'):
                 self.reseed('scalars')
@@ -1133,8 +1232,8 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
           device=torch.device('cpu'), rank=0, world=1, suffix=True, batch_size=8, checkpoint_interval=0,
           resume=False, probe_interval=0, probe_seeds=(0,), allocation=None, multiplex=None, metadata=None,
           wandb=None, echo=print, resume_payload=None, antithetic=False, multiplex_match_lr=False,
-          multiplex_hubs=False, draw_schedule=None, local_horizon=0, reward_baseline='mean',
-          site_resume=False, multiplex_shared0=False):
+          multiplex_hubs=False, draw_schedule=None, local_horizon=0, local_credit='gamma',
+          reward_baseline='mean', site_resume=False, multiplex_shared0=False):
     """Train with DUST and write the run to ``output``; returns result.json's contents (rank 0) or None.
 
     ``training`` rows are consumed in order, ``batch_size`` per step; every rank sees the same batch and
@@ -1192,6 +1291,8 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
         fingerprint['antithetic'] = True
     if local_horizon:  # only in the fingerprint when on, so older checkpoints still resume
         fingerprint['local_horizon'] = local_horizon
+    if local_credit != 'gamma':  # likewise
+        fingerprint['local_credit'] = local_credit
     if reward_baseline != 'mean':  # only in the fingerprint when changed, so older checkpoints still resume
         fingerprint['reward_baseline'] = reward_baseline
     # --site-resume and --multiplex-shared0, each in the fingerprint only when on, so older checkpoints still resume
@@ -1220,7 +1321,7 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
                                    suffix=suffix, multiplex=multiplex, **allocation)
     estimator = DUST(model, allocator.recipe(settings) if allocator else settings, seed, rank, world,
                      suffix=suffix, multiplex=multiplex, antithetic=antithetic, local_horizon=local_horizon,
-                     reward_baseline=reward_baseline, site_resume=site_resume)
+                     local_credit=local_credit, reward_baseline=reward_baseline, site_resume=site_resume)
     estimator.multiplex_match_lr, estimator.multiplex_hubs = multiplex_match_lr, multiplex_hubs
     estimator.multiplex_shared0 = multiplex_shared0
     schedule = None
@@ -1234,8 +1335,8 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
             allocator, settings, multiplex, allocation.get('objective', 'update'),
         ))
     cost = partial(dust_update_cost, config=config, world=world, batch=batch_size, suffix=suffix,
-                   multiplex=multiplex is not None, local_horizon=local_horizon, site_resume=site_resume,
-                   shared0=multiplex_shared0)
+                   multiplex=multiplex is not None, local_horizon=local_horizon, local_credit=local_credit,
+                   site_resume=site_resume, shared0=multiplex_shared0)
     if multiplex_hubs:  # the hubs ride the coded passes: their own passes cost nothing
         coded_cost = cost
         # with shared0 the embedding rides block 0's passes too (and the scalars, in shared0 above)
@@ -1497,6 +1598,17 @@ def main():
     parser.add_argument('--local-horizon', type=int, default=0, metavar='K',
                         help='Writer and hidden-layer draws rerun only K >= 2 blocks and score the stream change '
                              'against the estimated error there (DUST.local_direct_errors). 0: off.')
+    parser.add_argument('--hub-scale', type=int, default=1, metavar='N',
+                        help="Multiply every block's hub (attention-output) draws by N: a better target for the "
+                             'attention internals (Priority 3 pairs it with --local-credit exact).')
+    parser.add_argument('--local-scale', type=float, default=1.0,
+                        help='Scale the q/v/gate/k/value-embedding draws per block by this factor, rounded to a '
+                             'multiple of the chunk size (minimum one chunk). 0: no local draws at all, so the '
+                             'attention internals get a zero estimate and stay at their init.')
+    parser.add_argument('--local-credit', choices=LOCAL_CREDITS, default='gamma',
+                        help='How q/k/v/gate/value-embedding draws credit the attention-output error: gamma '
+                             '(the paper), uniform or attention (diagnostic controls), or exact (the closed-form '
+                             'local vector-Jacobian product, no draws; DUST.exact_local_errors).')
     parser.add_argument('--fast', action='store_true',
                         help='Fused kernels and flash/flex attention (model.set_fast): the same math, fewer kernels.')
     parser.add_argument('--lr-scale', type=float, default=1.0,
@@ -1609,6 +1721,17 @@ def main():
             step = world * settings.nrep
             scale = lambda counts: [max(step, step * round(k * args.direct_scale / step)) for k in counts]
             settings = dataclass_replace(settings, writers=scale(settings.writers), hidden=scale(settings.hidden))
+        if args.hub_scale != 1:
+            if args.hub_scale < 1:
+                parser.error('--hub-scale must be a positive integer')
+            settings = dataclass_replace(settings, hubs=[h * args.hub_scale for h in settings.hubs])
+        if args.local_scale != 1.0:
+            if args.local_scale < 0:
+                parser.error('--local-scale must be >= 0')
+            step = world * settings.nrep
+            settings = dataclass_replace(settings, local={
+                kind: 0 if args.local_scale == 0 else max(step, step * round(k * args.local_scale / step))
+                for kind, k in settings.local.items()})
         defaults = DEFAULT_CONFIGS[args.tokens]
         config, steps, interval = GPTConfig(), defaults['steps'], defaults['eval_interval']
         paths = dict(
@@ -1661,6 +1784,9 @@ def main():
         antithetic=args.antithetic,
         fast=args.fast,
         local_horizon=args.local_horizon,
+        local_credit=args.local_credit,
+        hub_scale=args.hub_scale,
+        local_scale=args.local_scale,
         multiplex_match_lr=args.multiplex_match_lr,
         multiplex_hubs=args.multiplex_hubs,
         draw_schedule=dict(kind=args.draw_schedule, start=args.draw_start) if args.draw_schedule else None,
@@ -1692,8 +1818,8 @@ def main():
         allocation=allocation, multiplex=args.multiplex, metadata=metadata, antithetic=args.antithetic,
         multiplex_match_lr=args.multiplex_match_lr, multiplex_hubs=args.multiplex_hubs,
         draw_schedule=dict(kind=args.draw_schedule, start=args.draw_start) if args.draw_schedule else None,
-        local_horizon=args.local_horizon, reward_baseline=args.reward_baseline, wandb=wandb_options(args),
-        echo=lambda line: print(line, flush=True),
+        local_horizon=args.local_horizon, local_credit=args.local_credit, reward_baseline=args.reward_baseline,
+        wandb=wandb_options(args), echo=lambda line: print(line, flush=True),
         site_resume=args.site_resume, multiplex_shared0=args.multiplex_shared0,
     )
     if world > 1:

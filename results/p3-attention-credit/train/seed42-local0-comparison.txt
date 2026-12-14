@@ -1,0 +1,22 @@
+                                seed42-gamma      seed42-exact     seed42-local0   vs first
+execution                      cached-suffix     cached-suffix     cached-suffix
+steps                                     61                61                61     +0.0%     +0.0%
+best val                             6.07518           6.07584           6.06714     +0.0%     -0.1%
+test at best val                     6.06012           6.05992           6.05074     -0.0%     -0.2%
+final train loss                     5.88235           5.86535           5.87401     -0.3%     -0.1%
+forward-equivalents / step           240.558           232.029           231.429     -3.5%     -3.8%
+FLOPs / step                     2.68673e+14       2.59148e+14       2.58478e+14     -3.5%     -3.8%
+FLOPs executed / step            3.55761e+14       3.32671e+14       3.31022e+14     -6.5%     -7.0%
+step host ms (median)                 7936.4           7499.42           7517.98     -5.5%     -5.3%
+step gpu ms (median)                 7937.56            7500.6           7519.15     -5.5%     -5.3%
+train seconds                        484.138           457.571           459.044     -5.5%     -5.2%
+peak memory GiB                      6.66829           6.66829           6.66829     +0.0%     +0.0%
+  clean s (median)                 0.0308961         0.0308997         0.0312476     +0.0%     +1.1%
+  direct s (median)                  5.73189            5.7433           5.83459     +0.2%     +1.8%
+  embedding s (median)              0.299446          0.300352          0.305321     +0.3%     +2.0%
+  hubs s (median)                   0.579467          0.580479          0.589919     +0.2%     +1.8%
+  head s (median)                   0.280832          0.281556          0.281473     +0.3%     +0.2%
+  local s (median)                  0.551227         0.0988133        0.00415131    -82.1%    -99.2%
+  scalars s (median)                0.458154          0.458465          0.466303     +0.1%     +1.8%
+max |val diff| seed42-exact vs seed42-gamma: 0.0638 over 33 evaluations
+max |val diff| seed42-local0 vs seed42-gamma: 0.0207 over 33 evaluations

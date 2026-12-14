@@ -128,7 +128,7 @@ class CostRecord:
 
 
 def analytic_cost(recipe, config, world=1, batch=8, suffix=True, multiplex=False, count='needed',
-                  local_horizon=0, site_resume=False, shared0=False):
+                  local_horizon=0, local_credit='gamma', site_resume=False, shared0=False):
     """Expected FLOPs and forward-equivalents of one DUST.estimate update, from the Recipe alone.
 
     ``count`` picks the attention convention of every FLOP field ('needed' or 'executed', module
@@ -149,6 +149,11 @@ def analytic_cost(recipe, config, world=1, batch=8, suffix=True, multiplex=False
 
     ``local_horizon`` k > 0 models DUST(local_horizon=k): a writer or hidden draw at block L with
     L + k < n_layer reruns blocks L..L+k-1 only, with no head (its scoring dot product is not counted).
+
+    ``local_credit='exact'`` models DUST(local_credit='exact'): the attention internals take no draws;
+    each block instead runs one local vector-Jacobian product through its attention op, charged as one
+    attention forward plus a backward of twice its matmuls (3x attention_flops), on every rank. The
+    group is reported as ``local_exact``; the q/v/gate/k/ve groups cost and count nothing.
 
     ``site_resume`` models DUST(site_resume=True): writer and hub draws skip their start block's q/k/v
     projections and attention, hidden draws also its attn.c_proj (GPT.forward_from_site).
@@ -211,12 +216,20 @@ def analytic_cost(recipe, config, world=1, batch=8, suffix=True, multiplex=False
     draws['head'] = head_draws
     flops_per_group['head'] = head_draws * head_full * slab_fraction
 
-    for group in ('q', 'v', 'gate', 'k', 've'):
+    if local_credit == 'exact':
+        for group in ('q', 'v', 'gate', 'k', 've'):
+            draws[group], flops_per_group[group] = 0, 0.0
+        draws['local_exact'] = 0
+        flops_per_group['local_exact'] = world * sum(
+            3 * attention_flops(tokens, windows[layer], config, count) for layer in range(config.n_layer))
+    for group in (() if local_credit == 'exact' else ('q', 'v', 'gate', 'k', 've')):
         total_draws, total_flops = 0, 0.0
         for layer in group_layers(group, config.n_layer):
             draws_here = group_draw_count(recipe, group, layer)
             total_draws += draws_here
-            total_flops += (draws_here + world) * attention_flops(tokens, windows[layer], config, count)
+            # draws plus each rank's clean baseline; zero draws (--local-scale 0) skip the block entirely
+            total_flops += (draws_here + world) * attention_flops(tokens, windows[layer], config, count) \
+                if draws_here else 0.0
         draws[group], flops_per_group[group] = total_draws, total_flops
 
     # Residual scalars: 8 two-sided draws = 16 full forwards (scalar_gradients reruns the whole model),
@@ -238,7 +251,8 @@ def analytic_cost(recipe, config, world=1, batch=8, suffix=True, multiplex=False
         direct_forwards=direct_forwards, count=count,
         flops_total_executed=(total_flops if count == 'executed' else analytic_cost(
             recipe, config, world=world, batch=batch, suffix=suffix, multiplex=multiplex,
-            count='executed', local_horizon=local_horizon, site_resume=site_resume, shared0=shared0).flops_total),
+            count='executed', local_horizon=local_horizon, local_credit=local_credit, site_resume=site_resume,
+            shared0=shared0).flops_total),
     )
 
 
