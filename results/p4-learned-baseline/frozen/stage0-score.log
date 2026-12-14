@@ -1,0 +1,4 @@
+s42-u61/rows0: loss 5.9995, 3 arms, 77s
+s42-u61/rows8: loss 6.0267, 3 arms, 151s
+s42-u61/rows16: loss 6.0079, 3 arms, 225s
+SCORE_OK /work/runs/p4-9b70dcd/stage0-score.json: 45 estimates, 225s
