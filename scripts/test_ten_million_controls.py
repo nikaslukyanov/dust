@@ -428,6 +428,8 @@ def test_slurm_stages_10m_from_the_frozen_matrix(tmp_path, monkeypatch):
     scripts = batch / 'source/scripts'
     scripts.mkdir(parents=True)
     shutil.copyfile(ROOT / 'scripts/campaign_matrix.py', scripts / 'campaign_matrix.py')
+    (batch / 'source/new_implementation').mkdir()
+    shutil.copyfile(ROOT / 'new_implementation/native_gpu.py', batch / 'source/new_implementation/native_gpu.py')
     (batch / 'seed-83').mkdir()
     (batch / 'environment.ready').touch()
     store(batch / 'launch.json', dict(matrix=SMOKE, seeds=[83], tokens='1M', training_file='foreign.pt'))

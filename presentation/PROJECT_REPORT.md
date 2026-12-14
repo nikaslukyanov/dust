@@ -1,0 +1,600 @@
+---
+title: "Compute-Efficient DUST: everything we did and what we found"
+subtitle: "Team 27. Nikas Lukyanov, David Fu, Junyang Ma, Patrick Shen, Srabon Nath. Status: December 14, 2026"
+---
+
+## 1. Summary
+
+DUST trains a transformer **without a backward pass**. It adds random noise inside the network, checks how the loss changes, and turns that into a gradient estimate. It works, but costs far more compute than backprop. We forked the public code and asked: **can DUST reach the same or better loss for less compute?**
+
+1. **An update now runs 3.02× faster** than with the public code's method (9.17 s to 3.04 s, 5 seeds), and the speed work itself left loss unchanged.
+2. **Two changes clearly lower test loss at the same compute.** Smaller batches: −0.172. A better reward baseline: −0.057. Both improved 3 of 3 seeds.
+3. **Our original two ideas did not work.** Moving noise draws around adaptively and sharing forward passes both gave worse loss than simple controls.
+4. **Backprop still wins.** At 10M tokens it reached 4.990 test loss against stock DUST's 5.232, in about 1/88 of the training time.
+5. **The best pieces have not been trained together.** We found no run with the smaller batch, new baseline and all speed fixes combined, so their gains must not be added.
+
+### Scoreboard
+
+| Idea | Test loss | Compute or time | Seeds | Verdict |
+|---|---:|---:|---:|---|
+| Cached suffix (A) | same | 13.5% less step time | 3 | **Keep** |
+| Fast path (`--fast`) | same | 49% less step time | 1 | **Keep** |
+| Three later speed fixes | same | 24.1% less step time | 5 | **Keep** |
+| Running reward baseline (P2) | **−0.057** | same | 3 | **Keep** |
+| Batch 4 instead of 8 | **−0.172** | same FLOPs | 3 | **Keep** |
+| Exact attention credit (P3) | no clear change | 5.7% less time | 3 | Optional |
+| Learned reward baseline (P4) | −0.009 vs `running` | same | 4 | Real, but below its preset bar |
+| Adaptive draws (B) | +0.020 to +0.210 | 17% less to 3% more time | 3 | Rejected |
+| Shared passes (C) | +0.090 | 34% less step time | 3 | Rejected |
+| Adaptive plus shared (D) | worse than C | slightly more than C | 3 | Rejected |
+| Local-horizon rewards | training unstable | not run on GPU | toy | Rejected |
+| Adaptive noise scale (P1) | not trained | same | gate only | Failed gate |
+| Reallocating draws by value (P5) | no useful signal | n/a | 1 | Follow-ups open |
+
+![The main multi-seed 1M-token loss comparisons. Each row is measured against its own control, so rows cannot be added together. Bars show sample SD over 3 seeds (4 for the learned baseline, 5 for the speed fixes). Blue is better, red is worse, gray is little or no change.](figures/all-loss-results.png)
+
+## Three-minute script
+
+About 340 spoken words: roughly two and a half minutes, which leaves room for pauses. Show the headline chart below for parts 1 to 3, then the all-results chart at the end of section 1 for parts 4 and 5.
+
+**1. The question (25 s)**
+
+> DUST trains a transformer without a backward pass. It adds random noise inside the network, checks whether the loss went up or down, and estimates a gradient from that. The problem is cost: each update needs hundreds of these noise trials. So we asked: can we get the same or better loss for less compute?
+
+**2. We made it three times faster (40 s)**
+
+> First, speed. With the public code's method, one update took 9.2 seconds on an L40S. Ours takes 3.0.
+>
+> If the noise enters at layer five, layers one to four don't change, so we reuse them. Then we profiled. The GPU was busy 99 percent of the time, but ran at only about 12 percent of its peak compute rate. Much of the time went to copying data and running tiny kernels. So we fused kernels and removed wasted conversions. Over five seeds, our last three fixes cut another 24 percent with no change in loss.
+
+**3. We lowered the loss at the same compute (35 s)**
+
+> Second, quality. DUST scores each noise sample against an average. In our setup that was an average of just two samples, so it was very noisy. Using all the earlier samples instead lowered test loss by 0.057.
+>
+> The bigger win was simpler: half the batch size, twice as many updates, the same data and the same FLOPs. That lowered loss by 0.17. Both gains held on all three seeds.
+
+**4. What didn't work (25 s)**
+
+> Our two original ideas both failed. Moving samples to the noisiest layers made the gradient look better on average, but the loss got worse. Sharing one forward pass between layers saved a third of the time, but cost 0.09 in loss. So a better-looking gradient did not always mean better training.
+
+**5. Where that leaves us (30 s)**
+
+> Backprop still wins clearly. At ten million tokens, the original DUST recipe reached 5.23 and backprop reached 4.99, about 88 times faster. We haven't run our improvements at that scale, or all of them together, so we can't add the gains up. That combined run is the next step.
+>
+> The takeaway: DUST is now three times faster per update, and two simple changes make it learn better for the same compute.
+
+![Headline chart for the talk: step time and test loss for the results that worked.](figures/headline.png)
+
+### If someone asks
+
+- **Why not compare with the paper's speed?** Our 3.02× is against the public code's method, run from our repo. The public code leaves out the paper's speed optimizations, so we could not time that system.
+- **Why is batch 4 better?** Our reading is that short runs are limited by the number of updates. We have not proven that.
+- **Doesn't batch 4 help backprop too?** Yes, by more: 0.287 against 0.172. Batch 4 gives our best DUST loss at 1M tokens but widens the gap.
+- **Why `running` and not `clean`?** `clean` is about 0.005 better at 256 draws. `running` is safer at larger sample counts.
+- **What about exact attention credit?** It saves 5.7% of time, but simply freezing those layers saves the same, with similar loss.
+
+### What not to say
+
+- Do not add the gains together, or say backprop has been matched.
+- Do not say gradient accuracy does not matter. The reward-baseline gain came from reducing gradient variance.
+- Do not quote batch-size timings across seeds. Those runs used different GPU models.
+- Do not claim a result from the equal-GPU-time runner (PR #16). Its comparison has not been run.
+
+## 2. What we started from and what we added
+
+**The original repo** held one estimator (`dust.py`), the model, data preparation, a tokenizer and a simple backprop baseline. Its README says it leaves out the execution optimizations used in the paper's full experiments. It had no tests, profiling, cost accounting or resumable checkpoints.
+
+**Our fork** started on November 4, 2026. It now has over 380 non-merge commits, over 40 result folders and roughly 1,300 automated tests. We added:
+
+- **Measurement:** gradient quality against backprop, FLOP counting, per-phase timing, a roofline model, profiler tools and W&B logging.
+- **Safety:** exact resume, multi-GPU checkpoints, GPU preflight checks and archived evidence with checksums.
+- **Methods:** every idea in the scoreboard, each behind its own option.
+
+### How DUST works
+
+1. Run the model once, normally. This is the **clean pass**.
+2. Add random noise to one layer's output, rerun the rest of the model, and record how the loss changed. This is one **draw**.
+3. Draws that lowered the loss point in a useful direction. Average many draws to estimate the gradient.
+4. Take a normal SGD step.
+
+| Term | Meaning |
+|---|---|
+| Population | Direct-loss draws per update. We mostly use 256; the paper goes up to 16,384 |
+| Writers, hidden | The main projection layers of each block, where most draws go |
+| Hubs | Attention outputs |
+| Attention internals | Query, key, value and value-gate layers |
+| Reward baseline | What a draw's result is compared against |
+| Cosine | How closely the estimated gradient points the same way as backprop's. 1 is perfect, 0 is unrelated |
+| Frozen test | Measures gradient quality on fixed weights, with no training |
+
+### Setup
+
+Unless stated otherwise: 8-layer, 512-wide GPT; FineWeb data with a 4,096-token vocabulary; batch 8 × 2,048 tokens; population 256; 1M training tokens (61 updates); one NVIDIA L40S; bf16. Test loss is taken at the best validation checkpoint. "±" is the sample standard deviation across training seeds.
+
+**Project labels.** Our proposal used A (cached suffix), B (adaptive allocation), C (shared passes) and D (B plus C). The later round used P0 to P5.
+
+## 3. Baselines: where DUST stands
+
+### Our split of the update matches the original exactly
+
+We split the original update into "estimate" and "apply" so each could be measured. On an L40S, two consecutive updates matched the original code **bit for bit**: losses, gradients, weights, momentum and random state.
+
+### 1M tokens, three seeds
+
+| Method | Step time | Test loss | Peak memory |
+|---|---:|---:|---:|
+| DUST, full replay (public code's method) | 9.273 ± 0.095 s | 6.068 ± 0.013 | 6.63 GiB |
+| DUST, cached suffix | 8.018 ± 0.077 s | 6.067 ± 0.014 | 6.63 GiB |
+| Backprop | 0.092 ± 0.001 s | 5.942 ± 0.003 | 4.88 GiB |
+
+### 10M tokens, three seeds
+
+| Method | Test loss | Training time | Needed compute |
+|---|---:|---:|---:|
+| Stock DUST | 5.232 ± 0.003 | 4,912 s | 163.9 PFLOP |
+| Backprop | 4.990 ± 0.023 | 56 s | 2.0 PFLOP |
+
+DUST was 0.242 ± 0.021 worse and took 87.6 ± 0.5 times as long. None of the later improvements has been trained at 10M.
+
+![Training curves from the November campaigns, including the 10M-token comparison with backprop.](figures/training-comparisons.png)
+
+### More draws give better gradients
+
+Average cosine to backprop for the MLP layers:
+
+| Population | Untrained model | After 1M tokens | After 10M tokens |
+|---:|---:|---:|---:|
+| 256 | 0.162 | 0.134 | 0.076 |
+| 1,024 | 0.381 | 0.278 | 0.190 |
+| 4,096 | 0.594 | 0.398 | 0.330 |
+| 16,384 | 0.774 | 0.515 | 0.495 |
+
+- **Cost grows with draws:** about 8 s per estimate at 256 and 528 s at 16,384, before the fast path.
+- **At a given population, our trained checkpoints were harder** to estimate gradients for than the untrained model.
+- **Our curves follow the paper's direction**, but not exactly. The largest gap is +0.119, for value layers at 16,384 draws. The paper's exact checkpoint and batch are not public, so we cannot test exact agreement.
+
+![Gradient quality at the 10M checkpoint compared with the paper's published fitted curves.](figures/gradient-quality-10m.png)
+
+## 4. Making it faster: 9.17 s to 3.04 s per update
+
+| Stage | Median step | Change from previous | Energy, 61 updates |
+|---|---:|---:|---:|
+| Public code's method | 9.170 s | | 50.0 Wh |
+| + cached suffix, fast path, running baseline | 4.005 s | −56.3% | 21.3 Wh |
+| + keep relu² in bf16 | 3.360 s | −16.1% | 18.0 Wh |
+| + compiled head phase | 3.158 s | −6.0% | 17.0 Wh |
+| + site resume | **3.038 s** | −3.8% | **16.3 Wh** |
+
+Five seeds, each comparison on the same GPU. The last three steps together cut step time by 24.1% ± 0.8 points and changed validation loss by only +0.0003 ± 0.0008. The rules were written before the run, and all passed. Across the whole chain loss also fell by 0.055, but that comes from the running baseline, not from the speed work.
+
+**What each change does**
+
+- **Cached suffix (A).** Noise at layer 5 cannot change layers 1 to 4, so reuse their saved results. This restores an optimization the paper used but the public code left out. Alone it saves 13.54% ± 0.13 points.
+- **Fast path.** Compiles small operations together and uses faster attention kernels. Step time fell from 8.04 to 4.08 s with the same loss (6.0601 and 6.0599, one seed).
+- **relu² in bf16.** Profiling showed one operation converting a large tensor to 32-bit and straight back, costing 0.48 s of a 3.58 s estimate.
+- **Compiled head phase.** This phase launched 18,446 tiny GPU kernels, so the GPU sat waiting. It fell from 0.288 to 0.074 s.
+- **Site resume.** Skips attention that a draw cannot affect. It removes 6.8% of FLOPs but saves only about 3 to 4% of time, because attention is already cheap on the fast path.
+
+### What profiling taught us
+
+- **The GPU was busy, but not mostly with matrix math.** In the original path it was active for about 99% of each estimate, yet reached only about 12% of its peak compute rate. The fast path raised it to about 25%, and the later fixes to about 30%.
+- **Data movement dominated.** Copies and simple elementwise operations took most of the time. Direct draws were 59% to 74% of GPU time.
+- **FLOPs do not predict time well.** Site resume is the clearest example.
+- **Not resolved:** the cluster blocked hardware counters, so we cannot say exactly how the limit splits between compute and memory bandwidth.
+
+## 5. Lowering loss at the same compute
+
+### 5.1 A better reward baseline (P2)
+
+**Problem.** Stock DUST compares each draw with the average of its chunk. At population 256 a chunk holds only two draws, so that average is very noisy.
+
+**Change.** `running` compares with the average of earlier chunks. `clean` uses only the clean loss.
+
+| Seed | Stock | `running` | `clean` |
+|---|---:|---:|---:|
+| 42 | 6.0602 | 5.9945 | 5.9898 |
+| 43 | 6.0837 | 6.0208 | 6.0137 |
+| 44 | 6.0601 | 6.0173 | 6.0075 |
+| **Change from stock** | | **−0.057 ± 0.013** | **−0.064 ± 0.010** |
+
+- **FLOPs were identical** and training time matched within 0.1%.
+- **`running` passed a rule fixed before launch.** `clean` was slightly better, but that comparison was not planned.
+- **Why it works:** on frozen models, both cut gradient variance by 37% to 49% in the main layer groups.
+- **It held on the fast path:** −0.057 ± 0.015 on the same three seeds.
+- **Limit:** frozen gains are much smaller at 1,024 and 4,096 draws. At those sizes `clean` is slightly worse than stock on a trained model, so `running` is the safer choice there. At 256, P4 later confirmed that `clean` is about 0.005 better.
+- **Also tested:** paired opposite noise (antithetic) gave little or no frozen gain at 256 and was clearly worse at larger populations.
+
+### 5.2 Smaller, more frequent updates
+
+Split each 8-sequence update into smaller ones. Data, order and total FLOPs stay the same.
+
+| Batch | Updates | DUST test loss | Change | Backprop test loss |
+|---:|---:|---:|---:|---:|
+| 8 | 61 | 6.057 ± 0.005 | | 5.942 ± 0.003 |
+| **4** | 122 | **5.884 ± 0.020** | **−0.172 ± 0.020** | 5.655 ± 0.007 |
+| 2 | 244 | 5.931 ± 0.022 | −0.125 ± 0.017 | 5.619 ± 0.010 |
+
+- **Batch 4 is best for DUST** on all three seeds and uses 45% less memory (measured on one seed).
+- **Backprop gains even more**, so the DUST-to-backprop gap grows from 0.115 to 0.230.
+- **Batch 4 with half the draws is unstable.** It looked good on seed 42 (5.929), then gave 6.198 and 6.902 on the others. This is why we repeat seeds.
+- **Limit:** tested only at 1M tokens, with the stock reward baseline. Two seeds used mixed GPU types, so only their losses are comparable.
+
+### Gap to backprop at matched settings
+
+| Setting | DUST test loss | Backprop test loss | Gap |
+|---|---:|---:|---:|
+| 1M tokens, batch 8, stock DUST | 6.068 | 5.942 | 0.126 |
+| 1M tokens, batch 8, `running` | 6.011 | 5.942 | **0.069** |
+| 1M tokens, batch 4, stock baseline | 5.884 | 5.655 | 0.230 |
+| 10M tokens, batch 8, stock DUST | 5.232 | 4.990 | 0.242 |
+
+## 6. Our original ideas, which did not work
+
+### 6.1 Adaptive draw allocation (B)
+
+**Idea.** Measure which layers have noisy gradients and move draws there. We tried a *variance* policy and an *agreement* policy.
+
+| Version | Change in test loss | Training time |
+|---|---:|---:|
+| Variance, stock settings | +0.093 ± 0.015 | +2.7% |
+| Agreement, stock settings | +0.210 ± 0.051 | −17.2% |
+| Variance, after tuning | +0.020 ± 0.013 | +1.0% |
+
+All were worse on 3 of 3 seeds. A 30-run pilot of budgets and update intervals, two rounds of single-seed variants and an optimizer search found no setting that reliably beat fixed allocation.
+
+**Why it failed.** The variance policy sent most spare draws to the token embedding, whose learning rate is very high. Average gradient quality rose while loss got worse, so **that average was the wrong target**.
+
+### 6.2 Shared forward passes (C)
+
+**Idea.** Perturb several layers in one forward pass using sign codes, then separate their effects afterward.
+
+- **Frozen tests were mixed.** At one matched setting, coding was worse than separate draws on an untrained model (−0.051 cosine) and better on a trained one (+0.038).
+- **Simply using fewer draws was better.** On one seed at identical FLOPs, coding scored 6.125 and plain half-draw DUST 6.106.
+- **The best version, `c-hubs`,** roughly matched half-draw DUST with about 10% fewer FLOPs. Against the running baseline it saves 33.9% of step time but loses 0.090 ± 0.018.
+- **Adding block-0 pass sharing** cut step time another 11.5%, but missed its preset loss limit (+0.0113 against 0.01).
+
+**Why it failed.** Each coded sequence reuses one noise direction per layer group. Fewer passes also means fewer independent directions.
+
+### 6.3 Both together (D)
+
+In a 16-update test on three seeds, adaptive coding was worse than fixed coding by 0.059 ± 0.048 test loss and took 2.2% more time. Our gate stopped a longer run. D did pass its correctness checks, including exact recovery on two GPUs.
+
+### 6.4 Rewards from only the next few layers
+
+Rerunning only the next two blocks would cut the cost of most draws about 3.5×. The math is correct when given the exact target, but DUST's own target is too noisy. Toy training reached a best validation loss of 6.03 against 2.07 for stock, so we never ran it on GPU.
+
+## 7. The second round: P0 to P5
+
+| Label | Question | Outcome | Status |
+|---|---|---|---|
+| **P0** | Can we screen ideas before spending training time? | Built a paired gradient-quality and cost gate | Merged, PR #14 |
+| **P1** | Should noise size adapt during training? | Failed the gate, not trained | Merged, PR #15 |
+| **P2** | Is there a better reward baseline? | Yes, −0.057 loss | Merged, PR #17 |
+| **P3** | Can attention credit be exact? | 5.7% faster, no clear loss change | Merged, PR #18 |
+| **P4** | Can the reward baseline be learned? | Small, steady gain; missed its preset bar | Merged, PR #20 |
+| **P5** | Which layers benefit most from extra draws? | No useful ranking so far | Merged, follow-ups open |
+
+### P1: adaptive noise size
+
+The controller was meant to adjust noise from how often rewards were exactly zero. That happened for under 1% of tokens, far below its thresholds (35% and 65%), so it dropped to the smallest size (0.1) and stayed there. On the 10M checkpoint its relative squared error was about 1,110, against 448 for stock (0.2) and 212 for a fixed 0.4.
+
+**Takeaway:** this controller failed, but a *larger fixed* noise size looks worth testing. At initialization 0.4 was slightly worse than stock, and it has not been trained. The test used one RTX 3090, frozen weights and five noise seeds.
+
+### P3: exact attention credit
+
+Stock DUST uses 48 extra random draws per layer for the attention internals. P3 replaces them with an exact local calculation.
+
+| Version | Change in test loss | Training time |
+|---|---:|---:|
+| Exact credit | −0.009 ± 0.012 | −5.7% |
+| Exact credit + twice the hub draws | −0.010 ± 0.008 | +1.1% |
+| Attention internals frozen | −0.003 ± 0.015 | −6.0% |
+
+Query and value gradients became roughly 5 to 11 times closer to backprop, but loss did not clearly change. **Freezing those layers gave similar loss and the same speedup**, so the saving comes from removing draws, not from better gradients. Exact credit also uses the chain rule inside each attention layer, so it is a hybrid, not purely forward-only. A 10M-token comparison was described as queued.
+
+### P4: a learned reward baseline
+
+P4 builds on P2. Instead of starting `running` from zero, it predicts each token's typical reward from the clean pass. The predictor was fitted once, then frozen. All versions below ran on the fast path, and the decision used seeds 43 to 46.
+
+| Version | Test loss | Change from `running` |
+|---|---:|---:|
+| `running` (control) | 6.0111 | |
+| `clean` | 6.0058 | −0.005 ± 0.001 |
+| Simple prior, no token information | 6.0043 | −0.007 ± 0.002 |
+| Learned prior, uses token information | 6.0025 | **−0.009 ± 0.001** |
+
+- **The gain is consistent:** every version beat `running` on 4 of 4 seeds, at 0.4% extra estimate time.
+- **It is still a negative result by its own rule,** which required at least −0.01 validation loss within the control's training time.
+- **Little room is left here.** Even a perfect baseline would remove only 12% to 13% of the remaining variance in the main layers.
+- **It also shows `clean` beating `running` at population 256**, as in P2. The team should decide which one is the default.
+
+### P5: the value of one extra draw
+
+Tripling a group's draws made its gradient much more accurate, but the next loss barely moved: every measured change was under 0.00005. Only the token embedding reached even a borderline effect (0.00003). This was one training seed and mostly a one-step test. A 10-update probe, a held-out check and a three-seed training run are still listed as open.
+
+### PR #16: comparison at equal GPU time
+
+A runner for comparing methods under the same GPU-time limit. The real GPU comparison has not been run, so it has **no scientific result yet**.
+
+## 8. What we learned
+
+1. **In short runs, the number of updates matters a lot.** Doubling updates at the same FLOPs gave our largest loss gain, while extra draws for a layer group barely moved the next loss.
+2. **Gradient accuracy still matters, but it is not a reliable score.** P2's variance cut lowered loss, and halving writer and hidden draws raised it by 0.047. Yet B and P3 improved some gradient measures without improving loss.
+3. **Compare with the simple alternative.** C looked promising until we compared it with using fewer draws. P3 looked promising until we froze the same layers.
+4. **Profile before optimizing.** The last two kernel fixes came directly from traces.
+5. **One seed can mislead.** Batch 4 with half the draws looked like a win, then failed on the next two seeds.
+
+Points 1 and 2 are our interpretation of these runs, not proven causes.
+
+## 9. Limits
+
+- **One small model, mostly 1M tokens and population 256.** The paper uses populations up to 16,384.
+- **Three seeds for most results.** Small differences, such as P3's, are not resolved.
+- **Learning rates were not retuned** for the running baseline. Batch 4 was tried with one lower rate on one seed, which hurt.
+- **Most best checkpoints fell at or near the final step**, so runs had not converged.
+- **Step times vary by about 10%** between L40S cards. Compare times only within the same job.
+- **"3.02× faster" compares with the public code's method run from our repo**, not with the paper's own optimized system.
+- **The fast-path and block-0 sharing runs from December 14** and the P4 runs used L40S GPUs outside the course cluster queue.
+
+## 10. What is still open
+
+1. **Train the combined recipe:** batch 4, running baseline and all speed fixes, against a batch-4 stock control. This is the most useful missing result.
+2. **Repeat the winners at 10M tokens.**
+3. **Finish the last P2 check:** gradient quality at the 10M checkpoint and on held-out data. Jobs were last seen queued, with an estimated start on the evening of December 15.
+4. **Choose the default baseline at population 256:** `clean` beat `running` in both P2 and P4.
+5. **Finish P5's follow-ups and the P3 comparison at 10M.**
+6. **Try a larger fixed noise size** in training.
+7. **Run the equal-GPU-time comparison.** The runner (PR #16) is on `main`, but its GPU campaign has not been run.
+
+## 11. Timeline
+
+| Date (2026) | Milestone |
+|---|---|
+| Nov 4 | Project plan added to the fork |
+| Nov 7–11 | Update split, measurement tools, cached suffix, adaptive and shared-pass methods |
+| Nov 13 | First GPU baseline: cached suffix 13.5% faster |
+| Nov 18 | Three-seed baseline with backprop |
+| Nov 21 | First GPU tests of B and C; both lose to controls |
+| Nov 22 | Fast path written |
+| Nov 28–30 | Three-seed B campaign, tuning, D, 10M training, gradient ladders and profiling |
+| Dec 6–7 | Fast path and `c-hubs` tested on GPU; batch-size option; local-horizon test |
+| Dec 8–12 | P1 gate, P3 training, P5 probe, batch-size runs |
+| Dec 13 | P2 training result merged |
+| Dec 14 | Profiling-led speed fixes merged: 3.02× overall. All remaining branches merged |
+
+## 12. Where the evidence is
+
+| Topic | Location |
+|---|---|
+| Baselines | `results/baseline-three-seed`, `results/upstream-equivalence-verification` |
+| 10M training, tuned B, D | `results/final-training-verification` |
+| Gradient quality | `results/gradient-quality-verification`, `results/quality-10m-verification` |
+| Speed | `results/fast-stack`, `fast-profile`, `fast-relu2`, `fast-head`, `fast-chubs-followup`, `bc-gpu` |
+| Profiling | `results/gpu-calibration`, `results/nsys-verification` |
+| P2 | `results/p2-training`, `results/p2-reward-baselines` |
+| Batch size | `results/batchgrid-three-seed`, `results/bp-batch` |
+| B | `results/ab-three-seed`, `b-pilot`, `tuning-verification`, `midpoint-seed42` |
+| C and D | `results/multiplex-pilot-verification`, `multiplex-code-rates-verification`, `adaptive-multiplex-pilot-verification` |
+| Local horizon | `results/local-horizon-cpu` |
+| P0, P1 (PRs #14, #15) | `results/p0-decision-gate-verification`, `results/p1-adaptive-sigma-ironman` |
+| P3 (PR #18) | `results/p3-attention-credit` |
+| P4 (PR #20) | `results/p4-learned-baseline` |
+| P5 | `results/p5-marginal` |
+
+**How these numbers were checked.** The training losses for the baselines, 10M runs, tuned B, D, P2, P4, batch size, coding and speed chain were recomputed from the archived run files for this report. P1 and P3 headline numbers were recomputed during PR review. Detailed tables are in the appendix. Stock B, frozen gradient tests, profiling, energy, local-horizon and P5 numbers come from the team's archived reports.
+
+## Appendix: detailed results
+
+All losses are test loss at the best validation checkpoint unless marked otherwise. Compare rows only within a table.
+
+### A1. Speed chain, five seeds
+
+| Seed | Public method | Fast path + running | + relu² | + head | + site resume |
+|---|---:|---:|---:|---:|---:|
+| 42 | 6.0601 | 5.9933 | 5.9945 | 5.9946 | 5.9946 |
+| 43 | 6.0833 | 6.0206 | 6.0203 | 6.0202 | 6.0202 |
+| 44 | 6.0600 | 6.0173 | 6.0169 | 6.0169 | 6.0172 |
+| 45 | 6.0702 | 6.0182 | 6.0160 | 6.0184 | 6.0189 |
+| 46 | 6.0421 | 5.9888 | 5.9884 | 5.9899 | 5.9898 |
+
+Where each update spends its time, in seconds:
+
+| Phase | Public method | Fast path | + relu² | + head | + site resume |
+|---|---:|---:|---:|---:|---:|
+| Direct draws | 6.763 | 2.737 | 2.219 | 2.219 | 2.111 |
+| Hubs | 0.781 | 0.265 | 0.214 | 0.214 | 0.202 |
+| Local (attention internals) | 0.559 | 0.356 | 0.354 | 0.356 | 0.356 |
+| Head | 0.273 | 0.276 | 0.278 | 0.075 | 0.076 |
+| Scalars | 0.459 | 0.210 | 0.162 | 0.162 | 0.163 |
+| Embedding | 0.300 | 0.142 | 0.112 | 0.113 | 0.112 |
+
+The local phase is now the second largest and has not improved since the fast path.
+
+### A2. Fast path with fewer draws and antithetic noise (seed 42)
+
+| Version | FLOPs | Step time | Test loss |
+|---|---:|---:|---:|
+| Original path, full draws | 100% | 8.04 s | 6.0601 |
+| Fast path, full draws | 100% | 4.08 s | 6.0599 |
+| Fast path, full draws, antithetic | 100% | 4.09 s | 6.0778 |
+| Fast path, 0.75× draws | 81% | 3.39 s | 6.0866 |
+| Fast path, 0.5× draws | 63% | 2.73 s | 6.1009 |
+| Fast path, 0.5× draws, antithetic | 63% | 2.75 s | 6.0766 |
+| Fast path, 0.25× draws | 45% | 2.05 s | 6.2226 |
+| Fast path, 0.25× draws, antithetic | 45% | 2.05 s | 6.2290 |
+
+### A3. P2 frozen gradient quality
+
+Cosine to backprop for writer layers, with variance relative to stock in parentheses. Five noise seeds.
+
+| Model | Population | Stock | `clean` | `running` | Antithetic |
+|---|---:|---:|---:|---:|---:|
+| Untrained | 256 | 0.186 | 0.251 (0.51) | 0.241 (0.56) | 0.190 (1.00) |
+| Untrained | 1,024 | 0.427 | 0.446 (0.89) | 0.444 (0.90) | 0.340 (1.72) |
+| Untrained | 4,096 | 0.640 | 0.656 (0.89) | 0.654 (0.91) | 0.564 (1.73) |
+| Trained 1M | 256 | 0.257 | 0.326 (0.61) | 0.321 (0.63) | 0.270 (0.89) |
+| Trained 1M | 1,024 | 0.579 | 0.567 (1.06) | 0.573 (1.02) | 0.492 (1.55) |
+| Trained 1M | 4,096 | 0.800 | 0.793 (1.06) | 0.809 (0.93) | 0.738 (1.56) |
+
+### A4. Batch size, every seed
+
+| Version | FLOPs | Seed 42 | Seed 43 | Seed 44 | Mean |
+|---|---:|---:|---:|---:|---:|
+| DUST, batch 8 | 100% | 6.0598 | 6.0508 | 6.0597 | 6.057 ± 0.005 |
+| DUST, batch 8, half draws | 63% | 6.1034 | 6.1102 | 6.0968 | 6.103 ± 0.007 |
+| DUST, batch 4 | 100% | 5.9048 | 5.8822 | 5.8658 | 5.884 ± 0.020 |
+| DUST, batch 2 | 100% | 5.9404 | 5.9060 | 5.9476 | 5.931 ± 0.022 |
+| DUST, batch 4, half draws | 63% | 5.9291 | 6.1983 | 6.9024 | 6.343 ± 0.503 |
+| Backprop, batch 8 | | 5.9407 | 5.9399 | 5.9459 | 5.942 ± 0.003 |
+| Backprop, batch 4 | | 5.6630 | 5.6492 | 5.6519 | 5.655 ± 0.007 |
+| Backprop, batch 2 | | 5.6223 | 5.6259 | 5.6076 | 5.619 ± 0.010 |
+
+### A5. Adaptive allocation with stock settings, three seeds
+
+The "fixed, matched" rows use each policy's starting recipe without adapting. "Measure only" adds the measurement but never moves draws.
+
+| Version | Test loss | Training time | Needed compute |
+|---|---:|---:|---:|
+| Fixed (stock) | 6.067 ± 0.014 | 489.7 s | 16.39 PFLOP |
+| Adaptive, variance | 6.160 ± 0.029 | 502.7 s | 17.04 PFLOP |
+| Adaptive, agreement | 6.277 ± 0.044 | 405.5 s | 13.11 PFLOP |
+| Fixed, matched to variance | 6.062 ± 0.010 | 480.1 s | 16.01 PFLOP |
+| Measure only, variance | 6.064 ± 0.013 | 483.7 s | 16.01 PFLOP |
+| Fixed, matched to agreement | 6.083 ± 0.024 | 473.4 s | 15.67 PFLOP |
+| Measure only, agreement | 6.081 ± 0.023 | 477.3 s | 15.67 PFLOP |
+
+Measuring alone cost under 1% of time. The harm came from moving the draws.
+
+### A6. Single-seed variants of B and C (seed 42)
+
+The first group uses the stock recipe as its control (6.0601).
+
+| Version | FLOPs vs stock | Test loss |
+|---|---:|---:|
+| Stock fixed | 100% | 6.0601 |
+| 0.75× draws | 81% | 6.0953 |
+| 0.5× draws | 63% | 6.1023 |
+| 0.25× draws | 44% | 6.1965 |
+| B: variance, default | 104% | 6.1427 |
+| B: agreement, default | 81% | 6.2834 |
+| B: variance, gradient objective | 91% | 6.1083 |
+| B: variance, FLOP budget | 100% | 6.1984 |
+| B: variance, gradient objective + FLOP budget | 100% | 6.1226 |
+| B: agreement, FLOP budget | 100% | 6.2203 |
+| B: measure only | 98% | 6.0532 |
+| B: capped at 2×, gradient objective | 94% | 6.0831 |
+| B: ramped budget | 72% | 6.1025 |
+| B: half budget, gradient objective | 59% | 6.1750 |
+| B: noise-based budget | 44% | 6.1965 |
+| C: matched step size | 64% | 6.1090 |
+| C: `c-hubs` | 57% | 6.1116 |
+
+The second group rounds draw counts so coding can run, so its control differs.
+
+| Version | FLOPs/step | Step time | Test loss |
+|---|---:|---:|---:|
+| Fixed, rounded recipe | 2.797e14 | 8.41 s | 6.0923 |
+| Fixed, half draws | 1.721e14 | 5.35 s | 6.1056 |
+| Hadamard coding | 1.721e14 | 5.47 s | 6.1251 |
+
+### A7. `c-hubs` against fewer draws, three seeds
+
+| Seed | 0.5× draws (63% FLOPs) | 0.25× draws (45%) | `c-hubs` (57%) |
+|---|---:|---:|---:|
+| 42 | 6.1023 | 6.1965 | 6.1116 |
+| 43 | 6.1111 | 6.1815 | 6.1112 |
+| 44 | 6.1124 | 6.1675 | 6.0882 |
+
+### A8. Coding and site resume on the fast path, three seeds
+
+| Version | Test loss | Step time |
+|---|---:|---:|
+| Stock baseline | 6.0672 | 4.028 s |
+| Running baseline (control) | 6.0102 | 4.040 s |
+| Running + site resume | 6.0105 | 3.924 s |
+| `c-hubs` | 6.0999 | 2.669 s |
+| `c-hubs` + block-0 sharing | 6.1108 | 2.361 s |
+
+The coded versions cannot use the running baseline.
+
+### A9. A, B, C and D together (16 updates, seeds 95 to 97)
+
+| Version | Test loss |
+|---|---:|
+| A: fixed | 6.844 ± 0.017 |
+| B: agreement | 6.870 ± 0.010 |
+| C: Hadamard | 6.933 ± 0.060 |
+| D: Hadamard + agreement | 6.992 ± 0.083 |
+
+C took 31.6% less time than A. D took 2.2% more time than C.
+
+### A10. Optimizer tuning (16 updates, best validation loss, two seeds)
+
+| Learning rate | Momentum | Fixed | Adaptive variance |
+|---:|---:|---:|---:|
+| 0.175 | 0.90 | 6.944 | 6.945 |
+| 0.175 | 0.95 | 6.992 | 6.984 |
+| **0.250** | **0.90** | **6.898** | **6.901** |
+| 0.250 | 0.95 | 6.943 | 6.918 |
+
+| Coding test | Learning rate 0.125 | Learning rate 0.25 |
+|---|---:|---:|
+| Fixed, full draws | 7.018 | 6.886 |
+| Fixed, half draws | 7.012 | 6.875 |
+| Hadamard | 7.007 | 6.978 |
+| Rademacher | 7.011 | 6.890 |
+
+On fresh seeds 42 to 44 with the chosen B settings, fixed reached 6.171 ± 0.002 and adaptive 6.191 ± 0.015.
+
+### A11. Coding on frozen weights
+
+Cosine over three layer matrices of block 3. "Separate/3" uses the same number of forward rows as the codes. H4 and H8 are Hadamard codes; R4 and R8 are random sign codes. Eight noise seeds.
+
+| Model | Separate (3× the rows) | Separate/3 | Joint | H4 | H8 | R4 | R8 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Untrained | 0.417 | 0.278 | 0.225 | 0.326 | 0.239 | 0.221 | 0.185 |
+| Trained 1M | 0.180 | 0.107 | 0.147 | 0.211 | 0.184 | 0.170 | 0.147 |
+
+H4 looked good here, but better frozen quality did not become better training loss.
+
+### A12. P3, every seed
+
+| Version | Seed 42 | Seed 43 | Seed 44 |
+|---|---:|---:|---:|
+| Stock credit | 6.0601 | 6.0837 | 6.0601 |
+| Exact credit | 6.0599 | 6.0610 | 6.0567 |
+| Exact credit + 2× hub draws | 6.0568 | 6.0651 | 6.0519 |
+| A quarter of the attention draws | 6.0859 | 6.0548 | 6.0560 |
+| No attention draws (frozen) | 6.0507 | 6.0704 | 6.0736 |
+
+Cosine to backprop for the attention internals:
+
+| Layer | Untrained, stock | Untrained, exact | Trained, stock | Trained, exact |
+|---|---:|---:|---:|---:|
+| Query | 0.021 | 0.098 | 0.010 | 0.050 |
+| Value | 0.027 | 0.251 | 0.009 | 0.101 |
+| Gate | −0.035 | 0.165 | 0.002 | 0.091 |
+| Key | 0.001 | 0.100 | 0.000 | 0.066 |
+| Value embedding | 0.003 | 0.165 | −0.001 | 0.067 |
+
+### A13. P1 gate
+
+Positive means the adaptive noise size had lower gradient error than the control. All four had to pass.
+
+| Model | Control | Improvement, 95% interval | Result |
+|---|---|---:|---|
+| Untrained | Stock (0.2) | −0.095 to −0.076 | Fail |
+| Untrained | Fixed 0.4 | +0.102 to +0.153 | Pass |
+| Trained 10M | Stock (0.2) | −666 to −658 | Fail |
+| Trained 10M | Fixed 0.4 | −905 to −892 | Fail |
+
+### A14. P4, every seed
+
+| Version | Seed 42 | Seed 43 | Seed 44 | Seed 45 | Seed 46 |
+|---|---:|---:|---:|---:|---:|
+| `running` | 5.9933 | 6.0206 | 6.0173 | 6.0179 | 5.9888 |
+| `clean` | 5.9893 | 6.0161 | 6.0099 | 6.0130 | 5.9843 |
+| Simple prior | 5.9878 | 6.0158 | 6.0076 | 6.0118 | 5.9821 |
+| Learned prior | 5.9869 | 6.0127 | 6.0073 | 6.0096 | 5.9803 |
+
+Seed 42 supplied the fitting data, so it is shown but was not used for the decision.
