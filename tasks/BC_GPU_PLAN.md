@@ -3,21 +3,23 @@
 Team 27 (DUST). Written 2026-12-07 against `main` d09d38d; first built on branch `gpu-aware-bc`, then
 ported to `gpu-aware-bc-v2` on top of `main` 854aee8 (with P2's reward baselines) on 2026-12-13.
 
-## Build status (2026-12-13)
+## Build status (2026-12-14)
 
 | Item | Status | Where | Flag |
 |---|---|---|---|
 | F1 global baseline | **dropped**: P2's `running` baseline is the same idea, merged and GPU-tested (test loss -0.057 +- 0.013, 3/3 seeds). The first build stays on `gpu-aware-bc` | — | `--reward-baseline running` |
-| F2 site-level resume | built, CPU-tested; exact with every reward baseline; FLOP accounting matches what runs | `GPT.forward_from_site`, `Block.forward(entry=...)`, `DUST._resume` | `--site-resume` |
+| F2 site-level resume | **passed on GPU** (`results/bc-gpu`): same loss, median step 2.9% lower on 3/3 seeds | `GPT.forward_from_site`, `Block.forward(entry=...)`, `DUST._resume` | `--site-resume` |
 | F3 / E0 fast path | done by Srabon: 4.08 vs 8.04 s/step, same loss (`results/fast-chubs-followup`) | — | `--fast` |
-| C1 block-0 pass sharing | built, CPU-tested (coded embedding and scalar estimates align with backprop) | `DUST.multiplexed_errors`, `GPT.mix` | `--multiplex-shared0` |
+| C1 block-0 pass sharing | built; on GPU the step is 11.5% lower than c-hubs but it **fails its loss rule** (mean best validation +0.011, limit 0.01). Coding stays negative against `running` (+0.09 loss) | `DUST.multiplexed_errors`, `GPT.mix` | `--multiplex-shared0` |
 | C2 noise floor | diagnostic built (`new_implementation/noise_floor.py`); placement waits on E2 | — | — |
 | C3 Triton kernels | not built (optional) | — | — |
 | C4 token windows | not built (gate first) | — | — |
 | B1, B2 time budget | **parked** on `gpu-aware-bc` (`budget.py`): P5 found that tripling a group's draws moves the next loss by at most 3e-5, and halving draws at batch 4 was unstable | — | — |
 | B4 sync removal | partial: `apply()` checks finiteness with one sync per step instead of one per parameter | `DUST.apply` | — |
 | E1 harness | `running/3`, `clean/3`, `antithetic/3`, `running` methods added to the frozen code-rate diagnostic | `multiplex_rate_experiment.py`, `scripts/bc_frozen.sbatch` | — |
-| GPU experiment | protocol and jobs written, not run | `results/bc-gpu/PROTOCOL.md`, `scripts/bc_launch.sh` | — |
+| GPU experiment | **run**, seeds 42-44 | `results/bc-gpu/README.md`, `results/bc-gpu/decisions.txt` | — |
+| Fast-path profile | done: `results/fast-profile` ranks what is left after `--fast` | `scripts/fast_profile.sbatch`, `new_implementation/kernel_breakdown.py` | — |
+| relu² in bf16 | done: update 16.6% faster, measured before/after on one L40S (`results/fast-relu2`) | `model._relu2` | `--fast` |
 | Time to target | `compare_runs.py --target LOSS`, `scripts/bc_compare.py` | — | — |
 
 The sections below are the original plan. Where they say "global baseline" or F1, read P2's `running`;
