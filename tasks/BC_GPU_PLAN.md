@@ -20,7 +20,8 @@ ported to `gpu-aware-bc-v2` on top of `main` 854aee8 (with P2's reward baselines
 | GPU experiment | **run**, seeds 42-44 | `results/bc-gpu/README.md`, `results/bc-gpu/decisions.txt` | — |
 | Fast-path profile | done: `results/fast-profile` ranks what is left after `--fast` | `scripts/fast_profile.sbatch`, `new_implementation/kernel_breakdown.py` | — |
 | relu² in bf16 | done: update 16.6% faster before/after on one L40S; over three seeds, loss unchanged (-0.0001 +- 0.0003) and update 16.1% faster (`results/fast-relu2`) | `model._relu2` | `--fast` |
-| Head phase compiled | done: head 0.288 -> 0.074 s, update 6.1% faster before/after on one L40S (`results/fast-head`); no full-length loss check of its own yet | `dust._head_chunk` | `--fast` |
+| Head phase compiled | done: head 0.288 -> 0.074 s, update 6.1% faster before/after on one L40S (`results/fast-head`); over five seeds loss unchanged (+0.0005 +- 0.0011) and step 6.0% lower (`results/fast-stack`) | `dust._head_chunk` | `--fast` |
+| All three together | **passed** on five seeds (`results/fast-stack`): relu², head phase and site resume make the fast path 24.1% faster per step at the same loss (+0.0003 +- 0.0008); 3.02x faster than the public code's update | — | `--fast --site-resume` |
 | Time to target | `compare_runs.py --target LOSS`, `scripts/bc_compare.py` | — | — |
 
 The sections below are the original plan. Where they say "global baseline" or F1, read P2's `running`;

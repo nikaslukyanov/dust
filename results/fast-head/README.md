@@ -53,8 +53,9 @@ the profile predicted (about 0.2 s). Against the eager path the estimate is now 
 
 ## Limits
 
-16 updates of one seed on one GPU model and one recipe. The full-length loss check of the fast-path
-changes is the three-seed run in `results/fast-relu2`; this change has not had its own.
+This job is 16 updates of one seed on one GPU model and one recipe. The full-length loss check of
+this change is in `results/fast-stack` (`head` against `relu2`, five seeds): best validation loss
++0.0005 ± 0.0011, step −6.0% on every seed.
 
 ## Files
 
