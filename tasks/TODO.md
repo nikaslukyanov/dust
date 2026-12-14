@@ -95,8 +95,9 @@ which also sees learning rates and curvature.
   embedding ~3x every other group per TFLOP and block-0/early hidden lowest, so draws move from
   `hidden.0` to the embedding. An embedding draw and a block-0 draw cost the same (1.117 TFLOP), so
   FLOPs match exactly: shift10 = embedding 20 / hidden.0 28, shift20 = embedding 30 / hidden.0 18.
-- [ ] **(GPU) Reserved-row check**: 10-update paired trials at state 30, 32 seeds, scored on
-  validation rows 32..63. Gate: a shift lowers dev loss with z <= -2.
+- [x] **(GPU) Reserved-row check: passed.** 10-update paired trials at state 30, 32 seeds, reserved
+  rows 32..63: shift10 -0.00271 ± 0.00013 (z -20), shift20 -0.00340 ± 0.00017 (z -20), both better
+  on 32/32 seeds. [Evidence](../results/p5-realloc/README.md)
 - [ ] **(GPU) 3-seed training** (42/43/44; base, shift10, shift20, `--fast`): submitted alongside the
   check for time; counted only if the check passes the gate.
 

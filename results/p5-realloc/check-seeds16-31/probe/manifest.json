@@ -1,0 +1,158 @@
+{
+  "args": {
+    "tokens": "1M",
+    "population": 256,
+    "batch_size": 8,
+    "seed": 42,
+    "states": [
+      30
+    ],
+    "seeds": 16,
+    "first_seed": 16,
+    "trial_steps": 10,
+    "factors": [
+      0.5,
+      1.5
+    ],
+    "dev_rows": 32,
+    "reserved": true,
+    "shifts": [
+      10,
+      20
+    ],
+    "reference": false,
+    "checkpoint": null,
+    "fast": true,
+    "data_dir": "data",
+    "toy": false,
+    "output": "/insomnia001/depts/edu/users/skn2134/dust/runs/p5-realloc/check-seeds16-31/probe",
+    "wandb": "dust-hpml",
+    "wandb_entity": "dyf2101-columbia-university",
+    "wandb_group": "p5-realloc"
+  },
+  "commit": "9077c0367670c69fcd328e0d1bfe7b17bbb6cbb6",
+  "device": "NVIDIA L40S",
+  "torch": "2.10.0+cu128",
+  "dev_rows": [
+    0,
+    32
+  ],
+  "reserved_rows": [
+    32,
+    64
+  ],
+  "scored_rows": [
+    32,
+    64
+  ],
+  "arms": {
+    "base": {
+      "group": null,
+      "factor": 1.0,
+      "writers": [
+        38,
+        32,
+        16,
+        10,
+        6,
+        4,
+        2,
+        2
+      ],
+      "hidden": [
+        38,
+        32,
+        16,
+        10,
+        6,
+        4,
+        2,
+        2
+      ],
+      "hubs": [
+        6,
+        6,
+        4,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "embedding": 10,
+      "flops_needed": 268673424031744.0
+    },
+    "shift10": {
+      "group": null,
+      "factor": 1.0,
+      "writers": [
+        38,
+        32,
+        16,
+        10,
+        6,
+        4,
+        2,
+        2
+      ],
+      "hidden": [
+        28,
+        32,
+        16,
+        10,
+        6,
+        4,
+        2,
+        2
+      ],
+      "hubs": [
+        6,
+        6,
+        4,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "embedding": 20,
+      "flops_needed": 268673424031744.0
+    },
+    "shift20": {
+      "group": null,
+      "factor": 1.0,
+      "writers": [
+        38,
+        32,
+        16,
+        10,
+        6,
+        4,
+        2,
+        2
+      ],
+      "hidden": [
+        18,
+        32,
+        16,
+        10,
+        6,
+        4,
+        2,
+        2
+      ],
+      "hubs": [
+        6,
+        6,
+        4,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      "embedding": 30,
+      "flops_needed": 268673424031744.0
+    }
+  }
+}
