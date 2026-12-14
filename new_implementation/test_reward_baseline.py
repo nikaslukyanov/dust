@@ -23,7 +23,11 @@ SITE = 'transformer.h.0.mlp.c_fc'
 
 
 def direct(model, x, y, baseline, draws, seed=3, site=SITE, sigma=0.05, nrep=NREP):
-    estimator = DUST(model, tiny_recipe(nrep), seed=seed, reward_baseline=baseline)
+    prior = None
+    if baseline == 'prior':  # a deliberately wrong level: the estimate must stay unbiased (Priority 4)
+        from learned_baseline import BaselineModel
+        prior = BaselineModel(('bias',), [0.0], [1.0], {'hidden.0': dict(weights=[2.0], kappa=6.0)})
+    estimator = DUST(model, tiny_recipe(nrep), seed=seed, reward_baseline=baseline, baseline_model=prior)
     try:
         with torch.no_grad():
             estimator.capture(x, y)

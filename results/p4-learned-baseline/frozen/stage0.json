@@ -1,0 +1,67 @@
+{
+  "groups": {
+    "embedding": {
+      "best_control": "clean",
+      "ratio": 0.9578830900532584,
+      "clean_over_oracle": 1.043968737295905,
+      "running_over_oracle": 1.2028746540397035
+    },
+    "gate": {
+      "best_control": "clean",
+      "ratio": 0.9117103983218258,
+      "clean_over_oracle": 1.0968395247445766,
+      "running_over_oracle": 1.1425671860975575
+    },
+    "head": {
+      "best_control": "clean",
+      "ratio": 1.0,
+      "clean_over_oracle": 1.0,
+      "running_over_oracle": 1.0
+    },
+    "hidden": {
+      "best_control": "clean",
+      "ratio": 0.8820293379001127,
+      "clean_over_oracle": 1.1337491362597363,
+      "running_over_oracle": 1.1898045633873942
+    },
+    "k": {
+      "best_control": "clean",
+      "ratio": 0.9538946079257908,
+      "clean_over_oracle": 1.048333842849226,
+      "running_over_oracle": 1.2120613599837748
+    },
+    "q": {
+      "best_control": "clean",
+      "ratio": 0.9555400015408554,
+      "clean_over_oracle": 1.0465286627325394,
+      "running_over_oracle": 1.2092610555342074
+    },
+    "scalars": {
+      "best_control": "clean",
+      "ratio": 1.0,
+      "clean_over_oracle": 1.0,
+      "running_over_oracle": 1.0
+    },
+    "v": {
+      "best_control": "clean",
+      "ratio": 0.9550811507401847,
+      "clean_over_oracle": 1.0470314477727922,
+      "running_over_oracle": 1.2076585132175461
+    },
+    "ve": {
+      "best_control": "clean",
+      "ratio": 0.9356302124993844,
+      "clean_over_oracle": 1.0687983207902856,
+      "running_over_oracle": 1.1472131364206097
+    },
+    "writers": {
+      "best_control": "clean",
+      "ratio": 0.8675572632718953,
+      "clean_over_oracle": 1.1526616655004556,
+      "running_over_oracle": 1.205639481265145
+    }
+  },
+  "threshold": 0.9,
+  "proceed": true,
+  "decision": "proceed: an ideal baseline cuts variance by at least 10% in writers or hidden"
+}

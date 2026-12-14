@@ -1,0 +1,19 @@
+s43-u10/rows80: loss 7.3293, 4 arms, 102s
+s43-u10/rows88: loss 7.3002, 4 arms, 200s
+s43-u10/rows96: loss 7.1851, 4 arms, 298s
+s43-u30/rows80: loss 6.5686, 4 arms, 397s
+s43-u30/rows88: loss 6.5790, 4 arms, 495s
+s43-u30/rows96: loss 6.3781, 4 arms, 594s
+s43-u61/rows80: loss 6.1068, 4 arms, 692s
+s43-u61/rows88: loss 6.1010, 4 arms, 791s
+s43-u61/rows96: loss 5.9148, 4 arms, 889s
+s44-u10/rows80: loss 7.2626, 4 arms, 988s
+s44-u10/rows88: loss 7.2076, 4 arms, 1086s
+s44-u10/rows96: loss 7.1371, 4 arms, 1185s
+s44-u30/rows80: loss 6.5551, 4 arms, 1283s
+s44-u30/rows88: loss 6.5858, 4 arms, 1382s
+s44-u30/rows96: loss 6.3740, 4 arms, 1480s
+s44-u61/rows80: loss 6.0685, 4 arms, 1579s
+s44-u61/rows88: loss 6.0694, 4 arms, 1677s
+s44-u61/rows96: loss 5.9230, 4 arms, 1775s
+SCORE_OK /work/runs/p4-9b70dcd/heldout-score.json: 360 estimates, 1775s

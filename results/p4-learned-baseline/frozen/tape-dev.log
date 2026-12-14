@@ -1,0 +1,13 @@
+init/rows0: 25 groups, 21s
+init/rows8: 25 groups, 36s
+init/rows16: 25 groups, 51s
+s42-u20/rows0: 25 groups, 66s
+s42-u20/rows8: 25 groups, 80s
+s42-u20/rows16: 25 groups, 95s
+s42-u40/rows0: 25 groups, 110s
+s42-u40/rows8: 25 groups, 125s
+s42-u40/rows16: 25 groups, 140s
+s42-u61/rows0: 25 groups, 155s
+s42-u61/rows8: 25 groups, 170s
+s42-u61/rows16: 25 groups, 185s
+TAPE_OK /work/runs/p4-9b70dcd/tape-dev.pt: 12 units, 185s

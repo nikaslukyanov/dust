@@ -117,6 +117,18 @@ Two consequences drive everything in this folder:
 - **`multiplex_experiment.py`** — method C's comparison on one block: separate vs joint vs Hadamard vs
   Rademacher, scored against backprop over seeds. The [frozen-model runner](../README.md#two-group-multiplexing-diagnostics)
   adds a strict reference, per-seed results, warmed timing, and a suffix work ledger.
+- **Learned baseline prior** (Priority 4, opt-in): `--reward-baseline prior --baseline-model FILE` starts
+  P2's `running` baseline from a prediction made from the clean pass,
+  (kappa * f + earlier rewards) / (kappa + their count). f and kappa never see the current chunk's noise,
+  so the estimate stays unbiased.
+  - **`learned_baseline.py`**: the clean-pass token features, the prior file (`BaselineModel`), and the
+    ridge fit from sufficient statistics.
+  - **`reward_tape.py`**: `tape` (per-token reward moments from extra diagnostic draws), `fit`, and
+    `score` (every baseline arm from the same perturbation seeds against FP32 backprop, with an
+    `oracle` arm as the ceiling).
+  - GPU experiment: [protocol](../results/p4-learned-baseline/PROTOCOL.md), submitted with
+    `../scripts/p4_launch.sh` and decided by `../scripts/p4_compare.py`. Tests:
+    `test_learned_baseline.py`, `../scripts/test_p4_compare.py`.
 - **`toy.py`** — a **toy setup** (4×64 model, tiny recipe, synthetic data with a learnable next-token
   rule) so the full training path runs on a CPU in seconds: `python dust.py --toy`,
   `python baselines/backprop.py --toy`. For checking plumbing, not for results.
