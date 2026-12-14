@@ -1,0 +1,241 @@
+{
+  "sdpa_backends": [
+    "flash"
+  ],
+  "sdpa_verdict": "flash",
+  "sdpa": {
+    "flash": {
+      "op": "aten::_scaled_dot_product_flash_attention",
+      "count": 330,
+      "gpu_ms": 138.9169609999969,
+      "self_gpu_ms": 0.0,
+      "cpu_ms": 31.160725000000706
+    }
+  },
+  "phases": {
+    "clean": {
+      "count": 1,
+      "gpu_ms": 15.835441,
+      "self_gpu_ms": 15.835441,
+      "cpu_ms": 0.0
+    },
+    "direct": {
+      "count": 1,
+      "gpu_ms": 2182.143179,
+      "self_gpu_ms": 2182.143179,
+      "cpu_ms": 0.0
+    },
+    "embedding": {
+      "count": 1,
+      "gpu_ms": 109.31556599999965,
+      "self_gpu_ms": 109.31556599999965,
+      "cpu_ms": 0.0
+    },
+    "hubs": {
+      "count": 1,
+      "gpu_ms": 208.69118699999993,
+      "self_gpu_ms": 208.69118699999993,
+      "cpu_ms": 0.0
+    },
+    "head": {
+      "count": 1,
+      "gpu_ms": 481.3618079999997,
+      "self_gpu_ms": 481.3618079999997,
+      "cpu_ms": 0.0
+    },
+    "local": {
+      "count": 1,
+      "gpu_ms": 363.3389169999999,
+      "self_gpu_ms": 363.3389169999999,
+      "cpu_ms": 0.0
+    },
+    "scalars": {
+      "count": 1,
+      "gpu_ms": 211.51735199999996,
+      "self_gpu_ms": 211.51735199999996,
+      "cpu_ms": 0.0
+    }
+  },
+  "top_gpu_ops": [
+    {
+      "name": "dust/direct",
+      "count": 1,
+      "gpu_ms": 2182.143179,
+      "self_gpu_ms": 2182.143179,
+      "cpu_ms": 0.0
+    },
+    {
+      "name": "aten::mm",
+      "count": 6438,
+      "gpu_ms": 1257.5717689999856,
+      "self_gpu_ms": 1090.548332999987,
+      "cpu_ms": 370.5077529999908
+    },
+    {
+      "name": "dust/head",
+      "count": 1,
+      "gpu_ms": 481.3618079999997,
+      "self_gpu_ms": 481.3618079999997,
+      "cpu_ms": 0.0
+    },
+    {
+      "name": "Command Buffer Full",
+      "count": 4903,
+      "gpu_ms": 431.1313419999985,
+      "self_gpu_ms": 431.1313419999985,
+      "cpu_ms": 801.4677510000093
+    },
+    {
+      "name": "ampere_bf16_s1688gemm_bf16_128x128_ldg8_f2f_tn",
+      "count": 1109,
+      "gpu_ms": 428.2915369999974,
+      "self_gpu_ms": 428.2915369999974,
+      "cpu_ms": 0.0
+    },
+    {
+      "name": "dust/local",
+      "count": 1,
+      "gpu_ms": 363.3389169999999,
+      "self_gpu_ms": 363.3389169999999,
+      "cpu_ms": 0.0
+    },
+    {
+      "name": "triton_poi_fused_mul_relu_0",
+      "count": 964,
+      "gpu_ms": 365.24363999999855,
+      "self_gpu_ms": 340.256675999998,
+      "cpu_ms": 26.53436799999955
+    },
+    {
+      "name": "triton_poi_fused_mul_relu_0",
+      "count": 964,
+      "gpu_ms": 340.256675999998,
+      "self_gpu_ms": 340.256675999998,
+      "cpu_ms": 0.0
+    },
+    {
+      "name": "ampere_bf16_s1688gemm_bf16_128x128_ldg8_f2f_stages_32x1_tn",
+      "count": 3312,
+      "gpu_ms": 331.9992719999955,
+      "self_gpu_ms": 331.9992719999955,
+      "cpu_ms": 0.0
+    },
+    {
+      "name": "void cutlass::Kernel2<cutlass_80_tensorop_bf16_s16816gemm_relu_bf16_256x128_32x3_tn_align8>(cutlass_80_tensorop_bf16_s16816gemm_relu_bf16_256x128_32x3_tn_align8::Params)",
+      "count": 1508,
+      "gpu_ms": 328.30151299999574,
+      "self_gpu_ms": 328.30151299999574,
+      "cpu_ms": 0.0
+    },
+    {
+      "name": "aten::add",
+      "count": 5639,
+      "gpu_ms": 371.42535999998626,
+      "self_gpu_ms": 319.15158699999165,
+      "cpu_ms": 163.55115499999792
+    },
+    {
+      "name": "## Call CompiledFxGraph ff57rts3r4wmqb6a6dox3metstzhmg4dlnuwz47i56on6evmgu5s ##",
+      "count": 828,
+      "gpu_ms": 316.57142099999993,
+      "self_gpu_ms": 316.57142099999993,
+      "cpu_ms": 0.0
+    },
+    {
+      "name": "triton_tem_fused_flex_attention_0",
+      "count": 830,
+      "gpu_ms": 257.89128800000316,
+      "self_gpu_ms": 251.33060100000307,
+      "cpu_ms": 25.72653300000567
+    },
+    {
+      "name": "triton_tem_fused_flex_attention_0",
+      "count": 830,
+      "gpu_ms": 251.33060100000307,
+      "self_gpu_ms": 251.33060100000307,
+      "cpu_ms": 0.0
+    },
+    {
+      "name": "void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunctor_add<c10::BFloat16>, std::array<char*, 3ul> >(int, at::native::CUDAFunctor_add<c10::BFloat16>, std::array<char*, 3ul>)",
+      "count": 2620,
+      "gpu_ms": 248.5987549999978,
+      "self_gpu_ms": 248.5987549999978,
+      "cpu_ms": 0.0
+    },
+    {
+      "name": "## Call CompiledFxGraph fxhtwq3mes5psw5rlwfiw44a5cllvfknjfyixp76nq6mxh3fyayb ##",
+      "count": 706,
+      "gpu_ms": 231.04617499999907,
+      "self_gpu_ms": 231.04617499999907,
+      "cpu_ms": 0.0
+    },
+    {
+      "name": "aten::copy_",
+      "count": 14577,
+      "gpu_ms": 241.68905900001957,
+      "self_gpu_ms": 216.17948100001306,
+      "cpu_ms": 354.2008819999644
+    },
+    {
+      "name": "dust/scalars",
+      "count": 1,
+      "gpu_ms": 211.51735199999996,
+      "self_gpu_ms": 211.51735199999996,
+      "cpu_ms": 0.0
+    },
+    {
+      "name": "dust/hubs",
+      "count": 1,
+      "gpu_ms": 208.69118699999993,
+      "self_gpu_ms": 208.69118699999993,
+      "cpu_ms": 0.0
+    },
+    {
+      "name": "triton_per_fused__fused_rms_norm_add_cat_mul_neg_slice_0",
+      "count": 964,
+      "gpu_ms": 186.23903399998954,
+      "self_gpu_ms": 169.9787579999911,
+      "cpu_ms": 42.81115600000299
+    },
+    {
+      "name": "triton_per_fused__fused_rms_norm_add_cat_mul_neg_slice_0",
+      "count": 964,
+      "gpu_ms": 169.9787579999911,
+      "self_gpu_ms": 169.9787579999911,
+      "cpu_ms": 0.0
+    },
+    {
+      "name": "aten::mul",
+      "count": 3095,
+      "gpu_ms": 206.29123200000583,
+      "self_gpu_ms": 163.59217700000747,
+      "cpu_ms": 138.73763799999372
+    },
+    {
+      "name": "## Call CompiledFxGraph fsqhcpanff6tjthxj3inqfogu2fnlnfl2fly6crwcst7lgpaxm52 ##",
+      "count": 828,
+      "gpu_ms": 160.2719679999969,
+      "self_gpu_ms": 160.2719679999969,
+      "cpu_ms": 0.0
+    },
+    {
+      "name": "aten::_flash_attention_forward",
+      "count": 330,
+      "gpu_ms": 138.9169609999969,
+      "self_gpu_ms": 125.02495999999586,
+      "cpu_ms": 23.860240999999764
+    },
+    {
+      "name": "void pytorch_flash::flash_fwd_kernel<Flash_fwd_kernel_traits<64, 128, 128, 4, false, false, cutlass::bfloat16_t, Flash_kernel_traits<64, 128, 128, 4, cutlass::bfloat16_t> >, false, true, false, false, true, true, false, false>(pytorch_flash::Flash_fwd_params)",
+      "count": 330,
+      "gpu_ms": 125.02495999999586,
+      "self_gpu_ms": 125.02495999999586,
+      "cpu_ms": 0.0
+    }
+  ],
+  "estimates_profiled": 1,
+  "wall_seconds_per_estimate": 16.300844192249997,
+  "self_gpu_ms_total": 11537.129755999873,
+  "self_cpu_ms_total": 3574.544261,
+  "note": "Profiler overhead inflates wall time; use it for shares and kernel identity only. self_cpu well above self_gpu, or GPU gaps in the trace, point to launch overhead."
+}
