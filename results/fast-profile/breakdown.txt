@@ -1,0 +1,195 @@
+== eager/cached-suffix/trace.json.gz
+phase        host s   busy s busy/host  kernels median us launch s
+direct        5.049    5.156      1.02    41549      26.7    3.875
+hubs          0.512    0.523      1.02     4207      27.7    0.390
+local         0.442    0.513      1.16     6866      25.0    0.260
+scalars       0.502    0.412      0.82     7261      10.3    0.071
+embedding     0.300    0.271      0.90     2266      24.7    0.236
+head          0.619    0.232      0.37    18446       2.0    0.195
+clean         0.013    0.027      2.11      485      12.6    0.002
+readout       0.000    0.000      0.08       13       1.4    0.000
+estimate      7.436    7.135      0.96    81093              5.029
+
+category       share    GPU s  kernels median us
+elementwise    36.4%    2.595    45937      11.4
+attention      19.9%    1.419     1160    1313.6
+copy           18.8%    1.341    16867      10.0
+matmul         16.1%    1.150     8326      94.9
+norm            5.2%    0.374     4143      71.3
+reduction       2.8%    0.201     1353       4.1
+random          0.5%    0.037      867      17.6
+index           0.2%    0.016     2250       1.3
+other           0.0%    0.002      190      10.5
+
+share of phase   elementwise   attention        copy      matmul        norm   reduction      random       index       other
+direct                   37%         18%         19%         17%          6%          3%          0%          0%          0%
+hubs                     37%         18%         19%         16%          6%          4%          0%          0%          0%
+local                    21%         47%         14%         13%          3%          0%          2%          0%          0%
+scalars                  34%         21%         20%         17%          5%          3%          0%          0%          0%
+embedding                35%         19%         19%         17%          6%          3%          0%          0%          0%
+head                     60%          0%         24%          8%          0%          3%          4%          1%          0%
+clean                    35%         20%         22%         16%          5%          3%          0%          0%          0%
+readout                   9%          0%         16%          0%          0%         27%          0%         18%         30%
+
+== mean/cached-suffix/trace.json.gz
+phase        host s   busy s busy/host  kernels median us launch s
+direct        2.348    2.454      1.04    21277      64.7    0.840
+local         0.255    0.318      1.24     5298      41.2    0.070
+hubs          0.242    0.238      0.98     2159      57.5    0.085
+head          0.592    0.238      0.40    18446       2.1    0.157
+scalars       0.286    0.188      0.66     3453      28.6    0.020
+embedding     0.134    0.127      0.95     1136      59.6    0.053
+clean         0.016    0.013      0.82      247      19.9    0.001
+readout       0.000    0.000      0.07       13       1.4    0.000
+estimate      3.876    3.576      0.92    52029              1.227
+
+category       share    GPU s  kernels median us
+matmul         32.0%    1.146     8326      95.3
+fused          28.0%    0.999     5940      88.1
+copy           18.4%    0.656    15160       4.0
+elementwise    16.2%    0.577    18921       4.0
+attention       3.3%    0.119      330     385.4
+random          1.1%    0.038      867      18.0
+norm            0.5%    0.017      142      85.3
+index           0.4%    0.014     1090       4.7
+reduction       0.2%    0.008     1208       4.1
+other           0.0%    0.000       45       1.4
+
+share of phase        matmul       fused        copy elementwise   attention      random        norm       index   reduction       other
+direct                   35%         31%         17%         12%          3%          1%          0%          0%          0%          0%
+local                    19%         12%         23%         30%          6%          4%          5%          0%          0%          0%
+hubs                     36%         33%         18%          9%          4%          0%          0%          0%          0%          0%
+head                      8%          0%         25%         59%          0%          4%          0%          1%          3%          0%
+scalars                  37%         33%         20%          6%          3%          0%          0%          0%          0%          0%
+embedding                36%         34%         18%          8%          3%          0%          0%          1%          0%          0%
+clean                    33%         32%         24%          8%          3%          0%          0%          0%          0%          0%
+readout                   0%          0%         16%          9%          0%          0%          0%         18%         27%         30%
+
+== running/cached-suffix/trace.json.gz
+phase        host s   busy s busy/host  kernels median us launch s
+direct        2.350    2.453      1.04    21481      58.9    0.829
+local         0.255    0.318      1.25     5298      41.2    0.060
+head          0.596    0.239      0.40    18446       2.1    0.156
+hubs          0.243    0.238      0.98     2177      55.6    0.080
+scalars       0.299    0.188      0.63     3453      27.9    0.017
+embedding     0.133    0.126      0.95     1145      56.6    0.049
+clean         0.017    0.013      0.77      247      19.7    0.001
+readout       0.000    0.000      0.10       13       1.4    0.000
+estimate      3.893    3.575      0.92    52260              1.192
+
+category       share    GPU s  kernels median us
+matmul         32.0%    1.143     8326      94.6
+fused          27.9%    0.999     5940      69.9
+copy           18.4%    0.658    15160       4.0
+elementwise    16.2%    0.579    19152       2.9
+attention       3.3%    0.119      330     383.5
+random          1.1%    0.038      867      18.0
+norm            0.5%    0.017      142      85.3
+index           0.4%    0.015     1090       4.6
+reduction       0.2%    0.009     1208       4.1
+other           0.0%    0.000       45       1.4
+
+share of phase        matmul       fused        copy elementwise   attention      random        norm       index   reduction       other
+direct                   35%         31%         17%         12%          3%          1%          0%          0%          0%          0%
+local                    19%         12%         23%         30%          6%          4%          5%          0%          0%          0%
+head                      8%          0%         25%         59%          0%          4%          0%          1%          3%          0%
+hubs                     36%         33%         18%          9%          4%          0%          0%          0%          0%          0%
+scalars                  37%         33%         20%          6%          3%          0%          0%          0%          0%          0%
+embedding                36%         33%         18%          8%          3%          0%          0%          1%          0%          0%
+clean                    33%         32%         24%          7%          3%          0%          0%          0%          0%          0%
+readout                   0%          0%         16%          9%          0%          0%          0%         18%         27%         30%
+
+== running-site/cached-suffix/trace.json.gz
+phase        host s   busy s busy/host  kernels median us launch s
+direct        2.242    2.353      1.05    20069      62.2    0.745
+local         0.256    0.318      1.24     5298      41.1    0.073
+head          0.589    0.239      0.41    18446       2.1    0.155
+hubs          0.229    0.227      0.99     2034      58.8    0.089
+scalars       0.288    0.188      0.65     3453      28.8    0.018
+embedding     0.139    0.126      0.91     1145      56.8    0.059
+clean         0.018    0.013      0.77      247      19.8    0.001
+readout       0.000    0.000      0.06       13       1.4    0.000
+estimate      3.762    3.465      0.92    50705              1.140
+
+category       share    GPU s  kernels median us
+matmul         31.8%    1.101     7848      94.6
+fused          27.3%    0.945     5585      87.3
+copy           19.0%    0.657    14722       4.2
+elementwise    16.5%    0.573    18936       2.9
+attention       3.3%    0.113      316     383.9
+random          1.1%    0.038      867      17.7
+norm            0.5%    0.017      142      85.2
+index           0.4%    0.013     1036       4.4
+reduction       0.2%    0.009     1208       4.1
+other           0.0%    0.000       45       1.4
+
+share of phase        matmul       fused        copy elementwise   attention      random        norm       index   reduction       other
+direct                   35%         31%         18%         12%          3%          1%          0%          0%          0%          0%
+local                    19%         12%         23%         30%          6%          4%          5%          0%          0%          0%
+head                      8%          0%         25%         59%          0%          4%          0%          1%          3%          0%
+hubs                     36%         32%         19%          9%          3%          0%          0%          0%          0%          0%
+scalars                  37%         33%         20%          6%          3%          0%          0%          0%          0%          0%
+embedding                36%         34%         18%          8%          3%          0%          0%          1%          0%          0%
+clean                    33%         32%         24%          7%          3%          0%          0%          0%          0%          0%
+readout                   0%          0%         16%          9%          0%          0%          0%         18%         27%         30%
+
+== chubs/cached-suffix/trace.json.gz
+phase        host s   busy s busy/host  kernels median us launch s
+direct        1.454    1.452      1.00    13772      53.4    0.251
+local         0.255    0.317      1.25     5298      41.1    0.073
+head          0.538    0.238      0.44    18446       2.1    0.111
+scalars       0.287    0.188      0.65     3453      28.4    0.019
+embedding     0.074    0.125      1.70     1136      55.0    0.005
+clean         0.017    0.013      0.80      247      19.9    0.001
+readout       0.000    0.000      0.10       13       1.3    0.000
+estimate      2.624    2.334      0.89    42365              0.460
+
+category       share    GPU s  kernels median us
+matmul         28.9%    0.675     5646      92.5
+fused          23.8%    0.556     3472      85.8
+elementwise    21.7%    0.507    17887       2.1
+copy           19.8%    0.463    12076       4.0
+attention       3.1%    0.073      212     379.8
+random          1.2%    0.027      809      18.0
+norm            0.7%    0.017      142      85.2
+index           0.4%    0.009      871       4.4
+reduction       0.4%    0.008     1205       4.0
+other           0.0%    0.000       45       1.4
+
+share of phase        matmul       fused elementwise        copy   attention      random        norm       index   reduction       other
+direct                   33%         28%         17%         18%          3%          0%          0%          0%          0%          0%
+local                    19%         12%         30%         23%          6%          4%          5%          0%          0%          0%
+head                      8%          0%         58%         25%          0%          4%          0%          1%          3%          0%
+scalars                  37%         33%          6%         20%          3%          0%          0%          0%          0%          0%
+embedding                36%         34%          8%         18%          3%          0%          0%          1%          0%          0%
+clean                    33%         32%          7%         24%          3%          0%          0%          0%          0%          0%
+readout                   0%          0%          9%         16%          0%          0%          0%         18%         27%         30%
+
+== cprime/cached-suffix/trace.json.gz
+phase        host s   busy s busy/host  kernels median us launch s
+direct        1.499    1.498      1.00    13778      63.6    0.302
+local         0.254    0.317      1.25     5298      40.7    0.070
+head          0.511    0.239      0.47    18446       2.1    0.083
+clean         0.017    0.013      0.80      247      19.6    0.001
+readout       0.068    0.000      0.00       13       2.2    0.000
+estimate      2.349    2.066      0.88    37782              0.456
+
+category       share    GPU s  kernels median us
+matmul         26.5%    0.548     4422      92.2
+elementwise    25.3%    0.523    17510       2.1
+fused          22.9%    0.473     2352     168.6
+copy           19.5%    0.404    10440       4.5
+attention       2.9%    0.059      162     379.8
+random          1.2%    0.025      786      17.6
+norm            0.8%    0.017      141      85.3
+index           0.4%    0.008      752       4.4
+reduction       0.4%    0.008     1212       3.9
+other           0.0%    0.000        5       1.4
+
+share of phase        matmul elementwise       fused        copy   attention      random        norm       index   reduction       other
+direct                   31%         19%         29%         18%          3%          0%          0%          0%          0%          0%
+local                    19%         30%         12%         23%          6%          4%          5%          0%          0%          0%
+head                      8%         59%          0%         25%          0%          4%          0%          1%          3%          0%
+clean                    33%          8%         32%         24%          3%          0%          0%          0%          0%          0%
+readout                   0%          9%          0%         19%          0%          0%          0%         17%         25%         29%
+
