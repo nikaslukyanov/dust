@@ -13,8 +13,8 @@ from torch.nn import functional as F
 #   sliding-window blocks use FlexAttention with a causal + window block mask, which skips the
 #   masked-out tiles instead of computing the dense [T, T] scores;
 # - RMSNorm feeding a Linear, rotary + q/k norm, relu^2, the residual mix, and the soft-capped
-#   cross-entropy are each one compiled kernel on CUDA. Under bf16 autocast the norms emit bf16
-#   directly: autocast would round them to bf16 for the next matmul anyway, so only the separate
+#   cross-entropy are each one compiled kernel on CUDA. Under bf16 autocast the norms and relu^2 emit
+#   bf16 directly: autocast would round them to bf16 for the next matmul anyway, so only the separate
 #   cast kernels disappear. On CPU the same functions run eagerly (identical math, for tests).
 FAST = False
 
@@ -61,7 +61,12 @@ def _qk_prep(q, k, cos, sin, dtype):
 
 
 def _relu2(h):
-    return F.relu(h).square()
+    # A product, not .square(): CUDA autocast runs pow in fp32, so the compiled kernel wrote the widest
+    # activation ([rows, T, 4d]) in fp32 and the next Linear cast it back to bf16, one more pass over
+    # it per block per forward (0.38 s of a 2.45 s direct phase on an L40S, results/fast-profile).
+    # The product of two bf16 values is exact in fp32, so rounding it once gives the same bits.
+    h = F.relu(h)
+    return h * h
 
 
 def _mix(x, x0, a, b):
@@ -203,9 +208,14 @@ class Block(nn.Module):
         self.attn = CausalSelfAttention(config, layer_idx)
         self.mlp = MLP(config)
 
-    def forward(self, x, ve, cos_sin, window_size):
+    def forward(self, x, ve, cos_sin, window_size, entry=None, cached=None):
         # Pre-norm block. attn.c_proj and mlp.c_proj are the "writers" into the residual stream.
-        x = x + self.attn(norm_for_matmul(x), ve, cos_sin, window_size)
+        # entry resumes after the attention internals (GPT.forward_from_site): 'proj' reruns c_proj on
+        # the cached attention output, 'mlp' adds c_proj's cached output.
+        if entry is None:
+            x = x + self.attn(norm_for_matmul(x), ve, cos_sin, window_size)
+        else:
+            x = x + (self.attn.c_proj(cached) if entry == 'proj' else cached)
         x = x + self.mlp(norm_for_matmul(x))
         return x
 
@@ -226,6 +236,7 @@ class GPT(nn.Module):
         # with weight-space ES (DUST.scalar_gradients).
         self.resid_lambdas = nn.Parameter(torch.ones(config.n_layer))
         self.x0_lambdas = nn.Parameter(torch.zeros(config.n_layer))
+        self.mix_jitter = None  # per-row scalar perturbations during DUST's shared passes (see mix)
         head_dim = config.n_embd // config.n_head
         kv_dim = config.n_kv_head * head_dim
         self.value_embeds = nn.ModuleDict({
@@ -295,13 +306,39 @@ class GPT(nn.Module):
             block = self.transformer.h[i]
             if streams is not None:
                 streams.append(x)
-            if FAST:
-                x = _run(_mix, x, x0, self.resid_lambdas[i], self.x0_lambdas[i])
-            else:
-                x = self.resid_lambdas[i] * x + self.x0_lambdas[i] * x0
+            x = self.mix(i, x, x0)
             ve = self.value_embeds[str(i)](idx) if str(i) in self.value_embeds else None
             x = block(x, ve, cos_sin, self.window_sizes[i])
         return x
+
+    def mix(self, i, x, x0):
+        """The stream entering block i: resid_lambdas[i] * x + x0_lambdas[i] * x0.
+
+        DUST's block-0 shared passes (--multiplex-shared0) set ``mix_jitter`` to a pair of [rows, n_layer]
+        tensors: each row of the batch then mixes with its own perturbed scalars, so one forward pass
+        tests a different scalar direction per draw."""
+        a, b = self.resid_lambdas[i], self.x0_lambdas[i]
+        if self.mix_jitter is not None:
+            da, db = self.mix_jitter
+            a = a + da[:, i].view(-1, 1, 1).to(a.dtype)
+            b = b + db[:, i].view(-1, 1, 1).to(b.dtype)
+        if FAST:
+            return _run(_mix, x, x0, a, b)
+        return a * x + b * x0
+
+    def forward_from_site(self, layer, entry, x, x0, idx, cached, targets=None, loss_reduction='mean'):
+        """Resume inside block ``layer`` from its cached attention output, then run the rest.
+
+        x is the stream entering block ``layer`` (before its mix), as for forward_from. entry='proj':
+        ``cached`` is the attention output entering attn.c_proj, which is rerun (its pre-hook and hook
+        add hub and writer jitter). entry='mlp': ``cached`` is attn.c_proj's output; only the MLP runs.
+        Either way the block's norm, q/k/v projections, rotary and attention are skipped: they do not
+        depend on any site at or after attn.c_proj. With the same jitter this equals forward_from(layer).
+        """
+        if entry not in ('proj', 'mlp'):
+            raise ValueError(f"entry must be 'proj' or 'mlp', got {entry!r}")
+        x = self.transformer.h[layer](self.mix(layer, x, x0), None, None, None, entry=entry, cached=cached)
+        return self.forward_from(layer + 1, x, x0, idx, targets, loss_reduction)
 
     def forward_from(self, start, x, x0, idx, targets=None, loss_reduction='mean', streams=None):
         """Run blocks start onward, then the head, from the residual stream x entering block start.

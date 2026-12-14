@@ -1,0 +1,455 @@
+{
+  "/work/runs/fast-head-f2fc5c7/profile-before/cached-suffix/trace.json.gz": {
+    "phases": {
+      "direct": {
+        "host_s": 2.1068689560546874,
+        "busy_s": 2.204930916015625,
+        "busy_over_host": 1.0465439294072507,
+        "kernels": 20765,
+        "median_kernel_us": 64.096,
+        "launches": 19605,
+        "launch_s": 0.8665464640000035
+      },
+      "local": {
+        "host_s": 0.2891750009765625,
+        "busy_s": 0.3608263515625,
+        "busy_over_host": 1.2477785090134565,
+        "kernels": 5298,
+        "median_kernel_us": 44.096,
+        "launches": 5298,
+        "launch_s": 0.1259469769999998
+      },
+      "head": {
+        "host_s": 0.5086497333984376,
+        "busy_s": 0.2813428623046875,
+        "busy_over_host": 0.5531170938102211,
+        "kernels": 18446,
+        "median_kernel_us": 2.08,
+        "launches": 18445,
+        "launch_s": 0.13637809500000014
+      },
+      "hubs": {
+        "host_s": 0.2126824658203125,
+        "busy_s": 0.2105208134765625,
+        "busy_over_host": 0.9898362456189674,
+        "kernels": 2105,
+        "median_kernel_us": 60.032,
+        "launches": 1987,
+        "launch_s": 0.08516067599999998
+      },
+      "scalars": {
+        "host_s": 0.2596677626953125,
+        "busy_s": 0.156392724609375,
+        "busy_over_host": 0.6022800943253099,
+        "kernels": 3325,
+        "median_kernel_us": 13.151,
+        "launches": 3281,
+        "launch_s": 0.021604882999999957
+      },
+      "embedding": {
+        "host_s": 0.1250065732421875,
+        "busy_s": 0.110348119140625,
+        "busy_over_host": 0.882738533491649,
+        "kernels": 1105,
+        "median_kernel_us": 59.425,
+        "launches": 1045,
+        "launch_s": 0.055021622000000096
+      },
+      "clean": {
+        "host_s": 0.0145177578125,
+        "busy_s": 0.01475226953125,
+        "busy_over_host": 1.0161534392417044,
+        "kernels": 247,
+        "median_kernel_us": 27.264,
+        "launches": 247,
+        "launch_s": 0.0009725730000000003
+      },
+      "readout": {
+        "host_s": 0.00023773828125,
+        "busy_s": 2.88310546875e-05,
+        "busy_over_host": 0.1212722433085227,
+        "kernels": 13,
+        "median_kernel_us": 1.472,
+        "launches": 11,
+        "launch_s": 4.3336999999999995e-05
+      }
+    },
+    "categories": {
+      "matmul": {
+        "share": 0.3729037442353968,
+        "gpu_s": 1.2451789250000032,
+        "kernels": 8326,
+        "median_kernel_us": 107.569
+      },
+      "fused": {
+        "share": 0.2884417860303208,
+        "gpu_s": 0.9631483690000004,
+        "kernels": 5940,
+        "median_kernel_us": 84.9445
+      },
+      "elementwise": {
+        "share": 0.2028383169624801,
+        "gpu_s": 0.6773061450000223,
+        "kernels": 19152,
+        "median_kernel_us": 2.992
+      },
+      "copy": {
+        "share": 0.0694852147442954,
+        "gpu_s": 0.23202106800000136,
+        "kernels": 14204,
+        "median_kernel_us": 4.128
+      },
+      "attention": {
+        "share": 0.03838203312355634,
+        "gpu_s": 0.12816309700000011,
+        "kernels": 330,
+        "median_kernel_us": 415.524
+      },
+      "random": {
+        "share": 0.014770742399658858,
+        "gpu_s": 0.049321621000000024,
+        "kernels": 867,
+        "median_kernel_us": 18.56
+      },
+      "norm": {
+        "share": 0.005354131593682761,
+        "gpu_s": 0.017878210999999988,
+        "kernels": 142,
+        "median_kernel_us": 87.217
+      },
+      "index": {
+        "share": 0.005103557418960815,
+        "gpu_s": 0.017041507999999865,
+        "kernels": 1090,
+        "median_kernel_us": 5.0555
+      },
+      "reduction": {
+        "share": 0.0026954901350954063,
+        "gpu_s": 0.009000627000000011,
+        "kernels": 1208,
+        "median_kernel_us": 4.129
+      },
+      "other": {
+        "share": 2.4983356552833903e-05,
+        "gpu_s": 8.342299999999999e-05,
+        "kernels": 45,
+        "median_kernel_us": 1.504
+      }
+    },
+    "phase_categories": {
+      "direct": {
+        "copy": 0.05204005600000051,
+        "elementwise": 0.34964339599999866,
+        "random": 0.021633198999999995,
+        "fused": 0.7436194859999997,
+        "matmul": 0.9401327949999979,
+        "index": 0.011231210999999998,
+        "attention": 0.08611608999999999,
+        "reduction": 0.0005146529999999998
+      },
+      "local": {
+        "elementwise": 0.1141803109999999,
+        "copy": 0.08690967199999998,
+        "norm": 0.017438752000000002,
+        "fused": 0.041472925999999986,
+        "index": 0.000324291,
+        "attention": 0.021415555,
+        "random": 0.017118116999999995,
+        "matmul": 0.061876099999999996,
+        "reduction": 9.078700000000002e-05
+      },
+      "head": {
+        "copy": 0.0772738639999998,
+        "elementwise": 0.16291792699999844,
+        "reduction": 0.00828472299999999,
+        "index": 0.0023137160000000026,
+        "random": 0.009394102999999996,
+        "matmul": 0.021158546
+      },
+      "hubs": {
+        "copy": 0.005296468999999997,
+        "elementwise": 0.024564631999999993,
+        "random": 0.0008678169999999999,
+        "fused": 0.07523821800000004,
+        "matmul": 0.09411612600000006,
+        "index": 0.001150926,
+        "attention": 0.009233778000000002,
+        "reduction": 5.2830999999999996e-05
+      },
+      "scalars": {
+        "copy": 0.005013569000000003,
+        "elementwise": 0.012242560000000006,
+        "random": 1.2160999999999998e-05,
+        "index": 0.0010402019999999998,
+        "norm": 0.00020838499999999995,
+        "fused": 0.05806854699999996,
+        "matmul": 0.07291696599999993,
+        "attention": 0.006785502999999998,
+        "other": 7.484700000000001e-05,
+        "reduction": 2.9952999999999996e-05
+      },
+      "embedding": {
+        "copy": 0.0019704149999999997,
+        "elementwise": 0.012225527000000002,
+        "random": 0.000296224,
+        "index": 0.000879688,
+        "norm": 0.00021667400000000003,
+        "fused": 0.040435844,
+        "matmul": 0.050135080000000005,
+        "attention": 0.004168807,
+        "reduction": 1.9871999999999995e-05
+      },
+      "clean": {
+        "index": 9.6578e-05,
+        "norm": 1.4400000000000001e-05,
+        "fused": 0.004313348,
+        "copy": 0.003512064,
+        "matmul": 0.004843312000000001,
+        "elementwise": 0.0015292000000000003,
+        "attention": 0.00044336399999999997
+      },
+      "readout": {
+        "elementwise": 2.592e-06,
+        "copy": 4.9589999999999994e-06,
+        "reduction": 7.808e-06,
+        "other": 8.576e-06,
+        "index": 4.896e-06
+      }
+    },
+    "total": {
+      "host_s": 3.5169619443359377,
+      "busy_s": 3.3391428876953126,
+      "busy_over_host": 0.9494395846599926,
+      "kernels": 51304,
+      "launches": 49919,
+      "launch_s": 1.2916746270000035
+    }
+  },
+  "/work/runs/fast-head-f2fc5c7/profile-after/cached-suffix/trace.json.gz": {
+    "phases": {
+      "direct": {
+        "host_s": 2.0840603583984376,
+        "busy_s": 2.1785263056640627,
+        "busy_over_host": 1.0453278365403103,
+        "kernels": 20765,
+        "median_kernel_us": 64.129,
+        "launches": 19605,
+        "launch_s": 0.8885756619999996
+      },
+      "local": {
+        "host_s": 0.2896189423828125,
+        "busy_s": 0.3611263134765625,
+        "busy_over_host": 1.2469015683346878,
+        "kernels": 5298,
+        "median_kernel_us": 44.688500000000005,
+        "launches": 5298,
+        "launch_s": 0.131900472
+      },
+      "hubs": {
+        "host_s": 0.2103171279296875,
+        "busy_s": 0.20820393359375,
+        "busy_over_host": 0.9899523431270706,
+        "kernels": 2105,
+        "median_kernel_us": 60.0,
+        "launches": 1987,
+        "launch_s": 0.08436648700000002
+      },
+      "scalars": {
+        "host_s": 0.250045109375,
+        "busy_s": 0.1557313681640625,
+        "busy_over_host": 0.6228130938186341,
+        "kernels": 3325,
+        "median_kernel_us": 13.247,
+        "launches": 3281,
+        "launch_s": 0.022849090999999978
+      },
+      "embedding": {
+        "host_s": 0.1238138779296875,
+        "busy_s": 0.108987123046875,
+        "busy_over_host": 0.8802496526986059,
+        "kernels": 1105,
+        "median_kernel_us": 59.456,
+        "launches": 1045,
+        "launch_s": 0.056797476999999985
+      },
+      "head": {
+        "host_s": 0.227047044921875,
+        "busy_s": 0.0710815986328125,
+        "busy_over_host": 0.3130699131418825,
+        "kernels": 4240,
+        "median_kernel_us": 8.032,
+        "launches": 3599,
+        "launch_s": 0.0629337500000001
+      },
+      "clean": {
+        "host_s": 0.010861494140625,
+        "busy_s": 0.014667978515625,
+        "busy_over_host": 1.350456790356558,
+        "kernels": 247,
+        "median_kernel_us": 27.456,
+        "launches": 247,
+        "launch_s": 0.0009332579999999999
+      },
+      "readout": {
+        "host_s": 0.000218736328125,
+        "busy_s": 2.94404296875e-05,
+        "busy_over_host": 0.13459323350566554,
+        "kernels": 13,
+        "median_kernel_us": 1.472,
+        "launches": 11,
+        "launch_s": 4.430100000000001e-05
+      }
+    },
+    "categories": {
+      "matmul": {
+        "share": 0.39187216553008924,
+        "gpu_s": 1.2141587860000034,
+        "kernels": 8326,
+        "median_kernel_us": 104.3205
+      },
+      "fused": {
+        "share": 0.3152654945241922,
+        "gpu_s": 0.976804181999991,
+        "kernels": 7476,
+        "median_kernel_us": 63.36
+      },
+      "elementwise": {
+        "share": 0.1741589340752206,
+        "gpu_s": 0.539606071999998,
+        "kernels": 7890,
+        "median_kernel_us": 54.81699999999999
+      },
+      "copy": {
+        "share": 0.05096105761910571,
+        "gpu_s": 0.15789540900000118,
+        "kernels": 11259,
+        "median_kernel_us": 3.776
+      },
+      "attention": {
+        "share": 0.04076556267472977,
+        "gpu_s": 0.126306154,
+        "kernels": 330,
+        "median_kernel_us": 408.739
+      },
+      "random": {
+        "share": 0.016052244556757946,
+        "gpu_s": 0.049735540000000036,
+        "kernels": 867,
+        "median_kernel_us": 19.712
+      },
+      "norm": {
+        "share": 0.005775559089790997,
+        "gpu_s": 0.017894727999999995,
+        "kernels": 142,
+        "median_kernel_us": 87.56800000000001
+      },
+      "index": {
+        "share": 0.004750697581710126,
+        "gpu_s": 0.01471934399999998,
+        "kernels": 579,
+        "median_kernel_us": 26.752
+      },
+      "reduction": {
+        "share": 0.00037115155677901147,
+        "gpu_s": 0.0011499589999999999,
+        "kernels": 184,
+        "median_kernel_us": 3.92
+      },
+      "other": {
+        "share": 2.7132791624519788e-05,
+        "gpu_s": 8.406699999999998e-05,
+        "kernels": 45,
+        "median_kernel_us": 1.504
+      }
+    },
+    "phase_categories": {
+      "direct": {
+        "copy": 0.05195048100000036,
+        "elementwise": 0.3497964659999992,
+        "random": 0.021702705000000013,
+        "fused": 0.740219712000003,
+        "matmul": 0.9183643150000015,
+        "index": 0.011218068000000001,
+        "attention": 0.08476477499999999,
+        "reduction": 0.0005098919999999999
+      },
+      "local": {
+        "elementwise": 0.11481511899999992,
+        "copy": 0.0870682279999999,
+        "norm": 0.017451621000000004,
+        "fused": 0.041035708000000004,
+        "index": 0.00033085199999999997,
+        "attention": 0.021231623999999998,
+        "random": 0.017100340000000006,
+        "matmul": 0.062001782,
+        "reduction": 9.1103e-05
+      },
+      "hubs": {
+        "copy": 0.005300676999999999,
+        "elementwise": 0.02458451300000002,
+        "random": 0.000866405,
+        "fused": 0.07493375299999999,
+        "matmul": 0.09224244600000016,
+        "index": 0.001141901,
+        "attention": 0.009081925,
+        "reduction": 5.2319999999999994e-05
+      },
+      "scalars": {
+        "copy": 0.005002727999999998,
+        "elementwise": 0.012241204000000002,
+        "random": 1.2224999999999999e-05,
+        "index": 0.0010411869999999994,
+        "norm": 0.000210912,
+        "fused": 0.05777873700000001,
+        "matmul": 0.07261123799999988,
+        "attention": 0.006727635,
+        "other": 7.5299e-05,
+        "reduction": 3.0176000000000004e-05
+      },
+      "embedding": {
+        "copy": 0.0019597079999999997,
+        "elementwise": 0.012234496000000006,
+        "random": 0.00028944400000000003,
+        "index": 0.00088004,
+        "norm": 0.000217987,
+        "fused": 0.04023598900000003,
+        "matmul": 0.049076130999999974,
+        "attention": 0.004073504,
+        "reduction": 1.9807999999999997e-05
+      },
+      "head": {
+        "copy": 0.003081723000000006,
+        "elementwise": 0.024392852000000034,
+        "reduction": 0.000438659,
+        "index": 8.544e-06,
+        "random": 0.009764420999999995,
+        "fused": 0.01830134099999992,
+        "matmul": 0.015094097999999997
+      },
+      "clean": {
+        "index": 9.3631e-05,
+        "norm": 1.4208e-05,
+        "fused": 0.004298942,
+        "copy": 0.003526903999999999,
+        "matmul": 0.004768775999999999,
+        "elementwise": 0.0015388300000000004,
+        "attention": 0.000426691
+      },
+      "readout": {
+        "elementwise": 2.592e-06,
+        "copy": 4.96e-06,
+        "reduction": 8.001e-06,
+        "other": 8.768e-06,
+        "index": 5.121000000000001e-06
+      }
+    },
+    "total": {
+      "host_s": 3.196120068359375,
+      "busy_s": 3.0983540615234375,
+      "busy_over_host": 0.969411034396426,
+      "kernels": 37098,
+      "launches": 35073,
+      "launch_s": 1.2484004979999996
+    }
+  }
+}

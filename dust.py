@@ -33,6 +33,7 @@ import torch
 from torch import nn
 from torch.profiler import record_function
 
+import model as model_module
 from model import GPT, GPTConfig, attention, apply_rotary_emb, has_ve, norm
 
 # Training-time logging and checkpointing live in new_implementation/ (the team's additions).
@@ -96,6 +97,16 @@ DEFAULT_CONFIGS = {
 DRAW_CHUNK_SIZES = {256: 2, 1024: 8, 4096: 8, 16384: 16}
 REWARD_BASELINES = ('mean', 'clean', 'running')
 
+# Site-level resume (--site-resume): where a draw re-enters its start block, by perturbed module.
+SITE_ENTRIES = {'attn.c_proj': 'proj', 'mlp.c_fc': 'mlp', 'mlp.c_proj': 'mlp'}
+
+# Block-0 shared code (C1, --multiplex-shared0): H8 columns for writers, hidden, hub, token embedding and
+# the residual-mixing scalars. 1, 2, 4 and 7 are sum-free (no pair's product is another used column);
+# the writer x hidden cross-curvature aliases onto column 3, the scalars, as c-hubs puts it on the hub.
+SHARED0_GROUPS = ('writers', 'hidden', 'hub', 'embedding', 'scalars')
+SHARED0_COLUMNS = (1, 2, 4, 7, 3)
+SCALARS = 'scalars'  # pseudo-site of the 2 * n_layer residual-mixing scalars in multiplexed_errors
+
 
 def recipe(tokens, population):
     """Build a saved config, population counts direct-loss draws only. """
@@ -122,6 +133,31 @@ def average_ranks(tensor):
     return tensor
 
 
+def _head_chunk(raw_slab, a, total, slab_sum, target, clean_target, clean_loss, valid, lo, sigma, n):
+    """One chunk of DUST.head_error: the error on one vocabulary slab from n jittered copies of it.
+
+    The plain loop spends 36 kernels a chunk on this, most of them a few microseconds long, and one
+    step runs 512 chunks: the phase is launch-bound (results/fast-profile). Compiled, the elementwise
+    work fuses. The target's logit is recomputed from the gathered inputs so the jittered slab feeds
+    only the partition sum and need not be written out; each element sees the same arithmetic.
+    raw_slab [b, t, slab], a [n * b, t, slab], everything else [b, t]; lo is the slab's first column.
+    """
+    b, t, slab = raw_slab.shape
+    noise = a.view(n, b, t, slab)
+    relative = target - lo
+    in_slab = (relative >= 0) & (relative < slab)
+    index = relative.clamp(0, slab - 1).unsqueeze(-1)
+    changed = 15 * torch.tanh((raw_slab.float() + sigma * noise.float()) / 15)
+    partition = (total - slab_sum) + changed.exp().sum(-1)
+    at_target = raw_slab.float().gather(-1, index).squeeze(-1) \
+        + sigma * noise.gather(-1, index.expand(n, b, t, 1)).squeeze(-1).float()
+    target_logit = torch.where(in_slab, 15 * torch.tanh(at_target / 15), clean_target)
+    reward = torch.where(valid, clean_loss - (partition.log() - target_logit), 0.0)
+    if b > 1:
+        reward = reward - reward.mean(1, keepdim=True)
+    return torch.einsum('nbt,nbtd->btd', (reward / sigma).to(a.dtype), noise).float()
+
+
 class DUST:
     """
     The actual algorithm.
@@ -140,8 +176,19 @@ class DUST:
     """
 
     def __init__(self, model, settings, seed=42, rank=0, world=1, suffix=True, multiplex=None, antithetic=False,
-                 local_horizon=0, reward_baseline='mean'):
+                 local_horizon=0, reward_baseline='mean', site_resume=False):
         self.model, self.settings, self.world, self.suffix = model, settings, world, suffix
+        # Site-level resume (F2): a draw whose sites in its start block all sit at or after attn.c_proj
+        # resumes inside that block from the clean pass's cached attention output, skipping the block's
+        # q/k/v projections and attention (GPT.forward_from_site). Exact: the same math as resuming at
+        # the block input.
+        if site_resume and not suffix:
+            raise ValueError('site_resume needs cached-suffix execution')
+        self.site_resume = site_resume
+        # Pass sharing at block 0 (C1): the token embedding and the residual-mixing scalars ride block
+        # 0's coded passes with its writers, hidden layer and hub. Set by train(); needs multiplex_hubs.
+        self.multiplex_shared0 = False
+        self.shared0_columns = SHARED0_COLUMNS
         # Local-horizon rewards (off at 0): a writer or hidden-layer draw at block l reruns only blocks
         # l..l+k-1 and scores each token's change in the stream entering block l+k against the estimated
         # error there, -<g_hat, delta>, the paper's attention-output trick (Section 2.3) over k blocks.
@@ -266,13 +313,50 @@ class DUST:
         return torch.randn(*shape, device=self.device, dtype=dtype or self.dtype, generator=self.generator)
 
     def losses(self, x, y, resume=None, streams=None):
-        """Per-token losses. resume = (start, stream, x0) reruns only blocks start onward."""
+        """Per-token losses. resume = (start, stream, x0) reruns only blocks start onward;
+        (start, stream, x0, entry, cached) resumes inside block start (site_resume, see _resume)."""
         with self.autocast():
             if resume is None:
                 loss = self.model(x, y, loss_reduction='none', streams=streams)
-            else:
+            elif len(resume) == 3:
                 loss = self.model.forward_from(*resume, x, y, loss_reduction='none')
+            else:
+                start, stream, x0, entry, cached = resume
+                loss = self.model.forward_from_site(start, entry, stream, x0, x, cached, y, loss_reduction='none')
             return loss.view_as(y).float()
+
+    def resume_entry(self, sites, start):
+        """Where inside block ``start`` draws on ``sites`` can resume: 'proj' (at attn.c_proj, for the
+        writers and the hub), 'mlp' (after the attention half, for mlp.c_fc and mlp.c_proj alone), or
+        None (the block input) when a site in block ``start`` sits before attn.c_proj."""
+        prefix, entries = f'transformer.h.{start}.', set()
+        for site in sites:
+            if site == f'o@{start}':
+                entries.add('proj')
+            elif site.startswith(prefix):
+                entry = SITE_ENTRIES.get(site[len(prefix):])
+                if entry is None:
+                    return None
+                entries.add(entry)
+            elif (layer_of(site) is None or layer_of(site) < start) and site != SCALARS:
+                return None
+        if not entries:
+            return None
+        return 'proj' if 'proj' in entries else 'mlp'
+
+    def _resume(self, start, sites, n):
+        """The ``resume`` argument of losses() for ``n`` draws on ``sites`` starting at block ``start``."""
+        if not self.suffix or start is None:
+            return None
+        stream, x0 = self.streams[start].repeat(n, 1, 1), self.streams[0].repeat(n, 1, 1)
+        entry = self.resume_entry(sites, start) if self.site_resume else None
+        if entry is None:
+            return start, stream, x0
+        name = f'transformer.h.{start}.attn.c_proj'
+        # 'proj': the attention output entering c_proj, in the dtype autocast feeds it (the capture stores
+        # a fp32 copy of it, so the round trip is exact). 'mlp': c_proj's clean output.
+        cached = self.inputs[name].to(self.dtype) if entry == 'proj' else self.outputs[name]
+        return start, stream, x0, entry, cached.repeat(n, 1, 1)
 
     def capture(self, x, y):
         self.x, self.y = x, y
@@ -296,12 +380,12 @@ class DUST:
         (|A - B|^2, A . B, |A|^2, |B|^2) and the paired draw count; split_statistics() turns them into
         the per-draw variance, the squared gradient norm and the halves' cosine. The returned errors
         are unchanged.
+
+        With site_resume each draw re-enters block ``start`` at the first perturbed site (_resume).
         """
         n = self.settings.nrep
         x, y = self.x.repeat(n, 1), self.y.repeat(n, 1)
-        resume = None
-        if self.suffix and start is not None:
-            resume = start, self.streams[start].repeat(n, 1, 1), self.streams[0].repeat(n, 1, 1)
+        resume = self._resume(start, sites, n)
         width = lambda s: self.model.config.n_embd if s.startswith('o@') else self.outputs[s].shape[-1]
         errors = {s: torch.zeros(self.batch, self.length, width(s), device=self.device) for s in sites}
 
@@ -417,6 +501,13 @@ class DUST:
         With split=True, each half sums the same number of whole sequences in replay order.
         An unpaired final sequence still contributes to the full estimate. The draw count is the
         number of paired rows. A group with fewer than two sequences adds no split entry.
+
+        At start 0 two more kinds of group can ride the passes (C1, --multiplex-shared0):
+        - 'transformer.wte', the token embedding: the passes then run the whole network from the tokens;
+        - SCALARS, the 2 * n_layer residual-mixing scalars: each pass perturbs them by sigma * C[m, g] * a
+          (a ~ N(0, I) of shape [2, n_layer], one per sequence) through GPT.mix_jitter, and the decode
+          uses each draw's reward summed over its tokens. Its result is the [2, n_layer] gradient of the
+          summed loss, in scalar_gradients' units and never shrunk (scalar_gradients is unbiased).
         """
         n = self.settings.nrep
         if not isinstance(groups, Sequence) or isinstance(groups, str):
@@ -443,20 +534,25 @@ class DUST:
             if not valid_sigma:
                 raise ValueError('Multiplexed sigma must be finite and positive')
             for site in sites:
-                if not isinstance(site, str) or (site not in self.modules and site not in hubs):
+                shared = site in ('transformer.wte', SCALARS)
+                if shared and start != 0:
+                    raise ValueError(f'{site!r} can only ride block 0\'s passes')
+                if not isinstance(site, str) or (site not in self.modules and site not in hubs and not shared):
                     raise ValueError(f'Unknown multiplexed site {site!r}')
                 if site in placed:
                     raise ValueError(f'Duplicate multiplexed site {site!r}')
                 placed[site] = group, sigma
-                layers.add(layer_of(site))
+                layers.add(0 if shared else layer_of(site))
         if None in layers or min(layers) != start or max(layers) > start + 1:
             raise ValueError('Multiplexed groups must sit in the start block or the one after it')
         x, y = self.x.repeat(n, 1), self.y.repeat(n, 1)
-        resume = None
-        if self.suffix:
-            resume = start, self.streams[start].repeat(n, 1, 1), self.streams[0].repeat(n, 1, 1)
+        scalar = placed.pop(SCALARS, None)  # (group, sigma) of the residual-mixing scalars, if they ride
+        n_scalars = (2, n_layer)
+        # The embedding changes x0, so its passes run the whole network; otherwise resume at block start.
+        resume = None if 'transformer.wte' in placed else self._resume(start, list(placed), n)
         width = lambda s: self.model.config.n_embd if s.startswith('o@') else self.outputs[s].shape[-1]
         errors = {s: torch.zeros(self.batch, self.length, width(s), device=self.device) for s in placed}
+        scalar_error = torch.zeros(n_scalars, device=self.device) if scalar else None
         half_rows = passes // (2 * order) * order if split else 0
         halves = {}
         if half_rows:
@@ -477,6 +573,8 @@ class DUST:
             for sequence in dict.fromkeys(p // order for p in index):
                 if sequence not in fields:
                     fields[sequence] = {s: self.noise(self.batch, self.length, width(s)) for s in placed}
+                    if scalar:
+                        fields[sequence][SCALARS] = self.noise(*n_scalars, dtype=torch.float32)
                     codes[sequence] = fixed if fixed is not None else codebook(group_count, kind, self.noise, order=order)
             signs = torch.stack([codes[p // order][p % order] for p in index])                # [n, groups]
             weights = torch.stack([centered(codes[p // order])[p % order] for p in index])     # [n, groups]
@@ -485,12 +583,22 @@ class DUST:
                 s: (sigma * signs[:, g].view(n, 1, 1, 1).to(self.dtype) * noise[s]).view(n * self.batch, self.length, -1)
                 for s, (g, sigma) in placed.items()
             }
+            if scalar:
+                scalar_group, scalar_sigma = scalar
+                directions = torch.stack([fields[p // order][SCALARS] for p in index])           # [n, 2, L]
+                shift = scalar_sigma * signs[:, scalar_group].view(n, 1, 1).float() * directions
+                shift = shift.repeat_interleave(self.batch, 0)
+                self.model.mix_jitter = shift[:, 0], shift[:, 1]                                 # [n * b, L] each
             try:
                 perturbed_loss = self.losses(x, y, resume).view(n, self.batch, self.length)
             finally:
                 self.jitter = {}
+                self.model.mix_jitter = None
 
             reward = self.clean_loss.unsqueeze(0) - perturbed_loss
+            if scalar:  # each draw's loss drop summed over its tokens, decoded by the scalars' column
+                totals = reward.sum((1, 2)) * weights[:, scalar_group].float()
+                scalar_error -= torch.einsum('n,nkl->kl', totals, directions) / scalar_sigma
             for s, (g, sigma) in placed.items():
                 weighted_reward = (reward * weights[:, g].view(n, 1, 1)).to(self.dtype)
                 contribution = torch.einsum('nbt,nbtd->btd', weighted_reward, noise[s]).float() / sigma
@@ -509,7 +617,10 @@ class DUST:
         if halves:
             self._record_split(halves, 2 * half_rows)
         scale = (1 - 1 / n) / passes if self.multiplex_match_lr else 1 / passes
-        return {s: error * scale for s, error in errors.items()}
+        result = {s: error * scale for s, error in errors.items()}
+        if scalar:
+            result[SCALARS] = scalar_error / passes
+        return result
 
     def split_statistics(self):
         """The current estimate's split-half measurements, per parameter or o@ hub site.
@@ -563,8 +674,18 @@ class DUST:
         total = slab_sums.sum(-1)
         target = self.y.clamp(min=0)
         clean_target = logits.gather(-1, target.unsqueeze(-1)).squeeze(-1)
-        target = target.repeat(n, 1)
         error = torch.zeros_like(raw, dtype=torch.float32)
+        if model_module.FAST:  # the same arithmetic per chunk as the loop below, as one compiled function
+            valid, first = self.y != -1, torch.arange(slabs, device=raw.device) * slab
+            for chunk in range(draws // n):
+                block = chunk % slabs
+                lo = block * slab
+                a = self.noise(n * b, t, slab)
+                error[..., lo:lo + slab] -= model_module._run(
+                    _head_chunk, raw[..., lo:lo + slab], a, total, slab_sums[..., block], target, clean_target,
+                    self.clean_loss, valid, first[block], sigma, n)
+            return error / (draws // slabs)
+        target = target.repeat(n, 1)
 
         for chunk in range(draws // n):
             block = chunk % slabs
@@ -715,6 +836,9 @@ class DUST:
         gradients, self.split = {}, {}
         coded_hubs = {}  # layer -> hub error, when the hubs ride the coded passes (multiplex_hubs)
         n_layer, k = self.model.config.n_layer, self.local_horizon
+        shared0 = self.multiplex_shared0
+        if shared0 and not (self.multiplex == 'hadamard' and self.multiplex_hubs):
+            raise ValueError('multiplex_shared0 needs Hadamard multiplexing with multiplex_hubs')
         if k and split:
             raise ValueError('local_horizon with split measurement is not built')
         stream_targets = {}  # block m -> estimated error of the stream entering it (local horizon)
@@ -748,10 +872,15 @@ class DUST:
                     if self.multiplex_hubs:  # rate 3/4: writers, hidden and hub on H4 columns 1-3
                         coded.append(([hub], 0.2 if layer < self.model.config.n_layer // 2 else 0.4))
                         code = dict(order=4, columns=(1, 2, 3))
+                    if shared0 and layer == 0:  # C1: the embedding and the scalars ride block 0's passes too
+                        coded += [(['transformer.wte'], 0.2), ([SCALARS], 0.03)]
+                        code = dict(order=8, columns=tuple(self.shared0_columns))
                     found = self.multiplexed_errors(coded, r.writers[layer] // world, layer, self.multiplex,
                                                     split=split, **code)
                     if self.multiplex_hubs:
                         coded_hubs[layer] = found.pop(hub)
+                    if SCALARS in found:
+                        gradients.update(zip(('resid_lambdas', 'x0_lambdas'), found.pop(SCALARS)))
                     for site, error in found.items():
                         gradients[site + '.weight'] = self.reassemble(site, error)
                     continue
@@ -761,10 +890,11 @@ class DUST:
                         if k and site == prefix + 'mlp.c_proj':
                             stream_targets[layer + 1] = average_ranks(error)
 
-        with self.phase('embedding'):
-            site = 'transformer.wte'
-            error = self.direct_errors([site], r.embedding // world, 0.2, split=split)[site]
-            gradients[site + '.weight'] = self.reassemble(site, error)
+        if not shared0:
+            with self.phase('embedding'):
+                site = 'transformer.wte'
+                error = self.direct_errors([site], r.embedding // world, 0.2, split=split)[site]
+                gradients[site + '.weight'] = self.reassemble(site, error)
 
         # Attention outputs, each block alone. The deeper half moves the loss too little at 0.2 for a readable
         # reward, so it uses 0.4. The targets are averaged over GPUs so that every GPU scores the attention
@@ -786,8 +916,9 @@ class DUST:
             for kind, count in r.local.items():
                 for site, error in self.local_errors(kind, count // world, targets).items():
                     gradients[site + '.weight'] = self.reassemble(site, error)
-        with self.phase('scalars'):
-            gradients.update(self.scalar_gradients(8 // world))
+        if not shared0:
+            with self.phase('scalars'):
+                gradients.update(self.scalar_gradients(8 // world))
 
         with self.phase('readout', timed=False):
             valid_tokens = (y != -1).sum()
@@ -797,11 +928,16 @@ class DUST:
     def apply(self, gradients, valid_tokens, optimizer):
         """Normalize the summed estimate to the mean-loss gradient, sync across ranks, take one SGD step."""
         optimizer.zero_grad(set_to_none=True)
+        finite = []
         for name, parameter in self.model.named_parameters():
             gradient = average_ranks((gradients[name] / valid_tokens).to(parameter.dtype))
-            if not torch.isfinite(gradient).all():
-                raise FloatingPointError(f'Non-finite estimate for {name}')
+            finite.append(torch.isfinite(gradient).all())
             parameter.grad = gradient
+        # One host sync for the whole model (was one per parameter tensor, Lecture 3's hidden-sync
+        # pattern); the check still runs before the step, so a bad estimate never reaches the weights.
+        if not torch.stack(finite).all():
+            bad = next(name for (name, _), ok in zip(self.model.named_parameters(), finite) if not ok)
+            raise FloatingPointError(f'Non-finite estimate for {bad}')
         optimizer.step()
 
     @torch.no_grad()
@@ -974,7 +1110,8 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
           device=torch.device('cpu'), rank=0, world=1, suffix=True, batch_size=8, checkpoint_interval=0,
           resume=False, probe_interval=0, probe_seeds=(0,), allocation=None, multiplex=None, metadata=None,
           wandb=None, echo=print, resume_payload=None, antithetic=False, multiplex_match_lr=False,
-          multiplex_hubs=False, draw_schedule=None, local_horizon=0, reward_baseline='mean'):
+          multiplex_hubs=False, draw_schedule=None, local_horizon=0, reward_baseline='mean',
+          site_resume=False, multiplex_shared0=False):
     """Train with DUST and write the run to ``output``; returns result.json's contents (rank 0) or None.
 
     ``training`` rows are consumed in order, ``batch_size`` per step; every rank sees the same batch and
@@ -1034,6 +1171,15 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
         fingerprint['local_horizon'] = local_horizon
     if reward_baseline != 'mean':  # only in the fingerprint when changed, so older checkpoints still resume
         fingerprint['reward_baseline'] = reward_baseline
+    # --site-resume and --multiplex-shared0, each in the fingerprint only when on, so older checkpoints still resume
+    if site_resume:
+        fingerprint['site_resume'] = True
+    if multiplex_shared0:
+        if multiplex != 'hadamard' or not multiplex_hubs:
+            raise ValueError('multiplex_shared0 needs Hadamard multiplexing with multiplex_hubs')
+        if allocation is not None:  # D' would need whole H8 sequences at block 0 and no embedding unit
+            raise ValueError('Adaptive allocation with multiplex_shared0 is not built')
+        fingerprint['multiplex_shared0'] = True
     if multiplex_match_lr or multiplex_hubs:
         if multiplex is None:
             raise ValueError('multiplex_match_lr / multiplex_hubs need multiplex')
@@ -1051,8 +1197,9 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
                                    suffix=suffix, multiplex=multiplex, **allocation)
     estimator = DUST(model, allocator.recipe(settings) if allocator else settings, seed, rank, world,
                      suffix=suffix, multiplex=multiplex, antithetic=antithetic, local_horizon=local_horizon,
-                     reward_baseline=reward_baseline)
+                     reward_baseline=reward_baseline, site_resume=site_resume)
     estimator.multiplex_match_lr, estimator.multiplex_hubs = multiplex_match_lr, multiplex_hubs
+    estimator.multiplex_shared0 = multiplex_shared0
     schedule = None
     if draw_schedule is not None:
         from schedule import DrawSchedule
@@ -1064,10 +1211,13 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
             allocator, settings, multiplex, allocation.get('objective', 'update'),
         ))
     cost = partial(dust_update_cost, config=config, world=world, batch=batch_size, suffix=suffix,
-                   multiplex=multiplex is not None, local_horizon=local_horizon)
+                   multiplex=multiplex is not None, local_horizon=local_horizon, site_resume=site_resume,
+                   shared0=multiplex_shared0)
     if multiplex_hubs:  # the hubs ride the coded passes: their own passes cost nothing
         coded_cost = cost
-        cost = lambda recipe: coded_cost(dataclass_replace(recipe, hubs=[0] * len(recipe.hubs)))
+        # with shared0 the embedding rides block 0's passes too (and the scalars, in shared0 above)
+        shared = dict(embedding=0) if multiplex_shared0 else {}
+        cost = lambda recipe: coded_cost(dataclass_replace(recipe, hubs=[0] * len(recipe.hubs), **shared))
     run_log = TrainingLog(cost, world=world)
 
     if not resume and output.exists() and any(output.iterdir()):
@@ -1084,6 +1234,9 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
             changed = sorted(key for key in fingerprint if saved.get(key) != fingerprint[key])
             if 'test_enabled' in saved and 'test_enabled' not in fingerprint:
                 changed.append('test_enabled')
+            # options recorded only when on: a checkpoint that has one cannot resume without it
+            changed += [key for key in ('site_resume', 'multiplex_shared0')
+                        if key in saved and key not in fingerprint]
         if changed:
             raise ValueError(f'Cannot resume {output}: the run differs from the checkpoint in {changed}')
 
@@ -1349,6 +1502,12 @@ def main():
                         help='With --adaptive: recompute the allocation every N steps (0: measure only).')
     parser.add_argument('--allocation-budget', choices=('draws', 'flops'), default='draws',
                         help='With --adaptive: hold the reallocated draw count fixed, or its analytic FLOPs.')
+    parser.add_argument('--site-resume', action='store_true',
+                        help='Writer, hidden and hub draws resume inside their start block from the cached '
+                             'attention output, skipping its q/k/v and attention (F2; exact).')
+    parser.add_argument('--multiplex-shared0', action='store_true',
+                        help='With --multiplex hadamard --multiplex-hubs: the token embedding and the residual '
+                             'scalars ride block 0\'s coded passes (H8); their own phases are skipped (C1).')
     parser.add_argument('--allocation-objective', choices=('update', 'gradient'), default='update',
                         help='With --adaptive: weigh noise by learning rate (update) or not (gradient).')
     args = parser.parse_args()
@@ -1378,6 +1537,8 @@ def main():
         parser.error('--multiplex-match-lr / --multiplex-hubs need --multiplex')
     if args.multiplex_hubs and args.multiplex != 'hadamard':
         parser.error('--multiplex-hubs needs --multiplex hadamard')
+    if args.multiplex_shared0 and not args.multiplex_hubs:
+        parser.error('--multiplex-shared0 needs --multiplex hadamard --multiplex-hubs')
     if args.draw_schedule and args.adaptive:
         parser.error('--draw-schedule with --adaptive is not built')
     if args.fast:
@@ -1484,6 +1645,9 @@ def main():
     if args.reward_baseline != 'mean':  # only recorded when changed, like the fingerprint
         metadata['reward_baseline'] = args.reward_baseline
         metadata['reward_centering'] = f'direct draws: {args.reward_baseline} baseline, scaled by (1 - 1/nrep)'
+    for option in ('site_resume', 'multiplex_shared0'):  # only recorded when on, like the fingerprint
+        if getattr(args, option):
+            metadata[option] = True
     if rank == 0:
         print(f"{metadata['tokens']}: {steps} steps, population={metadata['population']}, GPUs={world}, "
               f'device={device}', flush=True)
@@ -1497,6 +1661,7 @@ def main():
         draw_schedule=dict(kind=args.draw_schedule, start=args.draw_start) if args.draw_schedule else None,
         local_horizon=args.local_horizon, reward_baseline=args.reward_baseline, wandb=wandb_options(args),
         echo=lambda line: print(line, flush=True),
+        site_resume=args.site_resume, multiplex_shared0=args.multiplex_shared0,
     )
     if world > 1:
         torch.distributed.destroy_process_group()

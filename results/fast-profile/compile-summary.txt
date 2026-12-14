@@ -1,0 +1,33 @@
+Recompiles and graph breaks over 8 updates of dust.py --fast --reward-baseline running --site-resume
+(TORCH_LOGS=recompiles,graph_breaks; reduced from the job's compile.log).
+
+graph breaks: 0
+recompiles: 17, first at 07:49:26.147000, last at 07:49:32.877000 (UTC, all inside update 1)
+
+recompiles per compiled function:
+    5  _mix
+    4  flex_attention
+    2  _norm_cast
+    2  _qk_prep
+    2  _relu2
+    2  _capped_ce
+
+guard that failed (count over all recompiles; a recompile lists every cached graph it missed):
+   15  tensor 'x' size mismatch at index 0. expected N, actual M
+    6  GLOBAL_STATE changed: autocast
+    4  tensor 'key' size mismatch at index 0. expected N, actual M
+    3  tensor 'k' size mismatch at index 0. expected N, actual M
+    3  tensor 'h' size mismatch at index 0. expected N, actual M
+    3  tensor 'logits' size mismatch at index 0. expected N, actual M
+    2  x is x0
+    1  Duplicate tensors found: ["x", "x0"]
+
+update   step host ms   direct s   head s   local s
+     1         4930.2      2.770    0.275     0.668
+     2         3486.1      2.357    0.247     0.316
+     3         3481.7      2.351    0.245     0.316
+     4         3508.0      2.376    0.249     0.317
+     5         3500.2      2.370    0.247     0.317
+     6         3504.1      2.373    0.246     0.317
+     7         3514.9      2.379    0.246     0.320
+     8         3517.5      2.384    0.245     0.318

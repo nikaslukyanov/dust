@@ -1,0 +1,56 @@
+run                     best val  step      test   train s   step ms to target s
+seed42/mean              6.07460    61   6.05975    247.25    4037.0      247.25
+seed42/running           6.00934    61   5.99363    247.28    4036.0      227.11
+seed42/running-site      6.01082    61   5.99495    240.76    3926.6      221.08
+seed42/chubs             6.11621    60   6.10065    163.92    2667.9         -
+seed42/cprime            6.13644    61   6.12077    145.49    2363.9         -
+seed43/mean              6.10094    61   6.08533    246.38    4020.3      246.38
+seed43/running           6.03340    60   6.02056    247.86    4052.8      227.57
+seed43/running-site      6.03338    60   6.02103    250.63    3921.2      231.06
+seed43/chubs             6.10597    60   6.09171    164.02    2670.1         -
+seed43/cprime            6.12983    61   6.11301    146.64    2356.5         -
+seed44/mean              6.06941    61   6.05657    247.71    4026.8      247.71
+seed44/running           6.02781    61   6.01645    247.02    4031.9      234.94
+seed44/running-site      6.02690    61   6.01550    240.50    3924.2      228.72
+seed44/chubs             6.12149    61   6.10745    163.92    2668.3         -
+seed44/cprime            6.11131    61   6.09861    155.80    2362.4         -
+
+running - mean
+  best_val             -0.0653 -0.0675 -0.0416  mean -0.0581 sd 0.0144 se 0.0083 lower 3/3
+  test                 -0.0661 -0.0648 -0.0401  mean -0.0570 sd 0.0146 se 0.0085 lower 3/3
+  step_time_relative   -0.0250 +0.8075 +0.1275  mean +0.3033 % sd 0.4432 se 0.2559 lower 1/3
+  train_seconds        +0.0222 +1.4751 -0.6922  mean +0.2684 sd 1.1044 se 0.6376 lower 1/3
+  seconds_to_target    -20.1393 -18.8135 -12.7735  mean -17.2421 sd 3.9263 se 2.2669 lower 3/3
+
+running-site - running
+  best_val             +0.0015 -0.0000 -0.0009  mean +0.0002 sd 0.0012 se 0.0007 lower 2/3
+  test                 +0.0013 +0.0005 -0.0010  mean +0.0003 sd 0.0012 se 0.0007 lower 1/3
+  step_time_relative   -2.7099 -3.2471 -2.6717  mean -2.8762 % sd 0.3217 se 0.1857 lower 3/3
+  train_seconds        -6.5195 +2.7708 -6.5211  mean -3.4233 sd 5.3642 se 3.0970 lower 2/3
+  seconds_to_target    -6.0384 +3.4884 -6.2171  mean -2.9224 sd 5.5526 se 3.2058 lower 2/3
+
+chubs - running
+  best_val             +0.1069 +0.0726 +0.0937  mean +0.0910 sd 0.0173 se 0.0100 lower 0/3
+  test                 +0.1070 +0.0711 +0.0910  mean +0.0897 sd 0.0180 se 0.0104 lower 0/3
+  step_time_relative   -33.8966 -34.1181 -33.8192  mean -33.9446 % sd 0.1551 se 0.0896 lower 3/3
+  train_seconds        -83.3527 -83.8387 -83.1005  mean -83.4306 sd 0.3752 se 0.2166 lower 3/3
+  seconds_to_target    not reached on every seed
+
+cprime - chubs
+  best_val             +0.0202 +0.0239 -0.0102  mean +0.0113 sd 0.0187 se 0.0108 lower 1/3
+  test                 +0.0201 +0.0213 -0.0088  mean +0.0109 sd 0.0171 se 0.0099 lower 1/3
+  step_time_relative   -11.3951 -11.7432 -11.4665  mean -11.5349 % sd 0.1839 se 0.1062 lower 3/3
+  train_seconds        -18.4331 -17.3775 -8.1157  mean -14.6421 sd 5.6766 se 3.2774 lower 3/3
+  seconds_to_target    not reached on every seed
+
+cprime - running
+  best_val             +0.1271 +0.0964 +0.0835  mean +0.1023 sd 0.0224 se 0.0129 lower 0/3
+  test                 +0.1271 +0.0924 +0.0822  mean +0.1006 sd 0.0236 se 0.0136 lower 0/3
+  step_time_relative   -41.4292 -41.8548 -41.4078  mean -41.5639 % sd 0.2521 se 0.1456 lower 3/3
+  train_seconds        -101.7858 -101.2162 -91.2162  mean -98.0727 sd 5.9447 se 3.4322 lower 3/3
+  seconds_to_target    not reached on every seed
+
+decisions (results/bc-gpu/PROTOCOL.md)
+  F2: pass: same loss, lower step time on every seed
+  C1: fail: validation loss worse by more than 0.01
+  C vs running: negative: an arm never reached the target on some seed
