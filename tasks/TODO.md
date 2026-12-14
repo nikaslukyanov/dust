@@ -76,6 +76,38 @@ The detailed checklist below preserves the individual tasks and their evidence.
   [Training](../results/p2-training/README.md) · [Frozen](../results/p2-reward-baselines/README.md)
 - [ ] **(GPU) Reward baselines, frozen check** at the 10M backprop checkpoint and on held-out batches.
 
+### Priority 5: draw allocation from the marginal value of a draw (Srabon)
+
+The completed B study allocated by gradient noise (Neyman / agreement). Ranking by marginal
+gradient-error gain is the same Neyman rule, so P5 uses the loss after a trial update instead,
+which also sees learning rates and curvature.
+
+- [x] **Per-group noise streams** (`DUST.noise_streams`, off by default): a group's noise depends
+  only on its own count, and K + n draws start with the same K draws, so a probe can change one
+  group and hold every other group's noise fixed (`new_implementation/test_noise_streams.py`).
+- [x] **Marginal-value probe** (`new_implementation/marginal_allocation.py`): from one model and
+  optimizer state, scale one of six groups (writers/hidden early/late, hubs, embedding) by x0.5
+  and x1.5, take one SGD step, and measure the dev-loss change per modeled TFLOP and per measured
+  second, paired over noise seeds; optional gradient error vs FP32 backprop for contrast
+  (`new_implementation/test_marginal_allocation.py`).
+- [x] **(GPU) Run the probe** (jobs 14354921/14354922, L40S, 32 seeds, states 0 and 30).
+  **Negative:** more draws cut every group's gradient error sharply (z 190-750), but tripling a
+  group's draws moves the next dev loss by at most 3e-5. Only the token embedding reaches z ~ 2.5,
+  which is the direction the variance allocator took and lost with. Decision gate not met.
+  [Evidence](../results/p5-marginal/README.md)
+- [ ] **(GPU) Multi-step probe** (`--trial-steps 10`, state 30, 32 seeds over 4 jobs, then
+  `marginal_allocation.py --merge`): does a group's value show up over 10 updates when it does not
+  over one?
+- [x] **Budget-matched reallocation, built** (`--draws UNIT=N` in `dust.py`; `--shifts`/`--reserved`
+  in the probe; `scripts/p5_realloc.sbatch`). The first 8 seeds of the multi-step probe rank the
+  embedding ~3x every other group per TFLOP and block-0/early hidden lowest, so draws move from
+  `hidden.0` to the embedding. An embedding draw and a block-0 draw cost the same (1.117 TFLOP), so
+  FLOPs match exactly: shift10 = embedding 20 / hidden.0 28, shift20 = embedding 30 / hidden.0 18.
+- [ ] **(GPU) Reserved-row check**: 10-update paired trials at state 30, 32 seeds, scored on
+  validation rows 32..63. Gate: a shift lowers dev loss with z <= -2.
+- [ ] **(GPU) 3-seed training** (42/43/44; base, shift10, shift20, `--fast`): submitted alongside the
+  check for time; counted only if the check passes the gate.
+
 ### Left to do when external access is available
 
 - [ ] **Hardware-counter attribution.** Obtain cluster permission for Nsight Compute,

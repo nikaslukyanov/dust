@@ -85,6 +85,27 @@ def with_counts(recipe, counts):
     return replace(recipe, embedding=counts['embedding'], **changed)
 
 
+def override_draws(recipe, specs, quantum):
+    """``recipe`` with the draws set by ``specs`` ('embedding=20', 'hidden.0=28', ...): a fixed reallocation.
+
+    Each count must be a positive multiple of ``quantum`` (GPUs x draws per pass). Units are those of
+    unit_counts(recipe, hubs=True).
+    """
+    counts = unit_counts(recipe, hubs=True)
+    for spec in specs:
+        unit, sep, value = spec.partition('=')
+        if not sep or unit not in counts:
+            raise ValueError(f'{spec!r}: expected UNIT=N with UNIT one of {sorted(counts)}')
+        try:
+            n = int(value)
+        except ValueError:
+            raise ValueError(f'{spec!r}: N must be an integer') from None
+        if n <= 0 or n % quantum:
+            raise ValueError(f'{spec!r}: N must be a positive multiple of {quantum}')
+        counts[unit] = n
+    return with_counts(recipe, counts)
+
+
 def draw_costs(config, batch=8, suffix=True):
     """FLOPs of one direct draw per unit, as accounting.analytic_cost charges it.
 

@@ -39,7 +39,7 @@ from model import GPT, GPTConfig, attention, apply_rotary_emb, has_ve, norm
 # Training-time logging and checkpointing live in new_implementation/ (the team's additions).
 sys.path.append(str(Path(__file__).resolve().parent / 'new_implementation'))
 from accounting import ACCOUNTING_VERSION, validate_checkpoint_accounting  # noqa: E402
-from allocation import Allocator, draw_costs  # noqa: E402
+from allocation import Allocator, draw_costs, override_draws  # noqa: E402
 from checkpoint import (  # noqa: E402
     campaign_checkpoint_identity, descriptor_path, file_hash, load_state, read_distributed_state,
     read_metrics_prefix, save_state, validate_distributed_training, validate_training_state,
@@ -240,6 +240,14 @@ class DUST:
         self.device = next(model.parameters()).device
         self.dtype = torch.bfloat16 if self.device.type == 'cuda' else torch.float32
         self.generator = torch.Generator(self.device).manual_seed(seed + 3 + 7777 * rank)
+        self.rank = rank
+        # Per-group noise streams for paired allocation probes (Priority 5). None: off, every draw comes
+        # from the one generator above, so the noise a group sees depends on every earlier group's count.
+        # An int: estimate() reseeds the generator from (noise_streams, group, rank) before each group,
+        # so a group's noise depends only on its own count, and K + n draws start with the same K draws.
+        # The caller must change the value between updates, or every update reuses the same noise.
+        self.noise_streams = None
+        self._streams_unsupported = multiplex is not None or bool(local_horizon)
         self.modules = {n: m for n, m in model.named_modules() if isinstance(m, (nn.Linear, nn.Embedding))}
         self.inputs, self.outputs, self.jitter = {}, {}, {}
         self.capturing = False
@@ -308,6 +316,13 @@ class DUST:
     def close(self):
         for hook in self.hooks:
             hook.remove()
+
+    def reseed(self, group):
+        """Start ``group``'s own noise stream when noise_streams is set; a no-op otherwise."""
+        if self.noise_streams is None:
+            return
+        key = f'{self.noise_streams}/{group}/{self.rank}'.encode()
+        self.generator.manual_seed(int.from_bytes(hashlib.sha256(key).digest()[:8], 'little') >> 1)
 
     def noise(self, *shape, dtype=None):
         return torch.randn(*shape, device=self.device, dtype=dtype or self.dtype, generator=self.generator)
@@ -830,6 +845,8 @@ class DUST:
         allocator call this and inspect the estimate; apply() consumes it to take the SGD step.
         estimate() followed by apply() is identical to the old fused step().
         """
+        if self.noise_streams is not None and self._streams_unsupported:
+            raise ValueError('noise_streams works with separate direct draws only, not multiplex or local_horizon')
         with self.phase('clean'):
             self.capture(x, y)
         r, world, split = self.settings, self.world, self.measure_split
@@ -885,6 +902,7 @@ class DUST:
                         gradients[site + '.weight'] = self.reassemble(site, error)
                     continue
                 for sites, count in groups:
+                    self.reseed(sites[-1])
                     for site, error in self.direct_errors(sites, count // world, 0.2, layer, split).items():
                         gradients[site + '.weight'] = self.reassemble(site, error)
                         if k and site == prefix + 'mlp.c_proj':
@@ -893,6 +911,7 @@ class DUST:
         if not shared0:
             with self.phase('embedding'):
                 site = 'transformer.wte'
+                self.reseed(site)
                 error = self.direct_errors([site], r.embedding // world, 0.2, split=split)[site]
                 gradients[site + '.weight'] = self.reassemble(site, error)
 
@@ -907,17 +926,21 @@ class DUST:
                     continue
                 site = f'o@{layer}'
                 sigma = 0.2 if layer < self.model.config.n_layer // 2 else 0.4
+                self.reseed(site)
                 errors = self.direct_errors([site], r.hubs[layer] // world, sigma, layer, split)
                 targets[layer] = average_ranks(errors[site])
 
         with self.phase('head'):
+            self.reseed('lm_head')
             gradients['lm_head.weight'] = self.reassemble('lm_head', self.head_error(r.head // world))
         with self.phase('local'):
             for kind, count in r.local.items():
+                self.reseed(f'local.{kind}')
                 for site, error in self.local_errors(kind, count // world, targets).items():
                     gradients[site + '.weight'] = self.reassemble(site, error)
         if not shared0:
             with self.phase('scalars'):
+                self.reseed('scalars')
                 gradients.update(self.scalar_gradients(8 // world))
 
         with self.phase('readout', timed=False):
@@ -1455,6 +1478,9 @@ def main():
                         help='Round every block\'s writer and hidden draws up to a multiple of N (0: off). '
                              '--multiplex needs multiples of the code length 4, which the population-256 '
                              'recipe lacks; give the plain-DUST comparison run the same N so both match.')
+    parser.add_argument('--draws', nargs='+', metavar='UNIT=N',
+                        help='Set fixed draw counts per unit after the other recipe options, e.g. embedding=20 '
+                             'hidden.0=28 (Priority 5 reallocation). Units: writers.L, hidden.L, hubs.L, embedding.')
     parser.add_argument('--direct-scale', type=float, default=1.0,
                         help='Scale every block\'s writer and hidden draws by this factor (after --direct-multiple), '
                              'rounded to a multiple of the chunk size: the plain-DUST draw-count control, e.g. 0.5 '
@@ -1539,6 +1565,8 @@ def main():
         parser.error('--multiplex-hubs needs --multiplex hadamard')
     if args.multiplex_shared0 and not args.multiplex_hubs:
         parser.error('--multiplex-shared0 needs --multiplex hadamard --multiplex-hubs')
+    if args.draws and (args.adaptive or args.draw_schedule):
+        parser.error('--draws sets a fixed recipe; it does not combine with --adaptive or --draw-schedule')
     if args.draw_schedule and args.adaptive:
         parser.error('--draw-schedule with --adaptive is not built')
     if args.fast:
@@ -1598,6 +1626,11 @@ def main():
         validation = load_sequences(paths['val'], 544)
         testing = load_sequences(paths['test'], 544)
         data = dict(sha256={k: file_hash(v) for k, v in paths.items()}) if rank == 0 else {}
+    if args.draws:
+        try:
+            settings = override_draws(settings, args.draws, world * settings.nrep)
+        except ValueError as error:
+            parser.error(f'--draws: {error}')
     # --batch-size B: the same training sequences in smaller updates. The recipe's batch (8) must be a
     # multiple of B; steps and the evaluation interval grow by 8 / B, so the token budget, the data
     # order and the number of validation checks are unchanged. The draw counts are per update.
