@@ -1,0 +1,25 @@
+                                          running              mean      running-site             chubs            cprime   vs first
+execution                           cached-suffix     cached-suffix     cached-suffix     cached-suffix     cached-suffix
+steps                                          61                61                61                61                61     +0.0%     +0.0%     +0.0%     +0.0%
+best val                                   6.0334           6.10094           6.03338           6.10597           6.12983     +1.1%     -0.0%     +1.2%     +1.6%
+test at best val                          6.02056           6.08533           6.02103           6.09171           6.11301     +1.1%     +0.0%     +1.2%     +1.5%
+final train loss                          6.06764           6.12774           6.06897           6.12324           6.16635     +1.0%     +0.0%     +0.9%     +1.6%
+forward-equivalents / step                240.558           240.558           228.139           136.374           106.557     +0.0%     -5.2%    -43.3%    -55.7%
+FLOPs / step                          2.68673e+14       2.68673e+14       2.54803e+14       1.52313e+14       1.19011e+14     +0.0%     -5.2%    -43.3%    -55.7%
+FLOPs executed / step                 3.55761e+14       3.55761e+14       3.31571e+14       2.06227e+14       1.61147e+14     +0.0%     -6.8%    -42.0%    -54.7%
+step host ms (median)                     4052.79           4020.33            3921.2           2670.06           2356.51     -0.8%     -3.2%    -34.1%    -41.9%
+step gpu ms (median)                         4054           4021.55           3922.38           2671.27           2357.72     -0.8%     -3.2%    -34.1%    -41.8%
+train seconds                             247.857           246.382           250.628           164.019           146.641     -0.6%     +1.1%    -33.8%    -40.8%
+peak memory GiB                           6.62998           6.62998           6.63047           6.81748           6.81797     +0.0%     +0.0%     +2.8%     +2.8%
+  clean s (median)                       0.015884         0.0158025         0.0158499         0.0158095         0.0157011     -0.5%     -0.2%     -0.5%     -1.2%
+  direct s (median)                       2.76591           2.74033           2.64762           1.64873           1.69281     -0.9%     -4.3%    -40.4%    -38.8%
+  embedding s (median)                   0.142814          0.141319          0.141849           0.14111               nan     -1.0%     -0.7%     -1.2%     +nan%
+  hubs s (median)                        0.266999          0.264495          0.255331       4.89685e-05       5.39535e-05     -0.9%     -4.4%   -100.0%   -100.0%
+  head s (median)                        0.283503          0.284137          0.282925          0.289903          0.282041     +0.2%     -0.2%     +2.3%     -0.5%
+  local s (median)                       0.363631          0.361854          0.361876          0.361985          0.359988     -0.5%     -0.5%     -0.5%     -1.0%
+  scalars s (median)                      0.21161          0.209452          0.211426          0.211737               nan     -1.0%     -0.1%     +0.1%     +nan%
+probe cosine (mean over probes)          0.269047          0.262726          0.270644          0.250991          0.231732     -2.3%     +0.6%     -6.7%    -13.9%
+max |val diff| mean vs running: 0.0693 over 33 evaluations
+max |val diff| running-site vs running: 0.00528 over 33 evaluations
+max |val diff| chubs vs running: 0.0936 over 33 evaluations
+max |val diff| cprime vs running: 0.109 over 33 evaluations
