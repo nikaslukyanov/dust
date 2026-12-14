@@ -1,0 +1,241 @@
+{
+  "sdpa_backends": [
+    "flash"
+  ],
+  "sdpa_verdict": "flash",
+  "sdpa": {
+    "flash": {
+      "op": "aten::_scaled_dot_product_flash_attention",
+      "count": 330,
+      "gpu_ms": 124.53980499999842,
+      "self_gpu_ms": 0.0,
+      "cpu_ms": 25.670727999998963
+    }
+  },
+  "phases": {
+    "clean": {
+      "count": 1,
+      "gpu_ms": 14.922653999999998,
+      "self_gpu_ms": 14.922653999999998,
+      "cpu_ms": 0.0
+    },
+    "direct": {
+      "count": 1,
+      "gpu_ms": 2469.3674410000003,
+      "self_gpu_ms": 2469.3674410000003,
+      "cpu_ms": 0.0
+    },
+    "embedding": {
+      "count": 1,
+      "gpu_ms": 127.77565100000007,
+      "self_gpu_ms": 127.77565100000007,
+      "cpu_ms": 0.0
+    },
+    "hubs": {
+      "count": 1,
+      "gpu_ms": 239.69750500000035,
+      "self_gpu_ms": 239.69750500000035,
+      "cpu_ms": 0.0
+    },
+    "head": {
+      "count": 1,
+      "gpu_ms": 480.58538500000026,
+      "self_gpu_ms": 480.58538500000026,
+      "cpu_ms": 0.0
+    },
+    "local": {
+      "count": 1,
+      "gpu_ms": 321.50920899999977,
+      "self_gpu_ms": 321.50920899999977,
+      "cpu_ms": 0.0
+    },
+    "scalars": {
+      "count": 1,
+      "gpu_ms": 219.15845599999977,
+      "self_gpu_ms": 219.15845599999977,
+      "cpu_ms": 0.0
+    }
+  },
+  "top_gpu_ops": [
+    {
+      "name": "dust/direct",
+      "count": 1,
+      "gpu_ms": 2469.3674410000003,
+      "self_gpu_ms": 2469.3674410000003,
+      "cpu_ms": 0.0
+    },
+    {
+      "name": "aten::mm",
+      "count": 6438,
+      "gpu_ms": 1187.0372639999925,
+      "self_gpu_ms": 1033.9780999999941,
+      "cpu_ms": 385.5011090000251
+    },
+    {
+      "name": "aten::copy_",
+      "count": 15533,
+      "gpu_ms": 718.2786270000266,
+      "self_gpu_ms": 645.1683410000248,
+      "cpu_ms": 495.9588689999705
+    },
+    {
+      "name": "void at::native::vectorized_elementwise_kernel<4, at::native::bfloat16_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda(float)#1}, std::array<char*, 2ul> >(int, at::native::bfloat16_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda(float)#1}, std::array<char*, 2ul>)",
+      "count": 8577,
+      "gpu_ms": 539.2565420000169,
+      "self_gpu_ms": 539.2565420000169,
+      "cpu_ms": 0.0
+    },
+    {
+      "name": "dust/head",
+      "count": 1,
+      "gpu_ms": 480.58538500000026,
+      "self_gpu_ms": 480.58538500000026,
+      "cpu_ms": 0.0
+    },
+    {
+      "name": "Command Buffer Full",
+      "count": 5166,
+      "gpu_ms": 443.1196759999808,
+      "self_gpu_ms": 443.1196759999808,
+      "cpu_ms": 1023.1172969999939
+    },
+    {
+      "name": "triton_poi_fused__to_copy_pow_relu_0",
+      "count": 964,
+      "gpu_ms": 468.8804439999974,
+      "self_gpu_ms": 441.01233099999774,
+      "cpu_ms": 26.606265999999696
+    },
+    {
+      "name": "triton_poi_fused__to_copy_pow_relu_0",
+      "count": 964,
+      "gpu_ms": 441.01233099999774,
+      "self_gpu_ms": 441.01233099999774,
+      "cpu_ms": 0.0
+    },
+    {
+      "name": "## Call CompiledFxGraph falqvzaaexjjbcpylapl4noguiyec5j3dxcwrs5ae2lgscpyxv7a ##",
+      "count": 828,
+      "gpu_ms": 408.84596899999895,
+      "self_gpu_ms": 408.84596899999895,
+      "cpu_ms": 0.0
+    },
+    {
+      "name": "ampere_bf16_s1688gemm_bf16_128x128_ldg8_f2f_tn",
+      "count": 1109,
+      "gpu_ms": 405.2062680000038,
+      "self_gpu_ms": 405.2062680000038,
+      "cpu_ms": 0.0
+    },
+    {
+      "name": "dust/local",
+      "count": 1,
+      "gpu_ms": 321.50920899999977,
+      "self_gpu_ms": 321.50920899999977,
+      "cpu_ms": 0.0
+    },
+    {
+      "name": "ampere_bf16_s1688gemm_bf16_128x128_ldg8_f2f_stages_32x1_tn",
+      "count": 3312,
+      "gpu_ms": 317.3632659999967,
+      "self_gpu_ms": 317.3632659999967,
+      "cpu_ms": 0.0
+    },
+    {
+      "name": "void cutlass::Kernel2<cutlass_80_tensorop_bf16_s16816gemm_relu_bf16_256x128_32x3_tn_align8>(cutlass_80_tensorop_bf16_s16816gemm_relu_bf16_256x128_32x3_tn_align8::Params)",
+      "count": 1508,
+      "gpu_ms": 309.46778799999703,
+      "self_gpu_ms": 309.46778799999703,
+      "cpu_ms": 0.0
+    },
+    {
+      "name": "aten::add",
+      "count": 5639,
+      "gpu_ms": 318.0217380000006,
+      "self_gpu_ms": 277.4205570000031,
+      "cpu_ms": 150.49614300001136
+    },
+    {
+      "name": "triton_tem_fused_flex_attention_0",
+      "count": 830,
+      "gpu_ms": 259.50273299998946,
+      "self_gpu_ms": 240.05294499998988,
+      "cpu_ms": 31.835485000003246
+    },
+    {
+      "name": "triton_tem_fused_flex_attention_0",
+      "count": 830,
+      "gpu_ms": 240.05294499998988,
+      "self_gpu_ms": 240.05294499998988,
+      "cpu_ms": 0.0
+    },
+    {
+      "name": "dust/hubs",
+      "count": 1,
+      "gpu_ms": 239.69750500000035,
+      "self_gpu_ms": 239.69750500000035,
+      "cpu_ms": 0.0
+    },
+    {
+      "name": "## Call CompiledFxGraph fxhtwq3mes5psw5rlwfiw44a5cllvfknjfyixp76nq6mxh3fyayb ##",
+      "count": 706,
+      "gpu_ms": 220.68475599999078,
+      "self_gpu_ms": 220.68475599999078,
+      "cpu_ms": 0.0
+    },
+    {
+      "name": "dust/scalars",
+      "count": 1,
+      "gpu_ms": 219.15845599999977,
+      "self_gpu_ms": 219.15845599999977,
+      "cpu_ms": 0.0
+    },
+    {
+      "name": "void at::native::vectorized_elementwise_kernel<4, at::native::CUDAFunctor_add<c10::BFloat16>, std::array<char*, 3ul> >(int, at::native::CUDAFunctor_add<c10::BFloat16>, std::array<char*, 3ul>)",
+      "count": 2620,
+      "gpu_ms": 216.78192399999574,
+      "self_gpu_ms": 216.78192399999574,
+      "cpu_ms": 0.0
+    },
+    {
+      "name": "triton_per_fused__fused_rms_norm_add_cat_mul_neg_slice_0",
+      "count": 964,
+      "gpu_ms": 178.80894000000043,
+      "self_gpu_ms": 151.44614500000208,
+      "cpu_ms": 63.74516099999903
+    },
+    {
+      "name": "triton_per_fused__fused_rms_norm_add_cat_mul_neg_slice_0",
+      "count": 964,
+      "gpu_ms": 151.44614500000208,
+      "self_gpu_ms": 151.44614500000208,
+      "cpu_ms": 0.0
+    },
+    {
+      "name": "## Call CompiledFxGraph fsqhcpanff6tjthxj3inqfogu2fnlnfl2fly6crwcst7lgpaxm52 ##",
+      "count": 828,
+      "gpu_ms": 143.211538000001,
+      "self_gpu_ms": 143.211538000001,
+      "cpu_ms": 0.0
+    },
+    {
+      "name": "aten::mul",
+      "count": 3095,
+      "gpu_ms": 158.94327399999892,
+      "self_gpu_ms": 134.51493599999876,
+      "cpu_ms": 110.60889299998543
+    },
+    {
+      "name": "dust/embedding",
+      "count": 1,
+      "gpu_ms": 127.77565100000007,
+      "self_gpu_ms": 127.77565100000007,
+      "cpu_ms": 0.0
+    }
+  ],
+  "estimates_profiled": 1,
+  "wall_seconds_per_estimate": 20.42757162225,
+  "self_gpu_ms_total": 12470.96537499999,
+  "self_cpu_ms_total": 3875.4874499999996,
+  "note": "Profiler overhead inflates wall time; use it for shares and kernel identity only. self_cpu well above self_gpu, or GPU gaps in the trace, point to launch overhead."
+}

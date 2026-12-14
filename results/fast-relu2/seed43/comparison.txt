@@ -1,0 +1,24 @@
+                                         before-1           after-1           after-2          before-2   vs first
+execution                           cached-suffix     cached-suffix     cached-suffix     cached-suffix
+steps                                          61                61                61                61     +0.0%     +0.0%     +0.0%
+best val                                  6.03338           6.03304           6.03304           6.03338     -0.0%     -0.0%     +0.0%
+test at best val                          6.02103           6.02032           6.02032           6.02103     -0.0%     -0.0%     +0.0%
+final train loss                          6.06897           6.06765           6.06765           6.06897     -0.0%     -0.0%     +0.0%
+forward-equivalents / step                240.558           240.558           240.558           240.558     +0.0%     +0.0%     +0.0%
+FLOPs / step                          2.68673e+14       2.68673e+14       2.68673e+14       2.68673e+14     +0.0%     +0.0%     +0.0%
+FLOPs executed / step                 3.55761e+14       3.55761e+14       3.55761e+14       3.55761e+14     +0.0%     +0.0%     +0.0%
+step host ms (median)                     4069.11           3407.11           3398.62           4071.33    -16.3%    -16.5%     +0.1%
+step gpu ms (median)                      4070.28           3408.31           3399.84           4072.51    -16.3%    -16.5%     +0.1%
+train seconds                             258.916           209.888           208.571           249.302    -18.9%    -19.4%     -3.7%
+peak memory GiB                           6.62998           6.63047           6.62998           6.63047     +0.0%     +0.0%     +0.0%
+  clean s (median)                      0.0160162         0.0156706         0.0155881         0.0160908     -2.2%     -2.7%     +0.5%
+  direct s (median)                       2.77417           2.23992           2.23679           2.77458    -19.3%    -19.4%     +0.0%
+  embedding s (median)                   0.143226          0.113001           0.11331          0.143729    -21.1%    -20.9%     +0.4%
+  hubs s (median)                         0.26851          0.215657          0.215143          0.267899    -19.7%    -19.9%     -0.2%
+  head s (median)                        0.283641          0.286291          0.284876          0.283981     +0.9%     +0.4%     +0.1%
+  local s (median)                        0.36488          0.363408          0.363247          0.364838     -0.4%     -0.4%     -0.0%
+  scalars s (median)                     0.213913          0.165977          0.164581          0.214115    -22.4%    -23.1%     +0.1%
+probe cosine (mean over probes)          0.270644          0.270551          0.270551          0.270644     -0.0%     -0.0%     +0.0%
+max |val diff| after-1 vs before-1: 0.00595 over 33 evaluations
+max |val diff| after-2 vs before-1: 0.00595 over 33 evaluations
+max |val diff| before-2 vs before-1: 0 over 33 evaluations

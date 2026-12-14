@@ -100,6 +100,20 @@ Two consequences drive everything in this folder:
   `reward_centering` field records centering across the full code sequence for coded draws and
   across the local chunk for uncoded direct draws.
   [Run the matched CPU example](../README.md#adaptive-multiplexing-on-cpu).
+- **GPU-aware B and C** ([plan](../tasks/BC_GPU_PLAN.md), all opt-in flags, off by default):
+  - `--site-resume` (F2): writer, hidden and hub draws resume inside their start block from the cached
+    attention output (`GPT.forward_from_site`), skipping its q/k/v projections and attention. Exact,
+    and it combines with every `--reward-baseline`.
+  - `--multiplex-shared0` (C1, with `--multiplex hadamard --multiplex-hubs`): the token embedding and
+    the residual-mixing scalars ride block 0's coded passes (H8 columns 1, 2, 4, 7 and 3); the
+    embedding and scalars phases are skipped.
+  - **`noise_floor.py`**: per block and group, how much of a draw's reward is bf16 rounding.
+  - GPU experiment: [protocol](../results/bc-gpu/PROTOCOL.md), submitted with `../scripts/bc_launch.sh`
+    (CPU gate `bc_preflight.sbatch`, then `bc_systems.sbatch`, then `bc_training.sbatch` for seeds
+    42-44) and summarized by `../scripts/bc_compare.py`. `bc_frozen.sbatch` is the optional frozen-weight
+    follow-up. Tests: `test_gpu_aware.py`, `../scripts/test_bc_compare.py`.
+  - The plan's step-wide reward baseline (F1) was dropped for P2's `--reward-baseline running`, and its
+    time budget (B') is parked on the `gpu-aware-bc` branch.
 - **`multiplex_experiment.py`** — method C's comparison on one block: separate vs joint vs Hadamard vs
   Rademacher, scored against backprop over seeds. The [frozen-model runner](../README.md#two-group-multiplexing-diagnostics)
   adds a strict reference, per-seed results, warmed timing, and a suffix work ledger.
@@ -123,7 +137,8 @@ Two consequences drive everything in this folder:
   memory in both modes, the gradient probe, checkpoint/resume with the CUDA generator, optionally the
   launch-bound test). Writes `preflight.json`; exits 1 on a failed check. See "Running the baseline".
 - **`compare_runs.py`** — side-by-side table of finished runs (loss, FLOPs, step time, per-phase time,
-  peak memory), the first run as the reference.
+  peak memory), the first run as the reference. `--target LOSS` adds seconds and FLOPs to that
+  validation loss.
 - **`test_upstream.py`** — checks the original public code out of git history (commit `b20f7c0`) and
   proves exact CPU losses and final weights for full replay and cached suffix. It also checks the
   public comparison command and rejects a real normalization error with matching RNG.
