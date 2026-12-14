@@ -1508,7 +1508,8 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
                 changed.append('test_enabled')
             # options recorded only when on: a checkpoint that has one cannot resume without it
             changed += [key for key in ('antithetic', 'local_horizon', 'local_credit', 'reward_baseline', 'site_resume',
-                                        'multiplex_shared0', 'multiplex_match_lr', 'multiplex_hubs', 'draw_schedule')
+                                        'multiplex_shared0', 'multiplex_match_lr', 'multiplex_hubs', 'draw_schedule',
+                                        'first_eval_step', 'occupancy_cap_seconds')
                         if key in saved and key not in fingerprint]
         if changed:
             raise ValueError(f'Cannot resume {output}: the run differs from the checkpoint in {changed}')
