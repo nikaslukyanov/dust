@@ -3,7 +3,8 @@
 The fast-path profile (`results/fast-profile`) charged 0.48 s of a 3.58 s estimate to casting the
 MLP's widest activation to fp32 and back. Commit `22d85b7` squares it as a bf16 product instead. This
 is the re-measurement: the update is **16.6% faster** (4.038 s → 3.369 s median), with the same
-estimate-quality gate result as before the change.
+estimate-quality gate result as before the change and, over three seeds of full-length training, no
+change in loss (−0.0001 ± 0.0003).
 
 ## Protocol
 
@@ -68,11 +69,28 @@ GPU seconds per estimate:
   (lowest: keys 0.943 and queries 0.967, every other group ≥ 0.994; clean loss 8.318519 vs 8.318515
   eager).
 
+## Loss check: three seeds, full length
+
+`scripts/fast_ab.sbatch REPO ROOT SEED 61` at `c3cb182` (same two sources), one L40S per seed, 61
+updates, runs ordered before, after, after, before. Each side's value is the mean of its two runs.
+
+| Seed | Best validation, before | after | after − before | Gap between the two before runs | between the two after runs | Median step, before → after |
+|---|---:|---:|---:|---:|---:|---|
+| 42 | 6.00967 | 6.00950 | −0.00017 | 0.00003 | 0.00107 | 3.690 → 3.132 s (−15.1%) |
+| 43 | 6.03338 | 6.03304 | −0.00035 | 0 | 0 | 4.070 → 3.403 s (−16.4%) |
+| 44 | 6.02814 | 6.02841 | +0.00028 | 0.00260 | 0.00058 | 4.058 → 3.380 s (−16.7%) |
+
+- **Loss does not move:** after − before is −0.00008 ± 0.00032 in best validation and −0.00018 ±
+  0.00049 in test loss (mean ± SD over seeds). Two runs of the same source differ by up to 0.0026, so
+  the change is smaller than the run-to-run drift of either side.
+- **The time saving holds on every seed:** −16.1% ± 0.9 points. Seed 42's GPU was about 9% faster
+  than the other two for both sides, which is why the comparison is within a job.
+- On seed 43 both pairs of identical runs agree to the last digit over 61 updates; on seeds 42 and 44
+  they do not. The fast path is not run-to-run deterministic over a full run, before or after.
+- The 12 runs are in W&B, groups `fast-relu2-seed42` to `fast-relu2-seed44`.
+
 ## Limits
 
-- 16 updates of one seed. A 0.002 loss difference is a seventh of the seed-to-seed spread (0.014), so
-  this job cannot show whether final loss moves; the three-seed 61-update comparison has not been run
-  for this change.
 - The two "after" runs agree bit for bit through update 11 and then differ by up to 4e-4 in validation
   loss; the two "before" runs agree through all 16. The cause was not found. Arms that are identical
   for 16 updates also drift apart by about 0.001 over 61 updates in `results/bc-gpu` (site resume
@@ -84,6 +102,7 @@ GPU seconds per estimate:
 `before-1`, `after-1`, `after-2`, `before-2` (`config.json`, `metrics.jsonl`, `result.json`) and their
 logs, `comparison.txt` (from `compare_runs.py`), `profile-before`, `profile-after` (operator tables and
 summaries), `breakdown.txt`, `breakdown.json`, `fast_check.json`, `fast-check.log`, `commit.txt`,
-`commit-before.txt`, `nvidia-smi.txt`, `trace-sha256.txt`. The two traces are not in the repo: they are the
+`commit-before.txt`, `nvidia-smi.txt`, `trace-sha256.txt`, and `seed42`, `seed43`, `seed44` (the loss
+check, source in `seeds-commit.txt`). The two traces are not in the repo: they are the
 W&B artifact `fast-relu2-traces-34f1e18` in `dyf2101-columbia-university/dust-hpml` (run
 `fast-relu2/34f1e18`), as `before/trace.json.gz` and `after/trace.json.gz`.
