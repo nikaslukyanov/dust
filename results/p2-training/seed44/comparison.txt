@@ -1,0 +1,23 @@
+                                             mean           running             clean   vs first
+execution                           cached-suffix     cached-suffix     cached-suffix
+steps                                          61                61                61     +0.0%     +0.0%
+best val                                  6.07238           6.02891            6.0197     -0.7%     -0.9%
+test at best val                          6.06005           6.01731           6.00751     -0.7%     -0.9%
+final train loss                          6.09507           6.04852           6.04038     -0.8%     -0.9%
+forward-equivalents / step                240.558           240.558           240.558     +0.0%     +0.0%
+FLOPs / step                          2.68673e+14       2.68673e+14       2.68673e+14     +0.0%     +0.0%
+FLOPs executed / step                 3.55761e+14       3.55761e+14       3.55761e+14     +0.0%     +0.0%
+step host ms (median)                     8049.56           8055.79           8049.64     +0.1%     +0.0%
+step gpu ms (median)                      8050.68           8056.93           8050.81     +0.1%     +0.0%
+train seconds                             491.153           491.681           491.105     +0.1%     -0.0%
+peak memory GiB                           6.63046           6.63046           6.63046     +0.0%     +0.0%
+  clean s (median)                      0.0311547         0.0311738         0.0311475     +0.1%     -0.0%
+  direct s (median)                       5.80921           5.81675           5.81178     +0.1%     +0.0%
+  embedding s (median)                   0.303805          0.304041          0.303856     +0.1%     +0.0%
+  hubs s (median)                        0.587521          0.587842          0.587829     +0.1%     +0.1%
+  head s (median)                        0.281719          0.281237          0.280997     -0.2%     -0.3%
+  local s (median)                       0.564669          0.565095          0.564895     +0.1%     +0.0%
+  scalars s (median)                     0.465772          0.466438          0.465612     +0.1%     -0.0%
+probe cosine (mean over probes)          0.254774          0.256457          0.257485     +0.7%     +1.1%
+max |val diff| running vs mean: 0.0664 over 33 evaluations
+max |val diff| clean vs mean: 0.0742 over 33 evaluations

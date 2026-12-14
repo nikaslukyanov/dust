@@ -25,7 +25,7 @@ sys.path.insert(0, str(ROOT))
 
 from ab_experiment import actual_runtime, source_commit, validate_seeds, write_json  # noqa: E402
 from dust import (  # noqa: E402
-    DUST, GPTConfig, Recipe, atomic_write_text, data_hash, load_sequences, make_model, recipe,
+    DUST, REWARD_BASELINES, GPTConfig, Recipe, atomic_write_text, data_hash, load_sequences, make_model, recipe,
 )
 from accounting import RunMeters, analytic_cost, measure  # noqa: E402
 from calibration import CASES, SDPA_BACKENDS, calibration_workload, compare_capture  # noqa: E402
@@ -96,6 +96,9 @@ def parse_args(argv, *, launcher=False, paired=False):
                              help='Distinct unsigned 32-bit perturbation seeds (default: 0 1 2).')
         quality.add_argument('--reference-chunk', type=int, default=1)
         quality.add_argument('--warmup', type=int, default=1, help='Discarded estimates per recipe (default: 1).')
+        quality.add_argument('--reward-baseline', choices=REWARD_BASELINES, default='mean',
+                             help='Direct-draw reward baseline (default: mean, the stock chunk centering).')
+        quality.add_argument('--antithetic', action='store_true', help='Antithetic direct draws (a, -a).')
     args = parser.parse_args(argv)
     try:
         validate_seeds([args.seed])
@@ -155,6 +158,10 @@ def diagnostic_plan(args):
                    'warmup': args.warmup}
         if recipe_tokens == '10M':
             options['recipe_tokens'] = recipe_tokens
+        if args.reward_baseline != 'mean':  # only when changed, so stock plans are unchanged
+            options['reward_baseline'] = args.reward_baseline
+        if args.antithetic:
+            options['antithetic'] = True
         rng = dict(seed_argument='--seeds', reseed_before_estimate=True,
                    warmup_seed=args.seeds[0] if args.warmup else None)
     execution = dict(suffix=True, world=1, multiplex=None, precision='fp32' if args.toy else 'bf16',
@@ -195,6 +202,9 @@ def diagnostic_arguments(plan):
     if plan['checkpoint']:
         arguments.extend(['--checkpoint', plan['checkpoint']])
     for name, value in plan['options'].items():
+        if value is True:
+            arguments.append(f'--{name.replace("_", "-")}')
+            continue
         values = value if isinstance(value, list) else [value]
         arguments.extend([f'--{name.replace("_", "-")}', *map(str, values)])
     return arguments
@@ -557,7 +567,8 @@ def cuda_memory(device, resident_bytes):
 def run_population(args, model, x, y, reference, population):
     stats = MatrixStatistics(reference)
     meters = RunMeters(warmup=args.warmup)
-    estimator = DUST(model, Recipe(**population['recipe']), seed=args.seed)
+    estimator = DUST(model, Recipe(**population['recipe']), seed=args.seed,
+                     antithetic=args.antithetic, reward_baseline=args.reward_baseline)
     try:
         seeds = chain(repeat(args.seeds[0], args.warmup), args.seeds)
         for step, seed in enumerate(seeds):

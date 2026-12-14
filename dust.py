@@ -94,6 +94,7 @@ DEFAULT_CONFIGS = {
 
 # Draws per forward pass (the batch is repeated this many times).
 DRAW_CHUNK_SIZES = {256: 2, 1024: 8, 4096: 8, 16384: 16}
+REWARD_BASELINES = ('mean', 'clean', 'running')
 
 
 def recipe(tokens, population):
@@ -164,7 +165,7 @@ class DUST:
     """
 
     def __init__(self, model, settings, seed=42, rank=0, world=1, suffix=True, multiplex=None, antithetic=False,
-                 local_horizon=0, local_credit='gamma'):
+                 local_horizon=0, local_credit='gamma', reward_baseline='mean'):
         self.model, self.settings, self.world, self.suffix = model, settings, world, suffix
         # How the attention internals (q, k, v, gate, value embeddings) credit their score against the
         # estimated attention-output error ĝ (Priority 3, attention-aware credit). 'gamma' is the paper's
@@ -196,6 +197,21 @@ class DUST:
         if antithetic and settings.nrep % 2:
             raise ValueError('Antithetic draws need an even nrep')
         self.antithetic = antithetic
+        # Reward baseline of the uncoded direct draws (direct_errors). Every option is independent of the
+        # draw it is subtracted from, so the estimate's expectation is unchanged apart from the scale:
+        # - 'mean' (stock): the chunk's own mean reward. It includes the draw itself, which shrinks the
+        #   expectation to (1 - 1/n) of the gradient.
+        # - 'clean': no centering; the clean loss alone (already in the reward) is the baseline.
+        # - 'running': per token, the mean reward of the earlier chunks of the same call (same batch and
+        #   sites, independent noise); the first chunk uses 'clean'.
+        # 'clean' and 'running' are unshrunk, so they are scaled by (1 - 1/n), as antithetic is, to keep
+        # the learning rate's meaning. A leave-one-out chunk mean is n / (n - 1) times 'mean': after that
+        # same rescale it is identical to 'mean', so it is not an option.
+        if reward_baseline not in REWARD_BASELINES:
+            raise ValueError(f'reward_baseline must be one of {REWARD_BASELINES}')
+        if reward_baseline != 'mean' and (antithetic or multiplex is not None or local_horizon):
+            raise ValueError('reward_baseline other than mean is only built for plain independent direct draws')
+        self.reward_baseline = reward_baseline
         # Method C variants (Track 3, round 2), both off by default:
         # - multiplex_match_lr: multiply the multiplexed estimates by (1 - 1/nrep), the shrink plain DUST's
         #   reward centering applies, so C takes the same size of step at the same learning rate. Without
@@ -327,6 +343,7 @@ class DUST:
         chunks = draws // n
         paired = 2 * (chunks // 2) if split else 0  # an odd last chunk is left out of the comparison
         halves = {s: [torch.zeros_like(errors[s]), torch.zeros_like(errors[s])] for s in sites} if paired else {}
+        running_sum = torch.zeros(self.batch, self.length, device=self.device) if self.reward_baseline == 'running' else None
 
         for chunk in range(chunks):
             if self.antithetic:
@@ -341,8 +358,14 @@ class DUST:
                 self.jitter = {}
 
             reward = self.clean_loss.unsqueeze(0) - perturbed_loss
-            if n > 1:
-                reward = reward - reward.mean(0, keepdim=True)
+            if self.reward_baseline == 'mean':
+                if n > 1:
+                    reward = reward - reward.mean(0, keepdim=True)
+            elif self.reward_baseline == 'running':
+                raw = reward.float()
+                if chunk:
+                    reward = reward - (running_sum / (chunk * n)).unsqueeze(0)
+                running_sum += raw.sum(0)  # after use: a chunk never sees its own draws
             for site, a in noise.items():
                 contribution = torch.einsum(
                     'nbt,nbtd->btd', reward.to(self.dtype),
@@ -354,7 +377,8 @@ class DUST:
 
         if halves:
             self._record_split(halves, paired * n)
-        scale = (1 - 1 / n) / draws if self.antithetic else 1 / draws
+        unshrunk = self.antithetic or self.reward_baseline != 'mean'
+        scale = (1 - 1 / n) / draws if unshrunk else 1 / draws
         return {s: error * scale for s, error in errors.items()}
 
     def local_direct_errors(self, sites, draws, sigma, start, stop, target):
@@ -1049,7 +1073,8 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
           device=torch.device('cpu'), rank=0, world=1, suffix=True, batch_size=8, checkpoint_interval=0,
           resume=False, probe_interval=0, probe_seeds=(0,), allocation=None, multiplex=None, metadata=None,
           wandb=None, echo=print, resume_payload=None, antithetic=False, multiplex_match_lr=False,
-          multiplex_hubs=False, draw_schedule=None, local_horizon=0, local_credit='gamma'):
+          multiplex_hubs=False, draw_schedule=None, local_horizon=0, local_credit='gamma',
+          reward_baseline='mean'):
     """Train with DUST and write the run to ``output``; returns result.json's contents (rank 0) or None.
 
     ``training`` rows are consumed in order, ``batch_size`` per step; every rank sees the same batch and
@@ -1109,6 +1134,8 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
         fingerprint['local_horizon'] = local_horizon
     if local_credit != 'gamma':  # likewise
         fingerprint['local_credit'] = local_credit
+    if reward_baseline != 'mean':  # only in the fingerprint when changed, so older checkpoints still resume
+        fingerprint['reward_baseline'] = reward_baseline
     if multiplex_match_lr or multiplex_hubs:
         if multiplex is None:
             raise ValueError('multiplex_match_lr / multiplex_hubs need multiplex')
@@ -1126,7 +1153,7 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
                                    suffix=suffix, multiplex=multiplex, **allocation)
     estimator = DUST(model, allocator.recipe(settings) if allocator else settings, seed, rank, world,
                      suffix=suffix, multiplex=multiplex, antithetic=antithetic, local_horizon=local_horizon,
-                     local_credit=local_credit)
+                     local_credit=local_credit, reward_baseline=reward_baseline)
     estimator.multiplex_match_lr, estimator.multiplex_hubs = multiplex_match_lr, multiplex_hubs
     schedule = None
     if draw_schedule is not None:
@@ -1384,6 +1411,9 @@ def main():
     parser.add_argument('--antithetic', action='store_true',
                         help='Direct draws in antithetic pairs (a, -a): a central difference per pair at the same '
                              'forward passes. Needs an even nrep.')
+    parser.add_argument('--reward-baseline', choices=REWARD_BASELINES, default='mean',
+                        help='Baseline subtracted from direct-draw rewards: mean (stock chunk centering), clean '
+                             '(none), running (per-token mean of earlier chunks). See DUST.__init__.')
     parser.add_argument('--batch-size', type=int, default=8,
                         help='Sequences per update (a divisor of 8). Steps and the eval interval grow by '
                              '8 / batch size, so the training tokens are unchanged.')
@@ -1578,6 +1608,9 @@ def main():
         torch_version=torch.__version__,
         data=data,
     )
+    if args.reward_baseline != 'mean':  # only recorded when changed, like the fingerprint
+        metadata['reward_baseline'] = args.reward_baseline
+        metadata['reward_centering'] = f'direct draws: {args.reward_baseline} baseline, scaled by (1 - 1/nrep)'
     if rank == 0:
         print(f"{metadata['tokens']}: {steps} steps, population={metadata['population']}, GPUs={world}, "
               f'device={device}', flush=True)
@@ -1589,7 +1622,8 @@ def main():
         allocation=allocation, multiplex=args.multiplex, metadata=metadata, antithetic=args.antithetic,
         multiplex_match_lr=args.multiplex_match_lr, multiplex_hubs=args.multiplex_hubs,
         draw_schedule=dict(kind=args.draw_schedule, start=args.draw_start) if args.draw_schedule else None,
-        local_horizon=args.local_horizon, local_credit=args.local_credit, wandb=wandb_options(args), echo=lambda line: print(line, flush=True),
+        local_horizon=args.local_horizon, local_credit=args.local_credit, reward_baseline=args.reward_baseline,
+        wandb=wandb_options(args), echo=lambda line: print(line, flush=True),
     )
     if world > 1:
         torch.distributed.destroy_process_group()
