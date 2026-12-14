@@ -13,8 +13,8 @@ from torch.nn import functional as F
 #   sliding-window blocks use FlexAttention with a causal + window block mask, which skips the
 #   masked-out tiles instead of computing the dense [T, T] scores;
 # - RMSNorm feeding a Linear, rotary + q/k norm, relu^2, the residual mix, and the soft-capped
-#   cross-entropy are each one compiled kernel on CUDA. Under bf16 autocast the norms emit bf16
-#   directly: autocast would round them to bf16 for the next matmul anyway, so only the separate
+#   cross-entropy are each one compiled kernel on CUDA. Under bf16 autocast the norms and relu^2 emit
+#   bf16 directly: autocast would round them to bf16 for the next matmul anyway, so only the separate
 #   cast kernels disappear. On CPU the same functions run eagerly (identical math, for tests).
 FAST = False
 
@@ -61,7 +61,12 @@ def _qk_prep(q, k, cos, sin, dtype):
 
 
 def _relu2(h):
-    return F.relu(h).square()
+    # A product, not .square(): CUDA autocast runs pow in fp32, so the compiled kernel wrote the widest
+    # activation ([rows, T, 4d]) in fp32 and the next Linear cast it back to bf16, one more pass over
+    # it per block per forward (0.38 s of a 2.45 s direct phase on an L40S, results/fast-profile).
+    # The product of two bf16 values is exact in fp32, so rounding it once gives the same bits.
+    h = F.relu(h)
+    return h * h
 
 
 def _mix(x, x0, a, b):

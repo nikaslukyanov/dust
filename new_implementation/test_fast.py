@@ -53,6 +53,18 @@ def test_fast_attention_matches_masked(window, fast):
     assert torch.allclose(plain, fused, atol=1e-5, rtol=1e-5), (plain - fused).abs().max()
 
 
+def test_relu2_stays_bf16_with_the_bits_of_the_fp32_round_trip():
+    generator = torch.Generator().manual_seed(0)
+    h = (3 * torch.randn(4, 64, 256, generator=generator)).to(torch.bfloat16)
+    h[0, 0, :6] = torch.tensor([0.0, -0.0, float('inf'), -float('inf'), 1e30, 3e-30]).to(torch.bfloat16)
+    # What the next matmul saw before: relu, pow in fp32 (autocast's rule on CUDA), rounded to bf16.
+    round_trip = torch.relu(h).float().square().to(torch.bfloat16)
+    out = model_module._relu2(h)
+    assert out.dtype == torch.bfloat16
+    assert torch.equal(out, round_trip)
+    assert torch.equal(model_module._relu2(h.float()), torch.relu(h.float()).square()), 'fp32 is unchanged'
+
+
 def test_fast_forward_matches_plain():
     model = make_model(CONFIG, torch.device('cpu'), seed=0)
     x, y = batch()
