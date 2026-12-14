@@ -271,3 +271,18 @@ def test_noise_floor_measures_rounding_and_vanishes_without_it():
             assert 0 < rounded[group][layer]['floor'] < 1
             assert exact[group][layer]['floor'] == 0.0
             assert rounded[group][layer]['reward_std'] > 0
+
+
+# ---- compare_runs: a configuration that skips a phase -------------------------------------------------
+
+def test_compare_runs_reads_a_run_that_skips_a_phase():
+    import compare_runs
+    phases = dict.fromkeys(compare_runs.PHASES, 0.5)
+    hubs = {phase: seconds for phase, seconds in phases.items() if phase != 'embedding'}  # --multiplex-hubs
+    record = dict(step=1, train_loss=1.0, val_loss=1.0, forward_equivalents=2.0, flops=3.0, step_host_ms=4.0,
+                  train_seconds=5.0)
+    rows = [compare_runs.summarize(dict(records=[dict(record, phase_seconds=p)], config={}, result=dict(best_val=1.0)))
+            for p in (phases, hubs)]
+    assert rows[0]['  embedding s (median)'] == 0.5
+    assert rows[1]['  embedding s (median)'] != rows[1]['  embedding s (median)'], 'nan for the skipped phase'
+    assert rows[1]['  hubs s (median)'] == 0.5

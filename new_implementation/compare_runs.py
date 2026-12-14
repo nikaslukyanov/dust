@@ -66,7 +66,9 @@ def summarize(run, warmup=3, target=None):
         'peak memory GiB': peak_memory_gib(last),
     }
     for phase in PHASES:
-        row[f'  {phase} s (median)'] = median([r['phase_seconds'][phase] for r in kept if 'phase_seconds' in r])
+        # A phase a configuration never runs (the embedding pass under --multiplex-hubs) reads as nan.
+        row[f'  {phase} s (median)'] = median([r['phase_seconds'][phase] for r in kept
+                                               if phase in r.get('phase_seconds', ())])
     if target is not None:
         seconds, flops, step = time_to_target(run, target)
         row[f'seconds to val {target:g}'] = seconds
