@@ -104,6 +104,51 @@ def test_fast_estimate_matches_plain():
         assert ((plain[name] - fused[name]).norm() / scale) < 1e-3, name  # loss drops amplify fp32 rounding
 
 
+@pytest.mark.parametrize('rows', [1, 2])
+def test_fast_head_error_matches_the_plain_loop(rows):
+    model = make_model(CONFIG, torch.device('cpu'), seed=0)
+    settings = experiment_recipe(2, CONFIG.n_layer)
+    x, y = batch(rows)
+    y = y.clone()  # one row is already contiguous, so batch() returns views of the same tokens
+    y[0, :5] = -1  # ignored targets take no part in the reward
+
+    def head_error():
+        estimator = DUST(model, settings, seed=3)
+        try:
+            estimator.capture(x, y)
+            return estimator.head_error(16 * settings.nrep, sigma=0.05)
+        finally:
+            estimator.close()
+
+    plain = head_error()
+    model_module.set_fast(True)
+    try:
+        fused = head_error()
+    finally:
+        model_module.set_fast(False)
+    assert plain.abs().max() > 0
+    # Same noise and the same arithmetic per element; only the fast forward's rounding of the logits differs.
+    assert ((plain - fused).norm() / plain.norm()) < 1e-3
+
+
+def test_head_chunk_is_the_loop_bit_for_bit_on_the_same_logits():
+    model = make_model(CONFIG, torch.device('cpu'), seed=0)
+    settings = experiment_recipe(2, CONFIG.n_layer)
+    x, y = batch()
+
+    def head_error(compiled_form):
+        estimator = DUST(model, settings, seed=3)
+        try:
+            estimator.capture(x, y)  # plain forward both times, so the cached logits are identical
+            model_module.FAST = compiled_form
+            return estimator.head_error(32 * settings.nrep, sigma=0.05)  # two passes over the 16 slabs
+        finally:
+            model_module.FAST = False
+            estimator.close()
+
+    assert torch.equal(head_error(False), head_error(True))
+
+
 def test_antithetic_needs_even_nrep():
     model = make_model(CONFIG, torch.device('cpu'), seed=0)
     with pytest.raises(ValueError):

@@ -33,6 +33,7 @@ import torch
 from torch import nn
 from torch.profiler import record_function
 
+import model as model_module
 from model import GPT, GPTConfig, attention, apply_rotary_emb, has_ve, norm
 
 # Training-time logging and checkpointing live in new_implementation/ (the team's additions).
@@ -130,6 +131,31 @@ def average_ranks(tensor):
         torch.distributed.all_reduce(tensor, op=torch.distributed.ReduceOp.SUM)
         tensor.div_(torch.distributed.get_world_size())
     return tensor
+
+
+def _head_chunk(raw_slab, a, total, slab_sum, target, clean_target, clean_loss, valid, lo, sigma, n):
+    """One chunk of DUST.head_error: the error on one vocabulary slab from n jittered copies of it.
+
+    The plain loop spends 36 kernels a chunk on this, most of them a few microseconds long, and one
+    step runs 512 chunks: the phase is launch-bound (results/fast-profile). Compiled, the elementwise
+    work fuses. The target's logit is recomputed from the gathered inputs so the jittered slab feeds
+    only the partition sum and need not be written out; each element sees the same arithmetic.
+    raw_slab [b, t, slab], a [n * b, t, slab], everything else [b, t]; lo is the slab's first column.
+    """
+    b, t, slab = raw_slab.shape
+    noise = a.view(n, b, t, slab)
+    relative = target - lo
+    in_slab = (relative >= 0) & (relative < slab)
+    index = relative.clamp(0, slab - 1).unsqueeze(-1)
+    changed = 15 * torch.tanh((raw_slab.float() + sigma * noise.float()) / 15)
+    partition = (total - slab_sum) + changed.exp().sum(-1)
+    at_target = raw_slab.float().gather(-1, index).squeeze(-1) \
+        + sigma * noise.gather(-1, index.expand(n, b, t, 1)).squeeze(-1).float()
+    target_logit = torch.where(in_slab, 15 * torch.tanh(at_target / 15), clean_target)
+    reward = torch.where(valid, clean_loss - (partition.log() - target_logit), 0.0)
+    if b > 1:
+        reward = reward - reward.mean(1, keepdim=True)
+    return torch.einsum('nbt,nbtd->btd', (reward / sigma).to(a.dtype), noise).float()
 
 
 class DUST:
@@ -648,8 +674,18 @@ class DUST:
         total = slab_sums.sum(-1)
         target = self.y.clamp(min=0)
         clean_target = logits.gather(-1, target.unsqueeze(-1)).squeeze(-1)
-        target = target.repeat(n, 1)
         error = torch.zeros_like(raw, dtype=torch.float32)
+        if model_module.FAST:  # the same arithmetic per chunk as the loop below, as one compiled function
+            valid, first = self.y != -1, torch.arange(slabs, device=raw.device) * slab
+            for chunk in range(draws // n):
+                block = chunk % slabs
+                lo = block * slab
+                a = self.noise(n * b, t, slab)
+                error[..., lo:lo + slab] -= model_module._run(
+                    _head_chunk, raw[..., lo:lo + slab], a, total, slab_sums[..., block], target, clean_target,
+                    self.clean_loss, valid, first[block], sigma, n)
+            return error / (draws // slabs)
+        target = target.repeat(n, 1)
 
         for chunk in range(draws // n):
             block = chunk % slabs
