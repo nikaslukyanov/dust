@@ -11,8 +11,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import kernel_breakdown  # noqa: E402  (import after the sys.path shim above)
 
 
-def event(cat, name, ts, dur, correlation=None):
-    return dict(ph='X', cat=cat, name=name, ts=ts, dur=dur, args={} if correlation is None else dict(correlation=correlation))
+def event(cat, name, ts, dur, correlation=None, **args):
+    if correlation is not None:
+        args['correlation'] = correlation
+    return dict(ph='X', cat=cat, name=name, ts=ts, dur=dur, tid=1, args=args)
 
 
 def trace():
@@ -33,6 +35,12 @@ def trace():
         event('kernel', 'void at::native::vectorized_elementwise_kernel<4, at::native::tanh_kernel_cuda(...)>', 1410, 10, 4),
         event('gpu_memcpy', 'Memcpy DtoD (Device -> Device)', 1710, 10, 5),
         dict(ph='i', cat='kernel', name='instant events are ignored', ts=5, args={}),
+        # Host operators: linear > to > copy_ around the launch at 10, a bare add around the one at 20.
+        event('cpu_op', 'aten::linear', 5, 12, **{'Input Dims': [[16, 2048, 2048], [512, 2048], []]}),
+        event('cpu_op', 'aten::to', 6, 10),
+        event('cpu_op', 'aten::copy_', 8, 8),
+        event('cpu_op', 'aten::add', 18, 9, **{'Input Dims': [[16, 2048, 512], [16, 2048, 512], []]}),
+        event('cpu_op', 'aten::add', 2000, 9),  # later and unrelated
     ])
 
 
@@ -89,3 +97,21 @@ def test_reads_gzip_and_prints_a_table(tmp_path, capsys, monkeypatch):
     printed = capsys.readouterr().out
     assert 'direct' in printed and 'attention' in printed
     assert json.loads((tmp_path / 'out.json').read_text())[str(path)]['total']['kernels'] == 5
+
+
+def test_phase_categories_split_each_phase_by_kind():
+    mix = kernel_breakdown.breakdown(trace())['phase_categories']
+    assert mix['direct'] == pytest.approx(dict(matmul=500e-6, attention=500e-6))
+    assert set(mix['head']) == {'fused', 'elementwise', 'copy'}
+
+
+def test_callers_trace_a_kernel_back_to_its_operator_chain():
+    rows = kernel_breakdown.callers(trace(), 'gemm')
+    assert len(rows) == 1
+    assert rows[0]['chain'] == 'linear > to > copy_', 'outermost first, aten:: dropped'
+    assert rows[0]['input_dims'] == [[16, 2048, 2048], [512, 2048], []], 'shapes of the outermost operator'
+    assert rows[0]['kernels'] == 1 and rows[0]['gpu_s'] == pytest.approx(500e-6)
+    assert kernel_breakdown.callers(trace(), 'fmha')[0]['chain'] == 'add'
+    assert kernel_breakdown.callers(trace(), 'triton_')[0]['chain'] == '(no operator)'
+    assert kernel_breakdown.callers(trace(), 'gemm', phase='head') == [], 'the phase filter applies'
+    assert 'linear > to > copy_' in kernel_breakdown.format_callers(rows)

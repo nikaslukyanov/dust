@@ -21,6 +21,13 @@ Per category: share of the estimate's GPU busy time. `fused` is a kernel Inducto
 path); `elementwise`, `copy`, `norm` and `reduction` are separate eager kernels, each one pass over
 its tensors in GPU memory.
 
+Then the same shares inside each phase, and with --kernel the way back from a kernel to the code:
+
+    python new_implementation/kernel_breakdown.py TRACE --kernel bfloat16_copy --phase direct
+
+lists the operator chains that launch the kernels whose name contains the text (outermost first, with
+the outer operator's input shapes), so a hot kernel can be traced to the line that causes it.
+
 The profiler slows the host, so take step times from training runs and shares from here.
 """
 import argparse
@@ -60,8 +67,8 @@ def union(intervals):
     return total
 
 
-def breakdown(trace):
-    """{phases: {name: row}, categories: {name: row}, total: row} from a Kineto trace dict; times in seconds."""
+def parse(trace):
+    """(complete events, dust/<phase> host spans, phase_at(host time), CUDA calls by correlation id)."""
     events = [e for e in trace['traceEvents'] if e.get('ph') == 'X']
     spans = sorted((e['ts'], e['ts'] + e['dur'], e['name'][5:]) for e in events
                    if e.get('cat') == 'user_annotation' and e['name'].startswith('dust/') and e['name'] != 'dust/estimate')
@@ -73,7 +80,13 @@ def breakdown(trace):
 
     launches = {e['args']['correlation']: e for e in events
                 if e.get('cat') in ('cuda_runtime', 'cuda_driver') and 'correlation' in e.get('args', {})}
-    phases, categories, everything = {}, {}, []
+    return events, spans, phase_at, launches
+
+
+def breakdown(trace):
+    """{phases, categories, phase_categories, total} from a Kineto trace dict; times in seconds."""
+    events, spans, phase_at, launches = parse(trace)
+    phases, categories, everything, mix = {}, {}, [], {}
     for event in events:
         if event.get('cat') not in GPU_EVENTS:
             continue
@@ -81,7 +94,9 @@ def breakdown(trace):
         phase = phase_at(launch['ts']) if launch else 'outside'
         interval = (event['ts'], event['ts'] + event['dur'])
         phases.setdefault(phase, []).append((interval, event['dur']))
-        categories.setdefault(category(event['name']), []).append(event['dur'])
+        kind = category(event['name'])
+        categories.setdefault(kind, []).append(event['dur'])
+        mix.setdefault(phase, {})[kind] = mix.setdefault(phase, {}).get(kind, 0.0) + event['dur'] / 1e6
         everything.append(interval)
     busy = union(everything)
     host = {}
@@ -107,7 +122,53 @@ def breakdown(trace):
     kinds = {name: dict(share=sum(d) / sum(map(sum, categories.values())), gpu_s=sum(d) / 1e6, kernels=len(d),
                         median_kernel_us=statistics.median(d))
              for name, d in sorted(categories.items(), key=lambda item: -sum(item[1]))}
-    return dict(phases=dict(sorted(rows.items(), key=lambda item: -item[1]['busy_s'])), categories=kinds, total=total)
+    rows = dict(sorted(rows.items(), key=lambda item: -item[1]['busy_s']))
+    return dict(phases=rows, categories=kinds, phase_categories={name: mix[name] for name in rows}, total=total)
+
+
+def callers(trace, match, phase=None, depth=4):
+    """Who launches the kernels whose name contains `match`: rows of (operator chain, outer input shapes).
+
+    Each kernel's launch call is placed inside the host operators (cpu_op events) open on its thread at
+    that moment; the chain lists up to `depth` of them, outermost first. Rows are sorted by GPU time.
+    """
+    events, _, phase_at, launches = parse(trace)
+    threads = {}
+    for op in events:
+        if op.get('cat') == 'cpu_op':
+            threads.setdefault(op['tid'], []).append(op)
+    trees = {}
+    for thread, ops in threads.items():  # operators nest on a thread, so one sweep gives each its parent
+        ops.sort(key=lambda op: (op['ts'], -op['dur']))
+        parents, stack = [], []
+        for index, op in enumerate(ops):
+            while stack and ops[stack[-1]]['ts'] + ops[stack[-1]]['dur'] <= op['ts']:
+                stack.pop()
+            parents.append(stack[-1] if stack else None)
+            stack.append(index)
+        trees[thread] = ([op['ts'] for op in ops], ops, parents)
+    rows = {}
+    for event in events:
+        launch = launches.get(event.get('args', {}).get('correlation'))
+        if event.get('cat') not in GPU_EVENTS or match not in event['name'] or launch is None:
+            continue
+        if phase is not None and phase_at(launch['ts']) != phase:
+            continue
+        starts, ops, parents = trees.get(launch['tid'], ([], [], []))
+        index, chain = bisect.bisect_right(starts, launch['ts']) - 1, []
+        while index is not None and index >= 0:
+            if launch['ts'] < ops[index]['ts'] + ops[index]['dur']:
+                chain.append(ops[index])
+            index = parents[index]
+        chain.reverse()
+        key = (' > '.join(op['name'].replace('aten::', '') for op in chain[:depth]) or '(no operator)',
+               json.dumps(chain[0]['args'].get('Input Dims')) if chain else 'null')
+        row = rows.setdefault(key, dict(chain=key[0], input_dims=json.loads(key[1]), kernels=0, gpu_s=0.0))
+        row['kernels'] += 1
+        row['gpu_s'] += event['dur'] / 1e6
+    for row in rows.values():
+        row['mean_kernel_us'] = 1e6 * row['gpu_s'] / row['kernels']
+    return sorted(rows.values(), key=lambda row: -row['gpu_s'])
 
 
 def load(path):
@@ -130,6 +191,21 @@ def format_report(report):
     for name, row in report['categories'].items():
         lines.append(f'{name:<12}{100 * row["share"]:>7.1f}%{row["gpu_s"]:>9.3f}{row["kernels"]:>9}'
                      f'{row["median_kernel_us"]:>10.1f}')
+    lines.append('')
+    names = list(report['categories'])
+    lines.append(f'{"share of phase":<16}' + ''.join(f'{name[:11]:>12}' for name in names))
+    for phase, mix in report['phase_categories'].items():
+        whole = sum(mix.values())
+        if whole:
+            lines.append(f'{phase:<16}' + ''.join(f'{100 * mix.get(name, 0.0) / whole:>11.0f}%' for name in names))
+    return '\n'.join(lines)
+
+
+def format_callers(rows, limit=12):
+    lines = [f'{"GPU ms":>9}{"kernels":>9}{"mean us":>9}  launched by (outermost first), outer input shapes']
+    for row in rows[:limit]:
+        lines.append(f'{1e3 * row["gpu_s"]:>9.1f}{row["kernels"]:>9}{row["mean_kernel_us"]:>9.1f}  '
+                     f'{row["chain"]}  {json.dumps(row["input_dims"])}')
     return '\n'.join(lines)
 
 
@@ -137,10 +213,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('traces', nargs='+', type=Path)
     parser.add_argument('--json', type=Path, help='Also write every report to this file.')
+    parser.add_argument('--kernel', help='Instead of the breakdown: who launches kernels whose name contains this.')
+    parser.add_argument('--phase', help='With --kernel: only kernels launched in this phase.')
     args = parser.parse_args()
     reports = {}
     for path in args.traces:
-        reports[str(path)] = report = breakdown(load(path))
+        trace = load(path)
+        if args.kernel:
+            reports[str(path)] = rows = callers(trace, args.kernel, args.phase)
+            print(f'== {path}: kernels matching {args.kernel!r}' + (f' in {args.phase}' if args.phase else ''))
+            print(format_callers(rows) + '\n')
+            continue
+        reports[str(path)] = report = breakdown(trace)
         print(f'== {path}\n{format_report(report)}\n')
     if args.json:
         args.json.write_text(json.dumps(reports, indent=2) + '\n')
