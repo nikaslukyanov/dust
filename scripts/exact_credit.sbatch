@@ -11,7 +11,7 @@
 #SBATCH --constraint=l40s
 #SBATCH --time=02:30:00
 #SBATCH --no-requeue
-# results/exact-credit/PROTOCOL.md: one seed on one L40S, 1M tokens, population 256.
+# results/exact-credit/PROTOCOL.md: one seed on one L40S, population 256, 1M tokens unless the job says 10M.
 #
 #   train   SEED   job 1: the ten training arms (seeds 42-46), arm order rotated by seed
 #   oracle  SEED   job 2: base, oracle-all, and oracle-G / freeze-G for six groups (seeds 42-44)
@@ -19,6 +19,8 @@
 #   train2  SEED   addendum 2: nine arms with the exact head at the stock estimate's size (seeds 42-46)
 #   train3  SEED   addendum 3: the best arm at smaller batches, more draws and a higher learning rate (seeds 42-46)
 #   oracle2 SEED   addendum 2: base, oracle-all and oracle-G with scaled backprop gradients (seeds 42-44)
+#   train10m SEED  addendum 4: base, b4, all-pool and all-pool-b4 at 10M tokens (seeds 42-44); about
+#                  1 h 50 min, so submit it with --time=03:30:00
 #
 # Before a training arm is timed its configuration runs 2 discarded updates, so every timed arm starts
 # with its kernels compiled. The GPU is sampled once a second into gpu-samples.csv; arm-times.csv gives
@@ -27,11 +29,14 @@
 # fails (a non-finite estimate when training diverges) leaves ARM/FAILED and its log, and the job goes on
 # to the next arm.
 #
-# Usage: sbatch scripts/exact_credit.sbatch REPO ROOT train|oracle|pool|train2|oracle2|train3 SEED
+# Usage: sbatch scripts/exact_credit.sbatch REPO ROOT train|oracle|pool|train2|oracle2|train3|train10m SEED
 set -eo pipefail
 repo=$1; root=$2; kind=$3; seed=$4
 source "$root/source/scripts/exact_credit_arms.sh"
+tokens=1M; probe_every=10
 case "$kind" in
+    train10m) [[ "$seed" =~ ^4[2-4]$ ]] || { echo "Unplanned seed $seed" >&2; exit 2; }
+              all=("${train10m_arms[@]}"); tokens=10M; probe_every=100 ;;
     train) [[ "$seed" =~ ^4[2-6]$ ]] || { echo "Unplanned seed $seed" >&2; exit 2; }
            all=("${training_arms[@]}") ;;
     train2) [[ "$seed" =~ ^4[2-6]$ ]] || { echo "Unplanned seed $seed" >&2; exit 2; }
@@ -77,7 +82,7 @@ trap 'kill "$sampler" 2>/dev/null || true; rm -rf -- "$scratch"' EXIT
 train() {  # train ARM OUTPUT [extra flags]: one run of the arm from the frozen source
     local arm=$1 output=$2; shift 2
     read -r -a flags <<< "$(flags_of "$arm")"
-    (cd "$root/source" && "$py" -u dust.py --device cuda --tokens 1M --population 256 --seed "$seed" \
+    (cd "$root/source" && "$py" -u dust.py --device cuda --tokens "$tokens" --population 256 --seed "$seed" \
         --data-dir "$repo/data" "${shared[@]}" "${flags[@]}" "$@" --output "$output")
 }
 
@@ -101,7 +106,7 @@ for arm in "${arms[@]}"; do
     rm -rf -- "$scratch/$arm"
     started=$(date '+%Y/%m/%d %H:%M:%S')  # the clock and format of nvidia-smi's timestamps
     status=0
-    train "$arm" "$scratch/$arm" --probe-interval $(( 10 * $(steps_scale "$arm") )) \
+    train "$arm" "$scratch/$arm" --probe-interval $(( probe_every * $(steps_scale "$arm") )) \
         ${tracking[@]+"${tracking[@]}"} 2>&1 | tee "$out/$arm.log" || status=$?
     echo "$arm,$started,$(date '+%Y/%m/%d %H:%M:%S')" >> "$out/arm-times.csv"
     wandb_sync_offline "$scratch/$arm"

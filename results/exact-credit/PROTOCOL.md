@@ -225,3 +225,43 @@ the script, not of the arms. The estimator source is unchanged; `scripts/exact_c
 failed arm (`ARM/FAILED`), keeps its log and continues. Job 7 is rerun from this commit on all five seeds
 with the same nine arms and rules. The first attempt's finished arms are kept as `train3-attempt1` and
 are not used for verdicts. `all-pool-b1` is reported as unstable, as the addendum said it would be.
+
+## Addendum 4: the best arm at 10M tokens (written after jobs 1–7, before any 10M run)
+
+Every result so far is one pass over 1M tokens, where the freeze runs show the output head doing almost all
+of the learning (frozen head +2.27, every block matrix frozen about +0.09 at batch 4). At 10M tokens the
+run is ten times longer and the blocks have time to matter, so the 1M ranking may not hold. This job asks
+whether it does.
+
+Job 8, `train10m` (seeds 42–44, one L40S per seed, arm order rotated by seed):
+
+| Arm | Flags on top of the shared ones | Compared with |
+|---|---|---|
+| `base` | none | |
+| `b4` | `--batch-size 4` | `base` |
+| `all-pool` | `--local-credit exact --exact head hidden hubs --pool-stream` | `base` |
+| `all-pool-b4` | the same at `--batch-size 4` | `base`, `b4` |
+
+Setup: `--tokens 10M --population 256` with that scale's stock recipe (learning rate 0.175, momentum 0.95,
+610 updates at batch 8, 1,220 at batch 4 over the same sequences in the same order) and the shared flags
+`--fast --reward-baseline running --site-resume`. The gradient probe runs every 100 updates at batch 8
+and every 200 at batch 4, six per run. Nothing is retuned for this scale: draw counts, the exact head's
+size, the pooling decay of 0.7 and the batch-4 learning rate are the ones used at 1M. `train_10M.pt` is
+built with the repo's `prepare_data.py` and must match the SHA-256 in
+`results/baseline-three-seed/data-manifest.json` (`eae3a22f…1d45`) before any run starts.
+
+Rules, fixed now:
+
+1. **Lower loss.** As rule 1, at three seeds: the mean paired difference in test loss at the best
+   validation loss is below 0, t ≤ −4.303 (two-sided 95% for 3 seeds), and the arm is worse on no seed.
+2. **Dominates `base`.** Rule 1 and no more training time than `base` on every seed.
+3. **The 1M result carries over** if `all-pool-b4` passes rule 1 against `base` and against `b4`. If it
+   passes against `base` only, the gain at 10M is the smaller batch's and the estimator's part is not
+   confirmed. If it fails against `base`, the 1M result does not carry over, and that is reported.
+
+`all2x-pool-b4`, the lowest loss at 1M, is left out: it was 0.023 better than `all-pool-b4` for 66% more
+training time, and three seeds would not resolve a difference of that size here. An arm that diverges is
+reported as unstable and nothing is retuned.
+
+Three seeds can only confirm a large effect: with the paired SD of 0.013 seen at 1M, a mean difference
+has to be beyond about 0.03 to pass. A smaller true gain will read as "not confirmed", not as "absent".

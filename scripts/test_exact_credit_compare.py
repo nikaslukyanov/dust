@@ -77,3 +77,25 @@ def test_failed_runs_are_listed_and_get_no_verdict(tmp_path):
     assert ec.failures(tmp_path, 'train3', seeds) == {'all-pool-b1': [42, 44, 45, 46]}
     runs = ec.load(tmp_path, 'train3', seeds)
     assert list(runs['all-pool-b1']) == [43] and ec.verdicts(runs, 'all-pool-b1') == {}
+
+
+def test_three_seed_rule_at_10m(tmp_path):
+    """Addendum 4: three seeds give a verdict, the threshold is t(2) = 4.303, and no seed may be worse."""
+    def write(deltas):
+        for i, seed in enumerate((42, 43, 44)):
+            write_run(tmp_path, 'train10m', seed, 'base', 5.0 + 0.01 * i, 3000, updates=610)
+            write_run(tmp_path, 'train10m', seed, 'b4', 5.0 + 0.01 * i + deltas['b4'][i], 1400, updates=1220)
+            write_run(tmp_path, 'train10m', seed, 'all-pool-b4', 5.0 + 0.01 * i + deltas['all-pool-b4'][i], 700,
+                      updates=1220)
+        return ec.load(tmp_path, 'train10m', (42, 43, 44))
+
+    runs = write({'b4': (-0.10, -0.11, -0.12), 'all-pool-b4': (-0.20, -0.22, -0.24)})
+    assert ec.verdicts(runs, 'all-pool-b4', 3) == {'lower loss than base': True, 'dominates base': True,
+                                                 'lower loss than b4': True}
+    assert ec.verdicts(runs, 'all-pool-b4') == {}  # the five-seed rule gives none
+    summary = ec.main([str(tmp_path), '--kind', 'train10m'])
+    assert summary['seeds'] == [42, 43, 44] and summary['verdicts']['b4'] == {'lower loss than base': True,
+                                                                             'dominates base': True}
+    # one seed worse fails at three seeds, even with a negative mean
+    runs['b4'][44]['test'] = runs['base'][44]['test'] + 0.001
+    assert ec.paired(runs, 'b4', 'base')['mean'] < 0 and ec.verdicts(runs, 'b4', 3)['lower loss than base'] is False

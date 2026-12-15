@@ -3,9 +3,11 @@
     python scripts/exact_credit_compare.py ROOT --kind train  [--seeds 42 43 ...] [--json FILE]
     python scripts/exact_credit_compare.py ROOT --kind oracle [--seeds 42 43 44]
     python scripts/exact_credit_compare.py ROOT --kind pool   [--seeds 42 43 ...]
+    python scripts/exact_credit_compare.py ROOT --kind train10m [--seeds 42 43 44]
 
 ROOT holds KIND-seedS/ARM/{result.json, metrics.jsonl}. Arms and seeds that have not finished are left
-out; a verdict needs all five seeds (rule 4).
+out; a verdict needs all five seeds (rule 4), or all three at 10M tokens (addendum 4), where no seed
+may be worse.
 """
 import argparse
 import json
@@ -19,7 +21,9 @@ POOL_ARMS = ('base', 'pool', 'all', 'all-pool', 'b4', 'all-pool-b4')  # addendum
 TRAIN2_ARMS = ('base', 'head', 'all', 'all2x', 'pool', 'all-pool', 'b4', 'all-b4', 'all-pool-b4')  # addendum 2
 TRAIN3_ARMS = ('base', 'all-pool-b4', 'all-pool-b2', 'all-pool-b1', 'all2x-pool-b4', 'all-pool-b4-lr15',
                'all-pool-b2-lr15', 'head-b4', 'frozen-b4')  # addendum 3
-ARMS = dict(train=TRAINING_ARMS, pool=POOL_ARMS, train2=TRAIN2_ARMS, train3=TRAIN3_ARMS)
+TRAIN10M_ARMS = ('base', 'b4', 'all-pool', 'all-pool-b4')  # addendum 4
+ARMS = dict(train=TRAINING_ARMS, pool=POOL_ARMS, train2=TRAIN2_ARMS, train3=TRAIN3_ARMS, train10m=TRAIN10M_ARMS)
+PLANNED_SEEDS = dict(oracle=(42, 43, 44), oracle2=(42, 43, 44), train10m=(42, 43, 44))  # others: 42-46
 CONTROLS = {'hubs': ('base', 'local'), 'all-b4': ('base', 'b4'), 'all2x-b4': ('base', 'b4'),
             'all-pool': ('base', 'all'), 'all-pool-b4': ('base', 'b4'),
             **{arm: ('base', 'all-pool-b4') for arm in ('all-pool-b2', 'all-pool-b1', 'all2x-pool-b4',
@@ -84,7 +88,8 @@ def verdicts(runs, arm, required=5):
         if stats is None or len(stats['seeds']) < required:
             continue
         threshold = T95[len(stats['seeds'])]
-        lower = stats['mean'] < 0 and stats['t'] <= -threshold and stats['worse'] <= 1
+        allowed_worse = 1 if len(stats['seeds']) >= 5 else 0
+        lower = stats['mean'] < 0 and stats['t'] <= -threshold and stats['worse'] <= allowed_worse
         found[f'lower loss than {control}'] = lower
         if control == 'base':
             ratios = [runs[arm][s]['step_ms'] / runs['base'][s]['step_ms'] for s in stats['seeds']]
@@ -141,16 +146,18 @@ def oracle_table(runs, frozen_runs=None):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('root', type=Path)
-    parser.add_argument('--kind', choices=('train', 'oracle', 'pool', 'train2', 'oracle2', 'train3'), default='train')
+    parser.add_argument('--kind', choices=('train', 'oracle', 'pool', 'train2', 'oracle2', 'train3', 'train10m'),
+                        default='train')
     parser.add_argument('--seeds', type=int, nargs='+')
     parser.add_argument('--json', type=Path)
     args = parser.parse_args(argv)
-    seeds = args.seeds or ((42, 43, 44) if args.kind.startswith('oracle') else (42, 43, 44, 45, 46))
+    seeds = args.seeds or PLANNED_SEEDS.get(args.kind, (42, 43, 44, 45, 46))
     runs = load(args.root, args.kind, seeds)
     summary = dict(kind=args.kind, seeds=list(seeds), runs=runs, failed=failures(args.root, args.kind, seeds))
     if args.kind in ARMS:
         print('\n'.join(training_table(runs, ARMS[args.kind])))
-        summary['verdicts'] = {arm: verdicts(runs, arm) for arm in ARMS[args.kind][1:] if arm in runs}
+        required = len(PLANNED_SEEDS.get(args.kind, (42, 43, 44, 45, 46)))
+        summary['verdicts'] = {arm: verdicts(runs, arm, required) for arm in ARMS[args.kind][1:] if arm in runs}
         for arm, found in summary['verdicts'].items():
             for rule, passed in found.items():
                 print(f"{arm}: {rule}: {'PASS' if passed else 'no'}")
