@@ -42,12 +42,18 @@ RESULTS = {
     ('1M', 'D'): 'vs A: test loss −0.0024 ± 0.0274 (not significant), training time −3.2% ± 1.0 pp.',
     ('1M', 'E'): 'vs A: test loss −0.0031 ± 0.0146 (not significant), training time −6.0% ± 0.8 pp, FLOPs −3.8%. '
                  'At 61 updates, training the attention internals makes no measurable difference.',
+    ('10M', 'A'): 'Control for the other arms.',
+    ('10M', 'B'): 'vs A: val −0.0041 ± 0.0018, test −0.0051 ± 0.0038 (lower on all 3 seeds; borderline, t ≈ −3.9 / −2.3), '
+                  'training time −5.9% ± 0.3 pp, FLOPs −3.5%.',
+    ('10M', 'E'): 'vs A: val +0.0058 ± 0.0027 (worse on all 3 seeds), time −6.9%. vs B: val +0.0098 ± 0.0009, '
+                  'test +0.0103 ± 0.0015 (t ≈ 20 / 12): at 610 updates, freezing the attention internals clearly costs loss.',
 }
 
 EXPERIMENTS = {  # tag -> arms compared
     'exp1-exact-vs-stock': ['A', 'B'],
     'exp2-more-hubs': ['A', 'B', 'C'],
     'exp3-fewer-attention-draws': ['A', 'B', 'D', 'E'],
+    'exp4-10m-gamma-exact-frozen': ['A', 'B', 'E'],
 }
 
 
@@ -78,7 +84,8 @@ def classify(run):
     name = f'P3 {tokens} | {arm} {label} | seed {seed}'
     result = RESULTS.get((tokens, arm), 'Result: see results/p3-attention-credit/README.md.')
     notes = f'{description}\n\n{tokens} tokens, seed {seed}. {result}'
-    tags = [t for t, arms in EXPERIMENTS.items() if arm in arms] + [tokens, f'arm-{arm}']
+    tags = [t for t, arms in EXPERIMENTS.items() if arm in arms and (t.startswith('exp4') == (tokens == '10M'))]
+    tags += [tokens, f'arm-{arm}']
     if arm == 'A':
         tags.append('control')
     return name, notes, tags, {
@@ -107,21 +114,23 @@ def organize_runs(api, apply):
 def build_report(url=None):
     import wandb_workspaces.reports.v2 as wr
 
-    def runset(arms, name):
+    def runset(arms, name, tokens):
         return wr.Runset(ENTITY, PROJECT, name=name,
-                         filters=f"Config('p3_arm') in {[f'{a} {ARMS[a][0]}' for a in arms]!r}",
+                         filters=(f"Config('p3_arm') in {[f'{a} {ARMS[a][0]}' for a in arms]!r} "
+                                  f"and Config('p3_tokens') = '{tokens}'"),
                          groupby=['config.p3_arm'])
 
-    def comparison(arms, name):
+    def comparison(arms, name, tokens='1M'):
+        loss_range, curve_range = ((6.0, 6.12), (6.0, 7.0)) if tokens == '1M' else ((5.2, 5.26), (5.2, 6.0))
         group = dict(groupby=wr.Config('p3_arm'), groupby_aggfunc='mean', groupby_rangefunc='stddev')
-        return wr.PanelGrid(runsets=[runset(arms, name)], panels=[
+        return wr.PanelGrid(runsets=[runset(arms, name, tokens)], panels=[
             wr.BarPlot(title='Test loss at best validation step (lower is better; bar = mean, whisker = SD over 3 seeds)',
-                       metrics=[wr.SummaryMetric('test_at_best_val')], range_x=(6.0, 6.12), **group,
+                       metrics=[wr.SummaryMetric('test_at_best_val')], range_x=loss_range, **group,
                        layout=wr.Layout(x=0, y=0, w=12, h=8)),
             wr.BarPlot(title='Training time, seconds, excluding evaluation (lower is faster)',
                        metrics=[wr.SummaryMetric('train_seconds')], **group,
                        layout=wr.Layout(x=12, y=0, w=12, h=8)),
-            wr.LinePlot(title='Validation loss during training', x='step', y=['val_loss'], range_y=(6.0, 7.0), **group,
+            wr.LinePlot(title='Validation loss during training', x='step', y=['val_loss'], range_y=curve_range, **group,
                         layout=wr.Layout(x=0, y=8, w=24, h=9)),
         ])
 
@@ -132,7 +141,8 @@ def build_report(url=None):
             'How to read this page. Every number is a language-model loss on held-out FineWeb text: lower is better. '
             '"Test at best val" is the test loss at the step where validation loss was lowest; it is the headline '
             'number. Each arm ran with seeds 42, 43 and 44; a difference smaller than its seed-to-seed SD is noise. '
-            'All runs: 8-layer, 512-wide GPT, 1M training tokens (61 SGD updates), population K = 256, one L40S.')),
+            'All runs: 8-layer, 512-wide GPT, population K = 256, one L40S; Experiments 1–3 use 1M training tokens '
+            '(61 SGD updates), Experiment 4 uses 10M (610 updates).')),
         wr.H1('What Priority 3 tests'),
         wr.MarkdownBlock(text=(
             'DUST trains the attention internals (the q, k, v projections, the value-embedding gate and the value '
@@ -140,10 +150,10 @@ def build_report(url=None):
             'output, using hub draws. Then it trains the internals to match ĝ with 48 more random draws per layer. '
             'Priority 3 asks whether that second step can be done better or cheaper.\n\n'
             '**The arms** (run names start with the letter):\n\n' + arm_list + '\n\n'
-            '**Bottom line at 1M tokens:** no arm changes the loss beyond seed noise. B and E are both ~6% faster '
-            'than A because they skip the 48 draws. E being as good as B means the speedup, not the better '
-            'gradient, is the robust result at this training length. The 10M-token runs test whether that holds '
-            'for 10× longer training.')),
+            '**Bottom line.** At 1M tokens (61 updates) no arm changes the loss beyond seed noise; B and E are both '
+            '~6% faster than A because they skip the 48 draws. At 10M tokens (610 updates) the arms separate: '
+            'B (exact) is lowest on every seed and still ~6% faster than A, and E (frozen attention) is clearly '
+            'worst. So with longer training the exact gradient, not just the removed draws, matters.')),
         wr.H1('Experiment 0: are the exact gradients more accurate? (frozen check)'),
         wr.MarkdownBlock(text=(
             'No training. On one fixed batch, compare each method\'s q/k/v/gate/ve gradient to true backprop '
@@ -174,6 +184,14 @@ def build_report(url=None):
             'E is backprop-free and matches B on both loss (E − B test +0.0057 ± 0.0134) and time (−0.4%). '
             'So at 61 updates B\'s speedup comes from dropping the draws, not from the exact gradient.')),
         comparison(['A', 'B', 'D', 'E'], 'A vs B vs D vs E'),
+        wr.H1('Experiment 4: 10× longer training (10M tokens, 610 updates): A vs B vs E'),
+        wr.MarkdownBlock(text=(
+            f'**B (exact).** {RESULTS[("10M", "B")]}\n\n**E (frozen).** {RESULTS[("10M", "E")]}\n\n'
+            'Order on validation, every seed: B < A < E. The 1M result (frozen ≈ exact) does not survive longer '
+            'training. Note: a stock run repeated with the same seed differs by ~0.002 in final test loss (GPU '
+            'nondeterminism compounding over 610 updates), so the B − A test gap is near that floor; the validation '
+            'gap and the per-seed signs are the stronger evidence.')),
+        comparison(['A', 'B', 'E'], 'A vs B vs E at 10M', tokens='10M'),
         wr.H1('Where to find more'),
         wr.MarkdownBlock(text=(
             'Repo branch `p3-attention-credit`, `results/p3-attention-credit/README.md`: job IDs, comparison files, '
