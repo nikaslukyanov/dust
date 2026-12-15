@@ -15,20 +15,27 @@
 #
 #   train   SEED   job 1: the ten training arms (seeds 42-46), arm order rotated by seed
 #   oracle  SEED   job 2: base, oracle-all, and oracle-G / freeze-G for six groups (seeds 42-44)
-#   pool    SEED   addendum 1: pooling across depth, six arms (seeds 42-46)
+#   pool    SEED   addendum 1: pooling across depth, six arms (seeds 42-46); stopped, replaced by train2
+#   train2  SEED   addendum 2: nine arms with the exact head at the stock estimate's size (seeds 42-46)
+#   oracle2 SEED   addendum 2: base, oracle-all and oracle-G with scaled backprop gradients (seeds 42-44)
 #
 # Before a training arm is timed its configuration runs 2 discarded updates, so every timed arm starts
 # with its kernels compiled. The GPU is sampled once a second into gpu-samples.csv; arm-times.csv gives
 # each arm's start and end. Each arm runs in node-local scratch; config, metrics, result and the W&B id
 # are copied to ROOT/KIND-seedS. Resubmitting the same command skips finished arms.
 #
-# Usage: sbatch scripts/exact_credit.sbatch REPO ROOT train|oracle|pool SEED
+# Usage: sbatch scripts/exact_credit.sbatch REPO ROOT train|oracle|pool|train2|oracle2 SEED
 set -eo pipefail
 repo=$1; root=$2; kind=$3; seed=$4
 source "$root/source/scripts/exact_credit_arms.sh"
 case "$kind" in
     train) [[ "$seed" =~ ^4[2-6]$ ]] || { echo "Unplanned seed $seed" >&2; exit 2; }
            all=("${training_arms[@]}") ;;
+    train2) [[ "$seed" =~ ^4[2-6]$ ]] || { echo "Unplanned seed $seed" >&2; exit 2; }
+            all=("${train2_arms[@]}") ;;
+    oracle2) [[ "$seed" =~ ^4[2-4]$ ]] || { echo "Unplanned seed $seed" >&2; exit 2; }
+             all=(base oracle-all)
+             for group in "${oracle_groups[@]}"; do all+=("oracle-$group"); done ;;
     pool) [[ "$seed" =~ ^4[2-6]$ ]] || { echo "Unplanned seed $seed" >&2; exit 2; }
           all=("${pool_arms[@]}") ;;
     oracle) [[ "$seed" =~ ^4[2-4]$ ]] || { echo "Unplanned seed $seed" >&2; exit 2; }
@@ -69,7 +76,7 @@ train() {  # train ARM OUTPUT [extra flags]: one run of the arm from the frozen 
         --data-dir "$repo/data" "${shared[@]}" "${flags[@]}" "$@" --output "$output")
 }
 
-if [ "$kind" != oracle ]; then  # warm-up, discarded: compiles each configuration's kernels, evaluation and probe
+if [[ "$kind" != oracle* ]]; then  # warm-up, discarded: compiles each configuration's kernels, evaluation and probe
     for arm in "${all[@]}"; do
         [ -f "$out/$arm/result.json" ] && continue
         train "$arm" "$scratch/warm-$arm" --steps 2 --probe-interval 2 > "$out/warmup-$arm.log" 2>&1

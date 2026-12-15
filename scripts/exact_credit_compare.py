@@ -16,7 +16,8 @@ from pathlib import Path
 T95 = {2: 12.706, 3: 4.303, 4: 3.182, 5: 2.776}  # two-sided 95% paired t threshold by number of seeds
 TRAINING_ARMS = ('base', 'head', 'hidden', 'local', 'hubs', 'all', 'all2x', 'b4', 'all-b4', 'all2x-b4')
 POOL_ARMS = ('base', 'pool', 'all', 'all-pool', 'b4', 'all-pool-b4')  # addendum 1
-ARMS = dict(train=TRAINING_ARMS, pool=POOL_ARMS)
+TRAIN2_ARMS = ('base', 'head', 'all', 'all2x', 'pool', 'all-pool', 'b4', 'all-b4', 'all-pool-b4')  # addendum 2
+ARMS = dict(train=TRAINING_ARMS, pool=POOL_ARMS, train2=TRAIN2_ARMS)
 CONTROLS = {'hubs': ('base', 'local'), 'all-b4': ('base', 'b4'), 'all2x-b4': ('base', 'b4'),
             'all-pool': ('base', 'all'), 'all-pool-b4': ('base', 'b4')}
 TIME_RULE = {'hidden': 0.20, 'all': 0.30}  # rule 2: required drop of the median update time
@@ -105,10 +106,13 @@ def training_table(runs, arms=TRAINING_ARMS):
     return lines
 
 
-def oracle_table(runs):
+def oracle_table(runs, frozen_runs=None):
+    """``frozen_runs``: where the freeze-G runs and their own base are, when not in ``runs`` (addendum 2
+    reruns only the oracle arms; a frozen group does not depend on the oracle's scale)."""
     lines = ['| Group | Frozen vs base | Exact vs base | Share captured by DUST |', '|---|---:|---:|---:|']
     for group in GROUPS:
-        frozen, exact = paired(runs, f'freeze-{group}', 'base'), paired(runs, f'oracle-{group}', 'base')
+        frozen = paired(frozen_runs or runs, f'freeze-{group}', 'base')
+        exact = paired(runs, f'oracle-{group}', 'base')
         if frozen is None or exact is None:
             continue
         span = frozen['mean'] - exact['mean']
@@ -124,11 +128,11 @@ def oracle_table(runs):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('root', type=Path)
-    parser.add_argument('--kind', choices=('train', 'oracle', 'pool'), default='train')
+    parser.add_argument('--kind', choices=('train', 'oracle', 'pool', 'train2', 'oracle2'), default='train')
     parser.add_argument('--seeds', type=int, nargs='+')
     parser.add_argument('--json', type=Path)
     args = parser.parse_args(argv)
-    seeds = args.seeds or ((42, 43, 44) if args.kind == 'oracle' else (42, 43, 44, 45, 46))
+    seeds = args.seeds or ((42, 43, 44) if args.kind.startswith('oracle') else (42, 43, 44, 45, 46))
     runs = load(args.root, args.kind, seeds)
     summary = dict(kind=args.kind, seeds=list(seeds), runs=runs)
     if args.kind in ARMS:
@@ -138,7 +142,8 @@ def main(argv=None):
             for rule, passed in found.items():
                 print(f"{arm}: {rule}: {'PASS' if passed else 'no'}")
     else:
-        print('\n'.join(oracle_table(runs)))
+        frozen = load(args.root, 'oracle', seeds) if args.kind == 'oracle2' else None
+        print('\n'.join(oracle_table(runs, frozen)))
     if args.json:
         args.json.write_text(json.dumps(summary, indent=1))
     return summary

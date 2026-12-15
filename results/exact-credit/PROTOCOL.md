@@ -126,3 +126,54 @@ Job 4 (seeds 42–46, same setup and rules as job 1):
 Rule 1 (lower loss) and rule 3 (dominates `base`) apply to `pool`, `all-pool` and `all-pool-b4`.
 Prediction: writer cosine at the probes at least 1.5× `base`'s; the largest loss gain of the campaign.
 Known limit: the pooling statistics are not checkpointed, so these runs are not resumed.
+
+## Addendum 2: exact gradients at the stock estimate's size (written after seeing part of jobs 1 and 2)
+
+This addendum is a correction made after looking at results, so it is stated as one. While jobs 1 and 2
+were running, their finished arms showed:
+
+- `oracle-all` and `oracle-writers` diverge (validation loss near 10) on every seed that had finished.
+- The exact head is unstable early on seed 43 in `head`, `all` and `oracle-head`, and `all-b4` blew up
+  early on seed 45, while the same arms train well on other seeds (`all-b4` seed 46: test 5.695, against
+  5.837 for `b4`).
+
+Cause: step size, not direction. The stock estimators are smaller than the true gradient by a known
+factor, and the learning rates were tuned with them. `head_error` centers every reward on the batch mean
+at its position, which removes 1/batch of each token's own signal (expected size 0.875 at batch 8, 0.75
+at batch 4). The direct draws keep the chunk-mean factor 1 − 1/nrep = 0.5 under every reward baseline.
+Measured on the toy model over 40 estimates: head 0.87 at batch 8 and 0.73 at batch 4; writers, hidden
+and embedding 0.37 to 0.45. So the exact head stepped 14% (batch 8) or 33% (batch 4) further than the
+tuned size, and the oracle's backprop gradients about twice as far.
+
+Change (commit of this addendum): `exact_head_error` is scaled by 1 − 1/batch, and `--oracle` gradients
+by the size of the estimate they replace (1 − 1/batch for the head, 1 for the scalars, 1 − 1/nrep
+otherwise). `hidden`, `hubs` and `--pool-stream` were already at the stock size, because they are computed
+from the writer estimates. A test checks the head's factor against the mean of 30 stock estimates.
+
+Job 1's `hidden`, `local`, `hubs` and `b4` arms and job 2's `freeze-G` arms do not use the changed code
+and stand. Job 1's arms with the exact head, and job 2's oracle arms, are reported as measured, labelled
+"full-size", and are not used for verdicts. Job 4 (addendum 1) was stopped before it finished, because
+its `all` arms had the full-size head.
+
+Job 5, `train2` (seeds 42–46, same setup and rules as job 1): the verdicts for the exact head, the three
+parts together and pooling come from this job only.
+
+| Arm | Extra flags | Controls |
+|---|---|---|
+| `base` | none | |
+| `head` | `--exact head` | `base` |
+| `all` | `--local-credit exact --exact head hidden hubs` | `base` |
+| `all2x` | `all` + `--direct-scale 2` | `base` |
+| `pool` | `--pool-stream` | `base` |
+| `all-pool` | `all` + `--pool-stream` | `base`, `all` |
+| `b4` | `--batch-size 4` | |
+| `all-b4` | `all` + `--batch-size 4` | `base`, `b4` |
+| `all-pool-b4` | `all-pool` + `--batch-size 4` | `base`, `b4` |
+
+Rules 1, 3 and 4 apply to every arm; rule 2 (same loss, at least 30% less update time) to `all`.
+
+Job 6, `oracle2` (seeds 42–44, descriptive): `base`, `oracle-all` and `oracle-G` for the six groups, with
+the scaled gradients. The frozen column of the table comes from job 2.
+
+If an arm is still unstable at the stock size, that is a result: it is reported, and no further change to
+the estimator is made under this protocol.

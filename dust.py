@@ -1095,6 +1095,11 @@ class DUST:
         The loss is cross-entropy of 15 tanh(raw / 15) (model._capped_ce), so the error of the raw
         logits is (p - onehot) (1 - tanh^2(raw / 15)); zero at ignored targets and padded columns.
         Summed over tokens like every other error (apply divides by the valid-token count).
+
+        Scaled by 1 - 1 / batch, the expected size of head_error's estimate: it centers each reward on
+        the batch mean at its position, which removes 1 / batch of every token's own signal. The
+        learning rate was tuned with that size; at full size the exact head overshoots (unstable seeds
+        at batch 8, more at batch 4: results/exact-credit, job 1).
         """
         raw = self.outputs['lm_head']
         vocab = self.model.config.vocab_size
@@ -1103,6 +1108,8 @@ class DUST:
         delta.scatter_add_(-1, self.y.clamp(min=0).unsqueeze(-1),
                            torch.full((*self.y.shape, 1), -1.0, device=raw.device))
         delta = torch.where((self.y != -1).unsqueeze(-1), delta * (1 - squashed * squashed), 0.0)
+        if self.batch > 1:
+            delta = delta * (1 - 1 / self.batch)
         error = torch.zeros_like(raw, dtype=torch.float32)
         error[..., :vocab] = delta
         return error
@@ -1350,7 +1357,12 @@ class DUST:
     def override(self, gradients, valid_tokens, x, y):
         """Diagnostic only: give the ``oracle`` groups their fp32 backprop gradient and the ``frozen``
         groups a zero gradient, leaving every other group's estimate as it is. Measures how much loss a
-        perfect (or absent) gradient for one group is worth; an oracle run is not forward-only."""
+        perfect (or absent) gradient for one group is worth; an oracle run is not forward-only.
+
+        The backprop gradient is scaled to the expected size of the estimate it replaces, so that only
+        the noise changes and not the step: 1 - 1 / batch for the head (batch centering), 1 for the
+        scalars (two-sided), 1 - 1 / nrep for every other group (the chunk-mean factor that the direct
+        draws keep under every reward baseline, and that the attention targets carry)."""
         reference = {}
         if self.oracle:
             import gradient_check  # lazy: gradient_check imports this module
@@ -1358,7 +1370,9 @@ class DUST:
         for name in gradients:
             group = param_group(name)
             if group in self.oracle:
-                gradients[name] = reference[name] * valid_tokens
+                size = {'head': 1 - 1 / self.batch if self.batch > 1 else 1.0, 'scalars': 1.0}.get(
+                    group, 1 - 1 / self.settings.nrep)
+                gradients[name] = reference[name] * (valid_tokens * size)
             elif group in self.frozen:
                 gradients[name] = torch.zeros_like(gradients[name])
 

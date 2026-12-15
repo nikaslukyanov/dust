@@ -54,10 +54,25 @@ def cosine(a, b):
     return torch.nn.functional.cosine_similarity(a.flatten().double(), b.flatten().double(), dim=0).item()
 
 
-def test_exact_head_error_is_backprop(setup):
+def test_exact_head_error_is_backprop_at_the_stock_estimates_size(setup):
+    """Backprop's direction exactly, scaled by 1 - 1 / batch like the expectation of head_error."""
     model, estimator, reference, _ = setup
     found = estimator.reassemble('lm_head', estimator.exact_head_error())
-    torch.testing.assert_close(found, reference['lm_head.weight'], rtol=1e-4, atol=1e-5)
+    torch.testing.assert_close(found, reference['lm_head.weight'] * (1 - 1 / estimator.batch), rtol=1e-4, atol=1e-5)
+
+
+def test_stock_head_estimate_has_that_size_on_average(setup):
+    """The reason for the factor: the mean of many stock head estimates projects on backprop's gradient
+    with coefficient 1 - 1 / batch (0.875 at batch 8), not 1."""
+    model, estimator, reference, _ = setup
+    state = estimator.generator.get_state()
+    with torch.no_grad():
+        mean = sum(estimator.reassemble('lm_head', estimator.head_error(estimator.settings.head))
+                   for _ in range(30)) / 30
+    estimator.generator.set_state(state)
+    truth = reference['lm_head.weight'].double()
+    size = (mean.double() * truth).sum() / truth.pow(2).sum()
+    assert abs(size.item() - (1 - 1 / estimator.batch)) < 0.04
 
 
 def test_exact_head_error_ignores_masked_targets(setup):
@@ -146,8 +161,8 @@ def test_oracle_and_frozen_groups_override_only_their_gradients():
     estimator.close()
     for name, gradient in gradients.items():
         group = param_group(name)
-        if group == 'hidden':
-            torch.testing.assert_close(gradient / valid, reference[name], rtol=1e-5, atol=1e-7, msg=name)
+        if group == 'hidden':  # scaled to the direct draws' expected size, 1 - 1 / nrep
+            torch.testing.assert_close(gradient / valid, reference[name] * 0.5, rtol=1e-5, atol=1e-7, msg=name)
         elif group in ('q', 'k'):
             assert gradient.abs().max() == 0, name
         else:

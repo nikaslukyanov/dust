@@ -3,6 +3,7 @@
 shared=(--fast --reward-baseline running --site-resume)
 training_arms=(base head hidden local hubs all all2x b4 all-b4 all2x-b4)
 pool_arms=(base pool all all-pool b4 all-pool-b4)
+train2_arms=(base head all all2x pool all-pool b4 all-b4 all-pool-b4)
 all_exact="--local-credit exact --exact head hidden hubs"
 attention="q k v gate ve"
 oracle_groups=(head embedding writers hidden attention scalars)
