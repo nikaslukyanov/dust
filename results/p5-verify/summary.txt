@@ -1,0 +1,9 @@
+  seed  base test    shift10    shift20
+    42     6.0599     6.0583     6.0157
+    43     6.0846     6.0429     6.0311
+    44     6.0602     6.0324     6.0211
+    45     6.0683     6.0254     6.0140
+    46     6.0410     6.0409     6.0023
+
+shift10: delta -0.0229 ± 0.0209 (SD, n=5), t -2.44 (need <= -2.78), better on 5/5, step time -0.4% -> not confirmed
+shift20: delta -0.0460 ± 0.0076 (SD, n=5), t -13.55 (need <= -2.78), better on 5/5, step time -0.7% -> CONFIRMED
