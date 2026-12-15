@@ -100,6 +100,10 @@ which also sees learning rates and curvature.
   on 32/32 seeds. [Evidence](../results/p5-realloc/README.md)
 - [ ] **(GPU) 3-seed training** (42/43/44; base, shift10, shift20, `--fast`): submitted alongside the
   check for time; counted only if the check passes the gate.
+  Seed 42 (L40S): test base 6.0600, shift10 6.0572, shift20 6.0139 at identical FLOPs.
+- [ ] **(GPU) Verification on a teammate's GPUs** (`scripts/p5_verify.sh`, `P5_VERIFY.md`): seeds 42-46
+  x 3 arms; pass rule fixed in `new_implementation/p5_summary.py` (mean paired delta < 0, paired
+  t <= -t95, at most one seed worse, FLOPs matched). Results come back in `results/p5-verify/`.
 
 ### Left to do when external access is available
 
