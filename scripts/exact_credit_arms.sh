@@ -4,6 +4,7 @@ shared=(--fast --reward-baseline running --site-resume)
 training_arms=(base head hidden local hubs all all2x b4 all-b4 all2x-b4)
 pool_arms=(base pool all all-pool b4 all-pool-b4)
 train2_arms=(base head all all2x pool all-pool b4 all-b4 all-pool-b4)
+train3_arms=(base all-pool-b4 all-pool-b2 all-pool-b1 all2x-pool-b4 all-pool-b4-lr15 all-pool-b2-lr15 head-b4 frozen-b4)
 all_exact="--local-credit exact --exact head hidden hubs"
 attention="q k v gate ve"
 oracle_groups=(head embedding writers hidden attention scalars)
@@ -22,6 +23,13 @@ flags_of() {
         pool) echo "--pool-stream" ;;
         all-pool) echo "$all_exact --pool-stream" ;;
         all-pool-b4) echo "$all_exact --pool-stream --batch-size 4" ;;
+        all-pool-b2) echo "$all_exact --pool-stream --batch-size 2" ;;
+        all-pool-b1) echo "$all_exact --pool-stream --batch-size 1" ;;
+        all2x-pool-b4) echo "$all_exact --pool-stream --direct-scale 2 --batch-size 4" ;;
+        all-pool-b4-lr15) echo "$all_exact --pool-stream --batch-size 4 --lr-scale 1.5" ;;
+        head-b4) echo "--exact head --batch-size 4" ;;
+        frozen-b4) echo "--exact head --freeze writers hidden $attention --batch-size 4" ;;
+        all-pool-b2-lr15) echo "$all_exact --pool-stream --batch-size 2 --lr-scale 1.5" ;;
         oracle-all) echo "--oracle head embedding writers hidden $attention scalars" ;;
         oracle-attention) echo "--oracle $attention" ;;
         freeze-attention) echo "--freeze $attention" ;;
@@ -30,4 +38,4 @@ flags_of() {
         *) echo "Unknown arm $1" >&2; return 2 ;;
     esac
 }
-steps_scale() { case "$1" in *b4) echo 2 ;; *) echo 1 ;; esac; }
+steps_scale() { case "$1" in *b4|*b4-lr15) echo 2 ;; *b2|*b2-lr15) echo 4 ;; *b1) echo 8 ;; *) echo 1 ;; esac; }

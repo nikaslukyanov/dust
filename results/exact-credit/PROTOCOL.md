@@ -177,3 +177,41 @@ the scaled gradients. The frozen column of the table comes from job 2.
 
 If an arm is still unstable at the stock size, that is a result: it is reported, and no further change to
 the estimator is made under this protocol.
+
+## Addendum 3: spending the cheaper, cleaner update (written after jobs 1–5, before job 7)
+
+Job 5 finished: every arm passed rule 1 on all five seeds, and the best, `all-pool-b4`, reached test
+5.660 against 6.008 for `base` (−0.349 ± 0.013) in 88 s of training against 189 s. Job 2's frozen runs
+show where the loss comes from at this scale: freezing the head costs 2.27, the embedding 0.18, the 16
+mixing scalars 0.13, the hidden layers 0.02, the attention internals 0.00, and the writers −0.02.
+
+Two questions follow.
+
+1. **Can the update's lower cost and noise buy more?** Smaller batches (more updates over the same
+   tokens), twice the writer draws, or a learning rate 1.5× the recipe's.
+2. **How much of the gain is the blocks learning, and how much is more and better head and embedding
+   updates?** Two controls at batch 4: the exact head alone, and the exact head with every block matrix
+   frozen.
+
+Job 7, `train3` (seeds 42–46, same setup as job 1; batch B runs 61 × 8 / B updates over the same sequences):
+
+| Arm | Flags on top of the shared ones | Compared with |
+|---|---|---|
+| `base` | none | |
+| `all-pool-b4` | `--local-credit exact --exact head hidden hubs --pool-stream --batch-size 4` | `base` (repeat of job 5) |
+| `all-pool-b2` | the same at `--batch-size 2` | `all-pool-b4`, `base` |
+| `all-pool-b1` | the same at `--batch-size 1` | `all-pool-b4`, `base` |
+| `all2x-pool-b4` | `all-pool-b4` + `--direct-scale 2` | `all-pool-b4`, `base` |
+| `all-pool-b4-lr15` | `all-pool-b4` + `--lr-scale 1.5` | `all-pool-b4`, `base` |
+| `all-pool-b2-lr15` | `all-pool-b2` + `--lr-scale 1.5` | `all-pool-b4`, `base` |
+| `head-b4` | `--exact head --batch-size 4` | `all-pool-b4`, `base` |
+| `frozen-b4` | `--exact head --freeze writers hidden q k v gate ve --batch-size 4` | `all-pool-b4`, `base` |
+
+Rules: rule 1 against `all-pool-b4` and against `base`, and rule 3 (dominates `base`), as in job 1. The two
+controls are descriptive: `all-pool-b4` − `frozen-b4` is what block learning is worth with this estimator,
+`head-b4` − `frozen-b4` what it is worth with the stock one. A frozen arm still runs its draws, so its
+time is not a result. An unstable arm is reported as unstable; nothing is retuned.
+
+Notes fixed now: at batch 1 the stock head estimate has no batch centering, so the exact head is at full
+size there, as the stock one is. The 10M-token check of the best arm is not in this job: the 10M training
+file is not on this machine.

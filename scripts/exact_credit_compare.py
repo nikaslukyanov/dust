@@ -17,9 +17,13 @@ T95 = {2: 12.706, 3: 4.303, 4: 3.182, 5: 2.776}  # two-sided 95% paired t thresh
 TRAINING_ARMS = ('base', 'head', 'hidden', 'local', 'hubs', 'all', 'all2x', 'b4', 'all-b4', 'all2x-b4')
 POOL_ARMS = ('base', 'pool', 'all', 'all-pool', 'b4', 'all-pool-b4')  # addendum 1
 TRAIN2_ARMS = ('base', 'head', 'all', 'all2x', 'pool', 'all-pool', 'b4', 'all-b4', 'all-pool-b4')  # addendum 2
-ARMS = dict(train=TRAINING_ARMS, pool=POOL_ARMS, train2=TRAIN2_ARMS)
+TRAIN3_ARMS = ('base', 'all-pool-b4', 'all-pool-b2', 'all-pool-b1', 'all2x-pool-b4', 'all-pool-b4-lr15',
+               'all-pool-b2-lr15', 'head-b4', 'frozen-b4')  # addendum 3
+ARMS = dict(train=TRAINING_ARMS, pool=POOL_ARMS, train2=TRAIN2_ARMS, train3=TRAIN3_ARMS)
 CONTROLS = {'hubs': ('base', 'local'), 'all-b4': ('base', 'b4'), 'all2x-b4': ('base', 'b4'),
-            'all-pool': ('base', 'all'), 'all-pool-b4': ('base', 'b4')}
+            'all-pool': ('base', 'all'), 'all-pool-b4': ('base', 'b4'),
+            **{arm: ('base', 'all-pool-b4') for arm in ('all-pool-b2', 'all-pool-b1', 'all2x-pool-b4',
+                                                        'all-pool-b4-lr15', 'all-pool-b2-lr15', 'head-b4', 'frozen-b4')}}
 TIME_RULE = {'hidden': 0.20, 'all': 0.30}  # rule 2: required drop of the median update time
 MARGIN = 0.015
 GROUPS = ('head', 'embedding', 'writers', 'hidden', 'attention', 'scalars')
@@ -128,7 +132,7 @@ def oracle_table(runs, frozen_runs=None):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('root', type=Path)
-    parser.add_argument('--kind', choices=('train', 'oracle', 'pool', 'train2', 'oracle2'), default='train')
+    parser.add_argument('--kind', choices=('train', 'oracle', 'pool', 'train2', 'oracle2', 'train3'), default='train')
     parser.add_argument('--seeds', type=int, nargs='+')
     parser.add_argument('--json', type=Path)
     args = parser.parse_args(argv)
