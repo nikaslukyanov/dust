@@ -19,6 +19,7 @@ the same kind of step as `--local-credit exact` (P3).
 | `all-pool` | 5.917 | −0.092 ± 0.009 | 95 s | −50.1% |
 | `b4` (batch 4, stock estimator) | 5.838 | −0.170 ± 0.023 | 175 s | |
 | `all-pool-b4` | **5.660** | **−0.349 ± 0.013** | **88 s** | |
+| `all2x-pool-b4` (twice the writer draws, job 7) | **5.636** | **−0.372 ± 0.011** | 146 s | |
 
 Every arm of job 5 passes the protocol's rule for a lower loss (paired t ≤ −2.776, no seed worse). All but
 `pool` also take no more training time than `base` on any seed. `all-pool-b4` is lower than `b4` by
@@ -119,6 +120,31 @@ Reading:
   these runs give no ceiling for the writers.
 - At full size (job 2) `oracle-all` diverged on all three seeds (+1.718 ± 0.017) and `oracle-writers`
   ended at +1.021 ± 0.782. Those runs are in `oracle-seed*` and are not in this table.
+
+## Job 7: spending the cheaper, cleaner update (`train3-seed42` … `46`)
+
+| Arm | Test loss | vs `base` | vs `all-pool-b4` | Train s | Verdict |
+|---|---:|---:|---:|---:|---|
+| `all-pool-b4` | 5.6596 | −0.3484 ± 0.0116 | | 87 | repeats job 5 (5.6596 there too) |
+| `all2x-pool-b4` | 5.6361 | −0.3718 ± 0.0114 | −0.0234 ± 0.0036 | 146 | lower than `all-pool-b4` on 5 of 5 seeds; still less time than `base` |
+| `all-pool-b2` | 5.6387 | −0.3693 ± 0.0383 | −0.0209 ± 0.0330 | 95 | not confirmed against `all-pool-b4` (t −1.41) |
+| `all-pool-b2-lr15` | 5.6576 | −0.3503 ± 0.0852 | −0.0020 ± 0.0809 | 96 | not lower |
+| `all-pool-b4-lr15` | 4 seeds: 7.361, 7.648, 7.649, 5.912 | | | | unstable: one seed non-finite, three far worse |
+| `all-pool-b1` | 2 seeds: 5.778, 5.674 | | | 161 | unstable: non-finite on seeds 44, 45, 46 |
+| `head-b4` (exact head, stock blocks) | 5.7578 | −0.2501 ± 0.0195 | | | control |
+| `frozen-b4` (exact head, blocks frozen) | 5.7533 | −0.2546 ± 0.0165 | | | control |
+
+What the controls say, at batch 4:
+- **The stock estimator's block learning is worth nothing here.** `head-b4` − `frozen-b4` = +0.005 ± 0.008:
+  training the blocks with the stock draws is no better than freezing them.
+- **With exact credit and pooling the blocks do learn.** `all-pool-b4` − `frozen-b4` = −0.094 ± 0.011, and
+  −0.117 ± 0.011 with twice the writer draws.
+- So of the 0.349 gained over `base`, about 0.17 is batch 4, about 0.08 the exact head, and about 0.09 the
+  blocks learning from better gradients.
+
+The learning rate has no headroom: 1.5× is unstable at batch 4 and no better at batch 2. Batch 1 diverges on
+most seeds. In the first attempt (`train3-attempt1`) batch 1 failed on seeds 42, 44, 45, 46 and the job
+script stopped there; the rerun failed on 44, 45, 46, so which seeds survive is not reproducible run to run.
 
 ## GEMM ceiling on the L40S (`gemm-ceiling`)
 
