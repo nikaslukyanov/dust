@@ -2,6 +2,7 @@
 # flags_of ARM prints the flags added to the shared ones; steps_scale ARM prints updates per stock update.
 shared=(--fast --reward-baseline running --site-resume)
 training_arms=(base head hidden local hubs all all2x b4 all-b4 all2x-b4)
+pool_arms=(base pool all all-pool b4 all-pool-b4)
 all_exact="--local-credit exact --exact head hidden hubs"
 attention="q k v gate ve"
 oracle_groups=(head embedding writers hidden attention scalars)
@@ -17,6 +18,9 @@ flags_of() {
         b4) echo "--batch-size 4" ;;
         all-b4) echo "$all_exact --batch-size 4" ;;
         all2x-b4) echo "$all_exact --direct-scale 2 --batch-size 4" ;;
+        pool) echo "--pool-stream" ;;
+        all-pool) echo "$all_exact --pool-stream" ;;
+        all-pool-b4) echo "$all_exact --pool-stream --batch-size 4" ;;
         oracle-all) echo "--oracle head embedding writers hidden $attention scalars" ;;
         oracle-attention) echo "--oracle $attention" ;;
         freeze-attention) echo "--freeze $attention" ;;

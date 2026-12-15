@@ -166,3 +166,87 @@ def test_frozen_group_does_not_move_in_a_step():
     for name, parameter in model.named_parameters():
         moved = not torch.equal(parameter, before[name])
         assert moved == (param_group(name) not in ('hidden', 'head')), name
+
+
+def pooled_setup(warm=0, **options):
+    from toy import toy_data as data
+    model = make_model(TOY_CONFIG, torch.device('cpu'), seed=0)
+    settings = toy_recipe()
+    training, validation, _ = data(8, 8)
+    estimator = DUST(model, settings, seed=0, reward_baseline='running', **options)
+    optimizer = make_optimizer(model, settings)
+    for i in range(warm):
+        rows = training[i * 8:(i + 1) * 8]
+        estimator.step(rows[:, :-1].contiguous(), rows[:, 1:].contiguous(), optimizer)
+    return model, estimator, validation[:8, :-1].contiguous(), validation[:8, 1:].contiguous()
+
+
+def test_half_estimates_average_to_the_error():
+    """direct_errors(parts=...) returns the same kind of error, and its two halves average to it."""
+    model, estimator, x, y = pooled_setup()
+    sites = ['transformer.h.0.attn.c_proj', 'transformer.h.0.mlp.c_proj']
+    parts = {}
+    with torch.no_grad():
+        estimator.capture(x, y)
+        errors = estimator.direct_errors(sites, 4, 0.2, 0, parts=parts)
+    estimator.close()
+    for site in sites:
+        first, second = parts[site]
+        torch.testing.assert_close((first + second) / 2, errors[site], rtol=1e-5, atol=1e-6)
+        assert not torch.equal(first, second)
+
+
+def test_pooling_raises_the_cosine_of_the_stream_gradients():
+    """On the same weights, over 8 noise seeds: pooled writer gradients are closer to backprop than
+    the plain ones, and with exact hidden / hubs the hidden and attention ones follow.
+    The pooling weights are fitted on two training batches first, without moving the model."""
+    from toy import toy_data as data
+    training = data(8, 8)[0]
+
+    def cosines(**options):
+        model, estimator, x, y = pooled_setup(**options)
+        if estimator.pool:
+            with torch.no_grad():
+                for rows in (training[:8], training[8:16]):
+                    estimator.estimate(rows[:, :-1].contiguous(), rows[:, 1:].contiguous())
+        reference, _ = gc.reference_gradients(model, x, y)
+        found = {}
+        for seed in range(8):
+            with estimator.preserve_estimation_state():
+                estimate, _ = gc.estimate_gradients(estimator, x, y, seed=seed)
+            for group, values in gc.compare(reference, estimate)['per_group'].items():
+                found[group] = found.get(group, 0) + values['cosine'] / 8
+        estimator.close()
+        return found
+    exact = dict(exact=('head', 'hidden', 'hubs'), local_credit='exact')
+    plain, pooled = cosines(**exact), cosines(pool=True, **exact)
+    for group in ('writers', 'hidden', 'q', 'v'):
+        assert pooled[group] > plain[group] + 0.05, (group, plain[group], pooled[group])
+    assert pooled['embedding'] > plain['embedding'] - 0.03  # the toy's embedding gains little; it must not lose
+
+
+def test_probe_does_not_change_the_pooling_statistics():
+    model, estimator, x, y = pooled_setup(warm=2, pool=True)
+    before = tuple(t.clone() for t in estimator.pool_state)
+    with estimator.preserve_estimation_state():
+        gc.estimate_gradients(estimator, x, y, seed=0)
+    estimator.close()
+    assert all(torch.equal(a, b) for a, b in zip(before, estimator.pool_state))
+
+
+def test_pooled_estimate_has_every_gradient_and_keeps_usable_sites():
+    model, estimator, x, y = pooled_setup(pool=True)
+    with torch.no_grad():
+        gradients, _, _ = estimator.estimate(x, y)
+    estimator.close()
+    assert set(gradients) == {name for name, _ in model.named_parameters()}
+    assert all(torch.isfinite(g).all() for g in gradients.values())
+    assert 0 < estimator.pool_usable <= 2 * model.config.n_layer + 1
+
+
+def test_pooling_needs_independent_draws():
+    model = make_model(TOY_CONFIG, torch.device('cpu'), seed=0)
+    with pytest.raises(ValueError):
+        DUST(model, toy_recipe(), pool=True)  # the chunk-mean baseline ties a chunk's draws together
+    with pytest.raises(ValueError):
+        DUST(model, toy_recipe(), pool=True, reward_baseline='running', antithetic=True)

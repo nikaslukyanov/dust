@@ -2,6 +2,7 @@
 
     python scripts/exact_credit_compare.py ROOT --kind train  [--seeds 42 43 ...] [--json FILE]
     python scripts/exact_credit_compare.py ROOT --kind oracle [--seeds 42 43 44]
+    python scripts/exact_credit_compare.py ROOT --kind pool   [--seeds 42 43 ...]
 
 ROOT holds KIND-seedS/ARM/{result.json, metrics.jsonl}. Arms and seeds that have not finished are left
 out; a verdict needs all five seeds (rule 4).
@@ -14,7 +15,10 @@ from pathlib import Path
 
 T95 = {2: 12.706, 3: 4.303, 4: 3.182, 5: 2.776}  # two-sided 95% paired t threshold by number of seeds
 TRAINING_ARMS = ('base', 'head', 'hidden', 'local', 'hubs', 'all', 'all2x', 'b4', 'all-b4', 'all2x-b4')
-CONTROLS = {'hubs': ('base', 'local'), 'all-b4': ('base', 'b4'), 'all2x-b4': ('base', 'b4')}
+POOL_ARMS = ('base', 'pool', 'all', 'all-pool', 'b4', 'all-pool-b4')  # addendum 1
+ARMS = dict(train=TRAINING_ARMS, pool=POOL_ARMS)
+CONTROLS = {'hubs': ('base', 'local'), 'all-b4': ('base', 'b4'), 'all2x-b4': ('base', 'b4'),
+            'all-pool': ('base', 'all'), 'all-pool-b4': ('base', 'b4')}
 TIME_RULE = {'hidden': 0.20, 'all': 0.30}  # rule 2: required drop of the median update time
 MARGIN = 0.015
 GROUPS = ('head', 'embedding', 'writers', 'hidden', 'attention', 'scalars')
@@ -78,10 +82,10 @@ def verdicts(runs, arm, required=5):
     return found
 
 
-def training_table(runs):
+def training_table(runs, arms=TRAINING_ARMS):
     lines = ['| Arm | Seeds | Test loss | vs base | t | Worse | Update ms | vs base | Train s | head | writers | hidden | q | v |',
              '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|']
-    for arm in TRAINING_ARMS:
+    for arm in arms:
         if arm not in runs:
             continue
         values = list(runs[arm].values())
@@ -120,16 +124,16 @@ def oracle_table(runs):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     parser.add_argument('root', type=Path)
-    parser.add_argument('--kind', choices=('train', 'oracle'), default='train')
+    parser.add_argument('--kind', choices=('train', 'oracle', 'pool'), default='train')
     parser.add_argument('--seeds', type=int, nargs='+')
     parser.add_argument('--json', type=Path)
     args = parser.parse_args(argv)
-    seeds = args.seeds or ((42, 43, 44, 45, 46) if args.kind == 'train' else (42, 43, 44))
+    seeds = args.seeds or ((42, 43, 44) if args.kind == 'oracle' else (42, 43, 44, 45, 46))
     runs = load(args.root, args.kind, seeds)
     summary = dict(kind=args.kind, seeds=list(seeds), runs=runs)
-    if args.kind == 'train':
-        print('\n'.join(training_table(runs)))
-        summary['verdicts'] = {arm: verdicts(runs, arm) for arm in TRAINING_ARMS[1:] if arm in runs}
+    if args.kind in ARMS:
+        print('\n'.join(training_table(runs, ARMS[args.kind])))
+        summary['verdicts'] = {arm: verdicts(runs, arm) for arm in ARMS[args.kind][1:] if arm in runs}
         for arm, found in summary['verdicts'].items():
             for rule, passed in found.items():
                 print(f"{arm}: {rule}: {'PASS' if passed else 'no'}")

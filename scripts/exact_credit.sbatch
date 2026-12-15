@@ -15,19 +15,22 @@
 #
 #   train   SEED   job 1: the ten training arms (seeds 42-46), arm order rotated by seed
 #   oracle  SEED   job 2: base, oracle-all, and oracle-G / freeze-G for six groups (seeds 42-44)
+#   pool    SEED   addendum 1: pooling across depth, six arms (seeds 42-46)
 #
 # Before a training arm is timed its configuration runs 2 discarded updates, so every timed arm starts
 # with its kernels compiled. The GPU is sampled once a second into gpu-samples.csv; arm-times.csv gives
 # each arm's start and end. Each arm runs in node-local scratch; config, metrics, result and the W&B id
 # are copied to ROOT/KIND-seedS. Resubmitting the same command skips finished arms.
 #
-# Usage: sbatch scripts/exact_credit.sbatch REPO ROOT train|oracle SEED
+# Usage: sbatch scripts/exact_credit.sbatch REPO ROOT train|oracle|pool SEED
 set -eo pipefail
 repo=$1; root=$2; kind=$3; seed=$4
 source "$root/source/scripts/exact_credit_arms.sh"
 case "$kind" in
     train) [[ "$seed" =~ ^4[2-6]$ ]] || { echo "Unplanned seed $seed" >&2; exit 2; }
            all=("${training_arms[@]}") ;;
+    pool) [[ "$seed" =~ ^4[2-6]$ ]] || { echo "Unplanned seed $seed" >&2; exit 2; }
+          all=("${pool_arms[@]}") ;;
     oracle) [[ "$seed" =~ ^4[2-4]$ ]] || { echo "Unplanned seed $seed" >&2; exit 2; }
             all=(base oracle-all)
             for group in "${oracle_groups[@]}"; do all+=("oracle-$group" "freeze-$group"); done ;;
@@ -66,7 +69,7 @@ train() {  # train ARM OUTPUT [extra flags]: one run of the arm from the frozen 
         --data-dir "$repo/data" "${shared[@]}" "${flags[@]}" "$@" --output "$output")
 }
 
-if [ "$kind" = train ]; then  # warm-up, discarded: compiles each configuration's kernels, evaluation and probe
+if [ "$kind" != oracle ]; then  # warm-up, discarded: compiles each configuration's kernels, evaluation and probe
     for arm in "${all[@]}"; do
         [ -f "$out/$arm/result.json" ] && continue
         train "$arm" "$scratch/warm-$arm" --steps 2 --probe-interval 2 > "$out/warmup-$arm.log" 2>&1

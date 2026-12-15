@@ -29,7 +29,7 @@ source scripts/exact_credit_arms.sh
     new_implementation/test_fast.py new_implementation/test_gpu_aware.py new_implementation/test_training.py \
     new_implementation/test_checkpoint.py new_implementation/test_batch_size.py scripts/test_exact_credit_compare.py
 
-arms=("${training_arms[@]}" oracle-all)
+arms=("${training_arms[@]}" pool all-pool all-pool-b4 oracle-all)
 for group in "${oracle_groups[@]}"; do arms+=("oracle-$group" "freeze-$group"); done
 for arm in "${arms[@]}"; do
     read -r -a flags <<< "$(flags_of "$arm" | sed 's/--direct-scale 2//')"

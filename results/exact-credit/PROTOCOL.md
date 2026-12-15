@@ -97,3 +97,32 @@ eager operations compiled; a measured GEMM ceiling); the best arm against `base`
 `--exact` sets the replaced parts' draw counts to 0, so the analytic FLOP columns count no work for them.
 The exact steps themselves (one matmul per block for `hidden` and `hubs`, one softmax for `head`) are not
 in the analytic model. Wall time on the L40S is the cost measure of this protocol.
+
+## Addendum 1: pooling across depth (written after job 3, before any pooling run)
+
+Job 3 finished first (`structure-seed42`). On the trained weights the true errors of neighbouring stream
+sites have cosine 0.958, and the forward-only Wiener weights raise the mean squared cosine of the
+per-token error estimates 9.25× (gate: 1.25×), the same as weights fitted against the truth (9.31×). The
+gain is largest where the recipe gives few draws: block 7's writers go from cosine 0.03 to 0.29. Low-rank
+projection also passes on the trained weights (4.36× at rank 8) but loses on the initial weights (0.12×),
+so it is not built now.
+
+`--pool-stream` builds the pooling filter into the estimator (`DUST.pool_stream`): weights from the
+statistics of earlier updates, each pooled row rescaled so that its component along the site's own true
+error keeps the plain estimate's expected size. With `--exact hidden hubs` the hidden and attention-target
+errors are computed from the pooled writer errors.
+
+Job 4 (seeds 42–46, same setup and rules as job 1):
+
+| Arm | Extra flags | Controls |
+|---|---|---|
+| `base` | none | |
+| `pool` | `--pool-stream` | `base` |
+| `all` | as in job 1 | `base` |
+| `all-pool` | `all` + `--pool-stream` | `base`, `all` |
+| `b4` | `--batch-size 4` | |
+| `all-pool-b4` | `all-pool` + `--batch-size 4` | `base`, `b4` |
+
+Rule 1 (lower loss) and rule 3 (dominates `base`) apply to `pool`, `all-pool` and `all-pool-b4`.
+Prediction: writer cosine at the probes at least 1.5× `base`'s; the largest loss gain of the campaign.
+Known limit: the pooling statistics are not checkpointed, so these runs are not resumed.
