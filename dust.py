@@ -47,7 +47,7 @@ from checkpoint import (  # noqa: E402
 )
 from cuda_cutoff import CAP_FILE, ValidationCutoff, validate_cutoff  # noqa: E402
 from tracking import WandbLogger  # noqa: E402
-from groups import LOCAL_GROUPS, layer_of  # noqa: E402
+from groups import DRAW_GROUPS, LOCAL_GROUPS, layer_of, param_group  # noqa: E402
 from learned_baseline import BaselineModel, group_key, token_features  # noqa: E402
 from multiplexing import KINDS, centered, code_length, code_spec, codebook  # noqa: E402
 from run_metrics import TrainingLog, dust_update_cost, gradient_probe, validate_completed_result  # noqa: E402
@@ -138,6 +138,12 @@ def average_ranks(tensor):
 
 
 LOCAL_CREDITS = ('gamma', 'uniform', 'attention', 'exact')
+# Exact credit inside a block (--exact): errors computed in closed form from quantities the estimator
+# already holds, with no draws. 'head': softmax minus target through the logit cap. 'hidden': each MLP
+# hidden layer's error from the same block's mlp.c_proj writer error. 'hubs': each attention-output
+# target from the same block's attn.c_proj writer error. No backward pass crosses a block boundary.
+EXACT_PARTS = ('head', 'hidden', 'hubs')
+PARAMETER_GROUPS = tuple(group for group in DRAW_GROUPS if group != 'hubs')  # --oracle / --freeze
 
 
 def attention_probabilities(q, k, window):
@@ -206,7 +212,16 @@ class DUST:
 
     def __init__(self, model, settings, seed=42, rank=0, world=1, suffix=True, multiplex=None, antithetic=False,
                  local_horizon=0, local_credit='gamma', reward_baseline='mean', baseline_model=None,
-                 site_resume=False, sigma=None):
+                 site_resume=False, sigma=None, exact=(), oracle=(), frozen=()):
+        self.exact, self.oracle, self.frozen = frozenset(exact), frozenset(oracle), frozenset(frozen)
+        if not self.exact <= set(EXACT_PARTS):
+            raise ValueError(f'exact must be a subset of {EXACT_PARTS}')
+        if self.exact & {'hidden', 'hubs'} and (multiplex is not None or local_horizon or sigma is not None):
+            raise ValueError('exact hidden / hubs credit needs separate direct draws: no multiplex, local horizon or sigma')
+        if (self.oracle | self.frozen) - set(DRAW_GROUPS) or self.oracle & self.frozen:
+            raise ValueError('oracle and frozen take distinct parameter groups (groups.DRAW_GROUPS)')
+        if self.oracle and world != 1:
+            raise ValueError('oracle gradients are a single-process diagnostic')
         self.sigma_config = SigmaConfig.parse(sigma, model.config.n_layer)
         self.sigma = self.fixed_sigma_records = None
         if self.sigma_config is not None:
@@ -1009,6 +1024,41 @@ class DUST:
                 errors[site] = error.reshape(b, t, -1)
         return errors
 
+    def exact_head_error(self):
+        """Closed-form head error, no draws: d loss / d raw logits = (softmax - target) through the cap.
+
+        The loss is cross-entropy of 15 tanh(raw / 15) (model._capped_ce), so the error of the raw
+        logits is (p - onehot) (1 - tanh^2(raw / 15)); zero at ignored targets and padded columns.
+        Summed over tokens like every other error (apply divides by the valid-token count).
+        """
+        raw = self.outputs['lm_head']
+        vocab = self.model.config.vocab_size
+        squashed = torch.tanh(raw[..., :vocab].float() / 15)
+        delta = torch.softmax(15 * squashed, dim=-1)
+        delta.scatter_add_(-1, self.y.clamp(min=0).unsqueeze(-1),
+                           torch.full((*self.y.shape, 1), -1.0, device=raw.device))
+        delta = torch.where((self.y != -1).unsqueeze(-1), delta * (1 - squashed * squashed), 0.0)
+        error = torch.zeros_like(raw, dtype=torch.float32)
+        error[..., :vocab] = delta
+        return error
+
+    def hidden_from_writer(self, layer, error):
+        """Exact local map from block ``layer``'s mlp.c_proj output error to its mlp.c_fc output error.
+
+        The block computes c_proj(relu(h)^2) with h = c_fc's output, so d loss / d h =
+        (error W_proj) * 2 relu(h): one transpose through c_proj and the activation's derivative, from
+        the clean pass's cached h. Given the exact writer error this is the exact backprop error of h;
+        given DUST's it carries the writer estimate's noise and takes no draws of its own.
+        """
+        prefix = f'transformer.h.{layer}.mlp.'
+        hidden = self.outputs[prefix + 'c_fc'].float()
+        return (error @ self.modules[prefix + 'c_proj'].weight.float()) * (2 * torch.relu(hidden))
+
+    def hub_from_writer(self, layer, error):
+        """Exact local map from block ``layer``'s attn.c_proj output error to its attention-output error
+        (the o@ hub, c_proj's input): error W_proj. The target the attention internals are scored against."""
+        return error @ self.modules[f'transformer.h.{layer}.attn.c_proj'].weight.float()
+
     def reassemble(self, site, error):
         """The exact local linear map: error times input, or scatter-add for an embedding. """
         x, module = self.inputs[site], self.modules[site]
@@ -1114,6 +1164,11 @@ class DUST:
                         gradients[site + '.weight'] = self.reassemble(site, error)
                     continue
                 for group, (sites, count) in enumerate(groups):
+                    if group == 1 and 'hidden' in self.exact:  # from the writer error just estimated
+                        site = prefix + 'mlp.c_fc'
+                        gradients[site + '.weight'] = self.reassemble(
+                            site, self.hidden_from_writer(layer, errors[prefix + 'mlp.c_proj']))
+                        continue
                     self.reseed(sites[-1])
                     if group == 1 and scales is not None:
                         options = {} if counts is None else dict(observation=(mask, counts[layer]))
@@ -1124,6 +1179,8 @@ class DUST:
                         gradients[site + '.weight'] = self.reassemble(site, error)
                         if k and site == prefix + 'mlp.c_proj':
                             stream_targets[layer + 1] = average_ranks(error)
+                    if group == 0 and 'hubs' in self.exact:
+                        coded_hubs[layer] = self.hub_from_writer(layer, errors[prefix + 'attn.c_proj'])
 
         if not shared0:
             with self.phase('embedding'):
@@ -1149,7 +1206,8 @@ class DUST:
 
         with self.phase('head'):
             self.reseed('lm_head')
-            gradients['lm_head.weight'] = self.reassemble('lm_head', self.head_error(r.head // world))
+            head = self.exact_head_error() if 'head' in self.exact else self.head_error(r.head // world)
+            gradients['lm_head.weight'] = self.reassemble('lm_head', head)
         self.targets = targets
         with self.phase('local'):
             if self.local_credit == 'exact':
@@ -1203,8 +1261,25 @@ class DUST:
     def step(self, x, y, optimizer):
         """One clean pass, forward-only estimate, then an SGD update (estimate followed by apply)."""
         gradients, valid_tokens, loss = self.estimate(x, y)
+        if self.oracle or self.frozen:
+            self.override(gradients, valid_tokens, x, y)
         self.apply(gradients, valid_tokens, optimizer)
         return loss
+
+    def override(self, gradients, valid_tokens, x, y):
+        """Diagnostic only: give the ``oracle`` groups their fp32 backprop gradient and the ``frozen``
+        groups a zero gradient, leaving every other group's estimate as it is. Measures how much loss a
+        perfect (or absent) gradient for one group is worth; an oracle run is not forward-only."""
+        reference = {}
+        if self.oracle:
+            import gradient_check  # lazy: gradient_check imports this module
+            reference, _ = gradient_check.reference_gradients(self.model, x, y, chunk=1)
+        for name in gradients:
+            group = param_group(name)
+            if group in self.oracle:
+                gradients[name] = reference[name] * valid_tokens
+            elif group in self.frozen:
+                gradients[name] = torch.zeros_like(gradients[name])
 
 
 def load_sequences(path, count, sequence_len=2048, *, offset=0):
@@ -1373,7 +1448,8 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
           wandb=None, echo=print, resume_payload=None, antithetic=False, multiplex_match_lr=False,
           multiplex_hubs=False, draw_schedule=None, local_horizon=0, local_credit='gamma',
           reward_baseline='mean', baseline_model=None, site_resume=False, multiplex_shared0=False,
-          sigma=None, gpu_time_cap_seconds=None, occupancy_clock=None, first_eval_step=1):
+          sigma=None, gpu_time_cap_seconds=None, occupancy_clock=None, first_eval_step=1,
+          exact=(), oracle=(), frozen=()):
     """Train with DUST and write the run to ``output``; returns result.json's contents (rank 0) or None.
 
     ``training`` rows are consumed in order, ``batch_size`` per step; every rank sees the same batch and
@@ -1465,6 +1541,9 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
         fingerprint['local_credit'] = local_credit
     if reward_baseline != 'mean':  # only in the fingerprint when changed, so older checkpoints still resume
         fingerprint['reward_baseline'] = reward_baseline
+    for key, groups in (('exact', exact), ('oracle', oracle), ('frozen', frozen)):  # likewise, only when set
+        if groups:
+            fingerprint[key] = sorted(groups)
     if baseline_model is not None:  # a BaselineModel: a resumed run must use the same predictions
         fingerprint['baseline_model'] = baseline_model.sha256()
     # --site-resume and --multiplex-shared0, each in the fingerprint only when on, so older checkpoints still resume
@@ -1494,7 +1573,7 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
     estimator = DUST(model, allocator.recipe(settings) if allocator else settings, seed, rank, world,
                      suffix=suffix, multiplex=multiplex, antithetic=antithetic, local_horizon=local_horizon,
                      local_credit=local_credit, reward_baseline=reward_baseline, baseline_model=baseline_model,
-                     site_resume=site_resume, sigma=sigma)
+                     site_resume=site_resume, sigma=sigma, exact=exact, oracle=oracle, frozen=frozen)
     if estimator.sigma_config is not None:
         fingerprint['sigma'] = estimator.sigma_config.to_json()
     if estimator.sigma_config is not None or cutoff is not None:
@@ -1539,6 +1618,7 @@ def train(config, settings, training, validation, testing, output, *, steps, eva
                 changed.append('test_enabled')
             # options recorded only when on: a checkpoint that has one cannot resume without it
             changed += [key for key in ('antithetic', 'local_horizon', 'local_credit', 'reward_baseline', 'site_resume',
+                                        'exact', 'oracle', 'frozen',
                                         'multiplex_shared0', 'multiplex_match_lr', 'multiplex_hubs', 'draw_schedule',
                                         'first_eval_step', 'occupancy_cap_seconds')
                         if key in saved and key not in fingerprint]
@@ -1874,6 +1954,14 @@ def main():
                         help='How q/k/v/gate/value-embedding draws credit the attention-output error: gamma '
                              '(the paper), uniform or attention (diagnostic controls), or exact (the closed-form '
                              'local vector-Jacobian product, no draws; DUST.exact_local_errors).')
+    parser.add_argument('--exact', nargs='+', choices=EXACT_PARTS, default=[], metavar='PART',
+                        help='Exact credit inside a block, no draws: head (softmax minus target), hidden (each MLP '
+                             "hidden error from its block's mlp.c_proj writer error), hubs (each attention-output "
+                             "target from its block's attn.c_proj writer error). Their draw counts become 0.")
+    parser.add_argument('--oracle', nargs='+', choices=PARAMETER_GROUPS, default=[], metavar='GROUP',
+                        help='Diagnostic, not forward-only: these parameter groups get the fp32 backprop gradient.')
+    parser.add_argument('--freeze', nargs='+', choices=PARAMETER_GROUPS, default=[], metavar='GROUP',
+                        help='Diagnostic: these parameter groups get a zero gradient.')
     parser.add_argument('--fast', action='store_true',
                         help='Fused kernels and flash/flex attention (model.set_fast): the same math, fewer kernels.')
     parser.add_argument('--lr-scale', type=float, default=1.0,
@@ -1946,6 +2034,12 @@ def main():
         parser.error('--hub-scale / --local-scale are not built for --toy')
     if args.local_credit == 'exact' and args.local_scale != 1.0:
         parser.error('--local-scale has no effect with --local-credit exact, which takes no local draws')
+    if set(args.exact) & {'hidden', 'hubs'} and (args.multiplex or args.local_horizon or args.adaptive
+                                                    or args.draw_schedule or args.sigma_json):
+        parser.error('--exact hidden / hubs needs the fixed separate recipe: no --multiplex, --local-horizon, '
+                     '--adaptive, --draw-schedule or --sigma-json')
+    if set(args.oracle) & set(args.freeze):
+        parser.error('--oracle and --freeze name different groups')
     if args.draws and (args.adaptive or args.draw_schedule):
         parser.error('--draws sets a fixed recipe; it does not combine with --adaptive or --draw-schedule')
     if args.draw_schedule and args.adaptive:
@@ -2025,6 +2119,10 @@ def main():
             settings = override_draws(settings, args.draws, world * settings.nrep)
         except ValueError as error:
             parser.error(f'--draws: {error}')
+    if args.exact:  # the exact parts take no draws: the recipe, the cost model and the logs then say so
+        blocks = len(settings.hidden)
+        zero = dict(head=0, hidden=[0] * blocks, hubs=[0] * blocks)
+        settings = dataclass_replace(settings, **{part: zero[part] for part in args.exact})
     # --batch-size B: the same training sequences in smaller updates. The recipe's batch (8) must be a
     # multiple of B; steps and the evaluation interval grow by 8 / B, so the token budget, the data
     # order and the number of validation checks are unchanged. The draw counts are per update.
@@ -2080,6 +2178,9 @@ def main():
     for option in ('site_resume', 'multiplex_shared0'):  # only recorded when on, like the fingerprint
         if getattr(args, option):
             metadata[option] = True
+    for option in ('exact', 'oracle', 'freeze'):  # likewise
+        if getattr(args, option):
+            metadata[option] = sorted(getattr(args, option))
     if args.sigma_json not in (None, {'kind': 'stock'}):
         metadata['sigma'] = args.sigma_json
     if rank == 0:
@@ -2096,6 +2197,7 @@ def main():
         local_horizon=args.local_horizon, local_credit=args.local_credit, reward_baseline=args.reward_baseline,
         baseline_model=baseline_model, wandb=wandb_options(args), echo=lambda line: print(line, flush=True),
         site_resume=args.site_resume, multiplex_shared0=args.multiplex_shared0, sigma=args.sigma_json,
+        exact=args.exact, oracle=args.oracle, frozen=args.freeze,
     )
     if world > 1:
         torch.distributed.destroy_process_group()
