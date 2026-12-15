@@ -23,7 +23,9 @@
 # Before a training arm is timed its configuration runs 2 discarded updates, so every timed arm starts
 # with its kernels compiled. The GPU is sampled once a second into gpu-samples.csv; arm-times.csv gives
 # each arm's start and end. Each arm runs in node-local scratch; config, metrics, result and the W&B id
-# are copied to ROOT/KIND-seedS. Resubmitting the same command skips finished arms.
+# are copied to ROOT/KIND-seedS. Resubmitting the same command skips finished arms. An arm whose run
+# fails (a non-finite estimate when training diverges) leaves ARM/FAILED and its log, and the job goes on
+# to the next arm.
 #
 # Usage: sbatch scripts/exact_credit.sbatch REPO ROOT train|oracle|pool|train2|oracle2|train3 SEED
 set -eo pipefail
@@ -90,7 +92,7 @@ fi
 echo "$kind seed $seed, arm order: ${arms[*]}"
 [ -f "$out/arm-times.csv" ] || echo "arm,start,end" > "$out/arm-times.csv"
 for arm in "${arms[@]}"; do
-    [ -f "$out/$arm/result.json" ] && continue
+    if [ -f "$out/$arm/result.json" ] || [ -f "$out/$arm/FAILED" ]; then continue; fi
     tracking=()
     if [ ${#wandb_args[@]} -gt 0 ]; then
         tracking=("${wandb_args[@]}" --wandb-group "exact-credit-$kind-seed$seed"
@@ -98,11 +100,21 @@ for arm in "${arms[@]}"; do
     fi
     rm -rf -- "$scratch/$arm"
     started=$(date '+%Y/%m/%d %H:%M:%S')  # the clock and format of nvidia-smi's timestamps
+    status=0
     train "$arm" "$scratch/$arm" --probe-interval $(( 10 * $(steps_scale "$arm") )) \
-        ${tracking[@]+"${tracking[@]}"} 2>&1 | tee "$out/$arm.log"
+        ${tracking[@]+"${tracking[@]}"} 2>&1 | tee "$out/$arm.log" || status=$?
     echo "$arm,$started,$(date '+%Y/%m/%d %H:%M:%S')" >> "$out/arm-times.csv"
     wandb_sync_offline "$scratch/$arm"
     mkdir -p "$out/$arm"
+    if [ "$status" -ne 0 ]; then  # keep what the run wrote, mark it, and go on with the other arms
+        for file in config.json metrics.jsonl wandb_id.txt; do
+            if [ -f "$scratch/$arm/$file" ]; then cp "$scratch/$arm/$file" "$out/$arm/"; fi
+        done
+        { echo "exit status $status"; tail -n 1 "$out/$arm.log"; } > "$out/$arm/FAILED"
+        rm -rf -- "$scratch/$arm"
+        echo "$arm: FAILED (exit status $status), continuing"
+        continue
+    fi
     for file in config.json metrics.jsonl wandb_id.txt; do
         if [ -f "$scratch/$arm/$file" ]; then cp "$scratch/$arm/$file" "$out/$arm/"; fi
     done

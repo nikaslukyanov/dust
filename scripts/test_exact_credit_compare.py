@@ -62,3 +62,18 @@ def test_oracle_table_shares(tmp_path):
         write_run(tmp_path, 'oracle', seed, 'oracle-hidden', 5.9 + 0.01 * i, 4000)   # 0.1 more when exact
     table = ec.oracle_table(ec.load(tmp_path, 'oracle', (42, 43, 44)))
     assert len(table) == 3 and '| hidden | +0.3000' in table[2] and '-0.1000' in table[2] and '75%' in table[2]
+
+
+def test_failed_runs_are_listed_and_get_no_verdict(tmp_path):
+    seeds = (42, 43, 44, 45, 46)
+    for i, seed in enumerate(seeds):
+        write_run(tmp_path, 'train3', seed, 'base', 6.0 + 0.01 * i, 4000)
+        if seed == 43:
+            write_run(tmp_path, 'train3', seed, 'all-pool-b1', 5.7, 300)
+        else:
+            folder = Path(tmp_path, f'train3-seed{seed}', 'all-pool-b1')
+            folder.mkdir(parents=True)
+            (folder / 'FAILED').write_text('exit status 1')
+    assert ec.failures(tmp_path, 'train3', seeds) == {'all-pool-b1': [42, 44, 45, 46]}
+    runs = ec.load(tmp_path, 'train3', seeds)
+    assert list(runs['all-pool-b1']) == [43] and ec.verdicts(runs, 'all-pool-b1') == {}

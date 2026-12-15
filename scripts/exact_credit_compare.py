@@ -54,6 +54,15 @@ def load(root, kind, seeds):
     return runs
 
 
+def failures(root, kind, seeds):
+    """{arm: [seeds]} of the runs that ended in an error (ARM/FAILED), e.g. a non-finite estimate."""
+    found = {}
+    for seed in seeds:
+        for marker in sorted(Path(root, f'{kind}-seed{seed}').glob('*/FAILED')):
+            found.setdefault(marker.parent.name, []).append(seed)
+    return found
+
+
 def paired(runs, arm, control, key='test'):
     """Paired differences arm - control over the seeds both finished: mean, SD, standard error, t, worse."""
     seeds = sorted(set(runs.get(arm, {})) & set(runs.get(control, {})))
@@ -138,7 +147,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     seeds = args.seeds or ((42, 43, 44) if args.kind.startswith('oracle') else (42, 43, 44, 45, 46))
     runs = load(args.root, args.kind, seeds)
-    summary = dict(kind=args.kind, seeds=list(seeds), runs=runs)
+    summary = dict(kind=args.kind, seeds=list(seeds), runs=runs, failed=failures(args.root, args.kind, seeds))
     if args.kind in ARMS:
         print('\n'.join(training_table(runs, ARMS[args.kind])))
         summary['verdicts'] = {arm: verdicts(runs, arm) for arm in ARMS[args.kind][1:] if arm in runs}
@@ -148,6 +157,8 @@ def main(argv=None):
     else:
         frozen = load(args.root, 'oracle', seeds) if args.kind == 'oracle2' else None
         print('\n'.join(oracle_table(runs, frozen)))
+    for arm, failed in summary['failed'].items():
+        print(f"{arm}: run failed (diverged) on seeds {failed}")
     if args.json:
         args.json.write_text(json.dumps(summary, indent=1))
     return summary

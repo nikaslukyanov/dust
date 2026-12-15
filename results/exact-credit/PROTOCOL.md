@@ -215,3 +215,13 @@ time is not a result. An unstable arm is reported as unstable; nothing is retune
 Notes fixed now: at batch 1 the stock head estimate has no batch centering, so the exact head is at full
 size there, as the stock one is. The 10M-token check of the best arm is not in this job: the 10M training
 file is not on this machine.
+
+### Job 7, first attempt, and its rerun (written after the first attempt stopped)
+
+`all-pool-b1` ended in a non-finite estimate on seeds 42, 44, 45 and 46 (validation loss rising from
+about update 170 to 250 of 488) and finished only on seed 43 (test 5.704). The job script stopped at the
+first failed arm, so those four seeds lost the arms that came after it in their order. That is a flaw of
+the script, not of the arms. The estimator source is unchanged; `scripts/exact_credit.sbatch` now marks a
+failed arm (`ARM/FAILED`), keeps its log and continues. Job 7 is rerun from this commit on all five seeds
+with the same nine arms and rules. The first attempt's finished arms are kept as `train3-attempt1` and
+are not used for verdicts. `all-pool-b1` is reported as unstable, as the addendum said it would be.
