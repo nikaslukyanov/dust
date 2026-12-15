@@ -11,6 +11,10 @@ team's manifest hashes); recipe: 1M tokens, population 256, cached suffix, bf16 
 needed FLOPs 3.5%. On frozen weights it raises the attention internals' gradient cosine 5–10× over the
 paper's γ credit, and unlike γ it improves further when the hubs get more draws.
 
+**10M update (3 seeds, 610 updates).** Exact credit is lower than γ on all three seeds (val −0.0041 ±
+0.0018, test −0.0051 ± 0.0038; borderline, t ≈ −3.9 / −2.3) and 5.9% faster; freezing the attention
+internals is now clearly worse than exact (val +0.0098 ± 0.0009, t ≈ 20). See the last section.
+
 ## Idea
 
 DUST trains the attention internals (q, k, v, gate, value embeddings) against ĝ, its estimate of each
@@ -94,7 +98,7 @@ Run IDs did not change. Walkthrough report: [Priority 3 results walkthrough](htt
 
 ## Reproduce
 
-`frozen.sbatch`, `train.sbatch`, `train-hubs.sbatch` and `train-local.sbatch` (here) are the exact job scripts; run from the repo root on Insomnia
+`frozen.sbatch`, `train.sbatch`, `train-hubs.sbatch`, `train-local.sbatch` and `train-10m.sbatch` (here) are the exact job scripts; run from the repo root on Insomnia
 with `.venv/baseline-cu128` and prepared `data/` (`SEED=42 sbatch train.sbatch`). CPU tests:
 `python -m pytest new_implementation/test_attention_credit.py`.
 
@@ -222,3 +226,57 @@ seed 43 −0.029). So exact credit's speedup is the removed draws, and its small
 distinguishable from not training these weights at all. This is a statement about a short run: with
 random, frozen q/k/v the attention pattern never adapts, which should cost loss over longer training
 (e.g. the 10M recipe); that is the test that would separate frozen, γ and exact.
+
+## Training at 10M tokens: γ vs exact vs frozen (jobs 14397417–14397425)
+
+`train-10m.sbatch`: the paper's 10M recipe (10M tokens, population 256, 610 updates, lr 0.175, momentum
+0.95, eval every 10), three arms per seed: stock γ, `--local-credit exact`, and `--local-scale 0`
+(attention internals frozen at init). Source 6d228d8; one L40S per job (ins038/039/057/060/061, so
+timing pairs are cross-job); same data order within a seed. [Comparisons](train10m/)
+(`seed*-comparison.txt`). W&B (online): γ `c5f0fca9`, `35b48660`, `4bde247f`; exact `2ea42d67`,
+`e3c5d808`, `a8915e26`; frozen `db91cbc4`, `6543a8e1`, `7512a55c` (seeds 42, 43, 44).
+
+| Seed | Arm | Best val | Test at best val | Best step | Train s | Local s / update |
+|---|---|---:|---:|---:|---:|---:|
+| 42 | γ | 5.24644 | 5.23601 | 600 | 4919.5 | 0.566 |
+| 42 | exact | 5.24030 | 5.22663 | 610 | 4614.8 | 0.100 |
+| 42 | frozen | 5.24915 | 5.23582 | 610 | 4551.7 | 0.004 |
+| 43 | γ | 5.24479 | 5.23408 | 600 | 4854.7 | 0.553 |
+| 43 | exact | 5.24159 | 5.23177 | 600 | 4568.5 | 0.099 |
+| 43 | frozen | 5.25178 | 5.24372 | 600 | 4510.5 | 0.004 |
+| 44 | γ | 5.23962 | 5.22938 | 610 | 4891.6 | 0.559 |
+| 44 | exact | 5.23678 | 5.22577 | 610 | 4614.8 | 0.099 |
+| 44 | frozen | 5.24724 | 5.23555 | 610 | 4589.7 | 0.004 |
+
+Paired differences, mean ± sample SD over the three seeds (t on 2 degrees of freedom; |t| > 4.30 is
+p < 0.05 two-sided):
+
+| Case − control | Best val | Test at best val | Training time | Needed FLOPs |
+|---|---:|---:|---:|---:|
+| exact − γ | −0.00406 ± 0.00181 (t −3.9) | −0.00510 ± 0.00377 (t −2.3) | −5.92% ± 0.27 pp | −3.5% |
+| frozen − γ | +0.00577 ± 0.00267 (t +3.7) | +0.00521 ± 0.00499 (t +1.8) | −6.91% ± 0.67 pp | −3.8% |
+| frozen − exact | +0.00983 ± 0.00086 (t +19.7) | +0.01031 ± 0.00145 (t +12.3) | −1.06% ± 0.45 pp | −0.3% |
+
+Per seed, validation: exact − γ −0.00614, −0.00320, −0.00284; frozen − γ +0.00271, +0.00699,
++0.00762; frozen − exact +0.00885, +0.01019, +0.01046.
+
+**Reproduction.** Seed 42's γ run matches the team's stock 10M run (`results/final-training-verification/
+archive/controls-10m/campaign/seed-42/fixed`) bit for bit for 62 updates; at update 63 train loss differs
+in the fifth decimal (6.074023 vs 6.074069) and the gap compounds to test 5.23601 vs 5.23424 (Δ 0.0018)
+at the end. Same recipe and data; the difference is GPU run-to-run nondeterminism over a long run, and it
+is of the same order as the exact − γ test gap, which is why the validation column, the per-seed signs
+and the frozen − exact contrast carry the conclusion.
+
+**Reading.** With 10× the updates the arms separate in the order the frozen diagnostics predicted:
+exact < γ < frozen on validation for all three seeds.
+- Freezing the attention internals now costs loss: +0.0098 val / +0.0103 test vs exact, on every seed
+  and far outside the seed spread (t ≈ 12–20). Training q/k/v/gate/ve matters at 10M; at 1M it did not.
+- Exact credit beats stock γ on all three seeds (val −0.0041, test −0.0051) while training 5.9% ± 0.3 pp
+  faster. That is borderline (val t ≈ −3.9, p ≈ 0.06; test t ≈ −2.3), so it is consistent evidence, not
+  a significant result on three seeds.
+- Frozen sits between: it saves 1% more time than exact, but loses to γ on validation for every seed.
+  So the 1M finding (speedup = removed draws) holds for time only; for loss, the exact gradient is what
+  keeps the attention learning.
+- Several runs pick their best checkpoint at the last evaluation (step 610): the recipe is still
+  improving at the end, and the gaps may widen with longer training.
+

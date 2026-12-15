@@ -1,0 +1,22 @@
+                                seed43-gamma      seed43-exact     seed43-local0   vs first
+execution                      cached-suffix     cached-suffix     cached-suffix
+steps                                    610               610               610     +0.0%     +0.0%
+best val                             5.24479           5.24159           5.25178     -0.1%     +0.1%
+test at best val                     5.23408           5.23177           5.24372     -0.0%     +0.2%
+final train loss                     5.23918           5.24157           5.24958     +0.0%     +0.2%
+forward-equivalents / step           240.558           232.029           231.429     -3.5%     -3.8%
+FLOPs / step                     2.68673e+14       2.59148e+14       2.58478e+14     -3.5%     -3.8%
+FLOPs executed / step            3.55761e+14       3.32671e+14       3.31022e+14     -6.5%     -7.0%
+step host ms (median)                7960.15           7488.52           7394.04     -5.9%     -7.1%
+step gpu ms (median)                  7961.3            7489.7           7395.19     -5.9%     -7.1%
+train seconds                        4854.71           4568.51            4510.5     -5.9%     -7.1%
+peak memory GiB                      6.66829           6.66829           6.66829     +0.0%     +0.0%
+  clean s (median)                  0.031044         0.0308005         0.0309003     -0.8%     -0.5%
+  direct s (median)                  5.74701           5.73531           5.73351     -0.2%     -0.2%
+  embedding s (median)              0.300472          0.299731          0.299786     -0.2%     -0.2%
+  hubs s (median)                   0.580877          0.579449          0.579484     -0.2%     -0.2%
+  head s (median)                   0.280798          0.281197          0.281151     +0.1%     +0.1%
+  local s (median)                   0.55325         0.0989034        0.00419401    -82.1%    -99.2%
+  scalars s (median)                0.460468          0.457661          0.458814     -0.6%     -0.4%
+max |val diff| seed43-exact vs seed43-gamma: 0.0252 over 63 evaluations
+max |val diff| seed43-local0 vs seed43-gamma: 0.0343 over 63 evaluations

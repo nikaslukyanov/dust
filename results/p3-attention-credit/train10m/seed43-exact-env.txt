@@ -1,0 +1,4 @@
+6d228d88093a68ea0e48d01ab86bac742fec31cd
+?? wandb/
+ins060
+NVIDIA L40S
