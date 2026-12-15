@@ -1,0 +1,12 @@
+feef79e687079a00a8c78694523bc0ef8c0b136b3fe49c332fc8f449f12a5f63  runs/checkpoint-10m-seed43/backprop-seed43-10m-best.pt
+18fe7bb4d998cc352c44cd510c77d1dc9f41b2f23e0536ec7f9e87121dd3e6e6  runs/midpoint-seed42/track2/fixed/best.pt
+bb012d61853f773c7356a2b9e2bae8e6b5538846de4d78f62e4667f46de22c80  /insomnia001/depts/edu/users/nl2951/dust/runs/p2-frozen-extra/data/val0/manifest.json
+707a691aa62bd861948f00bfad99d0839afd525ec716938d2235a18110ab01f8  /insomnia001/depts/edu/users/nl2951/dust/runs/p2-frozen-extra/data/val0/train_1M.pt
+250e60e5ffbab97e9ee6141492106119a883acd2f730cc434aa27e8ae5c2e995  /insomnia001/depts/edu/users/nl2951/dust/runs/p2-frozen-extra/data/val16/manifest.json
+d15f8f07fef5c9795a67437d532255694d9c861fd67c1538ddebeaf8c3887622  /insomnia001/depts/edu/users/nl2951/dust/runs/p2-frozen-extra/data/val16/train_1M.pt
+4142563d1d2fc0b43649bea0d41bc29758264bfb84c2a294fceb9c9c9ad57371  /insomnia001/depts/edu/users/nl2951/dust/runs/p2-frozen-extra/data/val8/manifest.json
+809c39524d8ef22e5611016584a59b20fddc7c947ae566ffb97a0cbb246e5aec  /insomnia001/depts/edu/users/nl2951/dust/runs/p2-frozen-extra/data/val8/train_1M.pt
+fd74f06dc83dfc9e45855f8c3ea2ffca644dda3488d792bab7cfb8626c31b573  /insomnia001/depts/edu/users/nl2951/dust/runs/p2-frozen-extra/source/dust.py
+6ef7bb27a463bfc95d3ba5d375250848ce6e8db9f1300beeadade05a697ac7f5  /insomnia001/depts/edu/users/nl2951/dust/runs/p2-frozen-extra/source/scripts/gpu_diagnostics.py
+544bec732f5d8dae88df360c552a7fc9c42c113e6c1c56252a2b66f8e724c4a4  /insomnia001/depts/edu/users/nl2951/dust/runs/p2-frozen-extra/frozen.sbatch
+d3fac1daea13f08913e70fb4c5021e257b75339c9f4697e29bf6e8ffaeb55a4c  /insomnia001/depts/edu/users/nl2951/dust/runs/p2-frozen-extra/PROTOCOL.md

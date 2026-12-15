@@ -1,0 +1,10 @@
+done 10m_val0-mean
+done 10m_val0-running
+done 10m_val0-clean
+done 10m_val8-mean
+done 10m_val8-running
+done 10m_val8-clean
+done 10m_val16-mean
+done 10m_val16-running
+done 10m_val16-clean
+FROZEN_OK

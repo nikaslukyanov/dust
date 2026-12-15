@@ -63,7 +63,7 @@ About 400 spoken words: about three minutes at a normal pace. Cut part 4 to its 
 
 > The second kind spends the same compute better. Three changes lowered test loss at identical FLOPs, each on every seed we ran.
 >
-> First, DUST scores each noise sample against an average of just two samples, which is very noisy. Using all earlier samples lowered loss by 0.057.
+> First, DUST scores each noise sample against an average of just two samples, which is very noisy. Using all earlier samples lowered loss by 0.057, and the gradient gain held on a model trained ten times longer and on unseen data.
 >
 > Second, we measured how much one extra sample in each layer lowers the loss, per FLOP. The token embedding was worth about three times any other layer. Moving 20 samples there from the first block lowered loss by 0.046.
 >
@@ -88,7 +88,8 @@ About 400 spoken words: about three minutes at a normal pace. Cut part 4 to its 
 - **Doesn't batch 4 help backprop too?** Yes, by more: 0.287 against 0.172. Batch 4 gives our best DUST loss at 1M tokens but widens the gap.
 - **Adaptive draws also gave the embedding more samples. Why did P5 work?** B cut other layers chosen by gradient noise and changed the budget over time. P5 took draws only from the layer with the lowest measured loss gain per FLOP, kept FLOPs exactly equal, and fixed its pass rule before training.
 - **How sure is P5?** Moving 20 draws beat the control on all 8 training runs, on two sets of machines. Moving 10 draws was better on every seed too, but missed its preset bar.
-- **Why `running` and not `clean`?** `clean` is about 0.005 better at 256 draws. `running` is safer at larger sample counts.
+- **Why `running` and not `clean`?** `clean` is about 0.005 better at 256 draws. `running` is safer at larger sample counts: on the 10M model at 1,024 draws `clean` loses about twice as much gradient accuracy.
+- **Does the P2 gain hold on unseen data and a better-trained model?** Yes, at 256 draws. On the 10M checkpoint and three held-out batches both baselines beat stock on every check and every seed. The gain is smaller on the 10M model (+0.03 to +0.05 writer cosine, against +0.06 to +0.09 at 1M).
 - **What about exact attention credit?** At 1M tokens it saves 5.7% of time with no clear loss change, and freezing those layers did the same. At 10M it is 5.9% faster and 0.005 better on 3 of 3 seeds, while freezing now costs 0.010.
 
 ### What not to say
@@ -229,7 +230,8 @@ Five seeds, each comparison on the same GPU. The last three steps together cut s
 - **`running` passed a rule fixed before launch.** `clean` was slightly better, but that comparison was not planned.
 - **Why it works:** on frozen models, both cut gradient variance by 37% to 49% in the main layer groups.
 - **It held on the fast path:** −0.057 ± 0.015 on the same three seeds.
-- **Limit:** frozen gains are much smaller at 1,024 and 4,096 draws. At those sizes `clean` is slightly worse than stock on a trained model, so `running` is the safer choice there. At 256, P4 later confirmed that `clean` is about 0.005 better.
+- **It held on unseen data and at 10M (December 15).** A frozen check fixed before the runs tested the 10M backprop checkpoint, the 1M DUST checkpoint and an untrained model on three held-out validation batches. At 256 draws both `running` and `clean` beat stock on writer and hidden cosine in all 40 checks, each on 5 of 5 seeds. The gain shrinks as the model trains: +0.03 to +0.05 writer cosine at 10M, against +0.06 to +0.09 at 1M and at initialization. Two separate runs (outside L40S GPUs and the course cluster) agreed to 1e-9.
+- **Limit:** the gain is a small-population effect. At 1,024 draws on the 10M model both baselines are worse than stock on every batch: `running` by 0.010 to 0.016 cosine, `clean` by 0.022 to 0.033. At 4,096 `running` is better again (+0.010) and `clean` is still worse (−0.035). So `running` is the safer choice at larger populations. At 256, P4 later confirmed that `clean` is about 0.005 better in training.
 - **Also tested:** paired opposite noise (antithetic) gave little or no frozen gain at 256 and was clearly worse at larger populations.
 
 ### 5.2 Smaller, more frequent updates
@@ -386,7 +388,7 @@ Points 1 and 2 are our interpretation of these runs, not proven causes.
 
 1. **Train the combined recipe:** batch 4, running baseline, the P5 draw shift and all speed fixes, against a batch-4 stock control. This is the most useful missing result.
 2. **Repeat the winners at 10M tokens.**
-3. **Finish the last P2 check:** gradient quality at the 10M checkpoint and on held-out data. The first jobs failed on a missing file and were resubmitted on December 15.
+3. **Check `running` at larger populations in training.** The frozen check found that at 1,024 draws on the 10M model, both baselines lose gradient accuracy against stock.
 4. **Choose the default baseline at population 256:** `clean` beat `running` in both P2 and P4.
 5. **Test the P5 shift with other recipes,** and look for other groups worth moving draws between.
 6. **Try a larger fixed noise size** in training.
@@ -407,7 +409,7 @@ Points 1 and 2 are our interpretation of these runs, not proven causes.
 | Dec 8–12 | P1 gate, P3 training, P5 probe, batch-size runs |
 | Dec 13 | P2 training result merged |
 | Dec 14 | Profiling-led speed fixes merged: 3.02× overall. All remaining branches merged. P5 draw shift confirmed on 5 seeds |
-| Dec 15 | P3 at 10M merged; P5 merged; report split into parts A and B |
+| Dec 15 | P3 at 10M merged; P5 merged; report split into parts A and B; last P2 check passed (10M checkpoint, held-out batches) |
 
 ## 12. Where the evidence is
 
@@ -418,7 +420,7 @@ Points 1 and 2 are our interpretation of these runs, not proven causes.
 | Gradient quality | `results/gradient-quality-verification`, `results/quality-10m-verification` |
 | Speed | `results/fast-stack`, `fast-profile`, `fast-relu2`, `fast-head`, `fast-chubs-followup`, `bc-gpu` |
 | Profiling | `results/gpu-calibration`, `results/nsys-verification` |
-| P2 | `results/p2-training`, `results/p2-reward-baselines` |
+| P2 | `results/p2-training`, `results/p2-reward-baselines`, `results/p2-frozen-extra` |
 | Batch size | `results/batchgrid-three-seed`, `results/bp-batch` |
 | B | `results/ab-three-seed`, `b-pilot`, `tuning-verification`, `midpoint-seed42` |
 | C and D | `results/multiplex-pilot-verification`, `multiplex-code-rates-verification`, `adaptive-multiplex-pilot-verification` |
@@ -430,7 +432,7 @@ Points 1 and 2 are our interpretation of these runs, not proven causes.
 
 **Weights & Biases.** Runs are in the public project [dyf2101-columbia-university/dust-hpml](https://wandb.ai/dyf2101-columbia-university/dust-hpml). On December 14 we matched it against the 276 archived runs and profiler traces: 273 are online, and the 259 training runs among them match the archive on every final value compared. The other three are toy checks. Some older or short runs were uploaded afterwards from the archive, so W&B may show the uploading computer instead of the GPU; the real hardware is in `results/`. Frozen gradient tests are mostly kept as files in `results/`.
 
-**How these numbers were checked.** The training losses for the baselines, 10M runs, tuned B, D, P2, P4, batch size, coding and speed chain were recomputed from the archived run files for this report. P1 and P3 headline numbers were recomputed during PR review. Detailed tables are in the appendix. Stock B, frozen gradient tests, profiling, energy, local-horizon and P5 numbers come from the team's archived reports.
+**How these numbers were checked.** The training losses for the baselines, 10M runs, tuned B, D, P2, P4, batch size, coding and speed chain were recomputed from the archived run files for this report. P1 and P3 headline numbers were recomputed during PR review. Detailed tables are in the appendix. Stock B, frozen gradient tests, profiling, energy, local-horizon and P5 numbers come from the team's archived reports. The P2 frozen check at 10M was summarized from its raw result files for this report.
 
 ## Appendix: detailed results
 
@@ -484,6 +486,22 @@ Cosine to backprop for writer layers, with variance relative to stock in parenth
 | Trained 1M | 256 | 0.257 | 0.326 (0.61) | 0.321 (0.63) | 0.270 (0.89) |
 | Trained 1M | 1,024 | 0.579 | 0.567 (1.06) | 0.573 (1.02) | 0.492 (1.55) |
 | Trained 1M | 4,096 | 0.800 | 0.793 (1.06) | 0.809 (0.93) | 0.738 (1.56) |
+
+**Follow-up check (December 15): 10M checkpoint and held-out batches.** Writer cosine, seed mean of five, with variance relative to stock in parentheses. `val0`, `val8` and `val16` are three batches of the validation set, which no model trained on. Antithetic was not rerun.
+
+| Model | Batch | Population | Stock | `clean` | `running` |
+|---|---|---:|---:|---:|---:|
+| Untrained | val0 | 256 | 0.216 | 0.293 (0.50) | 0.283 (0.55) |
+| Untrained | val0 | 1,024 | 0.485 | 0.505 (0.89) | 0.502 (0.90) |
+| Trained 1M | val0 | 256 | 0.361 | 0.451 (0.59) | 0.444 (0.62) |
+| Trained 1M | val0 | 1,024 | 0.709 | 0.701 (1.04) | 0.706 (1.02) |
+| 10M backprop | val0 | 256 | 0.255 | 0.307 (0.68) | 0.310 (0.67) |
+| 10M backprop | val0 | 1,024 | 0.579 | 0.546 (1.20) | 0.563 (1.09) |
+| 10M backprop | train | 256 | 0.128 | 0.156 (0.68) | 0.158 (0.66) |
+| 10M backprop | train | 1,024 | 0.329 | 0.303 (1.20) | 0.316 (1.10) |
+| 10M backprop | train | 4,096 | 0.568 | 0.534 (1.20) | 0.578 (0.95) |
+
+Batches `val8` and `val16` show the same pattern. Every batch is in `results/p2-frozen-extra`.
 
 ### A4. Batch size, every seed
 
