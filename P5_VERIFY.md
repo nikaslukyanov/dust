@@ -39,7 +39,26 @@ only if all of these hold:
 
 The summary refuses to run if any shifted run's FLOPs per update or update count differ from base.
 
-## Steps (Linux, NVIDIA GPU with bf16)
+## On Modal
+
+No local GPU or environment is needed. The app builds the container itself: torch 2.10 cu128, the
+1M FineWeb data downloaded once onto a Modal Volume, and the CPU tests. It then runs one L40S
+container per seed in parallel (the same GPU type as our seed-42 run). This takes about 30 minutes
+of wall time, plus the first image build and data download, and uses about 1.7 L40S-hours in total
+(5 seeds × about 20 min).
+
+```bash
+git clone https://github.com/nikaslukyanov/dust.git && cd dust
+git checkout srabon-p5-verify
+pip install modal && modal setup                    # once
+modal run scripts/modal_p5_verify.py                # seeds 42-46
+```
+
+It prints the summary and copies the small result files to `results/p5-verify/`. Then follow
+"Send back" below. Rerunning the same command resumes from the Volume (`dust-p5-verify`). When
+you're done, the Volume can be deleted with `modal volume delete dust-p5-verify`.
+
+## Steps on your own machine (Linux, NVIDIA GPU with bf16)
 
 ```bash
 git clone https://github.com/nikaslukyanov/dust.git && cd dust

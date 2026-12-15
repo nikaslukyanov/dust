@@ -7,7 +7,9 @@
 #   scripts/p5_verify.sh 43 44           # only these seeds
 #
 # Env: PY (python with torch 2.10 + CUDA, default python3), GPUS (default "0"), OUT (default
-# runs/p5-verify). Safe to rerun: finished arms are skipped and interrupted ones resume.
+# runs/p5-verify), P5_TRAIN_ONLY=1 (skip tests, summary and copy; scripts/modal_p5_verify.py uses it),
+# P5_COMMIT (recorded when there is no git checkout). Safe to rerun: finished arms are skipped and
+# interrupted ones resume.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 PY=${PY:-python3}
@@ -32,12 +34,14 @@ print('data OK')
 EOF
 
 echo "== 2/4 environment"
-git rev-parse HEAD > "$OUT/commit.txt"
+git rev-parse HEAD > "$OUT/commit.txt" 2>/dev/null || echo "${P5_COMMIT:-unknown}" > "$OUT/commit.txt"
 nvidia-smi > "$OUT/nvidia-smi.txt" 2>&1 || true
 "$PY" -c 'import torch; assert torch.cuda.is_available(), "no CUDA"; print(torch.__version__, [torch.cuda.get_device_name(i) for i in range(torch.cuda.device_count())])' | tee "$OUT/env.txt"
 
 echo "== 3/4 CPU tests (P5 recipe arithmetic, --draws, summary)"
-if "$PY" -c 'import pytest' 2>/dev/null; then
+if [ "${P5_TRAIN_ONLY:-0}" = 1 ]; then
+    echo "skipped (P5_TRAIN_ONLY)"
+elif "$PY" -c 'import pytest' 2>/dev/null; then
     "$PY" -m pytest -q new_implementation/test_marginal_allocation.py new_implementation/test_p5_summary.py \
         2>&1 | tee "$OUT/tests.txt" | tail -2
 else
@@ -77,6 +81,7 @@ done
 failed=0
 for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
 [ $failed -eq 0 ] || echo "WARNING: a run failed; see $OUT/seed*/*.log (rerun this script to resume)"
+if [ "${P5_TRAIN_ONLY:-0}" = 1 ]; then exit $failed; fi
 
 echo "== summary"
 "$PY" new_implementation/p5_summary.py "$OUT" | tee "$OUT/summary.txt"
