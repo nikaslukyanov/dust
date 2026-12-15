@@ -1,0 +1,53 @@
+W&B: dyf2101-columbia-university/dust-hpml (online)
+NVIDIA L40S 2.10.0+cu128
+state 30: dev 6.50718
+  seed 0                 base: dev 6.32610  40.82 s
+  seed 0              shift10: dev 6.32271  40.72 s
+  seed 0              shift20: dev 6.32161  40.64 s
+  seed 1                 base: dev 6.32076  40.81 s
+  seed 1              shift10: dev 6.31873  40.73 s
+  seed 1              shift20: dev 6.31746  40.62 s
+  seed 2                 base: dev 6.32260  40.83 s
+  seed 2              shift10: dev 6.32050  40.72 s
+  seed 2              shift20: dev 6.32029  40.62 s
+  seed 3                 base: dev 6.32626  40.80 s
+  seed 3              shift10: dev 6.32256  40.73 s
+  seed 3              shift20: dev 6.32278  40.59 s
+  seed 4                 base: dev 6.32024  40.84 s
+  seed 4              shift10: dev 6.31810  40.68 s
+  seed 4              shift20: dev 6.31839  40.61 s
+  seed 5                 base: dev 6.32863  40.80 s
+  seed 5              shift10: dev 6.32462  40.69 s
+  seed 5              shift20: dev 6.32422  40.60 s
+  seed 6                 base: dev 6.32139  40.81 s
+  seed 6              shift10: dev 6.31905  40.69 s
+  seed 6              shift20: dev 6.31826  40.60 s
+  seed 7                 base: dev 6.32960  40.74 s
+  seed 7              shift10: dev 6.32831  40.71 s
+  seed 7              shift20: dev 6.32759  40.53 s
+  seed 8                 base: dev 6.32261  40.78 s
+  seed 8              shift10: dev 6.31958  40.68 s
+  seed 8              shift20: dev 6.31871  40.56 s
+  seed 9                 base: dev 6.32248  40.74 s
+  seed 9              shift10: dev 6.32169  40.71 s
+  seed 9              shift20: dev 6.32047  40.56 s
+  seed 10                 base: dev 6.32444  40.79 s
+  seed 10              shift10: dev 6.32126  40.70 s
+  seed 10              shift20: dev 6.32080  40.57 s
+  seed 11                 base: dev 6.32424  40.81 s
+  seed 11              shift10: dev 6.32133  40.68 s
+  seed 11              shift20: dev 6.32041  40.54 s
+  seed 12                 base: dev 6.32432  40.83 s
+  seed 12              shift10: dev 6.32084  40.66 s
+  seed 12              shift20: dev 6.31880  40.55 s
+  seed 13                 base: dev 6.32177  40.79 s
+  seed 13              shift10: dev 6.31848  40.68 s
+  seed 13              shift20: dev 6.31913  40.55 s
+  seed 14                 base: dev 6.32281  40.78 s
+  seed 14              shift10: dev 6.31912  40.65 s
+  seed 14              shift20: dev 6.31927  40.61 s
+  seed 15                 base: dev 6.33029  40.81 s
+  seed 15              shift10: dev 6.32812  40.73 s
+  seed 15              shift20: dev 6.32706  40.59 s
+         shift10: dev change -0.00272 ± 0.00023 (z -11.85), better on 16/16 seeds, -0.11 s
+         shift20: dev change -0.00333 ± 0.00025 (z -13.19), better on 16/16 seeds, -0.21 s

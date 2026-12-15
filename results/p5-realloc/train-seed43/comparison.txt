@@ -1,0 +1,23 @@
+                                             base           shift10           shift20   vs first
+execution                           cached-suffix     cached-suffix     cached-suffix
+steps                                          61                61                61     +0.0%     +0.0%
+best val                                  6.10085           6.05525           6.04061     -0.7%     -1.0%
+test at best val                          6.08557           6.04293           6.03058     -0.7%     -0.9%
+final train loss                          6.12685           6.09203           6.08066     -0.6%     -0.8%
+forward-equivalents / step                240.558           240.558           240.558     +0.0%     +0.0%
+FLOPs / step                          2.68673e+14       2.68673e+14       2.68673e+14     +0.0%     +0.0%
+FLOPs executed / step                 3.55761e+14       3.55761e+14       3.55761e+14     +0.0%     +0.0%
+step host ms (median)                      4095.4           4074.36            4061.8     -0.5%     -0.8%
+step gpu ms (median)                      4096.56           4075.57           4063.03     -0.5%     -0.8%
+train seconds                             258.344           249.535           248.764     -3.4%     -3.7%
+peak memory GiB                           6.63047           6.63047           6.63047     +0.0%     +0.0%
+  clean s (median)                      0.0161901         0.0161525          0.016093     -0.2%     -0.6%
+  direct s (median)                       2.79735           2.63482           2.47867     -5.8%    -11.4%
+  embedding s (median)                   0.144214          0.287908          0.431051    +99.6%   +198.9%
+  hubs s (median)                        0.270682          0.269667          0.269563     -0.4%     -0.4%
+  head s (median)                        0.284575          0.283854          0.283828     -0.3%     -0.3%
+  local s (median)                       0.362908           0.36188          0.361706     -0.3%     -0.3%
+  scalars s (median)                     0.215826          0.215262          0.215308     -0.3%     -0.2%
+probe cosine (mean over probes)          0.261736          0.259233          0.252127     -1.0%     -3.7%
+max |val diff| shift10 vs base: 0.0456 over 33 evaluations
+max |val diff| shift20 vs base: 0.0602 over 33 evaluations

@@ -129,10 +129,20 @@ which also sees learning rates and curvature.
   embedding ~3x every other group per TFLOP and block-0/early hidden lowest, so draws move from
   `hidden.0` to the embedding. An embedding draw and a block-0 draw cost the same (1.117 TFLOP), so
   FLOPs match exactly: shift10 = embedding 20 / hidden.0 28, shift20 = embedding 30 / hidden.0 18.
-- [ ] **(GPU) Reserved-row check**: 10-update paired trials at state 30, 32 seeds, scored on
-  validation rows 32..63. Gate: a shift lowers dev loss with z <= -2.
-- [ ] **(GPU) 3-seed training** (42/43/44; base, shift10, shift20, `--fast`): submitted alongside the
+- [x] **(GPU) Reserved-row check: passed.** 10-update paired trials at state 30, 32 seeds, reserved
+  rows 32..63: shift10 -0.00271 ± 0.00013 (z -20), shift20 -0.00340 ± 0.00017 (z -20), both better
+  on 32/32 seeds. [Evidence](../results/p5-realloc/README.md)
+- [x] **(GPU) 3-seed training** (42/43/44; base, shift10, shift20, `--fast`): submitted alongside the
   check for time; counted only if the check passes the gate.
+  Done: shift20 -0.0467 ± 0.0080 test vs base (3/3 seeds), shift10 -0.0250 ± 0.0203.
+  [Evidence](../results/p5-realloc/README.md)
+- [x] **(GPU) Verification on a teammate's GPUs** (`scripts/p5_verify.sh`, `P5_VERIFY.md`): seeds 42-46
+  x 3 arms; pass rule fixed in `new_implementation/p5_summary.py` (mean paired delta < 0, paired
+  t <= -t95, at most one seed worse, FLOPs matched). Done on Modal L40S: shift20 -0.0460 ± 0.0076,
+  5/5 seeds, t -13.6 -> **confirmed**; shift10 -0.0229 ± 0.0209, t -2.44 -> not confirmed.
+  [Evidence](../results/p5-verify/summary.txt)
+- [ ] **W&B: one group for all P5 training runs.** `scripts/p5_wandb_organize.py --apply` (dry run
+  passes on all 24 runs); our key has the member role, which cannot edit runs, so a W&B admin runs it.
 
 ### Left to do when external access is available
 
