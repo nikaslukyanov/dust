@@ -1,8 +1,8 @@
 # Exact credit inside a block, and pooling across depth
 
-Branch `exact-local-credit`. [Protocol](PROTOCOL.md), written before the runs, with three addenda written
+Branch `exact-local-credit`. [Protocol](PROTOCOL.md), written before the runs, with four addenda written
 before the runs they cover. Every job ran on one NVIDIA L40S from a frozen `git archive`; the commit is in
-each folder's `commit.txt`. Model: the 8-layer, 512-wide GPT; data: FineWeb 1M tokens; population 256;
+each folder's `commit.txt`. Model: the 8-layer, 512-wide GPT; data: FineWeb 1M tokens, and 10M tokens in job 8; population 256;
 every arm on top of `--fast --reward-baseline running --site-resume`.
 
 **This is not the pure forward-only estimator.** Credit across blocks is still estimated by perturbation
@@ -24,6 +24,19 @@ the same kind of step as `--local-credit exact` (P3).
 Every arm of job 5 passes the protocol's rule for a lower loss (paired t ≤ −2.776, no seed worse). All but
 `pool` also take no more training time than `base` on any seed. `all-pool-b4` is lower than `b4` by
 0.179 ± 0.013 in half of `b4`'s time.
+
+At 10M tokens (job 8, 3 seeds, the 10M recipe) the result carries over by the protocol's rule, at a
+smaller size:
+
+| Arm (3 seeds, 10M tokens) | Test loss | Change vs `base` | Training time | Update time |
+|---|---:|---:|---:|---:|
+| `base` | 5.206 | | 1,899 s | 3,115 ms |
+| `b4` | 5.228 | +0.021 ± 0.003 | 1,850 s | |
+| `all-pool` | 5.118 | −0.088 ± 0.003 | 934 s | −50.9% |
+| `all-pool-b4` | **5.102** | **−0.105 ± 0.003** | **919 s** | |
+
+Two things differ from 1M: batch 4 on its own is worse than `base` on all three seeds, and the pooled
+writer estimate degrades during the longer run (see job 8).
 
 ## What was changed
 
@@ -146,6 +159,43 @@ The learning rate has no headroom: 1.5× is unstable at batch 4 and no better at
 most seeds. In the first attempt (`train3-attempt1`) batch 1 failed on seeds 42, 44, 45, 46 and the job
 script stopped there; the rerun failed on 44, 45, 46, so which seeds survive is not reproducible run to run.
 
+## Job 8: the best arm at 10M tokens (`train10m-seed42` … `44`)
+
+`--tokens 10M` with that scale's recipe (learning rate 0.175, 610 updates at batch 8, 1,220 at batch 4).
+`train_10M.pt` was rebuilt with `prepare_data.py`; its SHA-256 equals the one in
+`results/baseline-three-seed/data-manifest.json`. Nothing was retuned for this scale.
+
+| Arm | Test loss | vs `base` | t | Worse | Train s | Verdict |
+|---|---:|---:|---:|---:|---:|---|
+| `base` | 5.2064 | | | | 1,899 | |
+| `b4` | 5.2276 | +0.0212 ± 0.0028 | +13.0 | 3 of 3 | 1,850 | worse than `base` |
+| `all-pool` | 5.1181 | −0.0883 ± 0.0034 | −45.3 | 0 | 934 | lower loss, dominates `base` |
+| `all-pool-b4` | 5.1017 | −0.1047 ± 0.0028 | −64.9 | 0 | 919 | lower loss than `base` and than `b4`, dominates `base` |
+
+By addendum 4's rule 3 the 1M result carries over: `all-pool-b4` passes rule 1 against `base` and against
+`b4` (−0.1259 ± 0.0003). Not in the rules, so descriptive: `all-pool-b4` − `all-pool` = −0.0164 ± 0.0010.
+
+What changed against 1M:
+- **The gain is smaller**: −0.105 against −0.349. At 1M about half of the gain was batch 4; here batch 4
+  alone costs 0.021, so almost all of the 10M gain comes from the estimator (`all-pool` alone: −0.088).
+- **The time saving is the same**: about half the training time of `base`.
+- **The pooled writer estimate degrades in the long run.** Mean cosine with the backprop gradient over
+  the three seeds, probes at updates 100–300 against probes at 400–600 (batch-8 updates; doubled at batch 4):
+
+  | Arm | writers early | writers late | hidden early | hidden late | writers norm ratio, late |
+  |---|---:|---:|---:|---:|---:|
+  | `base` | 0.318 | 0.286 | 0.257 | 0.267 | 1.7 |
+  | `all-pool` | 0.692 | 0.384 | 0.684 | 0.411 | 1.4 |
+  | `all-pool-b4` | 0.214 | 0.138 | 0.234 | 0.084 | 4.2 (up to 9.3) |
+
+  In `all-pool` the writers start at 0.69, as at 1M, and fall to about the stock level after update 300–500
+  on every seed, with the estimate's norm growing from 0.7 to 1.4 times the true gradient's. At batch 4
+  the pooled writer and hidden estimates are below the stock ones for the whole run. The embedding, which
+  is pooled too, holds (0.63 → 0.60), and so do the attention internals. The loss still improves in both
+  arms, so at 10M the gain is carried by the exact head, the embedding and the attention internals more
+  than by the writers. The pooling weights were fitted and checked on 1M-scale weights only
+  (`structure-seed42`); why they fail later in training has not been diagnosed.
+
 ## GEMM ceiling on the L40S (`gemm-ceiling`)
 
 The same bf16 `F.linear` calls the model makes, timed alone (`new_implementation/gemm_ceiling.py`).
@@ -165,8 +215,10 @@ FLOP, so it was dropped. The time saved in this work comes from removing passes,
 
 ## Limits
 
-- One scale: 1M tokens, population 256, 61 updates at batch 8. At 10M tokens the blocks matter more; that
-  check has not been run (the 10M training file was not on the machine that launched these jobs).
+- Two scales, 1M tokens (5 seeds) and 10M tokens (3 seeds, four arms), both at population 256. Three
+  seeds confirm only large effects, and the single changes (`all`, `pool`, `head`) were not run at 10M, so
+  the 10M gain is not split by cause.
+- Pooling across depth loses its writer and hidden accuracy late in a 10M run (job 8). It is not fixed here.
 - The exact steps use the transpose of `c_proj` inside a block. They are not forward-only in the strict
   sense, and the results are reported separately from the pure estimator for that reason.
 - The pooling statistics are not checkpointed, so a pooled run cannot be resumed exactly.
