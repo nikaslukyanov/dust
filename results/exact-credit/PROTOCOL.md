@@ -1,0 +1,99 @@
+# Exact credit inside a block: protocol (written before any result of this run)
+
+Branch `exact-local-credit`, from `main` at `2432c11`.
+
+## Question
+
+DUST spends draws on three things that can be computed in closed form from what the estimator already
+holds. Does computing them exactly give a lower loss, a faster update, or both?
+
+| Part (`--exact`) | Stock estimate | Exact replacement |
+|---|---|---|
+| `head` | 1,024 draws on vocabulary slabs | softmax minus target through the logit cap |
+| `hidden` | 110 draws per update on the 2,048-wide `mlp.c_fc` outputs | each block's `mlp.c_proj` writer error through `c_proj`'s transpose and the relu² derivative |
+| `hubs` | 26 draws per update on the attention outputs | each block's `attn.c_proj` writer error through `c_proj`'s transpose |
+
+No backward pass crosses a block boundary: credit across blocks is still estimated by perturbation only.
+This is the same kind of step as `--local-credit exact` (P3, merged) and `reassemble()`. It is reported
+as "exact credit inside a block, perturbation across blocks", separately from the pure estimator.
+
+Why it might help (from measurements already in the repo, not from this run):
+- The noise of a perturbed site grows with its width. At population 256 the 2,048-wide hidden layers reach
+  cosine 0.23 to backprop and the 512-wide writers 0.35 with the same draws (probes, update 61).
+- Hidden draws are half of the direct phase's draws, the largest phase of the update.
+- The attention internals are scored against targets built from 2 to 6 draws per block; the writers of
+  the same blocks have 2 to 38. P3 found exact attention credit improves when its targets improve.
+
+## Setup shared by every arm
+
+- One NVIDIA L40S per job, checked at job start. One job per seed; every arm of a seed runs in that job.
+- 8-layer, 512-wide GPT, FineWeb 1M tokens, population 256, stock recipe, bf16 autocast, gradient probe
+  against fp32 backprop every 10 updates. Batch 8 × 2,048 and 61 updates unless the arm says batch 4
+  (then 122 updates over the same sequences in the same order).
+- Every arm runs from one frozen `git archive` of this commit with
+  `--fast --reward-baseline running --site-resume` (the stack of `results/fast-stack`).
+- Arm order rotates by seed. Before the timed arms, each arm's configuration runs 2 discarded updates.
+
+## Job 1: training arms (seeds 42–46)
+
+| Arm | Extra flags | Question |
+|---|---|---|
+| `base` | none | control |
+| `head` | `--exact head` | exact head alone |
+| `hidden` | `--exact hidden` | hidden from the writer error alone |
+| `local` | `--local-credit exact` | control for `hubs`: P3's exact attention credit with the stock targets |
+| `hubs` | `--local-credit exact --exact hubs` | attention targets from the writer error |
+| `all` | `--local-credit exact --exact head hidden hubs` | the three together |
+| `all2x` | `all` + `--direct-scale 2` | the freed time spent on twice the writer draws |
+| `b4` | `--batch-size 4` | control for the batch-4 arms |
+| `all-b4` | `all` + `--batch-size 4` | the freed time spent on twice the updates |
+| `all2x-b4` | `all2x` + `--batch-size 4` | both |
+
+Outcome: test loss at the best validation loss (`result.json`), paired with `base` of the same seed.
+Time: `train_seconds` at the last update, and the median `step_host_ms` over updates 5 onward.
+
+Rules, fixed now. With five seeds the paired t threshold is 2.776.
+1. **Lower loss.** An arm is confirmed better than its control if the mean paired change is negative,
+   t ≤ −2.776, and at most one seed is worse. Controls: `base` for every arm; also `local` for `hubs`
+   and `b4` for `all-b4` and `all2x-b4`.
+2. **Same loss, less time.** `hidden` and `all` pass if the mean paired change plus 2.776 standard errors
+   is at most +0.015 (about one seed-to-seed SD of `base`) and the median update time is lower than
+   `base` by at least 20% (`hidden`) or 30% (`all`) on every seed.
+3. **Dominates.** An arm dominates `base` if rule 1 holds against `base` and its `train_seconds` is no
+   larger than `base`'s on every seed.
+4. An arm with fewer than five finished seeds gets no verdict.
+
+Predictions (to be compared with the result, not used by the rules): `head` cosine 1.00; `hidden` cosine
+near the writers' (about 0.33); `all` update time about 40% below `base`.
+
+## Job 2: what is each group's gradient worth? (seeds 42–44, descriptive)
+
+Same setup as `base`. For each group G in head, embedding, writers, hidden, attention (q, k, v, gate, ve
+together) and scalars, two runs: `oracle-G` gives G the fp32 backprop gradient (`--oracle`), `freeze-G`
+gives it a zero gradient (`--freeze`); every other group keeps DUST's estimate. Plus `base` and
+`oracle-all`. An oracle run is not forward-only and its time is not reported.
+
+Reported per group: loss change against `base` when frozen and when exact, and the share captured,
+(frozen − base) / (frozen − oracle). No pass rule. The table ranks where a better gradient can still buy
+loss, and where it cannot. Caveat: the learning rates were tuned for DUST's noisy estimates.
+
+## Job 3: is there signal to pool or to filter? (seed 42, gate for two further changes)
+
+`new_implementation/stream_structure.py` on the initial weights and on `base`'s best weights, validation
+rows 0–23 in three batches (fit on two, score on the third), against autograd.
+
+- **Pooling across depth** is built and tested only if the forward-only Wiener weights raise the mean
+  squared cosine of the stream-site errors by at least 1.25× on the trained weights.
+- **Low-rank filtering** is built and tested only if projection on the top-k directions of other batches'
+  estimates does the same for k = 16, 32 or 64.
+
+## Later stages, each with its own addendum before it runs
+
+Filters that pass job 3; the speed changes from the profiler trace (one matmul for q, k, v; remaining
+eager operations compiled; a measured GEMM ceiling); the best arm against `base` at 10M tokens.
+
+## Cost accounting
+
+`--exact` sets the replaced parts' draw counts to 0, so the analytic FLOP columns count no work for them.
+The exact steps themselves (one matmul per block for `hidden` and `hubs`, one softmax for `head`) are not
+in the analytic model. Wall time on the L40S is the cost measure of this protocol.
