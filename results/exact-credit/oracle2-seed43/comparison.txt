@@ -1,0 +1,3 @@
+| Group | Frozen vs base | Exact vs base | Share captured by DUST |
+|---|---:|---:|---:|
+| every group | | +1.4365 ± nan | |
