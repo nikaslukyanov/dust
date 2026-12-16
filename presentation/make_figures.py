@@ -246,6 +246,16 @@ def all_results_figure():
                                                       'p3-attention-credit/train10m/seed{s}-gamma')),
         *((name, value) for name, value in ADAPTIVE.items()),
     ]
+    ec, ec10 = 'exact-credit/train2-seed{s}/', 'exact-credit/train10m-seed{s}/'
+    hybrid = [
+        ('Exact credit in blocks (53% less time)', paired(ec + 'all', ec + 'base', SEEDS)),
+        ('Pooling across depth', paired(ec + 'pool', ec + 'base', SEEDS)),
+        ('Exact credit + pooling (half the time)', paired(ec + 'all-pool', ec + 'base', SEEDS)),
+        ('Exact credit + pooling, batch 4 (half the time)', paired(ec + 'all-pool-b4', ec + 'base', SEEDS)),
+        ('Batch 4 alone, 10M', paired(ec10 + 'b4', ec10 + 'base')),
+        ('Exact credit + pooling, 10M (half the time)', paired(ec10 + 'all-pool', ec10 + 'base')),
+        ('Exact credit + pooling, batch 4, 10M (half the time)', paired(ec10 + 'all-pool-b4', ec10 + 'base')),
+    ]
     saving = [
         ('Cached suffix (13.5% less time)', paired('baseline-three-seed/seed-{s}/cached-suffix',
                                                    'baseline-three-seed/seed-{s}/full-replay')),
@@ -256,13 +266,15 @@ def all_results_figure():
         ('Shared passes (34% less time)', paired('bc-gpu/seed{s}/chubs', 'bc-gpu/seed{s}/running')),
         ('Shared passes + block-0 sharing', paired('bc-gpu/seed{s}/cprime', 'bc-gpu/seed{s}/running')),
     ]
-    for name, value in per_step + saving:
+    for name, value in per_step + saving + hybrid:
         print(f'  {name}: {value[0]:+.4f} ± {value[1]:.4f} (n={value[2]})')
-    fig, axes = plt.subplots(2, 1, figsize=(13, 10.5), sharex=True,
-                             gridspec_kw={'height_ratios': [len(per_step), len(saving)]})
-    fig.subplots_adjust(left=0.31, right=0.9, top=0.9, bottom=0.08, hspace=0.2)
-    titles = ('Better loss per update, at the same compute', 'Less time or compute per update: loss should not rise')
-    for ax, rows, title in zip(axes, (per_step, saving), titles):
+    groups = (per_step, saving, hybrid)
+    fig, axes = plt.subplots(3, 1, figsize=(13, 14.5), sharex=True,
+                             gridspec_kw={'height_ratios': [len(rows) for rows in groups]})
+    fig.subplots_adjust(left=0.33, right=0.9, top=0.93, bottom=0.06, hspace=0.2)
+    titles = ('Better loss per update, at the same compute', 'Less time or compute per update: loss should not rise',
+              'Exact credit inside a block (hybrid, PR #22): less time and lower loss')
+    for ax, rows, title in zip(axes, groups, titles):
         for y, (name, (mean, sd, n)) in enumerate(rows):
             color = BLUE if mean + 2 * sd / n ** 0.5 < 0 else ORANGE if mean - 2 * sd / n ** 0.5 > 0 else GRAY
             ax.errorbar(mean, y, xerr=sd, fmt='o', color=color, markersize=8, capsize=4, linewidth=2,
@@ -271,17 +283,38 @@ def all_results_figure():
         ax.set_yticks(range(len(rows)), [name for name, _ in rows]); ax.set_ylim(len(rows) - 0.4, -0.6)
         ax.axvline(0, color=INK, linewidth=1); ax.grid(axis='x', color=GRID, linewidth=0.8); ax.tick_params(length=0)
         ax.spines['left'].set_visible(False)
-        ax.set_title(title, loc='left', fontsize=14.5, fontweight='bold', x=-0.42)
-    axes[-1].set_xlim(-0.21, 0.35)
+        ax.set_title(title, loc='left', fontsize=14.5, fontweight='bold', x=-0.47)
+    axes[-1].set_xlim(-0.39, 0.35)
     axes[-1].set_xlabel('Change in test loss against each test\'s own control (left is better)')
     handles = [plt.Line2D([], [], marker='o', linestyle='', color=c, markersize=9) for c in (BLUE, GRAY, ORANGE)]
     fig.legend(handles, ['Better: 2 standard errors below zero', 'No clear change', 'Worse: 2 standard errors above zero'],
-               loc='upper left', bbox_to_anchor=(0.012, 0.995), ncol=3, frameon=False, fontsize=11.5)
-    fig.text(0.02, 0.015, 'Bars: SD over seeds (3, or 5 for P5 and the speed fixes, 4 for P4). Each row has its own control, so rows cannot be added. '
+               loc='upper left', bbox_to_anchor=(0.012, 0.997), ncol=3, frameon=False, fontsize=11.5)
+    fig.text(0.02, 0.012, 'Bars: SD over seeds (3, or 5 for P5, the speed fixes and exact credit at 1M, 4 for P4). Each row has its own control, so rows cannot be added. '
              '1M tokens unless stated.', fontsize=10, color=MUTED)
     fig.savefig(OUT / 'all-loss-results.png')
     plt.close(fig)
     print('wrote all-loss-results.png')
+
+
+def exact_credit_figure():
+    arms = (('base', GRAY, 'Fast path + running baseline'), ('b4', YELLOW, 'Batch 4'),
+            ('all-pool', AQUA, 'Exact credit + pooling'), ('all-pool-b4', BLUE, 'Exact credit + pooling, batch 4'))
+    fig, axes = plt.subplots(1, 2, figsize=(13, 6.2))
+    fig.subplots_adjust(left=0.07, right=0.97, top=0.80, bottom=0.17, wspace=0.18)
+    minutes = lambda r: r['train_seconds'] / 60
+    for ax, folder, seeds, title, ylim in ((axes[0], 'train2', SEEDS, '1M tokens, 5 seeds', (5.6, 7.6)),
+                                            (axes[1], 'train10m', (42, 43, 44), '10M tokens, 3 seeds', (5.05, 6.2))):
+        for arm, color, label in arms:
+            at, middle, low, high = curve([f'exact-credit/{folder}-seed{s}/{arm}' for s in seeds], minutes)
+            ax.fill_between(at, low, high, color=color, alpha=0.2, linewidth=0)
+            ax.plot(at, middle, color=color, linewidth=2.2, label=f'{label} ({middle[-1]:.2f})')
+            ax.plot(at[-1], middle[-1], 'o', color=color, markersize=8, markeredgecolor='white', markeredgewidth=1.5)
+        ax.set_title(title, loc='left', fontsize=14); ax.set_xlabel('Training time (minutes)'); ax.set_xlim(0)
+        ax.set_ylim(*ylim); ax.grid(axis='y', color=GRID, linewidth=0.8); ax.tick_params(length=0)
+        ax.legend(frameon=False, loc='upper right', fontsize=11.5, title='Final validation loss in brackets', title_fontsize=10)
+    axes[0].set_ylabel('Validation loss')
+    finish(fig, 'exact-credit.png', 'Exact credit inside a block: lower loss in half the time',
+           'Lines: mean over seeds; bands: range. One L40S per seed. Hybrid: uses the transpose of c_proj inside each block, so it is not purely forward-only.')
 
 
 def headline_figure():
@@ -321,7 +354,7 @@ if __name__ == '__main__':
     parser.add_argument('--fast-trace')
     args = parser.parse_args()
     COMPARISON = json.loads((RESULTS / 'fast-stack/comparison.json').read_text())
-    phase_figure(); kernel_figure(); training_figure(); all_results_figure(); headline_figure()
+    phase_figure(); kernel_figure(); training_figure(); all_results_figure(); exact_credit_figure(); headline_figure()
     if args.eager_trace and args.fast_trace:
         snapshot_figure(args.eager_trace, args.fast_trace)
     utilization_figure()

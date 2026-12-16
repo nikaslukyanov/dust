@@ -11,14 +11,16 @@ We sort our work into two kinds of change:
 
 - **Part A, saving time and compute.** The same update, computed faster or with less work. The test is that loss must not get worse.
 - **Part B, better loss per update.** The same compute, spent so that each update helps more. The test is lower loss at equal FLOPs.
+- **Both at once (section 6).** Exact credit inside each block plus pooling across depth halves training time *and* lowers loss. It uses the transpose of one matrix per block, so it is a hybrid, not purely forward-only, and we report it apart from the rest.
 
 **What we found**
 
 1. **Part A: an update now runs 3.02× faster** than with the public code's method (9.17 s to 3.04 s, 5 seeds). The speed work itself left loss unchanged.
 2. **Part B: three changes clearly lower test loss at the same FLOPs.** Smaller batches: −0.172 (3 of 3 seeds). A better reward baseline: −0.057 (3 of 3). Moving 20 draws from block 0 to the token embedding: −0.046 (5 of 5, plus 3 of 3 in an earlier run).
 3. **Our two original ideas did not work,** one of each kind. Shared forward passes saved a third of the time but cost loss. Adaptive draws made gradients look better on average but gave worse loss.
-4. **Backprop still wins.** At 10M tokens it reached 4.990 test loss against stock DUST's 5.232, in about 1/88 of the training time.
-5. **The winners have not been trained together.** No run combines the smaller batch, the new baseline, the draw shift and all speed fixes, so their gains must not be added.
+4. **Backprop still wins.** At 10M tokens it reached 4.990 test loss against stock DUST's 5.232, in about 1/88 of the training time. Our best 10M run (5.102, section 6) still takes about 16 times backprop's time.
+5. **Both at once: exact credit inside a block plus pooling across depth (PR #22, hybrid).** On top of the fast path and running baseline, it lowered test loss by **−0.105 at 10M tokens in half the training time** (3 of 3 seeds), and by −0.349 at 1M with batch 4 (5 of 5). It reaches the control's final loss 4.2× sooner at 10M. This narrows the 10M gap to backprop from 0.242 to 0.112.
+6. **The part B winners have not all been trained together.** No run combines the P5 draw shift with the others, so separate gains must not be added.
 
 ### Scoreboard, part A: saving time and compute
 
@@ -43,41 +45,57 @@ We sort our work into two kinds of change:
 | Adaptive draws (B) | +0.020 to +0.210 | 17% less to 3% more time | 3 | Rejected |
 | Adaptive noise scale (P1) | not trained | same | gate only | Failed gate |
 
+### Scoreboard, both at once: exact credit inside a block (hybrid)
+
+Each row against `base` = fast path + running baseline + site resume, at batch 8.
+
+| Idea | Test loss | Training time | Seeds | Verdict |
+|---|---:|---:|---:|---|
+| Exact credit + pooling + batch 4, 10M | **−0.105** | **−52%** | 3 | **Keep** |
+| Exact credit + pooling, 10M | −0.088 | −51% | 3 | **Keep** |
+| Exact credit + pooling + batch 4, 1M | **−0.349** | −53% | 5 | **Keep** |
+| Exact credit + pooling, 1M | −0.092 | −50% | 5 | **Keep** |
+| Pooling across depth alone, 1M | −0.068 | +3% | 5 | Keep, as part of the pair |
+| Exact credit alone, 1M | −0.022 | −53% | 5 | Keep, as part of the pair |
+| Batch 4 alone, 10M | +0.021 | −3% | 3 | Worse at 10M |
+
 ![Every multi-seed loss comparison, split by kind. Each row is measured against its own control, so rows cannot be added together.](figures/all-loss-results.png)
 
 ## Three-minute script
 
-About 400 spoken words: about three minutes at a normal pace. Cut part 4 to its first two sentences if time is short. Show the headline chart below for parts 1 to 3, then the all-results chart in section 1 for parts 4 and 5.
+About 450 spoken words: about three minutes at a normal pace. Cut part 5 to its first two sentences if time is short. Show the headline chart below for parts 1 to 3, the exact-credit chart in section 6 for part 4, then the all-results chart in section 1 for parts 5 and 6.
 
 **1. The question (20 s)**
 
-> DUST trains a transformer without a backward pass. It adds random noise inside the network, checks whether the loss went up or down, and estimates a gradient from that. The problem is cost: each update needs hundreds of these noise trials. So we asked: can we get the same or better loss for less compute? We found two kinds of gain.
+> DUST trains a transformer without a backward pass. It adds random noise inside the network, checks whether the loss went up or down, and estimates a gradient from that. The problem is cost: each update needs hundreds of these noise trials. So we asked: can we get the same or better loss for less compute?
 
-**2. Part A: saving time (40 s)**
+**2. Saving time (35 s)**
 
-> The first kind makes each update cheaper without changing what it computes. With the public code's method, one update took 9.2 seconds on an L40S. Ours takes 3.0.
+> First, make each update cheaper without changing what it computes. With the public code's method, one update took 9.2 seconds on an L40S. Ours takes 3.0.
 >
-> If the noise enters at layer five, layers one to four don't change, so we reuse them. Then we profiled. The GPU was busy 99 percent of the time, but ran at only about 13 percent of its peak compute rate. Much of the time went to copying data and running tiny kernels. So we fused kernels and removed wasted conversions. Over five seeds, our last three fixes cut another 24 percent with no change in loss.
+> If the noise enters at layer five, layers one to four don't change, so we reuse them. Then we profiled. The GPU was busy 99 percent of the time, but ran at only about 13 percent of its peak. Much of the time went to copying data and tiny kernels. So we fused kernels and removed wasted conversions, with no change in loss.
 
-**3. Part B: better loss per update (50 s)**
+**3. Better loss per update (40 s)**
 
-> The second kind spends the same compute better. Three changes lowered test loss at identical FLOPs, each on every seed we ran.
+> Second, spend the same compute better. Three changes lowered test loss at identical FLOPs, on every seed.
 >
-> First, DUST scores each noise sample against an average of just two samples, which is very noisy. Using all earlier samples lowered loss by 0.057, and the gradient gain held on a model trained ten times longer and on unseen data.
+> DUST scores each noise sample against an average of just two samples, which is very noisy. Using all earlier samples lowered loss by 0.057. Moving 20 samples from the first block to the token embedding, where one sample is worth about three times more, lowered it by 0.046. And half the batch with twice the updates lowered it by 0.17 at one million tokens.
+
+**4. Both at once (45 s)**
+
+> Our last change does both. Inside each block, some quantities DUST estimates with noise can be computed exactly from what it already has. And every layer writes into the same residual stream, whose errors at neighbouring layers point almost the same way, while their noise is independent. So we pool the estimates across depth.
 >
-> Second, we measured how much one extra sample in each layer lowers the loss, per FLOP. The token embedding was worth about three times any other layer. Moving 20 samples there from the first block lowered loss by 0.046.
+> Together, at ten million tokens, that lowers test loss by 0.105 in half the training time, on all three seeds, and reaches the old final loss four times sooner. One honest caveat: it uses one matrix transpose per block, so it is a hybrid, not pure forward-only.
+
+**5. What didn't work (25 s)**
+
+> Our two original ideas both failed. Sharing one forward pass between layers saved a third of the time, but cost 0.09 in loss. Moving samples to the noisiest layers made gradients look better on average, but loss got worse. Choose by measured effect on loss, not by how good the gradient looks.
+
+**6. Where that leaves us (25 s)**
+
+> Backprop still wins. At ten million tokens it reaches 4.99; we went from 5.23 to 5.10, and from 88 times its training time to about 16. Batch 4 alone helped at one million tokens but hurt at ten million, so short runs can mislead.
 >
-> The biggest win was simplest: half the batch size, twice as many updates, the same data and FLOPs. That lowered loss by 0.17.
-
-**4. What didn't work (30 s)**
-
-> Our two original ideas both failed, one of each kind. Sharing one forward pass between layers saved a third of the time, but cost 0.09 in loss. And moving samples to the layers with the noisiest gradients made gradients look better on average, but the loss got worse. The lesson: choose by the measured effect on loss, not by how good the gradient looks.
-
-**5. Where that leaves us (30 s)**
-
-> Backprop still wins clearly. At ten million tokens, the original DUST recipe reached 5.23 and backprop reached 4.99, about 88 times faster. We haven't trained our improvements together, so we can't add the gains up. That combined run is the next step.
->
-> The takeaway: DUST is now three times faster per update, and three simple changes make each update count for more.
+> The takeaway: DUST is three times faster per update, and exact local credit with pooling halves training time again while lowering loss.
 
 ![Headline chart for the talk: the two kinds of gain.](figures/headline.png)
 
@@ -90,11 +108,15 @@ About 400 spoken words: about three minutes at a normal pace. Cut part 4 to its 
 - **How sure is P5?** Moving 20 draws beat the control on all 8 training runs, on two sets of machines. Moving 10 draws was better on every seed too, but missed its preset bar.
 - **Why `running` and not `clean`?** `clean` is about 0.005 better at 256 draws. `running` is safer at larger sample counts: on the 10M model at 1,024 draws `clean` loses about twice as much gradient accuracy.
 - **Does the P2 gain hold on unseen data and a better-trained model?** Yes, at 256 draws. On the 10M checkpoint and three held-out batches both baselines beat stock on every check and every seed. The gain is smaller on the 10M model (+0.03 to +0.05 writer cosine, against +0.06 to +0.09 at 1M).
+- **Isn't exact credit just backprop?** Only inside a block: three quantities computed with the transpose of `c_proj`. Credit across blocks is still estimated by noise alone. We report it separately for that reason.
+- **Why is the 10M gain smaller than at 1M?** At 1M about half the gain was batch 4, which only helps early in training; at 10M batch 4 alone ends 0.021 worse. Also, the pooled writer estimate loses accuracy after about update 300 of a 10M run. That is not diagnosed yet.
+- **Why does pooling work?** Neighbouring residual-stream sites have true errors with cosine 0.958, but independent noise. The weights are fitted without backprop, from two half estimates of the same draws.
 - **What about exact attention credit?** At 1M tokens it saves 5.7% of time with no clear loss change, and freezing those layers did the same. At 10M it is 5.9% faster and 0.005 better on 3 of 3 seeds, while freezing now costs 0.010.
 
 ### What not to say
 
 - Do not add the gains together, or say backprop has been matched.
+- Do not call exact credit plus pooling purely forward-only. It is a hybrid.
 - Do not say gradient accuracy does not matter. The reward-baseline gain came from reducing gradient variance.
 - Do not quote batch-size timings across seeds. Those runs used different GPU models.
 - Do not claim a result from the equal-GPU-time runner (PR #16). Its comparison has not been run.
@@ -153,7 +175,7 @@ We split the original update into "estimate" and "apply" so each could be measur
 | Stock DUST | 5.232 ± 0.003 | 4,912 s | 163.9 PFLOP |
 | Backprop | 4.990 ± 0.023 | 56 s | 2.0 PFLOP |
 
-DUST was 0.242 ± 0.021 worse and took 87.6 ± 0.5 times as long. None of the later improvements has been trained at 10M.
+DUST was 0.242 ± 0.021 worse and took 87.6 ± 0.5 times as long. At 10M we later trained P3 (section 8) and exact credit with pooling (section 6), which reached 5.102 in 919 s.
 
 ![Training curves from the November campaigns, including the 10M-token comparison with backprop.](figures/training-comparisons.png)
 
@@ -274,10 +296,47 @@ Split each 8-sequence update into smaller ones. Data, order and total FLOPs stay
 | 1M tokens, batch 8, `running` | 6.011 | 5.942 | **0.069** |
 | 1M tokens, batch 4, stock baseline | 5.884 | 5.655 | 0.230 |
 | 10M tokens, batch 8, stock DUST | 5.232 | 4.990 | 0.242 |
+| 10M tokens, batch 4, exact credit + pooling (hybrid) | 5.102 | 4.990 | **0.112** |
 
-## 6. Our original ideas, which did not work
+## 6. Both at once: exact credit inside a block and pooling across depth (PR #22)
 
-### 6.1 Adaptive draw allocation (B, a part B idea)
+**This is not the pure forward-only estimator.** Credit across blocks is still estimated by noise alone. Inside a block, three quantities are computed in closed form from what the estimator already holds, using the transpose of `c_proj`, the same kind of step as P3. Each exact map reproduces backprop when given the exact writer error.
+
+| Flag | Stock estimate | Replacement |
+|---|---|---|
+| `--exact head` | 1,024 draws on vocabulary slabs | softmax minus target through the logit cap |
+| `--exact hidden` | 110 draws per update on the MLP hidden layers | each block's writer error through `mlp.c_proj`'s transpose and the relu² derivative |
+| `--exact hubs` | 26 draws per update on the attention outputs | each block's writer error through `attn.c_proj`'s transpose |
+| `--pool-stream` | each residual-stream site estimated on its own | a weighted sum of all 17 sites' estimates |
+
+**Why pooling works.** The embedding and each block's two writers all write into the same residual stream. On trained weights the true errors of neighbouring sites have cosine 0.958, while their noise is independent. A diagnostic fixed before training found pooling raised the signal fraction 9.25× (gate: 1.25×). The weights are fitted without backprop: two half estimates from the same draws give the signal's covariance, the full estimate gives signal plus noise.
+
+All arms run on top of `base` = fast path + running baseline + site resume, population 256, one L40S per seed, under a protocol written before the runs.
+
+| Arm | 1M, 5 seeds: test loss | vs `base` | Train time | 10M, 3 seeds: test loss | vs `base` | Train time |
+|---|---:|---:|---:|---:|---:|---:|
+| `base` | 6.008 | | 189 s | 5.206 | | 1,899 s |
+| Batch 4, stock estimator | 5.838 | −0.170 ± 0.023 | 175 s | 5.228 | +0.021 ± 0.003 | 1,850 s |
+| Exact credit | 5.986 | −0.022 ± 0.011 | 89 s | not run | | |
+| Pooling | 5.940 | −0.068 ± 0.010 | 194 s | not run | | |
+| Exact credit + pooling | 5.917 | −0.092 ± 0.009 | 95 s | 5.118 | −0.088 ± 0.003 | 934 s |
+| **Exact credit + pooling + batch 4** | **5.660** | **−0.349 ± 0.013** | **88 s** | **5.102** | **−0.105 ± 0.003** | **919 s** |
+
+- **Every arm passed the preset lower-loss rule at 1M.** At 10M both combined arms passed against `base`, and the batch-4 one also against batch 4 alone (−0.126).
+- **Time to reach `base`'s final loss:** 3.8× faster at 1M and 4.2× at 10M with batch 4; 2.2× and 3.4× without.
+- **The saving is fewer passes at the same GPU use** (about 97%). Energy per 10M run fell from about 180 Wh to about 90 Wh.
+- **Batch 4 is an early-training gain.** At 10M it leads `base` by 0.25 after 50 updates, the lead is gone by update 400, and it ends 0.021 behind on all three seeds. A 1M run is only 61 updates.
+- **The estimator's 10M lead is made in the first 200 updates, then held** (−0.110 at update 200, −0.090 at the end).
+- **Open defect: pooling loses accuracy late in a 10M run.** The writers' cosine to backprop starts at 0.69 and falls to about 0.38 after update 300 to 500 on every seed (stock: 0.29). The embedding and attention internals hold. Not yet diagnosed.
+- **What the blocks learn.** At batch 4 on 1M, training the blocks with stock draws was no better than freezing them (+0.005 ± 0.008). With exact credit and pooling the blocks learn: −0.094 against frozen blocks.
+- **Not better:** `--exact hidden` alone missed its same-loss margin by 0.0015; learning rate 1.5× and batch 1 were unstable; batch 2 was not confirmed better than batch 4. Merging q, k and v into one matmul was slower per FLOP on the L40S, and the update's matmuls already run at about 80% of the card's practical bf16 ceiling.
+- **A correction made after seeing results, disclosed in the protocol:** the first exact-head runs diverged on two seeds, because the stock head estimate is smaller than the true gradient by design. The exact head was scaled to match, and verdicts come from the reruns.
+
+![Validation loss over training time, at 1M and 10M tokens.](figures/exact-credit.png)
+
+## 7. Our original ideas, which did not work
+
+### 7.1 Adaptive draw allocation (B, a part B idea)
 
 **Idea.** Measure which layers have noisy gradients and move draws there. We tried a *variance* policy and an *agreement* policy.
 
@@ -291,7 +350,7 @@ All were worse on 3 of 3 seeds. A 30-run pilot of budgets and update intervals, 
 
 **Why it failed.** The variance policy sent most spare draws to the token embedding, whose learning rate is very high. Average gradient quality rose while loss got worse, so **that average was the wrong target**.
 
-### 6.2 Shared forward passes (C, a part A idea)
+### 7.2 Shared forward passes (C, a part A idea)
 
 **Idea.** Perturb several layers in one forward pass using sign codes, then separate their effects afterward.
 
@@ -302,15 +361,15 @@ All were worse on 3 of 3 seeds. A 30-run pilot of budgets and update intervals, 
 
 **Why it failed.** Each coded sequence reuses one noise direction per layer group. Fewer passes also means fewer independent directions.
 
-### 6.3 Both together (D)
+### 7.3 Both together (D)
 
 In a 16-update test on three seeds, adaptive coding was worse than fixed coding by 0.059 ± 0.048 test loss and took 2.2% more time. Our gate stopped a longer run. D did pass its correctness checks, including exact recovery on two GPUs.
 
-### 6.4 Rewards from only the next few layers
+### 7.4 Rewards from only the next few layers
 
 Rerunning only the next two blocks would cut the cost of most draws about 3.5×. The math is correct when given the exact target, but DUST's own target is too noisy. Toy training reached a best validation loss of 6.03 against 2.07 for stock, so we never ran it on GPU.
 
-## 7. The second round: P0 to P5
+## 8. The second round: P0 to P5
 
 | Label | Question | Outcome | Status |
 |---|---|---|---|
@@ -320,6 +379,7 @@ Rerunning only the next two blocks would cut the cost of most draws about 3.5×.
 | **P3** | Can attention credit be exact? | 5.7% faster; at 10M also −0.005 | Merged, PRs #18 and #21 |
 | **P4** | Can the reward baseline be learned? | Small, steady gain; missed its preset bar | Merged, PR #20 |
 | **P5** | Which layers benefit most from extra draws? | The embedding; moving 20 draws there gave −0.046 | Merged |
+| **Exact credit** | Can more credit be exact inside a block, and pooled across depth? | −0.105 at 10M in half the time (section 6) | Merged, PR #22 |
 
 ### P1: adaptive noise size
 
@@ -363,7 +423,7 @@ A one-step test first found almost nothing: tripling a group's draws changed the
 
 A runner for comparing methods under the same GPU-time limit. The real GPU comparison has not been run, so it has **no scientific result yet**.
 
-## 8. What we learned
+## 9. What we learned
 
 1. **In short runs, the number of updates matters a lot.** Doubling updates at the same FLOPs gave our largest loss gain.
 2. **Gradient accuracy still matters, but it is not a reliable score.** P2's variance cut lowered loss, and halving writer and hidden draws raised it by 0.047. Yet B and P3 improved some gradient measures without improving loss.
@@ -372,29 +432,34 @@ A runner for comparing methods under the same GPU-time limit. The real GPU compa
 5. **Profile before optimizing.** The last two kernel fixes came directly from traces.
 6. **One seed can mislead.** Batch 4 with half the draws looked like a win, then failed on the next two seeds.
 
+7. **Results at 1M do not always carry to 10M.** Batch 4 helped at 1M and hurt at 10M; exact credit with pooling held up, at a smaller size.
+8. **Structure in the model is worth exploiting.** Pooling worked because neighbouring layers' errors point almost the same way.
+
 Points 1 and 2 are our interpretation of these runs, not proven causes.
 
-## 9. Limits
+## 10. Limits
 
 - **One small model, mostly 1M tokens and population 256.** The paper uses populations up to 16,384.
 - **Three seeds for most results.** Small differences, such as P3's at 1M, are not resolved.
 - **Learning rates were not retuned** for the running baseline. Batch 4 was tried with one lower rate on one seed, which hurt.
 - **Most best checkpoints fell at or near the final step**, so runs had not converged.
 - **Step times vary by about 10%** between L40S cards. Compare times only within the same job.
+- **Exact credit plus pooling is a hybrid** and was run at two scales only. At 10M its single parts were not run, so the gain is not split by cause. Pooling statistics are not checkpointed, so a pooled run cannot be resumed exactly.
 - **"3.02× faster" compares with the public code's method run from our repo**, not with the paper's own optimized system.
 - **The fast-path and block-0 sharing runs from December 14** and the P4 and P5 verification runs used L40S GPUs outside the course cluster queue.
 
-## 10. What is still open
+## 11. What is still open
 
-1. **Train the combined recipe:** batch 4, running baseline, the P5 draw shift and all speed fixes, against a batch-4 stock control. This is the most useful missing result.
-2. **Repeat the winners at 10M tokens.**
-3. **Check `running` at larger populations in training.** The frozen check found that at 1,024 draws on the 10M model, both baselines lose gradient accuracy against stock.
-4. **Choose the default baseline at population 256:** `clean` beat `running` in both P2 and P4.
-5. **Test the P5 shift with other recipes,** and look for other groups worth moving draws between.
-6. **Try a larger fixed noise size** in training.
-7. **Run the equal-GPU-time comparison.** The runner (PR #16) is on `main`, but its GPU campaign has not been run.
+1. **Fix pooling's late loss of accuracy at 10M.** The writers' estimate degrades after about update 300; the gain stops growing at the same time.
+2. **Add the P5 draw shift to exact credit plus pooling,** and try a batch size that grows during the run (4, then 8) to keep batch 4's early lead without its late cost.
+3. **Repeat P2 and P5 alone at 10M tokens.**
+4. **Check `running` at larger populations in training.** The frozen check found that at 1,024 draws on the 10M model, both baselines lose gradient accuracy against stock.
+5. **Choose the default baseline at population 256:** `clean` beat `running` in both P2 and P4.
+6. **Test the P5 shift with other recipes,** and look for other groups worth moving draws between.
+7. **Try a larger fixed noise size** in training.
+8. **Run the equal-GPU-time comparison.** The runner (PR #16) is on `main`, but its GPU campaign has not been run.
 
-## 11. Timeline
+## 12. Timeline
 
 | Date (2026) | Milestone |
 |---|---|
@@ -409,9 +474,9 @@ Points 1 and 2 are our interpretation of these runs, not proven causes.
 | Dec 8–12 | P1 gate, P3 training, P5 probe, batch-size runs |
 | Dec 13 | P2 training result merged |
 | Dec 14 | Profiling-led speed fixes merged: 3.02× overall. All remaining branches merged. P5 draw shift confirmed on 5 seeds |
-| Dec 15 | P3 at 10M merged; P5 merged; report split into parts A and B; last P2 check passed (10M checkpoint, held-out batches) |
+| Dec 15 | P3 at 10M merged; P5 merged; report split into parts A and B; last P2 check passed (10M checkpoint, held-out batches); exact credit with pooling merged (PR #22): −0.105 at 10M in half the time |
 
-## 12. Where the evidence is
+## 13. Where the evidence is
 
 | Topic | Location |
 |---|---|
@@ -429,10 +494,11 @@ Points 1 and 2 are our interpretation of these runs, not proven causes.
 | P3 (PRs #18, #21) | `results/p3-attention-credit` |
 | P4 (PR #20) | `results/p4-learned-baseline` |
 | P5 | `results/p5-marginal`, `results/p5-realloc`, `results/p5-verify` |
+| Exact credit and pooling (PR #22) | `results/exact-credit` (protocol with four addenda, README with every table) |
 
 **Weights & Biases.** Runs are in the public project [dyf2101-columbia-university/dust-hpml](https://wandb.ai/dyf2101-columbia-university/dust-hpml). On December 14 we matched it against the 276 archived runs and profiler traces: 273 are online, and the 259 training runs among them match the archive on every final value compared. The other three are toy checks. Some older or short runs were uploaded afterwards from the archive, so W&B may show the uploading computer instead of the GPU; the real hardware is in `results/`. Frozen gradient tests are mostly kept as files in `results/`.
 
-**How these numbers were checked.** The training losses for the baselines, 10M runs, tuned B, D, P2, P4, batch size, coding and speed chain were recomputed from the archived run files for this report. P1 and P3 headline numbers were recomputed during PR review. Detailed tables are in the appendix. Stock B, frozen gradient tests, profiling, energy, local-horizon and P5 numbers come from the team's archived reports. The P2 frozen check at 10M was summarized from its raw result files for this report.
+**How these numbers were checked.** The training losses for the baselines, 10M runs, tuned B, D, P2, P4, batch size, coding and speed chain were recomputed from the archived run files for this report. P1 and P3 headline numbers were recomputed during PR review. Detailed tables are in the appendix. Stock B, frozen gradient tests, profiling, energy, local-horizon and P5 numbers come from the team's archived reports. The P2 frozen check at 10M was summarized from its raw result files for this report. Exact-credit test losses and paired differences were recomputed from `results/exact-credit/*/result.json` for this report; time-to-target, cosine and energy figures come from that folder's README.
 
 ## Appendix: detailed results
 
@@ -679,3 +745,21 @@ Five seeds on rented L40S GPUs (`results/p5-verify`), 1M tokens, fast path, stoc
 | 46 | 6.0410 | 6.0409 | 6.0023 | −0.0387 |
 
 Course-cluster runs, seeds 42 to 44 (`results/p5-realloc`): move 20 −0.0467 ± 0.0080, move 10 −0.0250 ± 0.0203. Stock test loss agreed across the two sets of machines to within 0.001.
+
+### A16. Exact credit and pooling, every seed (test loss)
+
+| Arm, 1M tokens | 42 | 43 | 44 | 45 | 46 |
+|---|---:|---:|---:|---:|---:|
+| `base` | 5.9938 | 6.0199 | 6.0176 | 6.0198 | 5.9903 |
+| Batch 4 | 5.8490 | 5.8270 | 5.8208 | 5.8586 | 5.8349 |
+| Exact credit | 5.9849 | 5.9853 | 5.9914 | 5.9899 | 5.9788 |
+| Pooling | 5.9315 | 5.9462 | 5.9372 | 5.9510 | 5.9344 |
+| Exact credit + pooling | 5.9063 | 5.9287 | 5.9164 | 5.9212 | 5.9106 |
+| Exact credit + pooling + batch 4 | 5.6601 | 5.6615 | 5.6543 | 5.6809 | 5.6411 |
+
+| Arm, 10M tokens | 42 | 43 | 44 |
+|---|---:|---:|---:|
+| `base` | 5.2068 | 5.2097 | 5.2026 |
+| Batch 4 | 5.2248 | 5.2320 | 5.2260 |
+| Exact credit + pooling | 5.1153 | 5.1213 | 5.1178 |
+| Exact credit + pooling + batch 4 | 5.0991 | 5.1057 | 5.1003 |
