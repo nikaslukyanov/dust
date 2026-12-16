@@ -1,0 +1,20 @@
+NVIDIA L40S, torch 2.10.0+cu128, bf16
+matmul                          rows    in   out  TFLOP/s    GB/s FLOP/byte
+q / k / v / attn.c_proj        16384   512   512    199.2   790.4       252
+q / k / v / attn.c_proj        32768   512   512    176.3   694.2       254
+q / k / v / attn.c_proj       131072   512   512    155.5   608.6       256
+mlp.c_fc                       16384   512  2048    177.3   443.7       400
+mlp.c_fc                       32768   512  2048    180.8   446.9       405
+mlp.c_fc                      131072   512  2048    158.8   389.0       408
+mlp.c_proj                     16384  2048   512    164.4   411.5       400
+mlp.c_proj                     32768  2048   512    185.4   458.3       405
+mlp.c_proj                    131072  2048   512    198.8   486.8       408
+lm_head                        16384   512  4096    166.3   375.7       443
+lm_head                        32768   512  4096    158.4   352.9       449
+lm_head                       131072   512  4096    152.1   335.4       454
+q, k and v as one matmul       16384   512  1536    130.3   347.1       375
+q, k and v as one matmul       32768   512  1536    138.6   365.1       380
+q, k and v as one matmul      131072   512  1536    141.3   369.1       383
+square 4096                     4096  4096  4096    201.4   147.5      1365
+square 8192                     8192  8192  8192    226.5    83.0      2731
+practical bf16 ceiling: 226.5 TFLOP/s

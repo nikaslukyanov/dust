@@ -1,0 +1,9 @@
+| Group | Frozen vs base | Exact vs base | Share captured by DUST |
+|---|---:|---:|---:|
+| head | +2.2634 ± nan | +0.1172 ± nan | 105% |
+| embedding | +0.1818 ± nan | -0.1006 ± nan | 64% |
+| writers | -0.0365 ± nan | +1.4300 ± nan | n/a |
+| hidden | +0.0221 ± nan | -0.0266 ± nan | 45% |
+| attention | -0.0018 ± nan | +1.1176 ± nan | n/a |
+| scalars | +0.1163 ± nan | -0.0031 ± nan | 97% |
+| every group | | +1.7252 ± nan | |

@@ -1,185 +1,267 @@
-"""Compatible P3 local attention credit, isolated from full-model references."""
-import json
-import sys
+"""Exact credit inside a block (--exact) and the oracle / freeze diagnostic, on the CPU toy model.
+
+Independent truth: autograd. Each closed-form map, fed the exact writer error, must reproduce the
+backprop gradient of the weights it replaces draws for; fed another block's error it must not.
+"""
 from pathlib import Path
-from types import ModuleType
+import sys
 
 import pytest
 import torch
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import dust
-from accounting import analytic_cost, attention_flops, window_sizes
-from model import apply_rotary_emb, has_ve, norm
-from run_metrics import dust_update_cost
-from toy import TOY_CONFIG, toy_data, toy_recipe
-
-CPU = torch.device('cpu')
+from dust import DUST, make_model, make_optimizer  # noqa: E402
+import gradient_check as gc  # noqa: E402
+from groups import param_group  # noqa: E402
+from toy import TOY_CONFIG, toy_data, toy_recipe  # noqa: E402
 
 
-def test_exact_local_vjp_matches_independent_masked_attention():
-    model = dust.make_model(TOY_CONFIG, CPU, seed=7)
-    estimator = dust.DUST(model, toy_recipe(), local_credit='exact')
-    rows = toy_data(steps=1, batch=2)[0]
+def site_errors(estimator, sites):
+    """Exact d(summed loss) / d(site output) by autograd, through the estimator's own jitter hooks."""
+    b, t = estimator.batch, estimator.length
+    width = lambda s: estimator.model.config.n_embd if s.startswith('o@') else estimator.outputs[s].shape[-1]
+    leaves = {s: torch.zeros(b, t, width(s), requires_grad=True) for s in sites}
+    estimator.jitter = leaves
     try:
-        with torch.no_grad():
-            estimator.capture(rows[:, :-1].contiguous(), rows[:, 1:].contiguous())
-        b, t, h, d = 2, TOY_CONFIG.sequence_len, TOY_CONFIG.n_head, TOY_CONFIG.n_embd // TOY_CONFIG.n_head
-        targets = {i: torch.randn(b, t, h * d, requires_grad=True) for i in range(TOY_CONFIG.n_layer)}
-        found = estimator.exact_local_errors(list(toy_recipe().local), targets)
-        for i in range(TOY_CONFIG.n_layer):
-            prefix = f'transformer.h.{i}.attn.'
-            leaves = {kind: estimator.outputs[prefix + 'c_' + kind].detach().clone()
-                      .reshape(b, t, h, d).requires_grad_() for kind in ('q', 'k', 'v')}
-            values = leaves['v']
-            if has_ve(i, TOY_CONFIG.n_layer):
-                leaves['gate'] = estimator.outputs[prefix + 've_gate'].detach().clone().requires_grad_()
-                leaves['ve'] = estimator.outputs[f'value_embeds.{i}'].detach().clone().reshape(b, t, h, d).requires_grad_()
-                values = values + 2 * leaves['gate'].sigmoid().unsqueeze(-1) * leaves['ve']
-            q, k = [norm(apply_rotary_emb(leaves[kind], model.cos[:, :t], model.sin[:, :t])) for kind in ('q', 'k')]
-            positions = torch.arange(t)
-            lag = positions[:, None] - positions[None, :]
-            mask = (lag >= 0) & (lag <= model.window_sizes[i][0])
-            scores = torch.einsum('bshd,bthd->bhst', q, k) / d ** 0.5
-            out = torch.einsum('bhst,bthd->bshd', scores.masked_fill(~mask, -torch.inf).softmax(-1), values)
-            expected = torch.autograd.grad(out, list(leaves.values()), targets[i].detach().reshape(b, t, h, d))
-            for kind, error in zip(leaves, expected):
-                site = f'value_embeds.{i}' if kind == 've' else prefix + {'q': 'c_q', 'k': 'c_k', 'v': 'c_v', 'gate': 've_gate'}[kind]
-                torch.testing.assert_close(found[site], error.reshape(b, t, -1), rtol=2e-5, atol=2e-6)
-        assert all(p.grad is None for p in model.parameters())
-        assert all(target.grad is None for target in targets.values())
-        assert all(not error.requires_grad and error.grad_fn is None for error in found.values())
+        with torch.enable_grad():
+            loss = estimator.losses(estimator.x, estimator.y).sum()
+            found = torch.autograd.grad(loss, list(leaves.values()))
     finally:
-        estimator.close()
+        estimator.jitter = {}
+    return dict(zip(sites, found))
 
 
-def test_exact_estimate_uses_only_hub_errors_without_local_draws(monkeypatch):
-    model = dust.make_model(TOY_CONFIG, CPU, seed=2)
-    estimator = dust.DUST(model, toy_recipe(), local_credit='exact')
-    hubs = {}
-    direct, exact = estimator.direct_errors, estimator.exact_local_errors
+@pytest.fixture(scope='module')
+def setup():
+    model = make_model(TOY_CONFIG, torch.device('cpu'), seed=0)
+    training, _, _ = toy_data(4, 8)
+    x, y = training[:8, :-1].contiguous(), training[:8, 1:].contiguous()
+    reference, _ = gc.reference_gradients(model, x, y)
+    valid = (y != -1).sum()
+    reference = {name: g * valid for name, g in reference.items()}  # gradient of the summed loss
+    estimator = DUST(model, toy_recipe(), seed=0)
+    with torch.no_grad():
+        estimator.capture(x, y)
+    layers = range(model.config.n_layer)
+    writers = site_errors(estimator, [f'transformer.h.{i}.{half}.c_proj' for i in layers for half in ('attn', 'mlp')])
+    yield model, estimator, reference, writers
+    estimator.close()
 
-    def recording_direct(sites, *args, **kwargs):
-        errors = direct(sites, *args, **kwargs)
-        hubs.update({int(site[2:]): error for site, error in errors.items() if site.startswith('o@')})
-        return errors
 
-    def checked_exact(kinds, targets):
-        assert targets.keys() == hubs.keys()
-        assert all(torch.equal(targets[i], hubs[i]) for i in hubs)
-        errors = exact(kinds, targets)
-        assert all(p.grad is None for p in model.parameters())
-        return errors
+def cosine(a, b):
+    return torch.nn.functional.cosine_similarity(a.flatten().double(), b.flatten().double(), dim=0).item()
 
-    def forbidden(*args, **kwargs):
-        raise AssertionError('local stochastic draws or reference helper called')
 
-    monkeypatch.setattr(estimator, 'direct_errors', recording_direct)
-    monkeypatch.setattr(estimator, 'exact_local_errors', checked_exact)
-    monkeypatch.setattr(estimator, 'local_errors', forbidden)
-    monkeypatch.setattr(dust, 'gradient_probe', forbidden)
-    rows = toy_data(steps=1, batch=2)[0]
+def test_exact_head_error_is_backprop_at_the_stock_estimates_size(setup):
+    """Backprop's direction exactly, scaled by 1 - 1 / batch like the expectation of head_error."""
+    model, estimator, reference, _ = setup
+    found = estimator.reassemble('lm_head', estimator.exact_head_error())
+    torch.testing.assert_close(found, reference['lm_head.weight'] * (1 - 1 / estimator.batch), rtol=1e-4, atol=1e-5)
+
+
+def test_stock_head_estimate_has_that_size_on_average(setup):
+    """The reason for the factor: the mean of many stock head estimates projects on backprop's gradient
+    with coefficient 1 - 1 / batch (0.875 at batch 8), not 1."""
+    model, estimator, reference, _ = setup
+    state = estimator.generator.get_state()
+    with torch.no_grad():
+        mean = sum(estimator.reassemble('lm_head', estimator.head_error(estimator.settings.head))
+                   for _ in range(30)) / 30
+    estimator.generator.set_state(state)
+    truth = reference['lm_head.weight'].double()
+    size = (mean.double() * truth).sum() / truth.pow(2).sum()
+    assert abs(size.item() - (1 - 1 / estimator.batch)) < 0.04
+
+
+def test_exact_head_error_ignores_masked_targets(setup):
+    model, estimator, _, _ = setup
+    kept = estimator.y
     try:
-        gradients, valid, loss = estimator.estimate(rows[:, :-1].contiguous(), rows[:, 1:].contiguous())
-        assert gradients.keys() == dict(model.named_parameters()).keys()
-        assert valid == 2 * TOY_CONFIG.sequence_len and loss > 0
-        assert all(p.grad is None for p in model.parameters())
+        estimator.y = kept.clone()
+        estimator.y[0, :3] = -1
+        error = estimator.exact_head_error()
     finally:
-        estimator.close()
+        estimator.y = kept
+    assert error[0, :3].abs().max() == 0 and error[0, 3:].abs().max() > 0
 
 
-def test_exact_cost_zeroes_local_draws_and_charges_vjp():
+def test_hidden_from_exact_writer_error_is_backprop(setup):
+    model, estimator, reference, writers = setup
+    for layer in range(model.config.n_layer):
+        site = f'transformer.h.{layer}.mlp.c_fc'
+        error = estimator.hidden_from_writer(layer, writers[f'transformer.h.{layer}.mlp.c_proj'])
+        torch.testing.assert_close(estimator.reassemble(site, error), reference[site + '.weight'],
+                                   rtol=1e-4, atol=1e-5, msg=site)
+
+
+def test_hidden_from_another_blocks_writer_error_is_not_backprop(setup):
+    """Negative control: the next block's writer error must not reproduce this block's gradient."""
+    model, estimator, reference, writers = setup
+    n = model.config.n_layer
+    worst = 0.0
+    for layer in range(n):
+        site = f'transformer.h.{layer}.mlp.c_fc'
+        error = estimator.hidden_from_writer(layer, writers[f'transformer.h.{(layer + 1) % n}.mlp.c_proj'])
+        worst = max(worst, cosine(estimator.reassemble(site, error), reference[site + '.weight']))
+    assert worst < 0.9
+
+
+def test_hub_from_exact_writer_error_is_the_attention_output_error(setup):
+    model, estimator, _, writers = setup
+    hubs = site_errors(estimator, [f'o@{layer}' for layer in range(model.config.n_layer)])
+    for layer in range(model.config.n_layer):
+        found = estimator.hub_from_writer(layer, writers[f'transformer.h.{layer}.attn.c_proj'])
+        torch.testing.assert_close(found, hubs[f'o@{layer}'], rtol=1e-4, atol=1e-6, msg=f'o@{layer}')
+
+
+def test_exact_parts_take_no_draws_and_fill_every_gradient():
+    """With all three parts exact the estimate has every parameter, and noise is drawn only for the
+    writers, the embedding and the scalars (the attention internals use exact local credit)."""
+    model = make_model(TOY_CONFIG, torch.device('cpu'), seed=0)
+    training, _, _ = toy_data(4, 8)
+    x, y = training[:8, :-1].contiguous(), training[:8, 1:].contiguous()
+    estimator = DUST(model, toy_recipe(), seed=0, local_credit='exact', exact=('head', 'hidden', 'hubs'))
+    shapes, draw = [], estimator.noise
+    estimator.noise = lambda *shape, **kwargs: shapes.append(shape) or draw(*shape, **kwargs)
+    with torch.no_grad():
+        gradients, _, _ = estimator.estimate(x, y)
+    estimator.close()
+    assert set(gradients) == {name for name, _ in model.named_parameters()}
+    assert all(torch.isfinite(g).all() and g.abs().max() > 0 for g in gradients.values())
+    widths = {shape[-1] for shape in shapes}
+    assert 4 * model.config.n_embd not in widths and 256 not in widths  # no hidden draws, no head slabs
+    assert all(targets.abs().max() > 0 for targets in estimator.targets.values())
+
+
+def test_exact_parts_are_validated():
+    model = make_model(TOY_CONFIG, torch.device('cpu'), seed=0)
+    with pytest.raises(ValueError):
+        DUST(model, toy_recipe(), exact=('writers',))
+    with pytest.raises(ValueError):
+        DUST(model, toy_recipe(), exact=('hidden',), multiplex='hadamard')
+    with pytest.raises(ValueError):
+        DUST(model, toy_recipe(), oracle=('head',), frozen=('head',))
+
+
+def test_oracle_and_frozen_groups_override_only_their_gradients():
+    model = make_model(TOY_CONFIG, torch.device('cpu'), seed=0)
+    training, _, _ = toy_data(4, 8)
+    x, y = training[:8, :-1].contiguous(), training[:8, 1:].contiguous()
+    reference, _ = gc.reference_gradients(model, x, y)
+    plain = DUST(model, toy_recipe(), seed=0)
+    with torch.no_grad():
+        expected, valid, _ = plain.estimate(x, y)
+    plain.close()
+    estimator = DUST(model, toy_recipe(), seed=0, oracle=('hidden',), frozen=('q', 'k'))
+    with torch.no_grad():
+        gradients, valid, _ = estimator.estimate(x, y)
+        estimator.override(gradients, valid, x, y)
+    estimator.close()
+    for name, gradient in gradients.items():
+        group = param_group(name)
+        if group == 'hidden':  # scaled to the direct draws' expected size, 1 - 1 / nrep
+            torch.testing.assert_close(gradient / valid, reference[name] * 0.5, rtol=1e-5, atol=1e-7, msg=name)
+        elif group in ('q', 'k'):
+            assert gradient.abs().max() == 0, name
+        else:
+            torch.testing.assert_close(gradient, expected[name], msg=name)
+
+
+def test_frozen_group_does_not_move_in_a_step():
+    model = make_model(TOY_CONFIG, torch.device('cpu'), seed=0)
     settings = toy_recipe()
-    gamma = analytic_cost(settings, TOY_CONFIG)
-    assert gamma == analytic_cost(settings, TOY_CONFIG, local_credit='gamma')
-    for count in ('needed', 'executed'):
-        exact = analytic_cost(settings, TOY_CONFIG, local_credit='exact', count=count)
-        for kind in settings.local:
-            assert exact.draws[kind] == exact.flops_per_group[kind] == 0
-        expected = 3 * sum(attention_flops(8 * TOY_CONFIG.sequence_len, w, TOY_CONFIG, count)
-                           for w in window_sizes(TOY_CONFIG))
-        assert exact.flops_per_group['local_exact'] == expected
-        assert exact.population_K == gamma.population_K
-    cost = dust_update_cost(settings, TOY_CONFIG, local_credit='exact')
-    assert cost['draws'] == analytic_cost(settings, TOY_CONFIG, local_credit='exact').total_draws
-    assert cost['flops_executed'] == analytic_cost(settings, TOY_CONFIG, local_credit='exact', count='executed').flops_total
+    training, _, _ = toy_data(4, 8)
+    x, y = training[:8, :-1].contiguous(), training[:8, 1:].contiguous()
+    before = {name: p.clone() for name, p in model.named_parameters()}
+    estimator = DUST(model, settings, seed=0, frozen=('hidden', 'head'))
+    estimator.step(x, y, make_optimizer(model, settings))
+    estimator.close()
+    for name, parameter in model.named_parameters():
+        moved = not torch.equal(parameter, before[name])
+        assert moved == (param_group(name) not in ('hidden', 'head')), name
 
 
-def test_gamma_default_is_unchanged():
-    rows = toy_data(steps=1, batch=2)[0]
-    estimates = []
-    for options in ({}, {'local_credit': 'gamma'}):
-        model = dust.make_model(TOY_CONFIG, CPU, seed=5)
-        estimator = dust.DUST(model, toy_recipe(), seed=5, **options)
-        try:
-            estimates.append(estimator.estimate(rows[:, :-1].contiguous(), rows[:, 1:].contiguous())[0])
-        finally:
-            estimator.close()
-    assert all(torch.equal(estimates[0][name], estimates[1][name]) for name in estimates[0])
+def pooled_setup(warm=0, **options):
+    from toy import toy_data as data
+    model = make_model(TOY_CONFIG, torch.device('cpu'), seed=0)
+    settings = toy_recipe()
+    training, validation, _ = data(8, 8)
+    estimator = DUST(model, settings, seed=0, reward_baseline='running', **options)
+    optimizer = make_optimizer(model, settings)
+    for i in range(warm):
+        rows = training[i * 8:(i + 1) * 8]
+        estimator.step(rows[:, :-1].contiguous(), rows[:, 1:].contiguous(), optimizer)
+    return model, estimator, validation[:8, :-1].contiguous(), validation[:8, 1:].contiguous()
 
 
-@pytest.mark.parametrize('mode', ['uniform', 'attention'])
-def test_diagnostic_credit_modes_cost_the_same_as_gamma(mode):
-    model = dust.make_model(TOY_CONFIG, CPU, seed=0)
-    dust.DUST(model, toy_recipe(), local_credit=mode).close()
-    assert (analytic_cost(toy_recipe(), TOY_CONFIG, local_credit=mode)
-            == analytic_cost(toy_recipe(), TOY_CONFIG, local_credit='gamma'))
+def test_half_estimates_average_to_the_error():
+    """direct_errors(parts=...) returns the same kind of error, and its two halves average to it."""
+    model, estimator, x, y = pooled_setup()
+    sites = ['transformer.h.0.attn.c_proj', 'transformer.h.0.mlp.c_proj']
+    parts = {}
+    with torch.no_grad():
+        estimator.capture(x, y)
+        errors = estimator.direct_errors(sites, 4, 0.2, 0, parts=parts)
+    estimator.close()
+    for site in sites:
+        first, second = parts[site]
+        torch.testing.assert_close((first + second) / 2, errors[site], rtol=1e-5, atol=1e-6)
+        assert not torch.equal(first, second)
 
 
-def test_unknown_credit_mode_is_rejected():
-    model = dust.make_model(TOY_CONFIG, CPU, seed=0)
-    with pytest.raises(ValueError, match='local_credit'):
-        dust.DUST(model, toy_recipe(), local_credit='typo')
-    with pytest.raises(ValueError, match='local_credit'):
-        analytic_cost(toy_recipe(), TOY_CONFIG, local_credit='typo')
+def test_pooling_raises_the_cosine_of_the_stream_gradients():
+    """On the same weights, over 8 noise seeds: pooled writer gradients are closer to backprop than
+    the plain ones, and with exact hidden / hubs the hidden and attention ones follow.
+    The pooling weights are fitted on two training batches first, without moving the model."""
+    from toy import toy_data as data
+    training = data(8, 8)[0]
+
+    def cosines(**options):
+        model, estimator, x, y = pooled_setup(**options)
+        if estimator.pool:
+            with torch.no_grad():
+                for rows in (training[:8], training[8:16]):
+                    estimator.estimate(rows[:, :-1].contiguous(), rows[:, 1:].contiguous())
+        reference, _ = gc.reference_gradients(model, x, y)
+        found = {}
+        for seed in range(8):
+            with estimator.preserve_estimation_state():
+                estimate, _ = gc.estimate_gradients(estimator, x, y, seed=seed)
+            for group, values in gc.compare(reference, estimate)['per_group'].items():
+                found[group] = found.get(group, 0) + values['cosine'] / 8
+        estimator.close()
+        return found
+    exact = dict(exact=('head', 'hidden', 'hubs'), local_credit='exact')
+    plain, pooled = cosines(**exact), cosines(pool=True, **exact)
+    for group in ('writers', 'hidden', 'q', 'v'):
+        assert pooled[group] > plain[group] + 0.05, (group, plain[group], pooled[group])
+    assert pooled['embedding'] > plain['embedding'] - 0.03  # the toy's embedding gains little; it must not lose
 
 
-def test_exact_real_cpu_training_has_no_reference_or_test_oracle(tmp_path, monkeypatch):
-    def forbidden(*args, **kwargs):
-        raise AssertionError('full-model reference helper called')
-
-    for name in ('attention_credit', 'attention_credit_diagnostic', 'gradient_check'):
-        poison = ModuleType(name)
-        poison.__getattr__ = lambda attr: forbidden()
-        monkeypatch.setitem(sys.modules, name, poison)
-    monkeypatch.setattr(dust, 'gradient_probe', forbidden)
-    training, validation, _ = toy_data(steps=6, held_out=8)
-    options = dict(steps=6, eval_interval=3, checkpoint_interval=3, seed=42, device=CPU,
-                   probe_interval=0, local_credit='exact', echo=lambda _: None)
-    result = dust.train(TOY_CONFIG, toy_recipe(), training, validation, None, tmp_path / 'run', **options)
-    assert result['best_val'] < result['history'][0]['val_loss']
-    assert 'test_at_best_val' not in result
-    assert result['local_credit'] == 'exact'
-    assert json.loads((tmp_path / 'run' / 'config.json').read_text())['local_credit'] == 'exact'
-    checkpoint = torch.load(tmp_path / 'run' / 'state.pt', weights_only=False)
-    assert checkpoint['extra']['fingerprint']['local_credit'] == 'exact'
-    rows = [json.loads(line) for line in (tmp_path / 'run' / 'metrics.jsonl').read_text().splitlines()]
-    assert rows[-1]['draws'] == 6 * dust_update_cost(toy_recipe(), TOY_CONFIG, local_credit='exact')['draws']
-    options.update(resume=True, local_credit='gamma')
-    with pytest.raises(ValueError, match='local_credit'):
-        dust.train(TOY_CONFIG, toy_recipe(), training, validation, None, tmp_path / 'run', **options)
+def test_probe_does_not_change_the_pooling_statistics():
+    model, estimator, x, y = pooled_setup(warm=2, pool=True)
+    before = tuple(t.clone() for t in estimator.pool_state)
+    with estimator.preserve_estimation_state():
+        gc.estimate_gradients(estimator, x, y, seed=0)
+    estimator.close()
+    assert all(torch.equal(a, b) for a, b in zip(before, estimator.pool_state))
 
 
-def test_exact_resume_preserves_update_sequence(tmp_path):
-    training, validation, _ = toy_data(steps=4, held_out=4)
-    options = dict(eval_interval=2, checkpoint_interval=2, device=CPU, local_credit='exact',
-                   probe_interval=0, echo=lambda _: None)
-    dust.train(TOY_CONFIG, toy_recipe(), training, validation, None, tmp_path / 'full', steps=4, **options)
-    dust.train(TOY_CONFIG, toy_recipe(), training, validation, None, tmp_path / 'split', steps=2, **options)
-    dust.train(TOY_CONFIG, toy_recipe(), training, validation, None, tmp_path / 'split', steps=4, resume=True, **options)
-    full = torch.load(tmp_path / 'full' / 'state.pt', weights_only=False)
-    split = torch.load(tmp_path / 'split' / 'state.pt', weights_only=False)
-    assert all(torch.equal(full['model'][name], split['model'][name]) for name in full['model'])
+def test_pooled_estimate_has_every_gradient_and_keeps_usable_sites():
+    model, estimator, x, y = pooled_setup(pool=True)
+    with torch.no_grad():
+        gradients, _, _ = estimator.estimate(x, y)
+    estimator.close()
+    assert set(gradients) == {name for name, _ in model.named_parameters()}
+    assert all(torch.isfinite(g).all() for g in gradients.values())
+    assert 0 < estimator.pool_usable <= 2 * model.config.n_layer + 1
 
 
-def test_default_gamma_is_not_recorded(tmp_path):
-    training, validation, _ = toy_data(steps=1, held_out=4)
-    result = dust.train(TOY_CONFIG, toy_recipe(), training, validation, None, tmp_path / 'gamma',
-                        steps=1, eval_interval=1, checkpoint_interval=1, echo=lambda _: None)
-    assert 'local_credit' not in result
-    assert 'local_credit' not in json.loads((tmp_path / 'gamma' / 'config.json').read_text())
-    state = torch.load(tmp_path / 'gamma' / 'state.pt', weights_only=False)
-    assert 'local_credit' not in state['extra']['fingerprint']
+def test_pooling_needs_independent_draws():
+    model = make_model(TOY_CONFIG, torch.device('cpu'), seed=0)
+    with pytest.raises(ValueError):
+        DUST(model, toy_recipe(), pool=True)  # the chunk-mean baseline ties a chunk's draws together
+    with pytest.raises(ValueError):
+        DUST(model, toy_recipe(), pool=True, reward_baseline='running', antithetic=True)

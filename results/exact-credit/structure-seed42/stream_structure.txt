@@ -1,0 +1,45 @@
+== init
+mean adjacent-site cosine of the true errors: 0.905
+site                                 plain  wiener truthfit  rank128
+transformer.wte                      0.114   0.274    0.274    0.065
+transformer.h.0.attn.c_proj          0.218   0.270    0.270    0.155
+transformer.h.0.mlp.c_proj           0.107   0.289    0.289    0.063
+transformer.h.1.attn.c_proj          0.184   0.291    0.291    0.137
+transformer.h.1.mlp.c_proj           0.136   0.291    0.291    0.092
+transformer.h.2.attn.c_proj          0.123   0.292    0.292    0.079
+transformer.h.2.mlp.c_proj           0.102   0.276    0.276    0.064
+transformer.h.3.attn.c_proj          0.095   0.277    0.277    0.056
+transformer.h.3.mlp.c_proj           0.082   0.260    0.260    0.048
+transformer.h.4.attn.c_proj          0.071   0.260    0.260    0.040
+transformer.h.4.mlp.c_proj           0.064   0.244    0.245    0.036
+transformer.h.5.attn.c_proj          0.058   0.244    0.245    0.031
+transformer.h.5.mlp.c_proj           0.052   0.230    0.230    0.028
+transformer.h.6.attn.c_proj          0.046   0.229    0.230    0.025
+transformer.h.6.mlp.c_proj           0.042   0.214    0.216    0.022
+transformer.h.7.attn.c_proj          0.046   0.216    0.217    0.025
+transformer.h.7.mlp.c_proj           0.042   0.201    0.203    0.022
+signal gain (mean squared cosine, filter / plain): pooling wiener 5.99, pooling truth fit 6.01, rank 8 0.12, rank 16 0.15, rank 32 0.20, rank 64 0.29, rank 128 0.44
+true error energy in the top-k directions found from noisy estimates of other batches: k=8 0.03, k=16 0.05, k=32 0.09, k=64 0.16, k=128 0.30
+
+== trained
+mean adjacent-site cosine of the true errors: 0.958
+site                                 plain  wiener truthfit    rank8
+transformer.wte                      0.122   0.299    0.299    0.202
+transformer.h.0.attn.c_proj          0.219   0.301    0.301    0.396
+transformer.h.0.mlp.c_proj           0.124   0.334    0.334    0.280
+transformer.h.1.attn.c_proj          0.171   0.335    0.335    0.400
+transformer.h.1.mlp.c_proj           0.149   0.334    0.334    0.375
+transformer.h.2.attn.c_proj          0.110   0.334    0.334    0.249
+transformer.h.2.mlp.c_proj           0.104   0.327    0.327    0.252
+transformer.h.3.attn.c_proj          0.083   0.327    0.327    0.160
+transformer.h.3.mlp.c_proj           0.080   0.317    0.317    0.170
+transformer.h.4.attn.c_proj          0.060   0.317    0.317    0.095
+transformer.h.4.mlp.c_proj           0.058   0.310    0.310    0.103
+transformer.h.5.attn.c_proj          0.046   0.308    0.310    0.061
+transformer.h.5.mlp.c_proj           0.046   0.302    0.304    0.076
+transformer.h.6.attn.c_proj          0.031   0.299    0.304    0.023
+transformer.h.6.mlp.c_proj           0.032   0.296    0.299    0.030
+transformer.h.7.attn.c_proj          0.030   0.297    0.298    0.034
+transformer.h.7.mlp.c_proj           0.031   0.291    0.293    0.033
+signal gain (mean squared cosine, filter / plain): pooling wiener 9.25, pooling truth fit 9.31, rank 8 4.36, rank 16 3.31, rank 32 2.30, rank 64 1.62, rank 128 1.24
+true error energy in the top-k directions found from noisy estimates of other batches: k=8 0.24, k=16 0.27, k=32 0.32, k=64 0.39, k=128 0.50

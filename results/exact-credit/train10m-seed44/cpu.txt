@@ -1,0 +1,5 @@
+CPU(s):              21
+Model name:          unknown
+Thread(s) per core:  1
+Core(s) per socket:  21
+Socket(s):           1
