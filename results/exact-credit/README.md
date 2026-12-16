@@ -196,6 +196,56 @@ What changed against 1M:
   than by the writers. The pooling weights were fitted and checked on 1M-scale weights only
   (`structure-seed42`); why they fail later in training has not been diagnosed.
 
+## Loss per time at both scales (analysis of the runs above, no new runs)
+
+**Time to reach the loss `base` ends at.** For each seed, the training seconds until an arm's validation
+loss first reaches `base`'s best validation loss on that seed, as a speedup over `base`:
+
+| Arm | 1M tokens (5 seeds) | 10M tokens (3 seeds) |
+|---|---:|---:|
+| `pool` | 1.05× | not run |
+| `b4` | 1.46× | never reaches it |
+| `all` | 2.16× | not run |
+| `all-pool` | 2.22× (85 s against 189 s) | 3.43× (547 s against 1,878 s) |
+| `all-pool-b4` | 3.82× (50 s) | 4.24× (448 s; per seed 4.66×, 4.35×, 3.70×) |
+
+At 10M the lower final loss is worth more time than at 1M, because `base`'s curve is flat by then:
+`all-pool` passes `base`'s final loss at about update 360 of 610.
+
+**Where the 10M gain is made.** Validation loss minus `base`'s after the same number of tokens (mean of 3
+seeds; the column is the batch-8 update):
+
+| Arm | 50 | 100 | 200 | 300 | 400 | 500 | 610 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `b4` | −0.248 | −0.160 | −0.061 | −0.017 | +0.005 | +0.016 | +0.020 |
+| `all-pool` | −0.059 | −0.104 | −0.110 | −0.099 | −0.095 | −0.091 | −0.090 |
+| `all-pool-b4` | −0.408 | −0.320 | −0.187 | −0.129 | −0.101 | −0.103 | −0.106 |
+
+- **Batch 4 is an early-training gain.** It leads by 0.25 after 50 updates, the lead is gone by update 400,
+  and it ends behind. A 1M run is 61 updates, which is why batch 4 looked like half of the gain there.
+  With the stock learning rate, twice as many noisier updates stop paying once the loss flattens.
+- **The estimator's lead is made in the first 200 updates and then held, not extended**: −0.110 at update
+  200, −0.090 at the end. Those are the updates in which the pooled writer estimate is still accurate
+  (cosine 0.69); the lead stops growing when it degrades. This is a coincidence in time across three
+  seeds, not a tested cause.
+- Two untested consequences: a batch size that grows during the run (4, then 8) should keep the early
+  lead without the late cost, and a pooling that stays accurate should keep widening the gap after update
+  200.
+
+**GPU use and energy at 10M** (`gpu-samples.csv`, one sample a second over each arm's whole run, including
+evaluation and probes; mean of 3 seeds):
+
+| Arm | Wall time | GPU utilisation | Mean power | Energy per run |
+|---|---:|---:|---:|---:|
+| `base` | 1,995 s | 97% | 325 W | 180 Wh |
+| `b4` | 1,936 s | 90% | 311 W | 167 Wh |
+| `all-pool` | 1,018 s | 97% | 325 W | 92 Wh |
+| `all-pool-b4` | 998 s | 90% | 315 W | 87 Wh |
+
+The GPU is as busy in the faster arms as in `base`: the saving is fewer passes at the same utilisation,
+so energy per run falls with time, by about half. Batch 4 runs at lower utilisation on two of three seeds
+(86–87%), the cost of twice as many host-side update steps.
+
 ## GEMM ceiling on the L40S (`gemm-ceiling`)
 
 The same bf16 `F.linear` calls the model makes, timed alone (`new_implementation/gemm_ceiling.py`).
