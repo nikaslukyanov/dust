@@ -35,7 +35,7 @@ The archives retain source commits, launch commands, Slurm logs, and verifier in
 
 | Work | Evidence and status |
 |---|---|
-| CPU CI | The push and pull-request workflow is implemented and its local syntax and dependencies were verified. The user deferred hosted red/green checks. [Workflow status](../README.md#cpu-tests). |
+| CPU CI | The push and pull-request workflow is implemented and its local syntax and dependencies were verified. The user deferred hosted red/green checks. [Workflow status](../EXPERIMENTS.md#cpu-tests). |
 | Stock A/B campaign | All 21 cases completed across three seeds. CPU job `14166896` audited every full checkpoint set. The local verifier recomputes the archived paired comparisons. [Campaign evidence](../results/ab-three-seed/README.md). |
 | GPU upstream equivalence | L40S job `14164375` matched both full-update trajectories exactly at source `db6a248`. [Equivalence evidence](../results/upstream-equivalence-verification/README.md). |
 | Gradient quality and cost | L40S jobs `14165454` and `14165455` covered four populations with three perturbation seeds each. Job `14165448` verified strict reference precision and inference-mode equivalence. Job `14177318` completed the 10M ladder, and its audit binds the backprop checkpoint verified by job `14177317`. The descriptive Figure 5 comparison covers all 20 shared layer-type and population combinations. [Initialized and 1M archive](../results/gradient-quality-verification/README.md) · [10M archive](../results/quality-10m-verification/README.md). |
@@ -47,7 +47,7 @@ The archives retain source commits, launch commands, Slurm logs, and verifier in
 | Detailed D cost model | Accepted at `0b3a1da`. The ledger covers whole-code halves, partial-chunk contractions, half reassembly, and split statistics. The tests checked native CPU operation counts and verified the fixed, split, and coded ledgers. Historical campaign costs retain their source conventions. [Detailed ledger](../new_implementation/README.md#model-estimate-costs). |
 | Distributed validation | The Gloo proof verified 24 two-rank launches. Native job `14175534` verified 24 launches and 48 child exits with NCCL on two L40S GPUs. Both adaptive policies recovered exactly with and without coding on the tested custom recipe. [Gloo](../results/distributed-validation-verification/README.md) · [NCCL](../results/distributed-validation-verification/gpu/README.md). |
 | Larger-token matrix | The eight-update smoke job `14176990` and CPU audit `14177041` preceded the three 610-update seed jobs `14177063`, `14177064`, and `14177065`. Full audit `14177336` inspected all three DUST states and six sets of best weights. Both controls processed 9,994,240 tokens per seed. [Full controls](../results/final-training-verification/README.md) · [Original audit command](../results/final-controls-verification/README.md). |
-| Scientific plots | The stock A/B and frozen-quality plots and the B/C pilot plots rebuild from verified archives. [Figure commands](../README.md#rebuild-the-archived-experiment-figures). The independently reviewed final plots cover training, observed compute caps and targets, applied allocations, and the 10M quality comparison. [Final figure archive](../results/report-figures/README.md). |
+| Scientific plots | The stock A/B and frozen-quality plots and the B/C pilot plots rebuild from verified archives. [Figure commands](../EXPERIMENTS.md#rebuild-the-archived-experiment-figures). The independently reviewed final plots cover training, observed compute caps and targets, applied allocations, and the 10M quality comparison. [Final figure archive](../results/report-figures/README.md). |
 | Report and provenance | The report records shared team responsibility, measurement protocols, paired seed results, interpretation, and reproduction commands. [Report](REPORT.md). |
 
 The final feature branches record the source and evidence before integration.
@@ -71,7 +71,7 @@ The final feature branches record the source and evidence before integration.
   The descriptive comparison and its limits are recorded in the 10M quality archive.
   [Figure 5 comparison](../results/quality-10m-verification/README.md#figure-5-comparison)
 - **Hosted CI.** The user deferred GitHub Actions configuration. Local execution evidence is
-  available. [CPU verification](../README.md#cpu-tests)
+  available. [CPU verification](../EXPERIMENTS.md#cpu-tests)
 
 No seed or audit jobs remain active for the final training and 10M quality campaigns.
 

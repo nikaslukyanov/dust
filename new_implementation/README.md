@@ -46,14 +46,14 @@ Two consequences drive everything in this folder:
   measurement, coded passes, and estimate scope.
 - **`trace_summary.py`** reduces exported Kineto activity to per-device GPU interval unions and
   attributes the activity to the issuing CUDA API's phase. See the
-  [offline CLI and timing scopes](../README.md#offline-profile-analysis).
+  [offline CLI and timing scopes](../EXPERIMENTS.md#offline-profile-analysis).
 - **`profiling.py`** — the **torch.profiler harness**: the per-op / per-phase table and a Perfetto
   trace, plus a double-batch test that says whether the step is GPU-bound or launch-bound before we
   trust any savings number.
 - **`../scripts/gpu_diagnostics.py`** runs profiling and gradient quality checks on one frozen model
   and batch. It records source and data identities, observed SDPA operators, separate timing scopes,
   analytic costs, and raw perturbation-seed metrics. The optional checkpoint selects saved model
-  weights. See the [CPU and L40S commands](../README.md#frozen-model-diagnostics).
+  weights. See the [CPU and L40S commands](../EXPERIMENTS.md#frozen-model-diagnostics).
 - **`quality_metrics.py`** supplies per-matrix and equally weighted layer-type cosines, online
   perturbation-seed variance and empirical bias, and a bounded signed population fit. The frozen
   diagnostic keeps its legacy pooled metrics and reports warm-up timing and separate cost axes.
@@ -99,7 +99,7 @@ Two consequences drive everything in this folder:
   divisibility constraints. `config.json` records them under `adaptive_multiplexing`. Its
   `reward_centering` field records centering across the full code sequence for coded draws and
   across the local chunk for uncoded direct draws.
-  [Run the matched CPU example](../README.md#adaptive-multiplexing-on-cpu).
+  [Run the matched CPU example](../EXPERIMENTS.md#adaptive-multiplexing-on-cpu).
 - **GPU-aware B and C** ([plan](../tasks/BC_GPU_PLAN.md), all opt-in flags, off by default):
   - `--site-resume` (F2): writer, hidden and hub draws resume inside their start block from the cached
     attention output (`GPT.forward_from_site`), skipping its q/k/v projections and attention. Exact,
@@ -115,7 +115,7 @@ Two consequences drive everything in this folder:
   - The plan's step-wide reward baseline (F1) was dropped for P2's `--reward-baseline running`, and its
     time budget (B') is parked on the `gpu-aware-bc` branch.
 - **`multiplex_experiment.py`** — method C's comparison on one block: separate vs joint vs Hadamard vs
-  Rademacher, scored against backprop over seeds. The [frozen-model runner](../README.md#two-group-multiplexing-diagnostics)
+  Rademacher, scored against backprop over seeds. The [frozen-model runner](../EXPERIMENTS.md#two-group-multiplexing-diagnostics)
   adds a strict reference, per-seed results, warmed timing, and a suffix work ledger.
 - **Learned baseline prior** (Priority 4, opt-in): `--reward-baseline prior --baseline-model FILE` starts
   P2's `running` baseline from a prediction made from the clean pass,
@@ -144,7 +144,7 @@ Two consequences drive everything in this folder:
   public comparison command and rejects a real normalization error with matching RNG.
 - **`upstream_check.py`** — compares the original fused update with explicit `estimate` and `apply`
   on two batches, including gradients, momentum, weights, and RNG. Verified original source files
-  let it run from a Git-free archive. See the [CPU and L40S commands](../README.md#upstream-update-check).
+  let it run from a Git-free archive. See the [CPU and L40S commands](../EXPERIMENTS.md#upstream-update-check).
   The [L40S run](../results/upstream-equivalence-verification/README.md) matched the original fused
   step exactly across two updates with the 1M-token recipe and population 256.
 - **`test_*.py`** — CPU tests (pytest): `python -m pytest new_implementation/` from the repo root.

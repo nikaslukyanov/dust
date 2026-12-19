@@ -22,7 +22,7 @@ The original external dependencies remain deferred by user decision.
   campaigns, common token cadence, immutable checkpoint selection, cap outcomes,
   interruption/resume accounting, and invalid-score rejection. Independent review
   passed 67 focused tests. The committed eight-case CPU proof verified 24 receipts.
-  [Usage](../README.md#paired-end-to-end-time-campaign).
+  [Usage](../EXPERIMENTS.md#paired-end-to-end-time-campaign).
 - [x] **Budget enforcement.** Direct Linux and Slurm allocation accounting share the
   six GPU-hour ceiling and three-hour confirmation reserve. Direct supervision
   reaps descendant processes before recording a terminal receipt.
@@ -155,7 +155,7 @@ which also sees learning rates and curvature.
   comparison is done. [Comparability limits](../results/quality-10m-verification/README.md)
 - [ ] **Hosted CI verification.** Have the repository owner enable or confirm GitHub Actions,
   then verify an intentional failing check and a clean passing run. The workflow and local
-  tests are done. [CPU workflow status](../README.md#cpu-tests)
+  tests are done. [CPU workflow status](../EXPERIMENTS.md#cpu-tests)
 
 No further GPU campaign is required under the completed scope. Smaller models, attention-backend
 changes, compilation, CUDA Graphs, and population vectorization remain excluded. (Online W&B is now on: every run is in
@@ -378,7 +378,7 @@ sweeps used one repetition per seed. Their logs do not identify the SDPA kernel.
       around estimates, discards configurable warm-ups, reports per-matrix/layer-type statistics,
       empirical bias and sample variance, and fits signed cosine means against nominal K.
       Raw seed samples, exact recipes, separate needed/executed axes and unavailable populations
-      remain auditable. [Commands and metric definitions](../README.md#frozen-model-diagnostics).
+      remain auditable. [Commands and metric definitions](../EXPERIMENTS.md#frozen-model-diagnostics).
       **Initialized and trained L40S ladders verified.** Jobs `14165454/14165455` completed all
       requested rows. All six CUDA checks passed for strict reference precision and
       no-grad/inference estimate equivalence.
@@ -387,12 +387,12 @@ sweeps used one repetition per seed. Their logs do not identify the SDPA kernel.
       input, result, and source hashes. The comparator uses locked identities and paired
       perturbation-seed means for quality and CUDA time intervals. CPU verification covers
       artifact integrity and time-cap checkpoint selection.
-      [Protocol and commands](../README.md#paired-quality-decisions).
+      [Protocol and commands](../EXPERIMENTS.md#paired-quality-decisions).
 - [x] **P1 bounded hidden sigma implementation and CPU verification.** The CPU frozen gate
       returned inconclusive. All nine toy cases matched on interrupted recovery. The broad
       CPU checks use `87f9a8b`, and the staged setup checks use `a5071a2`.
       [CPU evidence and report regeneration](../results/p1-adaptive-sigma-verification/README.md) ·
-      [Toy, Slurm preview, resume, and summary commands](../README.md#hidden-activation-sigma-experiment).
+      [Toy, Slurm preview, resume, and summary commands](../EXPERIMENTS.md#hidden-activation-sigma-experiment).
 - [x] **P1 Ironman portability.** The declared RTX 3090 is bound to the frozen
       evidence and conditional training runtime. Independent CPU verification passed
       140 tests at `0fbdb26`. The Insomnia jobs `14308757` and `14308857` failed
@@ -415,7 +415,7 @@ sweeps used one repetition per seed. Their logs do not identify the SDPA kernel.
 - [x] **10M recipes for the frozen quality diagnostic.** Use `quality --recipe-tokens 10M`
       with the validated 10M backprop checkpoint. Native L40S job `14177318` completed.
       The audit binds the seed 43 checkpoint, diagnostic batch, population recipes, and saved
-      metrics. [Launch command](../README.md#frozen-model-diagnostics) ·
+      metrics. [Launch command](../EXPERIMENTS.md#frozen-model-diagnostics) ·
       [Verified results](../results/quality-10m-verification/README.md)
 - [x] **Frozen-model diagnostics CLI** (`scripts/gpu_diagnostics.py`): `profile` keeps ordinary,
       synchronized-phase, and profiler timings separate. `quality` reuses one model and batch for
@@ -434,7 +434,7 @@ sweeps used one repetition per seed. Their logs do not identify the SDPA kernel.
       ```
 
       Add `--checkpoint /path/to/best.pt` for trained weights. The default is seeded initialization.
-      See [usage and measurement scopes](../README.md#frozen-model-diagnostics).
+      See [usage and measurement scopes](../EXPERIMENTS.md#frozen-model-diagnostics).
 - [x] **`new_implementation/checkpoint.py` — resume a run exactly where it stopped.** Saves everything
       needed to continue bit-for-bit (weights, optimizer momentum, the noise generator's state, the
       allocator's state, the step count), writes it safely, one file per worker.
@@ -514,7 +514,7 @@ deliberately broken version of the code must fail it. Run: `python -m pytest new
 - [x] **Original fused-update checker implemented.** `new_implementation/upstream_check.py` stages
       hash-verified `b20f7c0` sources and compares two updates against explicit `estimate` + `apply`.
       Exact CPU state comparisons and a denominator-mutation negative control passed, including
-      the public command from a Git-free archive. [Usage](../README.md#upstream-update-check).
+      the public command from a Git-free archive. [Usage](../EXPERIMENTS.md#upstream-update-check).
       L40S job `14164375` matched both update trajectories exactly at `db6a248` with the 1M-token
       recipe and population 256. [L40S run evidence](../results/upstream-equivalence-verification/README.md).
 - [x] **Baseline = the original code, proven on CPU.** `test_upstream.py` checks upstream `dust.py` + `model.py`
@@ -673,14 +673,14 @@ more draws to the groups whose estimate is least reliable.
       and adaptive variance interval 4 the same four learning-rate/momentum candidates on tuning
       seeds 91/92. CPU verification covers all 16 cases, interruption/resume, completed-case skips,
       and reproducible selection bound to verified inputs. Selection reports paired seed results
-      and an observed-checkpoint FLOP-cap comparison. [Commands](../README.md#validation-only-optimizer-search).
+      and an observed-checkpoint FLOP-cap comparison. [Commands](../EXPERIMENTS.md#validation-only-optimizer-search).
 - [x] **(GPU) Optimizer tuning.** The 16 native cases selected learning rate 0.25 and momentum
       0.90 for both methods. CPU job `14177024` audited every saved state.
       [Equal-draw and FLOP-cap results](../results/tuning-verification/native/README.md#b-equal-draw-and-executed-flop-comparisons).
 - [x] **Reserved-seed campaign implementation.** `b-selected` freezes the audited settings
       and compares both methods on seeds 42/43/44. The CPU toy verifies all six cases, recovery
       after an allocation decision, and test loss at the selected validation checkpoint.
-      [Commands](../README.md#reserved-seed-b128-comparison).
+      [Commands](../EXPERIMENTS.md#reserved-seed-b128-comparison).
 - [x] **(GPU) Reserved-seed evaluation.** Job `14177364` verified the six `b-selected`
       cases. Adaptive B increased best validation loss, training time, and modeled FLOPs
       on all three seeds at equal draws. It also lost within the fixed compute cap.
@@ -748,7 +748,7 @@ separate out each group's individual effect afterward.
       controls, hub activation-error targets, and adjacent-block groupings are implemented.
       CPU verification covers exact linear recovery, predicted cross-curvature, reference
       derivatives, split sequences, replay counts, and the complete 21-cell toy diagnostic.
-      [Commands and work conventions](../README.md#three-group-multiplexing-diagnostics).
+      [Commands and work conventions](../EXPERIMENTS.md#three-group-multiplexing-diagnostics).
 - [x] **(GPU) Higher code-rate pilot.** Independently verified the 42-cell initialized/trained
       comparison on one L40S. [Job 14176900 archive](../results/multiplex-code-rates-verification/README.md)
 - [x] **Detailed coded cost.** `roofline(..., multiplex='hadamard')` and
@@ -758,7 +758,7 @@ separate out each group's individual effect afterward.
 - [x] **C learning-rate pilot implementation.** The finite `c-retune` matrix runs both codes
       and same-rate full/half controls on two tuning seeds. CPU verification covers paired
       summaries, validation-only selection, exact interrupted recovery, and completed-run skips.
-      [Commands and normalization caveat](../README.md#method-c-learning-rate-pilot).
+      [Commands and normalization caveat](../EXPERIMENTS.md#method-c-learning-rate-pilot).
 - [x] **(GPU) C learning-rate retune.** All four methods selected learning rate 0.25 on
       validation loss. CPU job `14177025` audited all 18 saved states. The rate changes
       ordinary matrix groups together, so the pilot cannot isolate reward centering.
@@ -769,7 +769,7 @@ separate out each group's individual effect afterward.
 - [x] **CPU implementation.** Each block's writers and hidden layer share one allocation count.
   Split measurement uses whole sequences for both code kinds. CPU checks cover exact draw budgets,
   FLOP caps with legal rounding slack, and one-rank resume after reallocation.
-  [Run the matched toy commands](../README.md#adaptive-multiplexing-on-cpu).
+  [Run the matched toy commands](../EXPERIMENTS.md#adaptive-multiplexing-on-cpu).
 - [x] **Single-L40S functional verification.** Frozen split measurement, fixed C versus
   interval-zero D, interrupted recovery under both policies, and checkpoint rejection passed.
   [Job 14167997 archive](../results/adaptive-multiplexing-verification/gpu/README.md)
@@ -822,7 +822,7 @@ these are the refinements the lectures call for, grouped by file.
 - [x] **Offline B/C estimate ledgers.** Compare fixed, split, and coded estimates with the
       [roofline Python API](../new_implementation/README.md#model-estimate-costs). Native CPU matmul,
       reassembly, and noise counters checked the detailed costs.
-- [x] **Matched Kineto calibration CLI.** Run the [five frozen cases](../README.md#matched-kineto-calibration)
+- [x] **Matched Kineto calibration CLI.** Run the [five frozen cases](../EXPERIMENTS.md#matched-kineto-calibration)
       on CPU and verify their recipes, replay counts, trace scope, and measured-versus-modeled arithmetic.
       CPU runs mark GPU evidence unavailable.
 - [x] **(GPU) Frozen-estimate roofline comparison.** Stock, matched fixed, split, Hadamard, and
@@ -842,13 +842,13 @@ these are the refinements the lectures call for, grouped by file.
       arithmetic correction. The population experiments remain separate.
 - [x] **Offline GPU trace reduction.** Summarize GPU activity unions, observed idle gaps, and
       issuing phases from Kineto and Nsight Systems SQLite schema `3.4.0`. Per-window status records
-      incomplete kernel evidence and invalid ownership. See the [command reference](../README.md#offline-profile-analysis)
+      incomplete kernel evidence and invalid ownership. See the [command reference](../EXPERIMENTS.md#offline-profile-analysis)
       and [Kineto verification record](../results/profile-calibration-verification/README.md).
 - [x] **Nsight capture implementation.** Opt-in NVTX phase labels and a separate capture process
       preserve ordinary calibration timing. The paired runner verifies frozen identities and RNG,
       retains raw reports, exports SQLite, and records completion only after timeline validation.
       Local CPU, CLI, and failure checks passed independent review.
-      [Commands and scope](../README.md#matched-nsight-systems-capture).
+      [Commands and scope](../EXPERIMENTS.md#matched-nsight-systems-capture).
 - [x] **(GPU) Launch-overhead investigation.** Five paired production captures on L40S
       quantify GPU busy intervals, idle gaps, and issuing phases. The bounded Nsight Compute
       probe `14177020` returned `ERR_NVGPUCTRPERM`; hardware-counter attribution is unavailable
@@ -858,7 +858,7 @@ these are the refinements the lectures call for, grouped by file.
       Compiled-region counters remain excluded with compilation.
 - [x] **gradient_check reference and cost axes.** The strict FP32 reference and inference-mode
       DUST estimator passed the native equivalence audit. Their memory scopes are documented.
-      The [archived figures](../README.md#rebuild-the-archived-experiment-figures) include quality
+      The [archived figures](../EXPERIMENTS.md#rebuild-the-archived-experiment-figures) include quality
       versus needed and executed FLOPs, validation versus training time, and explicit unmet targets.
       The final campaign targets and the 10M ladder are tracked under Experiment campaign.
 - **OUT OF SCOPE.** Population vectorization, CUDA Graphs, and `torch.compile` remain
@@ -877,7 +877,7 @@ these are the refinements the lectures call for, grouped by file.
       `f145cd2`. GPU jobs `14165624/14165626/14165628` and the cluster audit `14166896`
       exited `0:0`. The [campaign report](../results/ab-three-seed/README.md) has raw records,
       exact scheduler submissions, the storage recovery, and the independent arithmetic audit.
-      For future launches, use the [A/B instructions](../README.md#fixed-versus-adaptive-allocation).
+      For future launches, use the [A/B instructions](../EXPERIMENTS.md#fixed-versus-adaptive-allocation).
 - [x] **Budget sweeps and learning-rate tuning** (plan P4). The finite budget and interval
       [pilot](../results/b-pilot/README.md) and equal-budget B/C
       [optimizer search](../results/tuning-verification/native/README.md) are implemented and audited.
@@ -888,10 +888,10 @@ these are the refinements the lectures call for, grouped by file.
       on the same model. [Final matrix and audited results](../results/final-training-verification/README.md)
 - [x] **Archived A/B and frozen quality plots:** regenerate validation trajectories, paired
       seed differences, applied allocations, and gradient quality from audited records.
-      See the [figure commands](../README.md#rebuild-the-archived-experiment-figures).
+      See the [figure commands](../EXPERIMENTS.md#rebuild-the-archived-experiment-figures).
 - [x] **Archived B budget pilot and C multiplexing-limit plots:** regenerate the paired
       validation and cost differences, frozen multiplexing sweep, and paired cosine differences.
-      See the [pilot figure command](../README.md#rebuild-the-b-and-c-pilot-figures).
+      See the [pilot figure command](../EXPERIMENTS.md#rebuild-the-b-and-c-pilot-figures).
 - [x] **Bounded 10M controls.** The validation-only smoke and its CPU audit completed before the
       three paired 610-update runs. Audit job `14177336` verified the full campaign. Backprop
       improved best validation loss, selected test loss, and update time on all three seeds.
