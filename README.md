@@ -300,8 +300,6 @@ change against its own control (batch 4 does not carry over to 10M tokens).*
 - [ ] No, we did not use any AI tool.
 - [x] Yes, as described below.
 
-*TODO: each member checks and completes their own rows.*
-
 | Tool | What we used it for | Files or sections affected | How we checked the result |
 | --- | --- | --- | --- |
 | Claude Code | Writing and debugging experiment code, Slurm scripts and tests; organizing W&B runs; formatting the report and README | `new_implementation/`, `scripts/`, `results/*/README.md`, report | Unit tests against independent truths with negative controls; reran experiments and checked every reported number against the run archives |
