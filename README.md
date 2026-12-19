@@ -18,13 +18,36 @@
 
 ### Contribution Statements
 
-*TODO: each member writes their own 2 to 4 sentences: what you built or measured, which files, and which workflow steps you led.*
+*Drafted from the team slide; each member should review and edit their own statement.* Workflow
+steps: 01 Baseline, 02 Measure, 03 Identify the bottleneck, 04 Form a hypothesis, 05 Optimize,
+06 Re-measure, 07 Validate correctness and quality, 08 Explain the result.
 
-- **Patrick Shen:** [statement]
-- **Nikas Lukyanov:** [statement]
-- **David Fu:** [statement]
-- **Srabon Nath:** [statement]
-- **Junyang (Michael) Ma:** [statement]
+- **Patrick Shen:** I ran the baselines (`results/baseline-test/`) and built the paired quality
+  decision gate (PR #14), which compares a method with its control over seeds before it earns a
+  training run. I also built adaptive perturbation magnitude, P1 (PR #15), which picks σ per layer;
+  it failed its gate because σ = 0.1 won everywhere. Workflow steps: 02, 03, 05, 06, 07.
+- **Nikas Lukyanov:** I built adaptive allocation (B) and Hadamard multiplexing (C) (PR #5,
+  `new_implementation/allocation.py`, `multiplexing.py`), which try to get the same gradient from
+  fewer draws; both raised loss. I then built the reward baselines, P2 (PR #17), which lowered
+  validation loss by 0.057 ± 0.013 at equal compute on all three seeds. Workflow steps: 01, 02, 04,
+  06, 07.
+- **David Fu:** I built the metrics and checkpointing (PR #4, `new_implementation/run_metrics.py`,
+  `checkpoint.py`) and the W&B tracking (PR #6, `new_implementation/tracking.py`) that every
+  campaign logs through. I also built exact attention credit, P3 (PR #18, PR #21), which replaces
+  DUST's approximate credit for attention internals with an exact local computation; it lowered
+  test loss slightly at 1M and 10M tokens and made updates about 6% faster. Workflow steps: 03, 04,
+  05, 06, 07.
+- **Srabon Nath:** I built cached suffix, variant A (PR #3), which reruns only the blocks after a
+  perturbation and cut step time by 13.5% at the same loss, and the roofline model of an update
+  (PR #2). I also ran loss-driven draw allocation, P5 (−0.047 ± 0.008 validation loss on 3/3
+  seeds), and the batch-size, local-horizon and fast-path studies (PR #13). Workflow steps: 02, 03,
+  04, 05, 06, 07.
+- **Junyang (Michael) Ma:** I profiled the fast path with Kineto and built the systems fixes it
+  pointed to (PR #19): squared ReLU in bf16, a compiled head loop and site resume, which together cut
+  step time by 24.1% at the same loss. I also built the learned reward baseline, P4 (PR #20), which
+  missed its bar, and exact in-block credit with pooling across depth (PR #22), the largest loss gain
+  (−0.105 at 10M tokens in half the time). I worked out the math behind the cost model. Workflow
+  steps: 03, 04, 05, 06, 07.
 
 ## Submission Links
 
