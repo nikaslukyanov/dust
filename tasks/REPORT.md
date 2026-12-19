@@ -49,7 +49,7 @@ A/B sweeps use 999,424 prediction tokens and evaluate 544 sequences in each held
 scaled dot-product attention (SDPA) kernel unidentified. The prepared 10M-token data
 shares the held-out splits. The Slurm records show some overlapping jobs, and host exclusivity
 is unknown.
-[Baseline environments and data manifest](../results/baseline-three-seed/README.md) · [A/B runtime and data](../results/ab-three-seed/README.md) · [Data preparation](../README.md#data)
+[Baseline environments and data manifest](../results/baseline-three-seed/README.md) · [A/B runtime and data](../results/ab-three-seed/README.md) · [Data preparation](../EXPERIMENTS.md#data)
 
 | Evidence | Repetition and timing protocol |
 |---|---|
@@ -306,7 +306,7 @@ captured estimate windows. Direct perturbation replay accounted for 59.0% to 73.
 time. Host API durations overlap GPU activity. Other GPU jobs ran concurrently on the same host.
 The counter collection attempt returned `ERR_NVGPUCTRPERM`. Compute versus memory-bandwidth
 attribution remains unresolved on the tested allocation. These later timelines leave the earlier training backend unknown.
-[Native timelines and capture conditions](../results/nsys-verification/README.md) · [Counter permission record](../results/nsys-verification/counter-permission/README.md) · [Nsight runner](../README.md#matched-nsight-systems-capture)
+[Native timelines and capture conditions](../results/nsys-verification/README.md) · [Counter permission record](../results/nsys-verification/counter-permission/README.md) · [Nsight runner](../EXPERIMENTS.md#matched-nsight-systems-capture)
 
 ## Limits and remaining experiments
 
@@ -321,7 +321,7 @@ attribution remains unresolved on the tested allocation. These later timelines l
   [Counter-permission record](../results/nsys-verification/counter-permission/README.md)
 - Exact paper agreement within noise and hosted CI are also deferred by user decision. Local
   CPU verification and the descriptive 10M curve comparison are complete.
-  [Completion status](REMAINING.md#external-dependencies) · [CPU workflow status](../README.md#cpu-tests)
+  [Completion status](REMAINING.md#external-dependencies) · [CPU workflow status](../EXPERIMENTS.md#cpu-tests)
 
 Insomnia L40S runs supersede the proposed GCP A100 setup. Scope excludes smaller research models,
 attention-backend changes, compilation, CUDA Graphs, population vectorization, fusion, and a linear
@@ -355,7 +355,7 @@ python -B dust.py --toy --toy-scale 4 --device cpu --multiplex hadamard \
 With a full Git checkout and Python 3.11 or newer, verify the saved A/B and C evidence with the
 standard library. Install the separate plotting dependency to regenerate the A/B and frozen-ladder
 plots. The plot command rechecks both of its inputs.
-[A/B verification](../results/ab-three-seed/README.md#evidence-and-verification) · [C verification](../results/multiplex-pilot-verification/README.md#verify-the-archive) · [Plot options](../README.md#rebuild-the-archived-experiment-figures)
+[A/B verification](../results/ab-three-seed/README.md#evidence-and-verification) · [C verification](../results/multiplex-pilot-verification/README.md#verify-the-archive) · [Plot options](../EXPERIMENTS.md#rebuild-the-archived-experiment-figures)
 
 ```bash
 proof=$(mktemp -d)
@@ -377,7 +377,7 @@ python -B scripts/plot_final_experiments.py --output "$proof/final-plots"
 ```
 
 The native archives provide separate audit and reproduction commands.
-[Report figure archive](../results/report-figures/README.md) · [Tuning](../results/tuning-verification/native/README.md#verify-the-archive) · [Nsight Systems](../results/nsys-verification/README.md#verify-or-reproduce-the-archive) · [Higher code rates](../results/multiplex-code-rates-verification/README.md#verify-or-reproduce) · [Frozen D](../results/adaptive-multiplex-pilot-verification/README.md#calibration-cost-and-verification) · [NCCL](../results/distributed-validation-verification/gpu/README.md#reproduce-the-archive-audit) · [B and C pilot figures](../README.md#rebuild-the-b-and-c-pilot-figures)
+[Report figure archive](../results/report-figures/README.md) · [Tuning](../results/tuning-verification/native/README.md#verify-the-archive) · [Nsight Systems](../results/nsys-verification/README.md#verify-or-reproduce-the-archive) · [Higher code rates](../results/multiplex-code-rates-verification/README.md#verify-or-reproduce) · [Frozen D](../results/adaptive-multiplex-pilot-verification/README.md#calibration-cost-and-verification) · [NCCL](../results/distributed-validation-verification/gpu/README.md#reproduce-the-archive-audit) · [B and C pilot figures](../EXPERIMENTS.md#rebuild-the-b-and-c-pilot-figures)
 
 ## End-to-end time investigation status
 
@@ -398,4 +398,4 @@ command exited zero. The final suffix report and allocation receipt remain unava
 because cluster connections failed. Its 510 GPU-second reservation remains charged
 conservatively until reconciliation. Native calibration, development search, and
 three-seed confirmation remain pending. No improvement claim follows from this work yet.
-[Runner usage](../README.md#paired-end-to-end-time-campaign) · [Remaining work](TODO.md#end-to-end-time-hillclimb)
+[Runner usage](../EXPERIMENTS.md#paired-end-to-end-time-campaign) · [Remaining work](TODO.md#end-to-end-time-hillclimb)
