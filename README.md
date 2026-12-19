@@ -18,8 +18,7 @@
 
 ### Contribution Statements
 
-*Drafted from the team slide; each member should review and edit their own statement.* Workflow
-steps: 01 Baseline, 02 Measure, 03 Identify the bottleneck, 04 Form a hypothesis, 05 Optimize,
+Workflow steps: 01 Baseline, 02 Measure, 03 Identify the bottleneck, 04 Form a hypothesis, 05 Optimize,
 06 Re-measure, 07 Validate correctness and quality, 08 Explain the result.
 
 - **Patrick Shen:** I ran the baselines (`results/baseline-test/`) and built the paired quality
@@ -152,6 +151,7 @@ both noisy and costs a forward pass.
 ├── EXPERIMENTS.md          # full command reference for every campaign
 ├── LICENSE
 ├── requirements.txt        # pinned versions used for the reported results
+├── configs/                # one script per reported configuration
 ├── dust.py                 # DUST estimator and training loop (public code + our flags)
 ├── model.py                # GPT model, cached-suffix forward, fast path
 ├── prepare_data.py         # FineWeb → data/train_{1M,10M}.pt, val.pt, test.pt
@@ -165,8 +165,9 @@ both noisy and costs a forward pass.
 └── deliverables/           # final report PDF and presentation
 ```
 
-The project has no separate `configs/` or `src/` folders: each experiment's configuration is its
-command line, recorded in `results/<campaign>/` together with the source commit.
+The source lives at the root and in `new_implementation/` rather than `src/`, so the upstream
+DUST commands keep working. Every campaign's exact command and source commit are recorded in
+`results/<campaign>/`.
 
 ---
 
@@ -198,17 +199,14 @@ The dataset is not committed. The script downloads FineWeb (ODC-By 1.0) and writ
 ### 6.3 Baseline and Optimized Runs
 
 ```bash
-# Public code (full replay) and the paper's method (cached suffix, A)
-python dust.py --tokens 1M --population 256 --full-replay --output runs/upstream
-python dust.py --tokens 1M --population 256 --output runs/A
-
-# Backprop baseline
-python baselines/backprop.py --tokens 1M --output runs/backprop
-
-# Optimized: fast path + running reward baseline + site resume
-python dust.py --tokens 1M --population 256 --fast --reward-baseline running --site-resume \
-    --output runs/stack
+bash configs/upstream.sh          # public code (full replay)
+bash configs/cached_suffix_A.sh   # the paper's method (cached suffix, A)
+bash configs/backprop.sh          # backprop SGD baseline
+bash configs/optimized.sh         # fast path + running reward baseline + site resume
 ```
+
+Set `SEED=43` or `TOKENS=10M` to change the seed or budget; each script is one command, listed in
+[`configs/README.md`](configs/README.md).
 
 The Slurm jobs that produced the archived results are in `scripts/` (for example
 `scripts/fast_stack.sbatch`). `EXPERIMENTS.md` has the command for every campaign.
@@ -239,13 +237,13 @@ These commands reproduce the 3.0× speedup in Section 4 for one seed (about 15 m
 GPU time on one L40S, plus the data download):
 
 ```bash
-python prepare_data.py
-python dust.py --tokens 1M --population 256 --seed 42 --full-replay --output runs/upstream
-python dust.py --tokens 1M --population 256 --seed 42 --fast --reward-baseline running --site-resume --output runs/stack
+python prepare_data.py --tokens 1M
+bash configs/upstream.sh
+bash configs/optimized.sh
 ```
 
 Compare `best_val`, `test_at_best_val` and the per-update `train_seconds` in each folder's
-`result.json`. A CPU-only toy run
+`result.json` (`runs/upstream-1M-seed42/`, `runs/optimized-1M-seed42/`). A CPU-only toy run
 (`python dust.py --toy`) checks the install without a GPU.
 
 **Checkpoints:** not needed; every result trains from scratch in under 10 minutes at 1M tokens.
@@ -288,7 +286,10 @@ check each change against an independent truth (an uninterrupted run, finite dif
 - **What did not work:** adaptive allocation, Hadamard multiplexing, B+C, adaptive σ (P1) and the
   learned reward baseline (P4).
 
-![Training comparisons](results/report-figures/training-comparisons.png)
+![Two kinds of gain](presentation/figures/headline.png)
+
+*Left: seconds per update, five seeds. Right: change in test loss at the same FLOPs at 1M tokens, each
+change against its own control (batch 4 does not carry over to 10M tokens).*
 
 ---
 
@@ -303,7 +304,7 @@ check each change against an independent truth (an uninterrupted run, finite dif
 
 | Tool | What we used it for | Files or sections affected | How we checked the result |
 | --- | --- | --- | --- |
-| Claude Code | Writing and debugging experiment code, Slurm scripts and tests; organizing W&B runs; drafting the report and README | `new_implementation/`, `scripts/`, `results/*/README.md`, report | Unit tests against independent truths with negative controls; reran experiments and checked every reported number against the run archives |
+| Claude Code | Writing and debugging experiment code, Slurm scripts and tests; organizing W&B runs; formatting the report and README | `new_implementation/`, `scripts/`, `results/*/README.md`, report | Unit tests against independent truths with negative controls; reran experiments and checked every reported number against the run archives |
 
 By submitting, the team confirms that the analysis, interpretations, and conclusions are our own and
 that all AI assistance is disclosed above.
