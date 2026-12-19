@@ -11,10 +11,10 @@
 - **Team ID:** 27
 - **Members:**
   - Patrick Shen (pts2125, GitHub: [@ptshen](https://github.com/ptshen)): baselines, adaptive perturbation magnitude (P1), paired decision gate
-  - Nikas Lukyanov ([UNI], GitHub: [@nikaslukyanov](https://github.com/nikaslukyanov)): adaptive allocation (B), Hadamard multiplexing (C), reward baselines (P2)
-  - David Fu ([UNI], GitHub: [@Mathlete224](https://github.com/Mathlete224)): metrics and checkpointing, W&B tracking, exact attention credit (P3)
-  - Srabon Nath ([UNI], GitHub: [@SKNat26](https://github.com/SKNat26)): cached suffix (A), loss-driven draw allocation (P5), batch size and local-horizon studies
-  - Michael [Last name] ([UNI], GitHub: [@MichaelMintIcecream](https://github.com/MichaelMintIcecream)): systems optimizations (fast path), learned reward baseline (P4), exact in-block credit and pooling
+  - Nikas Lukyanov (nl2951, GitHub: [@nikaslukyanov](https://github.com/nikaslukyanov)): adaptive allocation (B), Hadamard multiplexing (C), reward baselines (P2)
+  - David Fu (dyf2101, GitHub: [@Mathlete224](https://github.com/Mathlete224)): metrics and checkpointing, W&B tracking, exact attention credit (P3)
+  - Srabon Nath (skn2134, GitHub: [@SKNat26](https://github.com/SKNat26)): cached suffix (A), loss-driven draw allocation (P5), batch size and local-horizon studies
+  - Junyang (Michael) Ma (jm5914, GitHub: [@MichaelMintIcecream](https://github.com/MichaelMintIcecream)): systems optimizations (fast path), learned reward baseline (P4), exact in-block credit and pooling
 
 ### Contribution Statements
 
@@ -24,7 +24,7 @@
 - **Nikas Lukyanov:** [statement]
 - **David Fu:** [statement]
 - **Srabon Nath:** [statement]
-- **Michael [Last name]:** [statement]
+- **Junyang (Michael) Ma:** [statement]
 
 ## Submission Links
 
@@ -295,7 +295,7 @@ Released under the MIT License. See [`LICENSE`](LICENSE). DUST is by Q Labs:
 ```bibtex
 @misc{team27_2026hpml,
   title  = {Efficient DUST: Profiling and Accelerating Forward-Only Transformer Training},
-  author = {Fu, David and Lukyanov, Nikas and [Last name], Michael and Nath, Srabon and Shen, Patrick},
+  author = {Fu, David and Lukyanov, Nikas and Ma, Junyang and Nath, Srabon and Shen, Patrick},
   year   = {2026},
   note   = {HPML Fall 2026 Final Project, Columbia University},
   url    = {https://github.com/nikaslukyanov/dust}
